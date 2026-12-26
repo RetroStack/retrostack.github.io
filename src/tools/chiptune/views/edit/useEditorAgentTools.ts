@@ -60,6 +60,7 @@ import {
   setMasterVolume,
   setPatternLength,
   setTempo,
+  setSwing,
   updateChord,
   updateClip,
   updatePattern,
@@ -534,15 +535,16 @@ export function useEditorAgentTools(state: EditorAgentState): void {
         );
         return { chordId, change: made.label };
       },
-      chiptune_set_song: ({ bpm, masterVolume }) => {
+      chiptune_set_song: ({ bpm, swing, masterVolume }) => {
         const made = apply((current) =>
           steps(current, (step) => {
             let next = current;
             if (bpm !== undefined) next = step(setTempo(next, bpm));
+            if (swing !== undefined) next = step(setSwing(next, swing));
             if (masterVolume !== undefined) step(setMasterVolume(next, masterVolume));
           }),
         );
-        return { bpm: made.song.tempo.bpm, masterVolume: made.song.master.volume, change: made.label };
+        return { bpm: made.song.tempo.bpm, swing: made.song.tempo.swing, masterVolume: made.song.master.volume, change: made.label };
       },
       chiptune_get_instrument: ({ instrumentId }) => {
         const current = song();

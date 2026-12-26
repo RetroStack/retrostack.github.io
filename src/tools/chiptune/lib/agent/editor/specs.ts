@@ -199,9 +199,13 @@ export const chiptuneEditChords = defineAgentTool({
 
 export const chiptuneSetSong = defineAgentTool({
   name: "chiptune_set_song",
-  title: "Change tempo or master",
-  description: "Change the song's tempo, as the transport's BPM box does, or its master level, as the mixer does.",
-  inputSchema: s.object({ bpm: s.integer({ minimum: 40, maximum: 300 }), masterVolume: s.number({ minimum: 0, maximum: 1 }) }),
+  title: "Change tempo, swing or master",
+  description: "Change the song's tempo, swing or master level, as the transport and the mixer do.",
+  inputSchema: s.object({
+    bpm: s.integer({ minimum: 40, maximum: 300 }),
+    swing: s.number({ minimum: 0, maximum: 1, description: "How late every second row plays, as a share of half a row: 0 is straight" }),
+    masterVolume: s.number({ minimum: 0, maximum: 1 }),
+  }),
   effect: "edit",
   untrustedOutput: false,
 });

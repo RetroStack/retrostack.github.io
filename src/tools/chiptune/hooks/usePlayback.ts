@@ -8,7 +8,7 @@ import { useScreensaverInhibit } from "@/core/screensaver/hooks/useScreensaverIn
 import type { DriverWarning } from "@/tools/chiptune/lib/audio/instruments/driver";
 import { AudioEngine, type PlaybackSnapshot } from "@/tools/chiptune/lib/playback/engine";
 import { AuditionPlayer } from "@/tools/chiptune/lib/playback/audition";
-import { rowsToSeconds } from "@/tools/chiptune/lib/model/position";
+import { rowsToSeconds, rowToTick, tickToRow } from "@/tools/chiptune/lib/model/position";
 import { readQualityPreference } from "@/tools/chiptune/lib/playback/quality";
 import type { EngineAudioContext, EngineWorker, PlaybackStats } from "@/tools/chiptune/lib/playback/types";
 import type { ChipConfig, Instrument, Song } from "@/tools/chiptune/lib/types";
@@ -253,8 +253,11 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
   // cannot tell the difference and would cover the studio up mid-playback.
   useScreensaverInhibit("chiptune-playback", snapshot?.state === "playing");
 
-  const frameToRow = useCallback((frame: number) => (framesPerRow > 0 ? frame / framesPerRow : 0), [framesPerRow]);
-  const rowToFrame = useCallback((row: number) => Math.round(row * framesPerRow), [framesPerRow]);
+  // The swing of the song the worker is rendering, as its frames are; until one has loaded, the song's own.
+  const swing = snapshot && snapshot.frameRate > 0 ? snapshot.swing : (song?.tempo.swing ?? 0);
+
+  const frameToRow = useCallback((frame: number) => tickToRow(frame, framesPerRow, swing), [framesPerRow, swing]);
+  const rowToFrame = useCallback((row: number) => Math.round(rowToTick(row, framesPerRow, swing)), [framesPerRow, swing]);
   const seekRow = useCallback(
     (row: number) => {
       if (loadedRef.current) seek(rowToFrame(row));

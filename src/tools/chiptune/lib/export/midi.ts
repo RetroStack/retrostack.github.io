@@ -20,6 +20,7 @@
 
 import { sequenceSong, type SequencedNote } from "@/tools/chiptune/lib/audio/sequencer";
 import { clampMidi } from "@/tools/chiptune/lib/theory/pitch";
+import { rowToTick } from "@/tools/chiptune/lib/model/position";
 import type { InstrumentCategory, Song, Track } from "@/tools/chiptune/lib/types";
 
 /**
@@ -170,7 +171,7 @@ function dominantCategory(notes: readonly SequencedNote[]): InstrumentCategory {
   return best;
 }
 
-function partTrack(track: Track, notes: readonly SequencedNote[], channel: number, ticksPerRow: number): number[] {
+function partTrack(track: Track, notes: readonly SequencedNote[], channel: number, ticksPerRow: number, swing: number): number[] {
   const events: MidiEvent[] = [textEvent(0, 0x03, track.name)];
 
   events.push({ tick: 0, order: 1, bytes: [0xc0 | channel, GM_PROGRAMS[dominantCategory(notes)]] });
@@ -180,10 +181,11 @@ function partTrack(track: Track, notes: readonly SequencedNote[], channel: numbe
   for (const note of notes) {
     const pitch = clampMidi(Math.round(note.pitch));
     const velocity = Math.max(1, Math.min(127, Math.round(note.velocity * 127)));
-    const start = Math.round(note.startRow * ticksPerRow);
+    // Where the song plays it: a note on every second row is late by the song's swing.
+    const start = Math.round(rowToTick(note.startRow, ticksPerRow, swing));
     // A note-off at the same tick as its own note-on would be a zero-length
     // note, which many players simply drop.
-    const end = Math.max(start + 1, Math.round(note.endRow * ticksPerRow));
+    const end = Math.max(start + 1, Math.round(rowToTick(note.endRow, ticksPerRow, swing)));
 
     events.push({ tick: start, order: 5, bytes: [0x90 | channel, pitch, velocity] });
     events.push({ tick: end, order: 4, bytes: [0x80 | channel, pitch, 0x40] });
@@ -212,7 +214,7 @@ export function encodeMidi(song: Song): Uint8Array {
 
   song.tracks.forEach((track, index) => {
     const notes = sequenced.tracks.find((entry) => entry.trackId === track.id)?.notes ?? [];
-    chunks.push(partTrack(track, notes, channelForTrack(index), ticksPerRow));
+    chunks.push(partTrack(track, notes, channelForTrack(index), ticksPerRow, song.tempo.swing));
   });
 
   /*

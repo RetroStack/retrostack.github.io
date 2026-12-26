@@ -55,6 +55,8 @@ export type WorkerEvent =
       /** Engine tick rate, so the UI can map ticks to macro steps. */
       frameRate: number;
       ticksPerRow: number;
+      /** The song's swing, which with `ticksPerRow` says where a row falls. */
+      swing: number;
       /** Track order, so meter values can be matched back to tracks. */
       trackIds: TrackId[];
     }

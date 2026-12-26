@@ -354,6 +354,112 @@ function sidVoiceSong(instrument: SidInstrument, notes: Array<{ startRow: number
 }
 
 /*
+ * A song's swing was stored, validated and written by every exporter, and the
+ * renderer took no notice of it: a song with swing set played straight.
+ */
+describe("SongRenderer — swing", () => {
+  const TICK = SAMPLE_RATE / 50;
+  const lead = { ...(SID_PRESETS[0] as SidInstrument), id: "lead", adsr: { attack: 0, decay: 0, sustain: 15, release: 0 } };
+  /** 150 BPM at four rows a beat: a row is 100 ms, five steps of the chips. */
+  const at = (swing: number, notes: Array<{ startRow: number; lengthRows: number }>) => ({
+    ...sidVoiceSong(lead, notes, 16),
+    tempo: { bpm: 150, rowsPerBeat: 4, beatsPerBar: 4, swing },
+  });
+  const render = (swing: number, notes: Array<{ startRow: number; lengthRows: number }>, ticks = 20) =>
+    new SongRenderer(at(swing, notes), { sampleRate: SAMPLE_RATE }).render(ticks * TICK).left;
+  const sounding = (audio: Float32Array, fromTick: number, toTick: number) => peakLevel(audio.subarray(fromTick * TICK, toTick * TICK));
+
+  it("starts a note on every second row late, by the swing's share of half a row", () => {
+    // At 0.8 the delay is two steps: row 1 starts at step 7, not 5.
+    const straight = render(0, [{ startRow: 1, lengthRows: 1 }]);
+    const swung = render(0.8, [{ startRow: 1, lengthRows: 1 }]);
+
+    expect(sounding(straight, 5, 7)).toBeGreaterThan(0.05);
+    expect(sounding(swung, 0, 7)).toBeLessThan(0.01);
+    expect(sounding(swung, 7, 10)).toBeGreaterThan(0.05);
+  });
+
+  it("ends that row where it ended, so the next one starts on time", () => {
+    const swung = render(0.8, [
+      { startRow: 1, lengthRows: 1 },
+      { startRow: 2, lengthRows: 1 },
+    ]);
+    const straight = render(0, [{ startRow: 2, lengthRows: 1 }]);
+
+    // Row 2 is a first row of its pair: it starts at step 10 either way, and is longer for the swing.
+    expect(sounding(swung, 10, 15)).toBeGreaterThan(0.05);
+    expect(sounding(straight, 10, 15)).toBeGreaterThan(0.05);
+    expect(sounding(swung, 15, 17)).toBeGreaterThan(0.05);
+    expect(sounding(straight, 16, 18)).toBeLessThan(0.01);
+  });
+
+  it("leaves a song with no swing as it was", () => {
+    const first = render(0, [{ startRow: 1, lengthRows: 2 }]);
+
+    expect(sounding(first, 0, 5)).toBeLessThan(0.01);
+    expect(sounding(first, 5, 15)).toBeGreaterThan(0.05);
+    expect(sounding(first, 16, 18)).toBeLessThan(0.01);
+  });
+
+  it("is as long as it was: a pair of rows takes the time two rows take", () => {
+    const straight = new SongRenderer({ ...twoChipSong(), tempo: { ...twoChipSong().tempo, swing: 0 } }, { sampleRate: SAMPLE_RATE });
+    const swung = new SongRenderer({ ...twoChipSong(), tempo: { ...twoChipSong().tempo, swing: 0.7 } }, { sampleRate: SAMPLE_RATE });
+
+    expect(swung.totalFrames).toBe(straight.totalFrames);
+    expect(swung.ticksPerRow).toBe(straight.ticksPerRow);
+  });
+
+  /*
+   * The property chunked playback rests on, held with swing in the song: the
+   * place of a row is worked out from the row alone, never carried across a
+   * chunk's edge. Half a second with a note on each of the late rows, in
+   * 200 ms chunks and in the odd sizes the other test uses.
+   */
+  it.each([SAMPLE_RATE / 5, 257, 1000])("renders a song with swing identically in chunks of %i", (chunkSize) => {
+    const frames = 25 * TICK;
+    // At 0.6 the late rows start a step and a half after their place: steps 7 and 17.
+    const song = () =>
+      at(0.6, [
+        { startRow: 1, lengthRows: 1 },
+        { startRow: 2, lengthRows: 1 },
+        { startRow: 3, lengthRows: 2 },
+      ]);
+
+    const whole = new SongRenderer(song(), { sampleRate: SAMPLE_RATE }).render(frames);
+    const chunked = new SongRenderer(song(), { sampleRate: SAMPLE_RATE });
+    const left = new Float32Array(frames);
+    const right = new Float32Array(frames);
+    for (let written = 0; written < frames; ) {
+      const block = chunked.render(Math.min(chunkSize, frames - written));
+      left.set(block.left, written);
+      right.set(block.right, written);
+      written += block.left.length;
+    }
+
+    // The song is one whose swing is heard: its first note starts at step 7.
+    expect(sounding(whole.left, 0, 7)).toBeLessThan(0.01);
+    expect(sounding(whole.left, 7, 10)).toBeGreaterThan(0.05);
+    expect(Array.from(left)).toEqual(Array.from(whole.left));
+    expect(Array.from(right)).toEqual(Array.from(whole.right));
+  });
+
+  it("lands in the same place after a seek as a render from the start", () => {
+    const frames = SAMPLE_RATE / 2;
+    const song = at(0.8, [
+      { startRow: 1, lengthRows: 2 },
+      { startRow: 3, lengthRows: 1 },
+    ]);
+    const through = new SongRenderer(song, { sampleRate: SAMPLE_RATE });
+    through.render(frames);
+    const sought = new SongRenderer(song, { sampleRate: SAMPLE_RATE });
+    sought.seek(frames);
+
+    // Row 3 starts at step 17 with this swing, and half a second is step 25: both are past it, in its release.
+    expect(sounding(through.render(10 * TICK).left, 0, 10)).toBeCloseTo(sounding(sought.render(10 * TICK).left, 0, 10), 2);
+  });
+});
+
+/*
  * The chips are driven fifty times a second. At 300 BPM with 16 rows to the
  * beat a row lasts 12.5 ms, shorter than that 20 ms step, so a note one row
  * long can begin and end on the same step. Its gate was lowered in the step

@@ -480,13 +480,12 @@ left it.
   also called for an `experimental` toggle exposing the plain wire-AND for
   comparison; that was not built, so there is no way to A/B the model from the
   UI.
-- **Swing is stored and not implemented.** `SongTempo.swing` is in the schema,
-  is validated, has a reducer (`setSwing`) and is round-tripped by every
-  exporter — and `SongRenderer` ignores it. A song with swing set plays
-  straight. MIDI export deliberately ignores it too, since a MIDI file that
-  swung when the preview did not would be worse than one that matches. Either
-  implement it in the tick loop or take the field out; leaving it is the one
-  thing that should not persist.
+- **Swing is implemented** (it was stored and ignored). `rowToTick` in
+  `lib/model/position.ts` delays every second row by the swing's share of half
+  a row; `SongRenderer`, the playhead and the MIDI export all place a row with
+  it, the transport has a Swing box and `chiptune_set_song` takes `swing`. What
+  is left: the Issues panel's "rows shorter than a step" rule still measures a
+  straight row, and a swung second row is shorter than that.
 - **Seeking is not sample-faithful.** By design — see the README — but it means
   a mid-song scrub and a from-zero render differ in noise and filter state. Making
   it exact would mean a 1–2 s stall on every scrub.

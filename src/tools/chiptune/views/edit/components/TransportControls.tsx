@@ -21,6 +21,8 @@ export interface TransportControlsProps {
   onStop: () => void;
   onLoopToggle: () => void;
   onTempoChange: (bpm: number) => void;
+  /** Takes a swing from 0 to 1. Left out where the song is not edited: its swing is shown, and no other taken. */
+  onSwingChange?: (swing: number) => void;
   disabled?: boolean;
   /** Why playback stopped by itself, shown until it is played again. */
   error?: string | null;
@@ -42,6 +44,7 @@ export function TransportControls({
   onStop,
   onLoopToggle,
   onTempoChange,
+  onSwingChange,
   disabled = false,
   error = null,
 }: TransportControlsProps) {
@@ -127,6 +130,22 @@ export function TransportControls({
           onCommit={onTempoChange}
           className="w-16 px-2 py-1 bg-retro-dark border border-retro-grid/50 rounded font-mono text-xs text-white focus:outline-none focus:border-retro-cyan transition-colors"
           aria-label="Tempo in beats per minute"
+        />
+      </label>
+
+      <label
+        className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-gray-400"
+        title="How late every second row plays: 0 is straight, 100 is half a row late"
+      >
+        Swing
+        <NumberField
+          min={0}
+          max={100}
+          value={Math.round(tempo.swing * 100)}
+          disabled={disabled || !onSwingChange}
+          onCommit={(percent) => onSwingChange?.(percent / 100)}
+          className="w-14 px-2 py-1 bg-retro-dark border border-retro-grid/50 rounded font-mono text-xs text-white focus:outline-none focus:border-retro-cyan transition-colors disabled:opacity-50"
+          aria-label="Swing in percent"
         />
       </label>
     </div>

@@ -48,3 +48,46 @@ export function secondsPerRow(tempo: SongTempo): number {
 export function rowsToSeconds(rows: number, tempo: SongTempo): number {
   return Math.max(0, rows) * secondsPerRow(tempo);
 }
+
+/** A swing as a song may have it: 0 is straight, 1 delays every second row by half a row. */
+function swingOf(swing: number): number {
+  return Number.isFinite(swing) ? Math.max(0, Math.min(1, swing)) : 0;
+}
+
+/**
+ * How far a place in a pair of rows is moved by swing, in rows: nothing at
+ * the start of the pair, the whole delay at its second row, nothing again at
+ * its end. Rows are counted from the start of the song, and pair up from 0.
+ */
+function swingDelay(row: number, swing: number): number {
+  const into = row - Math.floor(row / 2) * 2;
+  return (into <= 1 ? into : 2 - into) * (swing / 2);
+}
+
+/**
+ * Where a row falls, in ticks, with the song's swing.
+ *
+ * Swing delays every second row by its share of half a row: the first row of
+ * a pair is that much longer and the second that much shorter, so a pair is
+ * as long as two rows and a song is as long as it was. The place is worked
+ * out from the row alone, which is what lets a render be cut into chunks
+ * anywhere. With no swing it is the row times the ticks in one, to the bit.
+ */
+export function rowToTick(row: number, ticksPerRow: number, swing: number): number {
+  const share = swingOf(swing);
+  if (share === 0) return row * ticksPerRow;
+  return row * ticksPerRow + swingDelay(row, share) * ticksPerRow;
+}
+
+/** The row a tick falls in, with the song's swing: `rowToTick` the other way round. */
+export function tickToRow(tick: number, ticksPerRow: number, swing: number): number {
+  if (!(ticksPerRow > 0)) return 0;
+  const rows = tick / ticksPerRow;
+  const share = swingOf(swing);
+  if (share === 0) return rows;
+  const pair = Math.floor(rows / 2) * 2;
+  const into = rows - pair;
+  // The first row of the pair lasts this long, and the second what is left of two.
+  const first = 1 + share / 2;
+  return pair + (into <= first ? into / first : 1 + (into - first) / (2 - first));
+}

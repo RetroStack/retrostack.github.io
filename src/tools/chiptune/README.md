@@ -58,6 +58,14 @@ release tail is kept, to within a step of the level. Oscillator phase, the noise
 and filter state do not match a from-zero render. Files are the canonical rendition;
 mid-bar playback is a preview.
 
+**Swing is a function of the row.** `rowToTick` (`lib/model/position.ts`) delays every
+second row by the swing's share of half a row: the first row of a pair is that much longer
+and the second that much shorter, so a song is as long as it was. The renderer places every
+note's start and end with it and carries nothing about it across a chunk's edge, which is
+what keeps chunk invariance; the playhead reads its row back with `tickToRow`, from the
+swing the worker reports beside `ticksPerRow`; the MIDI export places its notes the same
+way. With no swing it is the row times the ticks in one, to the bit.
+
 **The meters that follow the position read the song, not the renderer.** The track rail's
 voices meter and the piano roll's lit keys come from `lib/model/sounding.ts`: the notes the
 arrangement holds at the playing row, with no more voices than a chip has. `useSoundingNow`

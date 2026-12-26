@@ -32,6 +32,7 @@ import { AyDriver, SidDriver } from "@/tools/chiptune/lib/audio/instruments/driv
 import { audibleTrackIds, resolveInstrument, sequenceSong, type SequencedNote } from "@/tools/chiptune/lib/audio/sequencer";
 import { DATASHEET_CLOCK_HZ, RELEASE_TIMES_MS } from "@/tools/chiptune/lib/audio/chips/sidEnvelope";
 import { VOICES_PER_CHIP } from "@/tools/chiptune/lib/types";
+import { rowToTick } from "@/tools/chiptune/lib/model/position";
 
 /**
  * How long a voice keeps being fed its released note before it is truly idle,
@@ -170,6 +171,8 @@ export class SongRenderer {
   readonly frameRate: number;
   // Of the song, and so set again when an edited one is taken (`patch`).
   ticksPerRow = 0;
+  /** The song's swing: every second row is late by this share of half a row. */
+  swing = 0;
   totalFrames = 0;
   /** Where the last row ends, before the release tail. A looped song starts again from here. */
   songEndFrame = 0;
@@ -218,14 +221,15 @@ export class SongRenderer {
     const { bpm, rowsPerBeat } = song.tempo;
     const rowDurationSeconds = 60 / Math.max(1, bpm * rowsPerBeat);
     this.ticksPerRow = Math.max(1e-6, this.frameRate * rowDurationSeconds);
+    this.swing = song.tempo.swing;
 
     const sequenced = sequenceSong(song);
     const audible = audibleTrackIds(song);
 
-    const endTick = Math.ceil(sequenced.songEndRow * this.ticksPerRow);
+    const endTick = Math.ceil(this.tickOfRow(sequenced.songEndRow));
     this.totalTicks = endTick + songReleaseTailTicks(song);
     this.totalFrames = Math.ceil(this.totalTicks * this.samplesPerTick);
-    this.songEndFrame = Math.round(sequenced.songEndRow * this.ticksPerRow * this.samplesPerTick);
+    this.songEndFrame = Math.round(this.tickOfRow(sequenced.songEndRow) * this.samplesPerTick);
 
     return song.tracks.map((track) => ({
       track,
@@ -426,6 +430,14 @@ export class SongRenderer {
     for (const runtime of this.runtimes) runtime.driver.restore?.(this.voiceFrame(runtime, targetTick), this.frameRate);
   }
 
+  /**
+   * Where a row of the song falls, in engine ticks, with its swing. A function
+   * of the row alone: nothing about it is carried from one chunk to the next.
+   */
+  private tickOfRow(row: number): number {
+    return rowToTick(row, this.ticksPerRow, this.swing);
+  }
+
   /** Assign a tick's notes to voices, tracking starts and releases. */
   private updateVoices(runtime: TrackRuntime, tick: number): void {
     const { voices, notes } = runtime;
@@ -443,7 +455,7 @@ export class SongRenderer {
     // moves forward.
     while (runtime.cursor < notes.length) {
       const note = notes[runtime.cursor];
-      const startTick = Math.round(note.startRow * this.ticksPerRow);
+      const startTick = Math.round(this.tickOfRow(note.startRow));
       if (startTick > tick) break;
       runtime.cursor++;
       const voice = voices[note.voice] ?? voices[0];
@@ -458,7 +470,7 @@ export class SongRenderer {
     // the note was silent. Every note that gets a voice holds it for a tick.
     for (const voice of voices) {
       if (voice.note === null || voice.releaseTick !== null) continue;
-      const endTick = Math.max(Math.round(voice.note.endRow * this.ticksPerRow), voice.startTick + 1);
+      const endTick = Math.max(Math.round(this.tickOfRow(voice.note.endRow)), voice.startTick + 1);
       if (tick >= endTick) voice.releaseTick = 0;
     }
   }
@@ -508,7 +520,7 @@ export class SongRenderer {
     // Past the cursor every note starts after this tick, soonest first.
     for (let index = runtime.cursor; index < runtime.notes.length; index++) {
       const note = runtime.notes[index];
-      const wait = Math.round(note.startRow * this.ticksPerRow) - tick;
+      const wait = Math.round(this.tickOfRow(note.startRow)) - tick;
       if (wait > PREPARE_TICKS) break;
       const voiceIndex = runtime.voices[note.voice] ? note.voice : 0;
       const voice = runtime.voices[voiceIndex];

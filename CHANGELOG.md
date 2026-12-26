@@ -4868,3 +4868,10 @@ Landed early, as the part needed before Phase 2:
   takes a name in any case and with spaces around it, so "draft"
   deleted "Draft" unasked. The question names the snapshot as it
   is called.
+- Chiptune Studio plays swing, and the transport has a Swing box
+  beside the tempo. Swing was in every song, validated and kept
+  by every file, and a song played straight whatever it was set
+  to. Every second row plays late by the swing's share of half a
+  row, in playback, in every export and in the MIDI file, and the
+  playhead follows. A song is as long as it was. For agents:
+  `chiptune_set_song` takes `swing`.

@@ -443,8 +443,18 @@ runAgentContracts({
         name: "sets the tempo the transport shows, and the master level",
         input: { bpm: 150, masterVolume: 0.5 },
         assert: (result) => {
-          expect(result).toEqual({ ok: true, result: { bpm: 150, masterVolume: 0.5, change: "Set tempo to 150 BPM; Changed master volume" } });
+          expect(result).toEqual({ ok: true, result: { bpm: 150, swing: 0, masterVolume: 0.5, change: "Set tempo to 150 BPM; Changed master volume" } });
           expect(screen.getByLabelText("Tempo in beats per minute")).toHaveValue(150);
+        },
+      },
+      {
+        // Swing had a reducer and a place in every file, and no control and no tool.
+        name: "sets the swing the transport shows, as a share of half a row",
+        input: { swing: 0.5 },
+        assert: async (result, { call }) => {
+          expect(result).toEqual({ ok: true, result: { bpm: 120, swing: 0.5, masterVolume: expect.any(Number), change: "Set swing to 50%" } });
+          expect(screen.getByLabelText("Swing in percent")).toHaveValue(50);
+          expect(await call("chiptune_get_song")).toMatchObject({ result: { tempo: { swing: 0.5 } } });
         },
       },
     ],

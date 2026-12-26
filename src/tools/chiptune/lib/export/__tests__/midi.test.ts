@@ -192,6 +192,25 @@ describe("encodeMidi", () => {
   });
 
   /*
+   * The file left swing out on purpose while the preview played straight: a
+   * file that swung when the song did not would have been the worse of the
+   * two. The song swings now, and the file with it.
+   */
+  it("places the notes of every second row late, as the song plays them with swing", () => {
+    const base = loopedSong(8, "ay-square-lead");
+    const starts = (swing: number) => notesOn(parseMidi(encodeMidi({ ...base, tempo: { ...base.tempo, swing } })).tracks[1]).map((event) => event.tick);
+    const ticksPerRow = MIDI_PPQ / base.tempo.rowsPerBeat;
+
+    const straight = starts(0);
+    const swung = starts(0.5);
+
+    expect(straight.slice(0, 4)).toEqual([0, ticksPerRow, 2 * ticksPerRow, 3 * ticksPerRow]);
+    // A quarter of a row late on rows 1 and 3, and on time on rows 0 and 2.
+    expect(swung.slice(0, 4)).toEqual([0, ticksPerRow * 1.25, 2 * ticksPerRow, ticksPerRow * 3.25]);
+    expect(swung).toHaveLength(straight.length);
+  });
+
+  /*
    * A song may have from one to sixteen rows to the beat, and 96 ticks do not
    * divide by all of them: by five, seven, nine, ten, eleven, thirteen,
    * fourteen or fifteen a row is not a whole number of ticks. Each note is

@@ -209,6 +209,30 @@ describe("playing", () => {
     expect(result.current.getPositionFrame()).toBe(Math.round(0.05 * fakes.context.sampleRate));
   });
 
+  it("reads a swung song's position in its own rows, before the first play and after", async () => {
+    const fakes = harness();
+    const song = audibleSong();
+    const swung = { ...song, tempo: { ...song.tempo, swing: 0.8 } };
+    const { result } = render(swung, fakes);
+    const straightRow = render(song, harness()).result.current.rowToFrame(1);
+
+    // Row 1 is late by 0.4 of a row, and row 2 is where it was.
+    expect(result.current.rowToFrame(1)).toBeCloseTo(straightRow * 1.4, 0);
+    expect(result.current.rowToFrame(2)).toBeCloseTo(straightRow * 2, 0);
+    expect(result.current.frameToRow(result.current.rowToFrame(1))).toBeCloseTo(1, 2);
+    expect(Math.floor(result.current.frameToRow(straightRow * 1.2))).toBe(0);
+
+    await act(async () => {
+      await result.current.play();
+    });
+    await waitFor(() => expect(result.current.totalFrames).toBeGreaterThan(0));
+
+    // The same from what the worker reports of the song it is rendering.
+    const row = result.current.rowToFrame(2) / 2;
+    expect(result.current.rowToFrame(1)).toBeCloseTo(row * 1.4, 0);
+    expect(result.current.frameToRow(result.current.rowToFrame(3))).toBeCloseTo(3, 2);
+  });
+
   it("converts between frames and rows once a song has loaded", async () => {
     const fakes = harness();
     const { result } = render(audibleSong(), fakes);

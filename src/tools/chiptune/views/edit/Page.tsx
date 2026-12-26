@@ -35,6 +35,7 @@ import {
   setClipRepeats,
   setMasterVolume,
   setTempo,
+  setSwing,
   updateChord,
   updateClip,
   updateTrack,
@@ -908,6 +909,7 @@ export function Page() {
             onTempoChange={(bpm) =>
               isReadOnly ? setListening({ songId: song.metadata.id, bpm }) : edit((current) => setTempo(current, bpm))
             }
+            onSwingChange={isReadOnly ? undefined : (swing) => edit((current) => setSwing(current, swing))}
             disabled={song.tracks.length === 0}
             error={playback.lastError}
           />

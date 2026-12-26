@@ -141,6 +141,27 @@ describe("TransportControls", () => {
     return handlers;
   }
 
+  it("shows the swing as a percentage, and gives a new one as the share it is", () => {
+    const onSwingChange = jest.fn();
+    mount({ tempo: { ...TEMPO, swing: 0.25 }, onSwingChange });
+
+    const swing = screen.getByLabelText("Swing in percent") as HTMLInputElement;
+    expect(swing.value).toBe("25");
+    fireEvent.focus(swing);
+    fireEvent.change(swing, { target: { value: "60" } });
+    fireEvent.blur(swing);
+
+    expect(onSwingChange).toHaveBeenCalledWith(0.6);
+  });
+
+  it("shows the swing of a song that is not edited, and takes no other", () => {
+    mount({ tempo: { ...TEMPO, swing: 0.5 } });
+
+    const swing = screen.getByLabelText("Swing in percent") as HTMLInputElement;
+    expect(swing.value).toBe("50");
+    expect(swing).toBeDisabled();
+  });
+
   it("plays, and becomes pause once it is playing", () => {
     const { onPlay } = mount();
     fireEvent.click(screen.getByRole("button", { name: "Play" }));

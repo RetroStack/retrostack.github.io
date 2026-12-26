@@ -138,6 +138,7 @@ export class RenderSession {
       sampleRate: renderer.sampleRate,
       frameRate: renderer.frameRate,
       ticksPerRow: renderer.ticksPerRow,
+      swing: renderer.swing,
       trackIds: command.song.tracks.map((track) => track.id),
     };
   }

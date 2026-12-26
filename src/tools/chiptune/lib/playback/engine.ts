@@ -85,6 +85,8 @@ export interface PlaybackSnapshot {
   /** Engine tick rate, so a frame position can be turned into a row. */
   frameRate: number;
   ticksPerRow: number;
+  /** The swing of the song being rendered, which with `ticksPerRow` says where a row falls. */
+  swing: number;
   trackIds: TrackId[];
   /** Peak level per track over the chunk currently sounding. */
   trackPeaks: number[];
@@ -139,6 +141,7 @@ export class AudioEngine {
   private requestFrame = 0;
   private frameRate = 0;
   private ticksPerRow = 0;
+  private swing = 0;
   private trackIds: TrackId[] = [];
   private loopEnabled = false;
 
@@ -203,6 +206,7 @@ export class AudioEngine {
       sampleRate: this.context?.sampleRate ?? 0,
       frameRate: this.frameRate,
       ticksPerRow: this.ticksPerRow,
+      swing: this.swing,
       trackIds: this.trackIds,
       trackPeaks: this.currentChunk()?.trackPeaks ?? [],
       stats: {
@@ -513,6 +517,7 @@ export class AudioEngine {
         this.songEndFrame = event.songEndFrame;
         this.frameRate = event.frameRate;
         this.ticksPerRow = event.ticksPerRow;
+        this.swing = event.swing;
         this.trackIds = event.trackIds;
         if (this.state === "loading") this.setState("stopped");
         else this.emit();

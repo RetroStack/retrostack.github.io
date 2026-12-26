@@ -64,7 +64,7 @@ const REDUCERS: AgentCoverageMap<keyof typeof Reducers, EditorToolName> = {
   removeNote: { tool: "chiptune_edit_notes", op: "remove" },
   removeNotes: { tool: "chiptune_edit_notes", op: "remove" },
   setTempo: { tool: "chiptune_set_song", op: "bpm" },
-  setSwing: { excluded: NO_CONTROL },
+  setSwing: { tool: "chiptune_set_song", op: "swing" },
   setLengthBars: { excluded: NO_CONTROL },
   setKey: { excluded: NO_CONTROL },
   addChord: { tool: "chiptune_edit_chords", op: "add" },
@@ -233,6 +233,7 @@ const PANELS = {
     onStop: { tool: "chiptune_transport", op: "stop" },
     onLoopToggle: { tool: "chiptune_transport", op: "loop" },
     onTempoChange: { tool: "chiptune_set_song", op: "bpm" },
+    onSwingChange: { tool: "chiptune_set_song", op: "swing" },
   } satisfies AgentCoverageMap<Handlers<TransportControlsProps>, EditorToolName>,
   mixer: {
     onClose: CLOSES,
