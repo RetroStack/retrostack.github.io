@@ -20,7 +20,7 @@ import { useDisplayStore } from "@/tools/ide/store/display-store";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
 import { replaceSavedSourceQuestion } from "@/tools/ide/lib/confirm-questions";
 import { listSavedSources } from "@/tools/ide/lib/persistence";
-import { openSavedProgram, saveProgramAs, shareLink } from "@/tools/ide/lib/programs";
+import { copyShareLink, openSavedProgram, saveProgramAs } from "@/tools/ide/lib/programs";
 import LoadModal from "./LoadModal";
 import ExampleModal from "./ExampleModal";
 import { examplesFor, type Example } from "@/tools/ide/lib/examples";
@@ -34,7 +34,6 @@ import { ToolbarButton } from "@/core/editor/components/ToolbarButton";
 
 import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
 
-import { copyToClipboard } from "@/tools/ide/lib/clipboard";
 import TextPromptModal from "./TextPromptModal";
 import { loadMachineConfig } from "@/tools/ide/lib/machine-manifest";
 import { errorMessage } from "@/core/lib/errors";
@@ -199,7 +198,7 @@ export default function Toolbar() {
         Load
       </button>
       <button
-        onClick={() => void copyToClipboard(shareLink(), "Share URL copied to clipboard!")}
+        onClick={() => void copyShareLink()}
         className="px-3 py-0.5 bg-transparent text-text-muted hover:text-text-primary rounded text-sm"
         title="Copy shareable URL to clipboard"
       >

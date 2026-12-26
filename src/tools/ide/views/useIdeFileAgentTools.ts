@@ -19,6 +19,7 @@ import { importProjectArchive, projectArchiveName } from "@/tools/ide/lib/projec
 import { captureScreen } from "@/tools/ide/lib/screenshot";
 import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
 import { DAMAGED_SHARE_LINK, readShareHash } from "@/tools/ide/lib/url-share";
+import { URL_LENGTH_MESSAGES } from "@/core/lib/storage/sharingUtils";
 import { useCassetteStore } from "@/tools/ide/store/cassette-store";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useEditorStore, type EditorMode } from "@/tools/ide/store/editor-store";
@@ -96,8 +97,19 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
             if (!blob) throw new AgentToolError("conflict", "The emulator's display is not on screen; open the Emulator panel with ide_set_view.");
             return fileOutput(new Uint8Array(await blob.arrayBuffer()), { name: `screenshot-${Date.now()}.png`, type: "image/png", download });
           }
-          case "share_link":
-            return { url: shareLink(), mode: editor.editorMode };
+          case "share_link": {
+            const { url, status, tooBig } = shareLink();
+            return {
+              url,
+              mode: editor.editorMode,
+              characters: url.length,
+              status,
+              tooBig,
+              // What the page says of the link's length, and for one too large the way to send the program.
+              ...(tooBig ? { note: URL_LENGTH_MESSAGES.error, advice: "ide_export_file with kind source gives the program as a file to send." } : {}),
+              ...(!tooBig && status === "warning" ? { note: URL_LENGTH_MESSAGES.warning } : {}),
+            };
+          }
         }
       },
 

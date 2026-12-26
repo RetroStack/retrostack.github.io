@@ -1,3 +1,4 @@
+import { inflateRawSync } from "node:zlib";
 import { test, expect } from "@playwright/test";
 import { gotoSettled, settle } from "./support/settle";
 import { ide, hasTrs80Roms, announceRomSkip, TRS80_ROMS } from "./support/importedTools";
@@ -227,7 +228,8 @@ test.describe("IDE share links to a BASIC program", () => {
       .poll(() => page.evaluate(() => (window as unknown as { __copied?: string }).__copied))
       .toBeTruthy()
       .then(() => page.evaluate(() => (window as unknown as { __copied?: string }).__copied!));
-    const shared = JSON.parse(Buffer.from(new URL(copied).hash.slice("#share=".length), "base64").toString("utf8"));
+    // A link made now is versioned and compressed: #share=2: and URL-safe base64 of the deflated JSON.
+    const shared = JSON.parse(inflateRawSync(Buffer.from(new URL(copied).hash.slice("#share=2:".length), "base64url")).toString("utf8"));
     expect(shared).toMatchObject({ mode: "basic", machineId: "trs80-model1" });
     expect(shared.basicSource).toContain('PRINT "FROM A LINK"');
   });

@@ -6,7 +6,8 @@
  * copied a link to the assembly program.
  */
 import "@/tools/ide/testing/dom-setup";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useToastStore } from "@/tools/ide/store/toast-store";
 import Toolbar from "@/tools/ide/components/ui/Toolbar";
 import { copyToClipboard } from "@/tools/ide/lib/clipboard";
 import { loadNamedSource, saveNamedSource } from "@/tools/ide/lib/persistence";
@@ -149,5 +150,39 @@ describe("Share", () => {
 
     expect(copied()).toMatchObject({ source: "; THE ASSEMBLY PROGRAM", machineId: MACHINE });
     expect(copied().mode).toBeUndefined();
+  });
+
+  /*
+   * A link was copied whatever its length, and nothing said when it had grown
+   * past what a chat or a mail carries: it arrived cut short, and opened as
+   * a damaged link.
+   */
+  describe("a long program", () => {
+    /** Lines that do not repeat, so that they do not compress away. */
+    const lines = (count: number) =>
+      Array.from({ length: count }, (_, i) => `L${((i + 7) * 2654435761 % 4294967296).toString(36)}: LD A,${(i * 37) & 0xff} ; ${((i + 3) * 40503 % 65536).toString(36)}`).join("\n");
+    const toasts = () => useToastStore.getState().toasts.map((toast) => [toast.type, toast.message]);
+
+    beforeEach(() => useToastStore.setState({ toasts: [] }));
+
+    it("is copied with a word that the link is long", async () => {
+      open("assembly");
+      act(() => useEditorStore.setState({ source: lines(160) }));
+
+      fireEvent.click(screen.getByRole("button", { name: "Share" }));
+
+      await waitFor(() => expect(toasts()).toEqual([["info", "Share URL copied to clipboard. This link is long, and some browsers and services may cut it short."]]));
+      expect(copied().source).toBe(lines(160));
+    });
+
+    it("is not copied once it is too large for a link, and says what to do instead", async () => {
+      open("assembly");
+      act(() => useEditorStore.setState({ source: lines(1500) }));
+
+      fireEvent.click(screen.getByRole("button", { name: "Share" }));
+
+      await waitFor(() => expect(toasts()).toEqual([["error", "Too large to share as a link. Send it as a file instead."]]));
+      expect(copyToClipboard).not.toHaveBeenCalled();
+    });
   });
 });

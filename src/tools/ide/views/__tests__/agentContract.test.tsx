@@ -475,11 +475,36 @@ runAgentContracts({
         arrange: () => editor().setSource("; shared"),
         assert: async (outcome, { call }) => {
           const url = result(outcome).url as string;
-          expect(url).toContain("#share=");
-          expect(result(outcome).mode).toBe("assembly");
+          expect(url).toContain("#share=2:");
+          // With how long it is, as the page judges it before copying.
+          expect(result(outcome)).toEqual({ url, mode: "assembly", characters: url.length, status: "ok", tooBig: false });
           editor().setSource("; something else");
           await call("ide_open_share_link", { url });
           expect(editor().source).toBe("; shared");
+        },
+      },
+      {
+        // A link was given whatever its length, with nothing to say it would not arrive whole.
+        name: "says a program is too large for a link, and how to send it instead",
+        input: { kind: "share_link" },
+        arrange: () => editor().setSource(Array.from({ length: 1500 }, (_, i) => `L${((i + 7) * 2654435761 % 4294967296).toString(36)}: LD A,${(i * 37) & 0xff} ; ${((i + 3) * 40503 % 65536).toString(36)}`).join("\n")),
+        assert: (outcome) =>
+          expect(result(outcome)).toMatchObject({
+            status: "error",
+            tooBig: true,
+            note: "Too large to share as a link. Send it as a file instead.",
+            advice: "ide_export_file with kind source gives the program as a file to send.",
+          }),
+      },
+      {
+        name: "still opens a link made before links were compressed",
+        input: { kind: "share_link" },
+        assert: async (_outcome, { call }) => {
+          const legacy = `https://retrostack.org/tools/ide/#share=${Buffer.from(JSON.stringify({ source: "; AN OLD LINK", machineId: editor().machineId, cpu: editor().cpu, syntax: editor().syntaxVariant }), "utf8").toString("base64")}`;
+
+          await call("ide_open_share_link", { url: legacy });
+
+          expect(editor().source).toBe("; AN OLD LINK");
         },
       },
       {

@@ -143,7 +143,7 @@ export const ideExportFile = defineAgentTool({
   name: "ide_export_file",
   title: "Export a file",
   description:
-    "Export the program, binary, listing, project, log, tape, screenshot or share link. download: true saves it. The binary comes as the machine's own kind of file (a PRG on a C64, a CMD on a TRS-80, S19 on a SWTPC, else the bytes alone) unless format says another. A CMD is named .cmd.bin, since Windows runs a .cmd as a script.",
+    "Export the program, binary, listing, project, log, tape, screenshot or share link. download: true saves it. The binary comes as the machine's own kind of file (a PRG on a C64, a CMD on a TRS-80, S19 on a SWTPC, else the bytes alone) unless format says another. A CMD is named .cmd.bin, since Windows runs a .cmd as a script. A share link comes with its length's status; tooBig means it would not arrive whole.",
   inputSchema: s.object(
     {
       kind: s.enumOf(["source", "binary", "listing", "project", "log_csv", "cassette_recording", "screenshot", "share_link"], {

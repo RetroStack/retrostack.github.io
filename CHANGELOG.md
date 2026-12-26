@@ -4748,3 +4748,11 @@ Landed early, as the part needed before Phase 2:
   of the 8255's port C, as the board's does, and what a program
   makes by toggling that bit is heard at its pitch: the monitor's
   own tone loop gives its 1 kHz.
+- The IDE's share links are compressed, versioned and measured, as
+  the other tools' are: `#share=2:` and the program deflated, in
+  URL-safe base64, well under half the length a link had. Share
+  says when a link is long, and does not copy one too large to
+  arrive whole. Every link made before still opens; a link made
+  now does not open in a build from before this one. For agents:
+  `ide_export_file` with `kind: "share_link"` returns `status`
+  and `tooBig`.

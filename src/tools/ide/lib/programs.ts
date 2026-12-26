@@ -18,7 +18,10 @@ import {
   saveNamedSource,
 } from "@/tools/ide/lib/persistence";
 import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
-import { encodeShareUrl, type ShareData } from "@/tools/ide/lib/url-share";
+import { shareLinkFor, type ShareData, type ShareLink } from "@/tools/ide/lib/url-share";
+import { copyToClipboard } from "@/tools/ide/lib/clipboard";
+import { useToastStore } from "@/tools/ide/store/toast-store";
+import { URL_LENGTH_MESSAGES } from "@/core/lib/storage/sharingUtils";
 import { useEditorStore, type EditorMode } from "@/tools/ide/store/editor-store";
 import { PROGRAM_FORMATS, programFile } from "@/tools/ide/lib/program-formats";
 import type { ProgramFormat } from "@/tools/ide/lib/types/machine-config";
@@ -70,13 +73,30 @@ export function openTutorialStep(code: string): void {
   switchEditorMode("assembly");
 }
 
-/** A link that opens the program the editor shows, on this machine. */
-export function shareLink(): string {
+/** A link that opens the program the editor shows, on this machine, with whether it can be sent. */
+export function shareLink(): ShareLink {
   const editor = useEditorStore.getState();
   const link: ShareData = { source: editor.source, machineId: editor.machineId, cpu: editor.cpu, syntax: editor.syntaxVariant };
-  return encodeShareUrl(
+  return shareLinkFor(
     editor.editorMode === "basic" ? { ...link, source: "", mode: "basic", basicSource: editor.basicSource } : link,
   );
+}
+
+/**
+ * Copy that link, as Share does, and say where its length matters. A program
+ * too large for a link is not copied: the link would arrive cut short, and
+ * open as a damaged one.
+ */
+export async function copyShareLink(): Promise<boolean> {
+  const { url, status, tooBig } = shareLink();
+  const toasts = useToastStore.getState();
+  if (tooBig) {
+    toasts.addToast(URL_LENGTH_MESSAGES.error, "error");
+    return false;
+  }
+  if (!(await copyToClipboard(url, status === "ok" ? "Share URL copied to clipboard!" : undefined))) return false;
+  if (status !== "ok") toasts.addToast(`Share URL copied to clipboard. ${URL_LENGTH_MESSAGES.warning}`, "info");
+  return true;
 }
 
 /** Open a shared program, and show the buffer it went into. False when the build has no such machine. */

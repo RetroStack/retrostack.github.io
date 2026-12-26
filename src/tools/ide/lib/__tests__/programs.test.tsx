@@ -163,7 +163,7 @@ describe("sharing", () => {
   it("links to the BASIC program in BASIC mode", () => {
     setup("basic");
 
-    const shared = decode(shareLink());
+    const shared = decode(shareLink().url);
 
     expect(shared).toMatchObject({ machineId: MACHINE, mode: "basic", basicSource: "10 REM THE BASIC PROGRAM" });
     // The assembly program was not what the user shared.
@@ -173,7 +173,7 @@ describe("sharing", () => {
   it("links to the assembly program in assembly mode, in the shape every link so far has", () => {
     setup("assembly");
 
-    expect(decode(shareLink())).toEqual({
+    expect(decode(shareLink().url)).toEqual({
       source: "; THE ASSEMBLY PROGRAM",
       machineId: MACHINE,
       cpu: editor().cpu,
@@ -183,7 +183,7 @@ describe("sharing", () => {
 
   it("opens a BASIC link into the BASIC buffer, shown, and leaves the assembly program alone", () => {
     setup("basic");
-    const link = decode(shareLink());
+    const link = decode(shareLink().url);
     useEditorStore.setState({ editorMode: "assembly", basicSource: "10 REM SOMETHING ELSE" });
 
     expect(openShare(link)).toBe(true);

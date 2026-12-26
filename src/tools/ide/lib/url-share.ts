@@ -1,11 +1,29 @@
 /**
- * URL-based code sharing using base64-encoded data in the URL hash.
+ * URL-based code sharing: the program in the URL hash.
  *
- * Format: #share=<base64(JSON({source, machineId, cpu, syntax}))>, with
+ * What is shared is JSON({source, machineId, cpu, syntax}), with
  * `mode: "basic"` and `basicSource` added when the program is a BASIC one.
+ *
+ * A link made now is `#share=2:<base64url(deflate(JSON))>`: versioned,
+ * compressed and URL-safe, as the other tools' links are, and measured before
+ * it is handed over. Every link made before is `#share=<base64(JSON)>`, with
+ * no version and no limit to its length, and is still read: plain base64
+ * holds no colon, so the one cannot be taken for the other.
  */
 
-import { base64ToUtf8, utf8ToBase64 } from "@/core/lib/encoding/base64";
+import { base64ToUtf8 } from "@/core/lib/encoding/base64";
+import {
+  base64urlDecode,
+  base64urlEncode,
+  compressData,
+  decompressData,
+  getUrlLengthStatus,
+  MAX_COMPRESSED_SHARE_BYTES,
+  type UrlLengthStatus,
+} from "@/core/lib/storage/sharingUtils";
+
+/** What follows `#share=` in a link made now: the version of what comes after it. */
+const VERSION_PREFIX = "2:";
 
 export interface ShareData {
   /** The assembly program. Empty in a link to a BASIC program. */
@@ -18,9 +36,25 @@ export interface ShareData {
   basicSource?: string;
 }
 
+/** A link, and whether it can be sent. */
+export interface ShareLink {
+  url: string;
+  /** How comfortably it fits: browsers, chats and mail differ on how long a link they carry. */
+  status: UrlLengthStatus;
+  /** Too long to arrive whole, or more than a link is unpacked from: either way it would open as a damaged one. */
+  tooBig: boolean;
+}
+
+/** A link to a program on this page, with how long it came out. */
+export function shareLinkFor(data: ShareData): ShareLink {
+  const compressed = compressData(new TextEncoder().encode(JSON.stringify(data)));
+  const url = `${window.location.origin}${window.location.pathname}#share=${VERSION_PREFIX}${base64urlEncode(compressed)}`;
+  const status = getUrlLengthStatus(url);
+  return { url, status, tooBig: status === "error" || compressed.length > MAX_COMPRESSED_SHARE_BYTES };
+}
+
 export function encodeShareUrl(data: ShareData): string {
-  const encoded = utf8ToBase64(JSON.stringify(data));
-  return `${window.location.origin}${window.location.pathname}#share=${encoded}`;
+  return shareLinkFor(data).url;
 }
 
 /**
@@ -38,7 +72,10 @@ export function readShareHash(hash: string): ShareReading {
   if (!hash.startsWith("#share=")) return { kind: "none" };
   try {
     const encoded = hash.slice(7);
-    const json = base64ToUtf8(encoded);
+    // Unpacked no further than a share may hold: a link is a thing anyone can make.
+    const json = encoded.startsWith(VERSION_PREFIX)
+      ? new TextDecoder().decode(decompressData(base64urlDecode(encoded.slice(VERSION_PREFIX.length))))
+      : base64ToUtf8(encoded);
     const data = JSON.parse(json);
     if (!data || typeof data.source !== "string") return { kind: "damaged" };
     // A link is a BASIC one only when it carries the program to show for it.
@@ -48,7 +85,7 @@ export function readShareHash(hash: string): ShareReading {
     delete assembly.basicSource;
     return { kind: "share", data: assembly as ShareData };
   } catch {
-    // Not base64, not UTF-8 or not JSON: the link did not arrive whole.
+    // Not base64, not what a link is packed as, not UTF-8 or not JSON: the link did not arrive whole.
     return { kind: "damaged" };
   }
 }
