@@ -5,6 +5,7 @@
  * @module tools/ide/views/useIdeProgramAgentTools
  */
 
+import { useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { pageText, readFileArgument } from "@/core/agent/lib/files";
 import { AgentToolError, type JsonValue } from "@/core/agent/lib/registry";
@@ -93,6 +94,20 @@ export function useIdeProgramAgentTools(state: IdeAgentState): void {
   const hydrated = useEditorStore((s) => s.hydrated);
   const latest = useLatest(state);
   const disposable = (mode: EditorMode) => latest.current.programs.disposable(mode, latest.current.machineConfig);
+  /**
+   * The file calls the user was asked about, by their input. A file is read
+   * between the question and the write, and the program it replaces can
+   * become somebody's in that time. A call that was not asked looks again
+   * before it writes, and one this does not hold is taken as not asked.
+   */
+  const askedAbout = useRef(new WeakSet<object>());
+  /**
+   * The programs a source file may replace. With a name in the call, the one
+   * that name says, which is the name it is opened under. Named only by its
+   * Files path, either: its name is the stored file's, not the path's text,
+   * and is not known until the file is read.
+   */
+  const mayReplace = (file: { name?: string }): EditorMode[] => (file.name !== undefined ? [sourceModeOf(file.name)] : ["assembly", "basic"]);
 
   useAgentTools(
     IDE_PROGRAM_SPECS,
@@ -143,7 +158,8 @@ export function useIdeProgramAgentTools(state: IdeAgentState): void {
       },
 
       ide_write_source: {
-        run: async ({ text, file, mode, fromLine, toLine }, ctx) => {
+        run: async (input, ctx) => {
+          const { text, file, mode, fromLine, toLine } = input;
           if ((text === undefined) === (file === undefined)) throw new AgentToolError("invalid-input", "Give the program as text or as a file, one of the two.");
           if (file !== undefined) {
             if (mode !== undefined || fromLine !== undefined || toLine !== undefined) {
@@ -152,6 +168,10 @@ export function useIdeProgramAgentTools(state: IdeAgentState): void {
             const { name, bytes } = await readFileArgument(file);
             const source = sourceTextOf(name, bytes);
             if (!source.ok) throw new AgentToolError("invalid-input", source.reason);
+            // Looked at again, now that the file is read and its name known: nothing awaits between this and the write.
+            if (!askedAbout.current.has(input) && !disposable(sourceModeOf(name))) {
+              throw new AgentToolError("conflict", `The program "${name}" would replace has changed since this call was checked. Call again, and the user is asked first.`);
+            }
             // As Open File does: the buffer the name says, shown, under the file's name.
             const opened = ctx.commit(() => openSourceText(name, source.text));
             latest.current.programs.wrote(opened, source.text);
@@ -171,11 +191,14 @@ export function useIdeProgramAgentTools(state: IdeAgentState): void {
         },
         // An insertion loses nothing; neither does writing over a program no one wrote. A
         // call that would fail is not put to the user.
-        needsConfirm: ({ text, file, mode, fromLine, toLine }) => {
-          // A file replaces the whole of the program its name says, where the call is one that will be made at all.
+        needsConfirm: (input) => {
+          const { text, file, mode, fromLine, toLine } = input;
+          // A file replaces the whole of a program, where the call is one that will be made at all.
           if (file !== undefined) {
             if (text !== undefined || mode !== undefined || fromLine !== undefined || toLine !== undefined) return false;
-            return !disposable(sourceModeOf(file.name ?? file.path ?? ""));
+            const ask = mayReplace(file).some((program) => !disposable(program));
+            if (ask) askedAbout.current.add(input);
+            return ask;
           }
           if (text === undefined) return false;
           if (fromLine !== undefined && toLine === fromLine - 1) return false;

@@ -30,6 +30,8 @@ import { openProjectFile } from "@/tools/ide/lib/project-files";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { Page } from "@/tools/ide/views/Page";
 import { downloads } from "@/core/lib/__tests__/moduleMocks";
+import { FileSystem } from "@/core/vfs/lib/FileSystem";
+import { getFileSystem } from "@/core/vfs/lib/instance";
 
 jest.mock("@/tools/ide/lib/use-emulator-worker", () => ({
   useEmulatorWorker: jest.requireActual("@/tools/ide/testing/in-process-emulator").useInProcessEmulatorWorker,
@@ -47,6 +49,20 @@ let sharedBasicLink = "";
 let sharedImsaiLink = "";
 
 jest.setTimeout(20_000);
+
+/** A text file in the site's Files, as a call names one by its path. */
+async function inFiles(path: string, text: string): Promise<void> {
+  const fs = await getFileSystem();
+  await fs.ensureFolder(path.slice(0, path.lastIndexOf("/")));
+  await fs.writeFile(path, { encoding: "text", data: text });
+}
+
+/** Puts back a Files read that a case slowed down. */
+let restoreRead: (() => void) | null = null;
+afterEach(() => {
+  restoreRead?.();
+  restoreRead = null;
+});
 
 beforeAll(async () => {
   await loadInProcessWorker();
@@ -277,6 +293,80 @@ runAgentContracts({
         confirm: false,
         assert: (outcome) =>
           expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: "A file is opened whole, in the buffer its name says: give no mode and no lines with it." } }),
+      },
+      {
+        /*
+         * The question was put by the path's text, and the program replaced
+         * was the one the stored file's name says. Files reads
+         * "/Programs/lander.bas/" as "/Programs/lander.bas": the path does not
+         * end in .bas, so the assembly program was judged, found to be
+         * nobody's, and the user's BASIC program was replaced unasked.
+         */
+        name: "asks before a file named only by its Files path replaces the user's BASIC program, however the path is written",
+        input: { file: { path: "/Programs/lander.bas/" } },
+        confirm: false,
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1" })).toMatchObject({ ok: true });
+          await waitFor(() => expect(editor().basicDialect).not.toBeNull());
+          act(() => editor().setBasicSource("10 REM MINE\n"));
+          await inFiles("/Programs/lander.bas", '10 PRINT "FROM FILES"\n');
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "declined" } });
+          expect(editor().basicSource).toBe("10 REM MINE\n");
+        },
+      },
+      {
+        // Its name is the stored file's, which is not known until it is read: either program may be the one.
+        name: "asks about a file named only by its path when either program is the user's",
+        input: { file: { path: "/Programs/tiny.asm" } },
+        confirm: false,
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1" })).toMatchObject({ ok: true });
+          await waitFor(() => expect(editor().basicDialect).not.toBeNull());
+          act(() => editor().setBasicSource("10 REM MINE\n"));
+          await inFiles("/Programs/tiny.asm", "        RET\n");
+        },
+        assert: (outcome, { asked }) => {
+          expect(asked.map((request) => request.confirmation.title)).toEqual(["Replace the program?"]);
+          expect(outcome).toMatchObject({ ok: false, error: { code: "declined" } });
+        },
+      },
+      {
+        name: "opens a file from Files by its path, unasked, where neither program is anybody's",
+        input: { file: { path: "/Programs/free.asm" } },
+        confirm: false,
+        arrange: () => inFiles("/Programs/free.asm", "        RET\n"),
+        assert: (outcome) => {
+          expect(result(outcome)).toEqual({ mode: "assembly", lines: 2, opened: "free.asm" });
+          expect(editor()).toMatchObject({ source: "        RET\n", fileName: "free.asm" });
+        },
+      },
+      {
+        /*
+         * A file is read between the question and the write. The call was
+         * let through because the program was nobody's, and what the user
+         * typed while the file was being read was replaced unasked.
+         */
+        name: "does not replace what the user typed while the file was being read: the call is refused, to be asked about next time",
+        input: { file: { path: "/Programs/slow.asm", name: "slow.asm" } },
+        confirm: false,
+        arrange: async () => {
+          await inFiles("/Programs/slow.asm", "        RET\n");
+          const read = FileSystem.prototype.readFile;
+          const spy = jest.spyOn(FileSystem.prototype, "readFile").mockImplementation(async function (this: FileSystem, path: string) {
+            act(() => editor().setSource("; typed while the file was being read\n"));
+            return read.call(this, path);
+          });
+          restoreRead = () => spy.mockRestore();
+        },
+        assert: (outcome) => {
+          expect(outcome).toEqual({
+            ok: false,
+            error: { code: "conflict", message: 'The program "slow.asm" would replace has changed since this call was checked. Call again, and the user is asked first.' },
+          });
+          expect(editor().source).toBe("; typed while the file was being read\n");
+        },
       },
       {
         name: "does not open a BASIC program on a machine with no BASIC, and says so",

@@ -4817,3 +4817,12 @@ Landed early, as the part needed before Phase 2:
   assembly one, under the file's name. Load read only programs
   saved in the browser, and the Tools menu only project ZIPs. For
   agents: `ide_write_source` takes `file`.
+- An agent's `ide_write_source` with a file asks before it replaces
+  a program the user wrote, whichever program that turns out to be.
+  The question was put by the text of a Files path and the program
+  replaced was the one the stored file's name says, so a path
+  written with a trailing slash replaced the user's BASIC program
+  unasked; and what the user typed while the file was being read
+  was replaced too. A file named only by its path is asked about
+  when either program is the user's, and the call looks again
+  once the file is read.
