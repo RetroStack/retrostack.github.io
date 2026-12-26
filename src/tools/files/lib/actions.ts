@@ -13,7 +13,8 @@ import { triggerDownload } from "@/core/lib/download";
 import { payloadToBlob } from "@/core/vfs/lib/blob";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { joinPath } from "@/core/vfs/lib/path";
-import type { VfsEncoding, VfsNode } from "@/core/vfs/lib/types";
+import type { VfsEncoding, VfsNode, VfsPayload } from "@/core/vfs/lib/types";
+import { isVfsError } from "@/core/vfs/lib/errors";
 import { getFileType, UNKNOWN_TYPE_ID, UNKNOWN_TYPE_LABEL, VFS_FILE_TYPES, type VfsFileType } from "@/core/vfs/lib/fileTypes";
 
 /**
@@ -34,6 +35,55 @@ export const FILES_REASONS = {
   typeBuiltIn: "Built-in files keep the type they came with.",
   typeLocked: "Unlock it first.",
 } as const;
+
+/** The most a file may measure to be taken in: what an agent's file argument may, and what the editors open. */
+export const MAX_UPLOAD_BYTES = 16 * 1024 * 1024;
+/** The type whose files are read by a cell size their bytes do not carry. */
+export const CHARACTER_ROM_TYPE_ID = "character-rom";
+
+/** A file to take in. */
+export interface UploadRequest {
+  /** The folder it goes into. */
+  folder: string;
+  name: string;
+  bytes: Uint8Array;
+  /** The type it is stored as; `UNKNOWN_TYPE_ID` for none. */
+  typeId: string;
+  /** A character ROM's cell, which the Character ROM Editor reads the set by. 8 by 8 when left out. */
+  characterSize?: { width: number; height: number };
+}
+
+/** A refusal the caller caused: the file is not what its type holds, or its name is taken. */
+export class UploadRefusal extends Error {
+  constructor(
+    readonly reason: "not-that-type" | "name-taken",
+    message: string,
+  ) {
+    super(message);
+    this.name = "UploadRefusal";
+  }
+}
+
+/** The file's bytes as its type holds them: a song is JSON in the store, not the text of it. */
+function payloadOf({ name, bytes, typeId }: UploadRequest): VfsPayload {
+  const type = getFileType(typeId);
+  // Copied: what is stored owns its bytes, and these may be a view into something larger.
+  if (!type || type.encoding === "bytes") return { encoding: "bytes", data: new Uint8Array(bytes) };
+  let text: string;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new UploadRefusal("not-that-type", `${name} is not text, which ${articled(type.label)} has to be.`);
+  }
+  if (type.encoding === "text") return { encoding: "text", data: text };
+  try {
+    return { encoding: "json", data: JSON.parse(text) as unknown };
+  } catch {
+    throw new UploadRefusal("not-that-type", `${name} is not valid JSON, which ${articled(type.label)} has to be.`);
+  }
+}
+
+const articled = (label: string) => `${/^[aeiou]/i.test(label) ? "an" : "a"} ${label}`;
 
 const HOLDS: Record<VfsEncoding, string> = { bytes: "bytes", text: "text", json: "JSON" };
 
@@ -89,6 +139,24 @@ export function createFilesActions(fs: FileSystem, notify: (message: string) => 
       const changed = await fs.setUserMeta(node.path, { isPinned: pinned });
       notify(pinned ? "Pinned" : "Unpinned");
       return changed;
+    },
+    /**
+     * Take a file in. It is new or it is refused: a name already in the
+     * folder is never replaced.
+     */
+    async upload(request: UploadRequest): Promise<VfsNode> {
+      const payload = payloadOf(request);
+      const { width, height } = request.characterSize ?? { width: 8, height: 8 };
+      // What the character editor reads a set by, and lists it with. The bytes of a ROM say neither.
+      const facets = request.typeId === CHARACTER_ROM_TYPE_ID ? { width, height, characterCount: Math.floor(request.bytes.length / (Math.ceil(width / 8) * height)) } : undefined;
+      try {
+        const written = await fs.writeFile(joinPath(request.folder, request.name), payload, { createOnly: true, typeId: request.typeId, facets });
+        notify(`Uploaded "${written.name}"`);
+        return written;
+      } catch (cause) {
+        if (!isVfsError(cause, "EXISTS")) throw cause;
+        throw new UploadRefusal("name-taken", `A file named "${request.name}" is already in ${request.folder}. Give this one another name.`);
+      }
     },
     /** Give a file another type. The caller has checked that it fits (`typeMismatch`); it is refused here all the same. */
     async changeType(node: VfsNode, typeId: string): Promise<VfsNode> {

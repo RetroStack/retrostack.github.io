@@ -255,6 +255,72 @@ runAgentContracts({
         assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { type: "Song", unchanged: true } }),
       },
     ],
+    /*
+     * Files could give a file out and not take one in. The helpers that
+     * propose a type for an arriving file were written "for the upload flow"
+     * and called by nothing.
+     */
+    files_upload_file: [
+      {
+        name: "stores a file under the type its name says, read as that type holds it",
+        input: { folder: "/Songs", file: { name: "ballad.rsong.json", text: '{"bpm":96}' } },
+        assert: async (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { path: "/Songs/ballad.rsong.json", type: "Song", kind: "file" } });
+          // A song is JSON in the store, as a song the studio saved is: not the text of it.
+          expect((await fs.readFile("/Songs/ballad.rsong.json")).payload).toEqual({ encoding: "json", data: { bpm: 96 } });
+        },
+      },
+      {
+        // Three types claim .bin. Which one this is, only the caller knows: a guess would file a machine ROM as a font.
+        name: "asks which type is meant for an extension several types use",
+        input: { folder: "/", file: { name: "dump.bin", base64: "AQIDBA==" } },
+        assert: (outcome) => {
+          expect(outcome).toEqual({
+            ok: false,
+            error: { code: "invalid-input", message: "Several types use .bin: say which this is with type (character-rom, binary-rom, machine-rom)." },
+          });
+          expect(fs.stat("/dump.bin")).toBeNull();
+        },
+      },
+      {
+        name: "stores a character ROM with the cell size it is read by, so the editor opens it",
+        input: { folder: "/Character ROMs", file: { name: "font.bin", base64: "AAECAwQFBgcICQoLDA0ODw==" }, type: "character-rom", width: 8, height: 8 },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toMatchObject({ ok: true, result: { path: "/Character ROMs/font.bin", type: "Character ROM", size: 16 } });
+          expect(fs.stat("/Character ROMs/font.bin")).toMatchObject({ typeId: "character-rom", facets: { width: 8, height: 8, characterCount: 2 } });
+          expect(data<{ opensIn: string }>(await ctx.call("files_get_item", { path: "/Character ROMs/font.bin" })).opensIn).toContain("/tools/character-rom-editor/edit");
+        },
+      },
+      {
+        name: "refuses a file that is not what its type holds",
+        input: { folder: "/Songs", file: { name: "broken.rsong.json", text: "{bpm:" } },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: false, error: { code: "invalid-input", message: "broken.rsong.json is not valid JSON, which a Song has to be." } });
+          expect(fs.stat("/Songs/broken.rsong.json")).toBeNull();
+        },
+      },
+      {
+        name: "never replaces a file that is already there",
+        input: { folder: "/Songs", file: { name: "intro.rsong.json", text: '{"bpm":1}' } },
+        assert: async (outcome) => {
+          expect(outcome).toEqual({ ok: false, error: { code: "conflict", message: 'A file named "intro.rsong.json" is already in /Songs. Give this one another name.' } });
+          expect((await fs.readFile("/Songs/intro.rsong.json")).payload).toEqual({ encoding: "json", data: { bpm: 120 } });
+        },
+      },
+      {
+        name: "takes another name for the file, and a file no type claims",
+        input: { folder: "/Songs", file: { name: "x.md", text: "# Notes" }, name: "readme.md" },
+        assert: async (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { path: "/Songs/readme.md", type: "Unrecognized" } });
+          expect(String.fromCharCode(...((await fs.readFile("/Songs/readme.md")).payload.data as Uint8Array))).toBe("# Notes");
+        },
+      },
+      {
+        name: "says so for a folder that is not there",
+        input: { folder: "/Nowhere", file: { name: "a.chr", base64: "AA==" } },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "not-found" } }),
+      },
+    ],
     files_set_flags: [
       {
         name: "locks and pins a file, as Lock and Pin do",

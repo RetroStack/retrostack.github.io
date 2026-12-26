@@ -10,15 +10,15 @@
 
 import { deleteNodeQuestion } from "@/tools/files/lib/deleteQuestion";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
-import { fileOutput, textOutput } from "@/core/agent/lib/files";
+import { fileOutput, readFileArgument, textOutput } from "@/core/agent/lib/files";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import type { UseVfsBrowserResult } from "@/core/vfs/hooks/useVfsBrowser";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
-import { getFileType, openActionFor, UNKNOWN_TYPE_ID, UNKNOWN_TYPE_LABEL } from "@/core/vfs/lib/fileTypes";
+import { fileTypesForExtension, getFileType, isAmbiguousName, openActionFor, proposeTypeId, resolveExtension, UNKNOWN_TYPE_ID, UNKNOWN_TYPE_LABEL } from "@/core/vfs/lib/fileTypes";
 import { basenameOf, parentOf } from "@/core/vfs/lib/path";
 import type { VfsNode } from "@/core/vfs/lib/types";
-import { FILES_REASONS, typeMismatch, type FilesActions } from "@/tools/files/lib/actions";
+import { CHARACTER_ROM_TYPE_ID, FILES_REASONS, typeMismatch, UploadRefusal, type FilesActions } from "@/tools/files/lib/actions";
 import { FILES_SPECS, MAX_LISTED } from "@/tools/files/lib/agent/specs";
 import { useLatest } from "@/core/hooks/useLatest";
 
@@ -150,6 +150,25 @@ export function useFilesAgentTools(state: FilesAgentState): void {
         }
         if (pinned !== undefined && pinned !== node.isPinned) node = await actions.setPinned(node, pinned);
         return describeNode(node);
+      },
+      files_upload_file: async ({ folder, file: argument, name: asName, type: asked, width, height }) => {
+        const target = item(folder);
+        if (target.kind !== "folder") throw new AgentToolError("conflict", `${folder} is a file, not a folder.`);
+        const read = await readFileArgument(argument, { openFileSystem: async () => open().fs });
+        const name = asName ?? read.name;
+        // As Upload has an ambiguous name's type checked: a guess would file a machine ROM as a font.
+        if (asked === undefined && isAmbiguousName(name)) {
+          const claimants = fileTypesForExtension(resolveExtension(name)).map((type) => type.id);
+          throw new AgentToolError("invalid-input", `Several types use .${resolveExtension(name)}: say which this is with type (${claimants.join(", ")}).`);
+        }
+        const typeId = asked === undefined ? proposeTypeId(name, target.path) : asked === "none" ? UNKNOWN_TYPE_ID : asked;
+        try {
+          const characterSize = typeId === CHARACTER_ROM_TYPE_ID ? { width: width ?? 8, height: height ?? 8 } : undefined;
+          return describeNode(await open().actions.upload({ folder: target.path, name, bytes: read.bytes, typeId, characterSize }));
+        } catch (cause) {
+          if (cause instanceof UploadRefusal) throw new AgentToolError(cause.reason === "name-taken" ? "conflict" : "invalid-input", cause.message);
+          throw cause;
+        }
       },
       files_set_type: async ({ path, type: asked }) => {
         const node = file(path);

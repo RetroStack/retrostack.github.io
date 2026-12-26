@@ -252,6 +252,69 @@ describe("the Files browser", () => {
     });
 
     /*
+     * Files could give a file out (Download) and not take one in.
+     */
+    describe("uploading", () => {
+      const upload = () => within(screen.getByRole("dialog", { name: "Upload Files" }));
+      async function choose(...files: File[]) {
+        await userEvent.click(screen.getByRole("button", { name: "Upload" }));
+        const input = screen.getByRole("dialog", { name: "Upload Files" }).querySelector('input[type="file"]') as HTMLInputElement;
+        await userEvent.upload(input, files);
+      }
+
+      it("puts a file into the folder that is open, under the type its name says, and says so", async () => {
+        const fs = await makeFileSystem();
+        renderPage(fs);
+        await userEvent.dblClick(await listing().findByRole("option", { name: /Songs/ }));
+
+        await choose(new File(['{"bpm":96}'], "ballad.rsong.json", { type: "application/json" }));
+        expect(await upload().findByText("ballad.rsong.json")).toBeInTheDocument();
+        expect(upload().getByRole("button", { name: "File type" })).toHaveTextContent("Song");
+        await userEvent.click(upload().getByRole("button", { name: "Upload 1 File" }));
+
+        await waitFor(() => expect(fs.stat("/Songs/ballad.rsong.json")?.typeId).toBe("song"));
+        expect((await fs.readFile("/Songs/ballad.rsong.json")).payload).toEqual({ encoding: "json", data: { bpm: 96 } });
+        expect(await screen.findByText('Uploaded "ballad.rsong.json"')).toBeInTheDocument();
+        expect(screen.queryByRole("dialog", { name: "Upload Files" })).toBeNull();
+      });
+
+      // Three types claim .bin, so the proposal is only a proposal until the user has looked at it.
+      it("has the type of an ambiguous name checked before it uploads, and asks a character ROM its cell size", async () => {
+        const fs = await makeFileSystem();
+        renderPage(fs);
+        await userEvent.dblClick(await listing().findByRole("option", { name: /Character ROMs/ }));
+
+        await choose(new File([new Uint8Array(32)], "font.bin"));
+        // In the Character ROMs folder a .bin is proposed as one.
+        expect(await upload().findByRole("button", { name: "File type" })).toHaveTextContent("Character ROM");
+        expect(upload().getByRole("button", { name: "Upload 1 File" })).toBeDisabled();
+        expect(upload().getByText(/\.bin is used by several types/)).toBeInTheDocument();
+
+        await userEvent.clear(upload().getByLabelText("Height"));
+        await userEvent.type(upload().getByLabelText("Height"), "16");
+        await userEvent.click(upload().getByRole("switch", { name: "Type checked for font.bin" }));
+        await userEvent.click(upload().getByRole("button", { name: "Upload 1 File" }));
+
+        await waitFor(() => expect(fs.stat("/Character ROMs/font.bin")).toMatchObject({ typeId: "character-rom", facets: { width: 8, height: 16, characterCount: 2 } }));
+      });
+
+      it("keeps a file it could not store in the dialog, with the reason, and stores the others", async () => {
+        const fs = await makeFileSystem();
+        renderPage(fs);
+        await userEvent.dblClick(await listing().findByRole("option", { name: /Songs/ }));
+
+        await choose(new File(['{"bpm":1}'], "intro.rsong.json"), new File(['{"bpm":2}'], "second.rsong.json"));
+        await userEvent.click(await upload().findByRole("button", { name: "Upload 2 Files" }));
+
+        await waitFor(() => expect(fs.exists("/Songs/second.rsong.json")).toBe(true));
+        expect(await upload().findByText('A file named "intro.rsong.json" is already in /Songs. Give this one another name.')).toBeInTheDocument();
+        expect(upload().queryByText("second.rsong.json")).toBeNull();
+        // The file that was there is as it was.
+        expect((await fs.readFile("/Songs/intro.rsong.json")).payload).toEqual({ encoding: "json", data: { bpm: 120 } });
+      });
+    });
+
+    /*
      * The details pane said what kind of file was selected and offered no way
      * to say it was another.
      */

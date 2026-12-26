@@ -24,6 +24,7 @@ const ACTIONS: AgentCoverageMap<keyof FilesActions, ToolName> = {
   setLocked: { tool: "files_set_flags", op: "locked" },
   setPinned: { tool: "files_set_flags", op: "pinned" },
   changeType: { tool: "files_set_type" },
+  upload: { tool: "files_upload_file" },
 };
 
 const FEATURES: AgentCoverageMap<FilesFeature, ToolName> = {

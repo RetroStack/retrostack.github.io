@@ -278,9 +278,11 @@ export function resolveExtension(name: string): string {
  * confirmation. A tool saving its own document sets `typeId` directly and never
  * comes through here.
  *
- * Order: the parent folder's own default type wins - a `.rom` dropped into
- * /Character ROMs is far more likely a character generator - then the longest
- * matching extension, so `song.rsong.json` beats a bare `.json`.
+ * Order: the longest matching extension decides the candidates, so
+ * `song.rsong.json` is a song and never a bare `.json`. Among them the parent
+ * folder's own default type wins - a `.rom` dropped into /Character ROMs is
+ * far more likely a character generator. Outside a type's folder the registry's
+ * order decides, which is why an ambiguous extension has to be confirmed.
  */
 export function proposeTypeId(name: string, parentPath: string): string {
   const extension = matchExtension(name, allExtensions());
@@ -289,20 +291,8 @@ export function proposeTypeId(name: string, parentPath: string): string {
   const candidates = fileTypesForExtension(extension);
   if (candidates.length === 0) return UNKNOWN_TYPE_ID;
 
-  const folder = normalizePath(parentPath);
-  const byFolder = candidates.find((type) => normalizePath(type.defaultFolder) === folder);
-  if (byFolder) return byFolder.id;
-
-  // A longer extension is a stronger signal than registry order, so prefer the
-  // candidate whose own longest accepted extension matched.
-  const byLongest = [...candidates].sort(
-    (a, b) => longestAccepted(b, extension) - longestAccepted(a, extension),
-  );
-  return byLongest[0].id;
-}
-
-function longestAccepted(type: VfsFileType, extension: string): number {
-  return type.extensions.some((ext) => foldKey(ext) === extension) ? extension.length : 0;
+  const byFolder = typeForFolder(parentPath);
+  return byFolder && candidates.includes(byFolder) ? byFolder.id : candidates[0].id;
 }
 
 /**

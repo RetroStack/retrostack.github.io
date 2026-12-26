@@ -18,6 +18,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageLayout } from "@/layout/PageLayout";
 import { ChangeTypeModal, type ChangeTypeModalProps } from "@/tools/files/views/components/ChangeTypeModal";
+import { UploadModal } from "@/tools/files/views/components/UploadModal";
 import { StorageFallbackNotice } from "@/core/library/components/StorageFallbackNotice";
 import { Button } from "@/core/components/Button";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
@@ -60,6 +61,7 @@ export function Page({ fs: provided }: PageProps = {}) {
   const [nameModal, setNameModal] = useState<NameModalMode>(null);
   const [pendingDelete, setPendingDelete] = useState<VfsNode | null>(null);
   const [typeTarget, setTypeTarget] = useState<ChangeTypeModalProps["target"]>(null);
+  const [uploading, setUploading] = useState(false);
 
   const isSearching = query.trim().length > 0 || typeId !== null;
   /*
@@ -232,9 +234,14 @@ export function Page({ fs: provided }: PageProps = {}) {
       backText="Back to Tools"
       containerSize="wide"
       headerActions={
-        <Button onClick={() => setNameModal("new-folder")} disabled={!ready}>
-          New Folder
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="violet" onClick={() => setUploading(true)} disabled={!ready}>
+            Upload
+          </Button>
+          <Button onClick={() => setNameModal("new-folder")} disabled={!ready}>
+            New Folder
+          </Button>
+        </div>
       }
     >
       {/* A browser with no IndexedDB is given a store for the visit: what is saved here is gone with the tab. */}
@@ -311,6 +318,8 @@ export function Page({ fs: provided }: PageProps = {}) {
       />
 
       <ChangeTypeModal target={typeTarget} onSubmit={submitType} onClose={() => setTypeTarget(null)} />
+
+      {actions && <UploadModal isOpen={uploading} folder={browser.path} onUpload={actions.upload} onClose={() => setUploading(false)} />}
 
       <ConfirmDialog
         isOpen={pendingDelete !== null}

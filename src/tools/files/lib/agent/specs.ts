@@ -10,7 +10,7 @@
 
 import { deleteNodeQuestion } from "@/tools/files/lib/deleteQuestion";
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
-import { downloadArgument, pageArguments } from "@/core/agent/lib/files";
+import { downloadArgument, fileArgument, pageArguments } from "@/core/agent/lib/files";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import { VFS_FILE_TYPES } from "@/core/vfs/lib/fileTypes";
@@ -112,6 +112,25 @@ export const filesSetFlags = defineAgentTool({
   untrustedOutput: true,
 });
 
+export const filesUploadFile = defineAgentTool({
+  name: "files_upload_file",
+  title: "Upload a file",
+  description: `Store a new file in a folder, as Upload does. It never replaces a file that is there. The type is proposed from the name and the folder; an extension several types use (.bin, .rom, .json) needs type. A text or JSON type takes only a file that is one. Types: ${TYPES}`,
+  inputSchema: s.object(
+    {
+      folder: path("The folder to store it in"),
+      file: fileArgument("The file"),
+      name: s.string({ minLength: 1, maxLength: 255, description: "The name to store it under (default: the file's own)" }),
+      type: s.enumOf([...TYPE_IDS, "none"], { description: "What the file is (default: proposed from its name and folder); none for no type" }),
+      width: s.integer({ minimum: 1, maximum: 64, description: "character-rom: a character's width in pixels (default 8)" }),
+      height: s.integer({ minimum: 1, maximum: 64, description: "character-rom: a character's height in pixels (default 8)" }),
+    },
+    { required: ["folder", "file"] },
+  ),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
 export const filesSetType = defineAgentTool({
   name: "files_set_type",
   title: "Change a file's type",
@@ -161,6 +180,7 @@ export const FILES_SPECS = [
   filesRenameItem,
   filesDeleteItem,
   filesSetFlags,
+  filesUploadFile,
   filesSetType,
   filesOpenItem,
   filesDownloadFile,

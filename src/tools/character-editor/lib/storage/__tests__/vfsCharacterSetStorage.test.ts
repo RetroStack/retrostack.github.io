@@ -116,6 +116,22 @@ describe("VfsCharacterSetStorage", () => {
     });
   });
 
+  // Files' upload writes a ROM's bytes with its cell size as facets and nothing else: it knows no more of a set.
+  it("reads a ROM that Files uploaded, by the cell size stored beside it", async () => {
+    const { storage, fs } = await makeStorage();
+    const written = await fs.writeFile(
+      "/Character ROMs/font.bin",
+      { encoding: "bytes", data: new Uint8Array(32).fill(0xff) },
+      { typeId: "character-rom", facets: { width: 8, height: 16, characterCount: 2 } },
+    );
+
+    const set = await storage.getById(written.id);
+
+    expect(set?.metadata.name).toBe("font.bin");
+    expect(set?.config).toMatchObject({ width: 8, height: 16 });
+    expect((await storage.getAll()).map((entry) => entry.metadata.id)).toEqual([written.id]);
+  });
+
   it("opens itself, because callers do not all call initialize", async () => {
     // The binary editor's character-ROM listing calls `getAll` and never calls
     // `initialize`. A storage that only threw showed the user an empty list.

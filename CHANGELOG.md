@@ -4381,3 +4381,14 @@ Landed early, as the part needed before Phase 2:
   the other. Change Type offers the types that hold the same kind of
   data (bytes, text or JSON), and no type at all; a built-in or
   locked file keeps its own. For agents: `files_set_type`.
+- Files can take files in. It could give a file out and not accept
+  one, and the helpers that propose a type for an arriving file had
+  no caller. Upload lists each file dropped or picked with the type
+  its name and folder propose; where several types use the extension
+  the type has to be checked before the upload goes, and a character
+  ROM is asked its cell size, which the editor reads the set by. A
+  file is stored as its type holds it (a song is JSON, not the text of
+  it) and never replaces one that is there; one that cannot be stored
+  stays listed with the reason while the others go in. For agents:
+  `files_upload_file`. The type proposal's sort, which sorted nothing,
+  is gone: the folder's own type, then the registry's order, decide.
