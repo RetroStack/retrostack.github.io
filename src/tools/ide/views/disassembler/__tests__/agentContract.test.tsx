@@ -44,7 +44,7 @@ runAgentContracts({
         assert: (outcome) => {
           expect(outcome).toEqual({
             ok: true,
-            result: { loaded: true, size: 8, cpu: "z80", syntax: "z80-zilog", address: "0000", instructions: 3, capped: false, container: "raw", entry: null },
+            result: { loaded: true, size: 8, cpu: "z80", syntax: "z80-zilog", address: "0000", labels: false, instructions: 3, capped: false, container: "raw", entry: null },
           });
           expect(shown()).toContain("JP0C000h");
           expect(screen.getByText(/game\.rom/)).toBeInTheDocument();
@@ -85,6 +85,24 @@ runAgentContracts({
       },
     ],
     disasm_set_options: [
+      {
+        // The listing and the export named where a program jumps to by address alone.
+        name: "turns labels on, and the listing and the export name the places the program jumps to",
+        input: { labels: true },
+        arrange: async ({ call }) => {
+          // JP 0004h · NOP · JP 0000h
+          await call("disasm_open_file", { file: { name: "loop.rom", base64: Buffer.from([0xc3, 0x04, 0x00, 0x00, 0xc3, 0x00, 0x00]).toString("base64") } });
+        },
+        assert: async (outcome, { call }) => {
+          expect(outcome).toMatchObject({ ok: true, result: { labels: true, instructions: 3 } });
+          expect(screen.getByRole("switch", { name: "Labels" })).toHaveAttribute("aria-checked", "true");
+          expect(shown()).toContain("L0004:");
+          const listed = result(await call("disasm_get_listing", {}));
+          expect(listed.listing.text.split("\n").slice(0, 2)).toEqual(["L0000:", "0000  C3 04 00    JP    L0004"]);
+          const exported = resultOf<{ text: string }>(await call("disasm_export_asm", {}));
+          expect(exported.text).toContain("JP      L0000");
+        },
+      },
       {
         name: "moves the binary to C000 and writes operands in Modern syntax, as the controls do",
         input: { address: "C000", syntax: "z80-modern" },

@@ -39,11 +39,12 @@ export const disasmSetOptions = defineAgentTool({
   name: "disasm_set_options",
   title: "Choose CPU, syntax and address",
   description:
-    "Choose the CPU, the syntax and the load address, as the page's controls do. Fields left out keep what the page has; a new CPU starts on its default syntax.",
+    "Choose the CPU, the syntax, the load address and whether to show labels, as the page's controls do. Fields left out keep what the page has; a new CPU starts on its default syntax.",
   inputSchema: s.object({
     cpu: s.enumOf(DISASM_CPUS, { description: "The CPU the binary is for" }),
     syntax: s.enumOf(DISASM_SYNTAXES, { description: "The assembler syntax for operands; one of the CPU's, as disasm_get_listing lists them" }),
     address: s.string({ pattern: "[0-9A-Fa-f]{1,4}", description: "Where the binary loads, in hex, such as C000" }),
+    labels: s.boolean({ description: "Name the places within the listing that it jumps, calls and branches to (L and the address), in the listing and the export" }),
   }),
   effect: "edit",
   untrustedOutput: false,

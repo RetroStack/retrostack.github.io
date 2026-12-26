@@ -104,12 +104,76 @@ export function disassembleBinary(bytes: Uint8Array, cpu: CpuDefinition, address
   }
 }
 
-/** The listing as the page shows it, an instruction a line: address, bytes, mnemonic and operands. */
-export function formatListing(instructions: readonly DisassembledInstruction[], profile: SyntaxProfile): string {
+/**
+ * The mnemonics that send a program somewhere else, by processor: its jumps,
+ * calls and branches. An instruction with one of these that names an address
+ * outright goes to that address.
+ */
+const FLOW_MNEMONICS: Record<string, ReadonlySet<string>> = (() => {
+  const intel = new Set(["JMP", "JNZ", "JZ", "JNC", "JC", "JPO", "JPE", "JP", "JM", "CALL", "CNZ", "CZ", "CNC", "CC", "CPO", "CPE", "CP", "CM"]);
+  const mos = new Set(["JMP", "JSR", "BCC", "BCS", "BEQ", "BMI", "BNE", "BPL", "BVC", "BVS"]);
+  return {
+    z80: new Set(["JP", "JR", "CALL", "DJNZ"]),
+    i8080: intel,
+    i8085: intel,
+    m6502: mos,
+    m6510: mos,
+    m6800: new Set(["JMP", "JSR", "BSR", "BRA", "BHI", "BLS", "BCC", "BCS", "BNE", "BEQ", "BVC", "BVS", "BPL", "BMI", "BGE", "BLT", "BGT", "BLE"]),
+  };
+})();
+
+/** A hex number as a disassembler writes one: 0x7000, $7000 or 7000H. */
+const HEX_LITERAL = /0x([0-9A-F]{1,4})|\$([0-9A-F]{1,4})|\b([0-9][0-9A-F]{0,4})H\b/g;
+
+/**
+ * Where a jump, call or branch goes, and where in its operands that address
+ * is written. Null for any other instruction, and for one that goes where a
+ * register or a memory cell says: JP (HL), JMP ($C000), JMP 0,X.
+ */
+function flowTarget(instr: DisassembledInstruction, cpuId: string): { address: number; at: number; length: number } | null {
+  if (!FLOW_MNEMONICS[cpuId]?.has(instr.mnemonic)) return null;
+  if (/[([]/.test(instr.operands) || /,\s*[XY]$/i.test(instr.operands)) return null;
+  const written = [...instr.operands.matchAll(HEX_LITERAL)].at(-1);
+  if (!written) return null;
+  return { address: parseInt(written[1] ?? written[2] ?? written[3]!, 16), at: written.index, length: written[0].length };
+}
+
+/** The name given to an address a listing jumps to. */
+export const labelFor = (address: number): string => `L${hexWord(address)}`;
+
+/**
+ * The addresses a listing's jumps, calls and branches go to that are the
+ * start of one of its own instructions: where a label can stand. An address
+ * outside the listing, or inside an instruction, has no line to stand on.
+ */
+export function labelTargets(instructions: readonly DisassembledInstruction[], cpuId: string): Set<number> {
+  const starts = new Set(instructions.map((instr) => instr.address));
+  const targets = new Set<number>();
+  for (const instr of instructions) {
+    const target = flowTarget(instr, cpuId);
+    if (target && starts.has(target.address)) targets.add(target.address);
+  }
+  return targets;
+}
+
+/** An instruction's operands in a syntax's style, with the address it goes to written as its label where that address has one. */
+export function operandsFor(instr: DisassembledInstruction, profile: SyntaxProfile, labels?: ReadonlySet<number>): string {
+  const target = labels && flowTarget(instr, profile.cpu);
+  if (!target || !labels.has(target.address)) return formatForSyntax(instr.operands, profile);
+  return formatForSyntax(instr.operands.slice(0, target.at), profile) + labelFor(target.address) + formatForSyntax(instr.operands.slice(target.at + target.length), profile);
+}
+
+/**
+ * The listing as the page shows it, an instruction a line: address, bytes,
+ * mnemonic and operands. With `labels`, a line of its own for each before the
+ * instruction it names.
+ */
+export function formatListing(instructions: readonly DisassembledInstruction[], profile: SyntaxProfile, labels?: ReadonlySet<number>): string {
   return instructions
-    .map((instr) => {
+    .flatMap((instr) => {
       const bytes = instr.bytes.map((b) => hexByte(b)).join(" ");
-      return `${hexWord(instr.address)}  ${bytes.padEnd(12)}${instr.mnemonic.padEnd(5)} ${formatForSyntax(instr.operands, profile)}`.trimEnd();
+      const line = `${hexWord(instr.address)}  ${bytes.padEnd(12)}${instr.mnemonic.padEnd(5)} ${operandsFor(instr, profile, labels)}`.trimEnd();
+      return labels?.has(instr.address) ? [`${labelFor(instr.address)}:`, line] : [line];
     })
     .join("\n");
 }
@@ -120,10 +184,16 @@ export interface AsmExport {
   address: number;
   fileName: string;
   cpuName: string;
+  /** The addresses to give labels, from `labelTargets`. Without it every address is written as a number. */
+  labels?: ReadonlySet<number>;
 }
 
-/** The `.asm` source Export writes: a header, the ORG, then each instruction with its address and bytes as a comment. */
-export function exportAsm({ instructions, profile, address, fileName, cpuName }: AsmExport): string {
+/**
+ * The `.asm` source Export writes: a header, the ORG, then each instruction
+ * with its address and bytes as a comment. With `labels`, the places the
+ * listing jumps to are named, so the source still builds with its ORG moved.
+ */
+export function exportAsm({ instructions, profile, address, fileName, cpuName, labels }: AsmExport): string {
   const comment = profile.commentPrefixes[0] || ";";
   const dp = profile.directivePrefix;
   const lines: string[] = [];
@@ -139,8 +209,9 @@ export function exportAsm({ instructions, profile, address, fileName, cpuName }:
   lines.push("");
 
   for (const instr of instructions) {
+    if (labels?.has(instr.address)) lines.push(`${labelFor(instr.address)}:`);
     const mnemonic = instr.mnemonic;
-    const operands = formatForSyntax(instr.operands, profile);
+    const operands = operandsFor(instr, profile, labels);
     const asm = operands
       ? `${mnemonic.padEnd(8)}${operands}`
       : mnemonic;

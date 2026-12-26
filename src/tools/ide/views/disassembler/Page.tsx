@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useMemo, useRef, useState } from "react";
 import { ToolLayout } from "@/layout/ToolLayout";
 import { EditorStatusBar } from "@/core/editor/sections/EditorStatusBar";
 import type { ToolbarItem } from "@/core/components/ResponsiveToolbar";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
+import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
 import { getAllCpus, getCpu } from "@/tools/ide/lib/cpu/registry";
 import type { DisassembledInstruction } from "@/tools/ide/lib/types/cpu-definition";
@@ -16,7 +17,9 @@ import {
   asmFileName,
   disassembleBinary,
   exportAsm,
-  formatForSyntax,
+  labelFor,
+  labelTargets,
+  operandsFor,
   ADDRESS_SPACE,
   parseAddress,
 } from "@/tools/ide/lib/disassembler/disassembly";
@@ -43,6 +46,8 @@ export function Page() {
   const [startAddress, setStartAddress] = useState("0000");
   /** What kind of file the binary came out of, and what that file said of it. */
   const [opened, setOpened] = useState<Pick<OpenedBinary, "container" | "address" | "entry">>({ container: "raw", address: null, entry: null });
+  /** Whether the places the listing jumps to are given names. */
+  const [showLabels, setShowLabels] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const allCpus = useMemo(() => getAllCpus(), []);
@@ -78,6 +83,9 @@ export function Page() {
     () => (binaryData ? disassembleBinary(binaryData, cpuDef, parseAddress(startAddress)) : []),
     [binaryData, cpuDef, startAddress],
   );
+
+  // The addresses within the listing that its jumps, calls and branches go to.
+  const labels = useMemo(() => (showLabels ? labelTargets(disassembly, cpuDef.id) : undefined), [showLabels, disassembly, cpuDef.id]);
 
   /**
    * Open a file as what it is: its bytes out of their wrapping, at the address
@@ -139,9 +147,10 @@ export function Page() {
       address: parseAddress(startAddress),
       fileName,
       cpuName: cpuDef.name,
+      labels,
     });
     downloadSource(text, asmFileName(fileName));
-  }, [disassembly, syntaxProfile, startAddress, fileName, cpuDef.name]);
+  }, [disassembly, syntaxProfile, startAddress, fileName, cpuDef.name, labels]);
 
   useDisassemblerAgentTools({
     binary: binaryData,
@@ -152,11 +161,13 @@ export function Page() {
     container: opened.container,
     entry: opened.entry,
     loadError,
+    labels,
     instructions: disassembly,
     openBinary,
     changeCpu: handleCpuChange,
     changeSyntax: setSyntaxVariant,
     changeAddress,
+    changeLabels: setShowLabels,
   });
 
   /**
@@ -259,6 +270,12 @@ export function Page() {
               placeholder="0000"
             />
           </div>
+
+          {/* Names for the places the listing jumps to, in the listing and the export. */}
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-text-muted uppercase tracking-wider">Labels</span>
+            <ToggleSwitch checked={showLabels} onChange={setShowLabels} aria-label="Labels" />
+          </div>
         </div>
 
         {/* Disassembly panel */}
@@ -288,27 +305,29 @@ export function Page() {
           ) : (
             <div className="font-mono text-[11px] leading-4 p-2">
               {disassembly.map((instr) => (
-                <div
-                  key={instr.address}
-                  className="flex items-center gap-1 px-1 rounded text-text-secondary hover:bg-retro-purple/30"
-                >
-                  {/* Address */}
-                  <span className="text-status-info w-10 text-right shrink-0">
-                    {hexWord(instr.address)}
-                  </span>
-                  {/* Bytes */}
-                  <span className="text-text-muted w-20 shrink-0">
-                    {instr.bytes.map(b => hexByte(b)).join(" ")}
-                  </span>
-                  {/* Mnemonic */}
-                  <span className="text-retro-cyan font-bold w-10 shrink-0">
-                    {instr.mnemonic}
-                  </span>
-                  {/* Operands */}
-                  <span className="text-text-primary">
-                    {formatForSyntax(instr.operands, syntaxProfile)}
-                  </span>
-                </div>
+                <Fragment key={instr.address}>
+                  {labels?.has(instr.address) && <div className="px-1 text-retro-amber-text">{labelFor(instr.address)}:</div>}
+                  <div
+                    className="flex items-center gap-1 px-1 rounded text-text-secondary hover:bg-retro-purple/30"
+                  >
+                    {/* Address */}
+                    <span className="text-status-info w-10 text-right shrink-0">
+                      {hexWord(instr.address)}
+                    </span>
+                    {/* Bytes */}
+                    <span className="text-text-muted w-20 shrink-0">
+                      {instr.bytes.map(b => hexByte(b)).join(" ")}
+                    </span>
+                    {/* Mnemonic */}
+                    <span className="text-retro-cyan font-bold w-10 shrink-0">
+                      {instr.mnemonic}
+                    </span>
+                    {/* Operands */}
+                    <span className="text-text-primary">
+                      {operandsFor(instr, syntaxProfile, labels)}
+                    </span>
+                  </div>
+                </Fragment>
               ))}
             </div>
           )}

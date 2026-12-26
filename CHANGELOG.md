@@ -4719,3 +4719,11 @@ Landed early, as the part needed before Phase 2:
   from the address they give, which stays editable; the status bar
   says which it was. For agents: `disasm_open_file` returns
   `container` and `entry`, and refuses a damaged file.
+- The Disassembler can name the places a program jumps to. With
+  Labels on, the addresses within the listing that its jumps, calls
+  and branches go to get a label, in the listing and in the export,
+  for all six CPUs; the exported source builds to the same bytes,
+  and still builds with its ORG moved. For agents:
+  `disasm_set_options` takes `labels`. The IDE's README no longer
+  says the export translates Z80 code into Intel's mnemonics, which
+  it never did.

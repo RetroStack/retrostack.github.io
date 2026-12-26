@@ -483,3 +483,45 @@ describe("a file that says where it loads", () => {
     expect(accept).toEqual(expect.arrayContaining([".hex", ".s19", ".prg", ".com", ".cmd"]));
   });
 });
+
+/*
+ * The listing and the export name where a program jumps to by address alone.
+ * With Labels on, the places within the listing that it jumps, calls and
+ * branches to are named, and the instructions that go there name them.
+ */
+describe("labels", () => {
+  /** At 0000: JP 0004h · NOP · JP 0000h. */
+  const LOOP = [0xc3, 0x04, 0x00, 0x00, 0xc3, 0x00, 0x00];
+  const labels = () => screen.getByRole("switch", { name: "Labels" });
+
+  it("are off until asked for: the listing and the export are as they were", async () => {
+    render(<Page />);
+    await loadBinary(LOOP);
+
+    expect(labels()).toHaveAttribute("aria-checked", "false");
+    expect(listing()).not.toContain("L0004");
+  });
+
+  it("name the places the listing jumps to, on a line of their own, and the jumps name them", async () => {
+    render(<Page />);
+    await loadBinary(LOOP);
+
+    fireEvent.click(labels());
+
+    expect(labels()).toHaveAttribute("aria-checked", "true");
+    expect(listing()).toBe("L0000:0000C3 04 00JPL0004000300NOPL0004:0004C3 00 00JPL0000");
+  });
+
+  it("are in the export when they are on, so the source still builds with its ORG moved", async () => {
+    render(<Page />);
+    await loadBinary(LOOP);
+    fireEvent.click(labels());
+
+    fireEvent.click(screen.getByRole("button", { name: "Export .asm" }));
+
+    const text = await downloads[0]!.blob.text();
+    expect(text).toMatch(/^L0004:$/m);
+    expect(text).toContain("JP      L0004");
+    expect(text).toContain("JP      L0000");
+  });
+});

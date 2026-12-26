@@ -8,9 +8,11 @@ import {
   formatForSyntax,
   formatHexValue,
   formatListing,
+  labelTargets,
   ADDRESS_SPACE,
   parseAddress,
 } from "@/tools/ide/lib/disassembler/disassembly";
+import { openContainer } from "@/tools/ide/lib/disassembler/containers";
 import type { SyntaxProfile } from "@/tools/ide/lib/types/assembler";
 import type { CpuDefinition } from "@/tools/ide/lib/types/cpu-definition";
 
@@ -233,5 +235,115 @@ describe("an 8080 or 8085 listing, exported and assembled again", () => {
       "MVI B,12H",
       "STA 1234H",
     ]);
+  });
+});
+
+/*
+ * A listing names the places a program jumps to by their addresses alone.
+ * Exported, it assembles only where it was: move its ORG and every jump goes
+ * to where the code no longer is. With labels asked for, the places within
+ * the listing that its jumps, calls and branches go to are given names, and
+ * the instructions that go there name them.
+ */
+describe("labels for the places a listing jumps to", () => {
+  /**
+   * At 7000h:  LD B,3 · DJNZ 7002h · JR NZ,7002h · CALL 700Ch · JP 7000h · RET
+   * and then:  JP (HL) · JP 9000h · LD HL,7000h
+   */
+  const LOOPS = new Uint8Array([0x06, 0x03, 0x10, 0xfe, 0x20, 0xfc, 0xcd, 0x0c, 0x70, 0xc3, 0x00, 0x70, 0xc9, 0xe9, 0xc3, 0x00, 0x90, 0x21, 0x00, 0x70]);
+  const listed = () => disassembleBinary(LOOPS, z80, 0x7000);
+
+  it("are the addresses within the listing that a jump, a call or a branch goes to", () => {
+    expect([...labelTargets(listed(), "z80")].sort()).toEqual([0x7000, 0x7002, 0x700c]);
+  });
+
+  it("are not made for what is outside the listing, what is not an instruction's start, or what a register holds", () => {
+    const targets = labelTargets(listed(), "z80");
+
+    // JP 9000h goes nowhere in the listing; JP (HL) names no address.
+    expect(targets.has(0x9000)).toBe(false);
+    // A jump into the middle of an instruction has no line to put a label on.
+    const intoTheMiddle = disassembleBinary(new Uint8Array([0xc3, 0x04, 0x70, 0x21, 0x00, 0x00]), z80, 0x7000);
+    expect([...labelTargets(intoTheMiddle, "z80")]).toEqual([]);
+  });
+
+  it("are not made for an address a program only loads: LD HL,7000h is no jump", () => {
+    const loadsOnly = disassembleBinary(new Uint8Array([0x21, 0x00, 0x70, 0xc9]), z80, 0x7000);
+
+    expect([...labelTargets(loadsOnly, "z80")]).toEqual([]);
+  });
+
+  it("are written in the export before the instruction they name, and in place of its address where it is jumped to", () => {
+    const exported = exportAsm({ instructions: listed(), profile: ZILOG, address: 0x7000, fileName: "loops.bin", cpuName: z80.name, labels: labelTargets(listed(), "z80") });
+    const code = exported.split("\n").map((line) => line.replace(/\s*;.*$/, "").trim()).filter((line) => line && !/^\.?ORG\b/.test(line));
+
+    expect(code).toEqual([
+      "L7000:",
+      "LD      B,03h",
+      "L7002:",
+      "DJNZ    L7002",
+      "JR      NZ,L7002",
+      "CALL    L700C",
+      "JP      L7000",
+      "L700C:",
+      "RET",
+      "JP      (HL)",
+      // Outside the listing: still an address.
+      "JP      9000h",
+      // Not a jump: still an address, though it is one that has a label.
+      "LD      HL,7000h",
+    ]);
+  });
+
+  it("leave the export as it was where they are not asked for", () => {
+    const exported = exportAsm({ instructions: listed(), profile: ZILOG, address: 0x7000, fileName: "loops.bin", cpuName: z80.name });
+
+    expect(exported).not.toMatch(/L7000/);
+    expect(exported).toContain("JP      7000h");
+  });
+
+  it("are written in the listing the same way, a line each", () => {
+    const text = formatListing(listed(), ZILOG, labelTargets(listed(), "z80")).split("\n");
+
+    expect(text.slice(0, 4)).toEqual(["L7000:", "7000  06 03       LD    B,03h", "L7002:", "7002  10 FE       DJNZ  L7002"]);
+  });
+
+  /*
+   * A program with a loop, a jump and a call, for each kind of processor:
+   * exported with labels, it builds to the bytes it was made from.
+   */
+  it.each([
+    ["z80", 0x7000, [...LOOPS]],
+    // MVI B,3 · DCR B · JNZ C002h · CALL C00Ch · JMP C000h · RET
+    ["i8080", 0xc000, [0x06, 0x03, 0x05, 0xc2, 0x02, 0xc0, 0xcd, 0x0c, 0xc0, 0xc3, 0x00, 0xc0, 0xc9]],
+    // LDX #3 · DEX · BNE C002 · JSR C00B · JMP C000 · RTS · JMP (C000)
+    ["m6502", 0xc000, [0xa2, 0x03, 0xca, 0xd0, 0xfd, 0x20, 0x0b, 0xc0, 0x4c, 0x00, 0xc0, 0x60, 0x6c, 0x00, 0xc0]],
+    // LDA A #3 · DEC A · BNE 0102 · BSR 010A · JMP 0100 · RTS
+    ["m6800", 0x0100, [0x86, 0x03, 0x4a, 0x26, 0xfd, 0x8d, 0x03, 0x7e, 0x01, 0x00, 0x39]],
+  ] as const)("build to the bytes the listing was made from, on the %s", (cpuId, address, bytes) => {
+    const cpu = getCpu(cpuId);
+    const profile = cpu.defaultSyntax;
+    const instructions = disassembleBinary(new Uint8Array(bytes), cpu, address);
+    const labels = labelTargets(instructions, cpuId);
+    const exported = exportAsm({ instructions, profile, address, fileName: "loops.bin", cpuName: cpu.name, labels });
+
+    // Every one of them has the loop's start and the routine it calls.
+    expect(labels.size).toBeGreaterThanOrEqual(3);
+    expect(exported).toMatch(/^L[0-9A-F]{4}:$/m);
+    const rebuilt = assemble(exported, profile.variant);
+    expect(rebuilt.errors.map((error) => error.message)).toEqual([]);
+    expect([rebuilt.origin, [...rebuilt.binary]]).toEqual([address, [...bytes]]);
+  });
+
+  it("are given to an Intel HEX file's program at the address its records load at", () => {
+    // JP 7003h · NOP · JP 7000h, in records for 7000h.
+    const hex = new TextEncoder().encode(":07700000C3037000C3007020\n:00000001FF\n");
+    const opened = openContainer("loop.hex", hex);
+    const instructions = disassembleBinary(opened.bytes, z80, opened.address!);
+
+    expect(instructions.map((instr) => instr.address)).toEqual([0x7000, 0x7003, 0x7004]);
+    const exported = exportAsm({ instructions, profile: ZILOG, address: opened.address!, fileName: "loop.hex", cpuName: z80.name, labels: labelTargets(instructions, "z80") });
+    expect(exported).toContain("JP      L7003");
+    expect(exported).toMatch(/^L7003:$/m);
   });
 });
