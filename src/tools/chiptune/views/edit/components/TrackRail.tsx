@@ -1,6 +1,10 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+
+import { OverflowMenu, type OverflowMenuItemOrSeparator } from "@/core/components/OverflowMenu";
 import { Tooltip } from "@/core/components/Tooltip";
+import { TRACK_NAME_MAX_LENGTH, trackNameFrom } from "@/tools/chiptune/lib/model/trackName";
 import { CHORD_LANE_HEIGHT } from "@/tools/chiptune/views/edit/components/ChordLane";
 import { RULER_HEIGHT } from "@/tools/chiptune/views/edit/components/ArrangementRuler";
 import { VOICES_PER_CHIP, type ChipKind, type Track, type TrackId } from "@/tools/chiptune/lib/types";
@@ -16,6 +20,12 @@ export interface TrackRailProps {
   onToggleMute: (trackId: TrackId) => void;
   onToggleSolo: (trackId: TrackId) => void;
   onAddTrack: (chip: ChipKind) => void;
+  /** A name typed into a track's row, already held to what a name may be. */
+  onRename?: (trackId: TrackId, name: string) => void;
+  /** Put a track at a place in the rail, counted from 0. */
+  onMove?: (trackId: TrackId, toIndex: number) => void;
+  /** Delete was chosen: the page asks before anything goes. */
+  onDelete?: (trackId: TrackId) => void;
   /**
    * Rendered in the header row that lines up with the chord lane.
    *
@@ -71,13 +81,53 @@ export function TrackRail({
   onToggleMute,
   onToggleSolo,
   onAddTrack,
+  onRename,
+  onMove,
+  onDelete,
   chordHeaderSlot,
   disabled = false,
 }: TrackRailProps) {
   const anySoloed = tracks.some((track) => track.soloed);
+  /** The track whose name is being typed, and what has been typed. */
+  const [renaming, setRenaming] = useState<{ trackId: TrackId; draft: string } | null>(null);
+  const nameBox = useRef<HTMLInputElement>(null);
+  // Enter and Escape close the box, and a box that closes can be told it lost the focus: the name is taken once.
+  const settled = useRef(true);
+
+  useEffect(() => {
+    if (!renaming?.trackId) return;
+    nameBox.current?.focus();
+    nameBox.current?.select();
+  }, [renaming?.trackId]);
+
+  const startRenaming = (track: Track) => {
+    settled.current = false;
+    setRenaming({ trackId: track.id, draft: track.name });
+  };
+
+  const finishRenaming = (take: boolean) => {
+    if (settled.current || !renaming) return;
+    settled.current = true;
+    setRenaming(null);
+    const track = tracks.find((entry) => entry.id === renaming.trackId);
+    const name = trackNameFrom(renaming.draft);
+    if (take && track && name && name !== track.name) onRename?.(track.id, name);
+  };
+
+  /** What a track's menu offers, from what the page lets the rail do. */
+  const menuFor = (track: Track, index: number): OverflowMenuItemOrSeparator[] => [
+    ...(onRename ? [{ id: "rename", label: "Rename", onClick: () => startRenaming(track) }] : []),
+    ...(onMove
+      ? [
+          { id: "move-up", label: "Move Up", disabled: index === 0, onClick: () => onMove(track.id, index - 1) },
+          { id: "move-down", label: "Move Down", disabled: index === tracks.length - 1, onClick: () => onMove(track.id, index + 1) },
+        ]
+      : []),
+    ...(onDelete ? [{ id: "delete", label: "Delete", variant: "danger" as const, onClick: () => onDelete(track.id) }] : []),
+  ];
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full" data-testid="track-rail">
       {/* The header is split so each half lines up with what it names: this row
           with the chord lane, the next with the ruler. Together they come to
           `RAIL_HEADER_HEIGHT`, so the first track row still starts on the same
@@ -98,7 +148,7 @@ export function TrackRail({
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        {tracks.map((track) => {
+        {tracks.map((track, index) => {
           const isSelected = track.id === selectedTrackId;
           // A soloed track elsewhere silences this one just as surely as its own
           // mute does, and showing only the mute would be a lie.
@@ -115,9 +165,27 @@ export function TrackRail({
             >
               <div className="flex items-center gap-1.5 min-w-0">
                 <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ backgroundColor: track.color }} />
-                <span className={`text-xs truncate ${isSelected ? "text-retro-cyan" : "text-gray-300"}`}>
-                  {track.name}
-                </span>
+                {renaming?.trackId === track.id ? (
+                  <input
+                    ref={nameBox}
+                    type="text"
+                    aria-label="Track name"
+                    value={renaming.draft}
+                    maxLength={TRACK_NAME_MAX_LENGTH}
+                    onChange={(event) => setRenaming({ trackId: track.id, draft: event.target.value })}
+                    onClick={(event) => event.stopPropagation()}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") finishRenaming(true);
+                      else if (event.key === "Escape") finishRenaming(false);
+                    }}
+                    onBlur={() => finishRenaming(true)}
+                    className="min-w-0 flex-1 px-1 py-0.5 text-xs bg-retro-dark border border-retro-cyan/60 rounded text-text-primary outline-none"
+                  />
+                ) : (
+                  <span data-testid="track-name" className={`text-xs truncate ${isSelected ? "text-retro-cyan" : "text-gray-300"}`}>
+                    {track.name}
+                  </span>
+                )}
                 <span className="ml-auto flex items-center gap-0.5 flex-shrink-0">
                   <StateButton
                     label="M"
@@ -135,6 +203,18 @@ export function TrackRail({
                     disabled={disabled}
                     onClick={() => onToggleSolo(track.id)}
                   />
+                  {/* A read-only song's tracks are not renamed, moved or deleted, so it has no menu. */}
+                  {!disabled && (
+                    // The menu's clicks are its own: opening it does not select the row.
+                    <span onClick={(event) => event.stopPropagation()}>
+                      <OverflowMenu
+                        items={menuFor(track, index)}
+                        label={`Options for ${track.name}`}
+                        trigger={<span aria-hidden="true">⋯</span>}
+                        triggerClassName="w-5 h-5 flex items-center justify-center rounded text-xs text-gray-500 hover:text-gray-300 hover:bg-retro-purple/30 transition-colors"
+                      />
+                    </span>
+                  )}
                 </span>
               </div>
 

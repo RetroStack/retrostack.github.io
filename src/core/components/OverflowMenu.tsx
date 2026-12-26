@@ -67,6 +67,8 @@ interface OverflowMenuProps {
   align?: "left" | "right";
   className?: string;
   label?: string;
+  /** The trigger's own classes, in place of the standard button's: for a menu in a row too small for one. */
+  triggerClassName?: string;
 }
 
 export function OverflowMenu({
@@ -75,6 +77,7 @@ export function OverflowMenu({
   align = "right",
   className = "",
   label = "More actions",
+  triggerClassName = "touch-target flex items-center justify-center p-2 text-gray-400 hover:text-white bg-retro-dark/50 hover:bg-retro-dark rounded-md transition-colors",
 }: OverflowMenuProps) {
   const { ref: dropdownRef, isOpen, toggle, close } = useDropdown<HTMLDivElement>();
 
@@ -154,7 +157,7 @@ export function OverflowMenu({
       {/* Trigger Button */}
       <button
         onClick={toggle}
-        className="touch-target flex items-center justify-center p-2 text-gray-400 hover:text-white bg-retro-dark/50 hover:bg-retro-dark rounded-md transition-colors"
+        className={triggerClassName}
         aria-label={label}
         aria-expanded={isOpen}
         aria-haspopup="menu"

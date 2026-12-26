@@ -104,6 +104,10 @@ export page names each one it must leave out and why.
   `core/lib/audio` and `core/lib/errors.ts`.
 - **Reducers carry a human label.** The history slider shows them, so "Moved clip to bar 9"
   reads as a history you can navigate.
+- **A track's menu edits through the reducers.** Rename, Move Up, Move Down and Delete in
+  the rail are `updateTrack`, `moveTrack` and `removeTrack`, one undo step each. Delete asks
+  first, and what was selected on the track is let go of (`forgetTrack`), which the agent's
+  `chiptune_edit_track` calls too. A name is held to `lib/model/trackName.ts` on both ways in.
 - **The playhead and the level meters are written into the DOM from `rAF`**, never React
   state: sixty re-renders a second across a grid of clips is the most likely source of
   jank here.

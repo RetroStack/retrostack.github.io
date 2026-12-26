@@ -19,7 +19,9 @@ import { NO_AUDIO } from "@/tools/chiptune/lib/playback/engine";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { ensureUserActivation } from "@/core/agent/lib/activation";
 import { textOutput } from "@/core/agent/lib/files";
+import { quoteName } from "@/core/agent/lib/confirmText";
 import { AgentToolError } from "@/core/agent/lib/registry";
+import { trackNameFrom } from "@/tools/chiptune/lib/model/trackName";
 import type { ToastContextType } from "@/core/components/toast/ToastProvider";
 import type { QualityTier } from "@/core/lib/audio/dsp";
 import { describePattern, describeSongStructure, drumSteps, parsePitch } from "@/tools/chiptune/lib/agent/editor/describe";
@@ -60,6 +62,8 @@ import {
   updateClip,
   updatePattern,
   updateTrack,
+  moveTrack,
+  removeTrack,
   upsertInstrument,
   type SongEdit,
 } from "@/tools/chiptune/lib/model/reducers";
@@ -99,6 +103,8 @@ export interface EditorAgentState {
   selectedTrackId: TrackId | null;
   selectTrack(id: TrackId | null): void;
   selectClip(id: string | null): void;
+  /** What the page does about its selection when a track is deleted. */
+  forgetTrack(id: TrackId): void;
   /** The instrument the open clip draws new notes with. */
   defaultInstrumentId: string | null;
   /** The pattern toolbar's note length. */
@@ -366,7 +372,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
         );
         return { clipId: clip.id, change: made.label, clip: made.song.tracks.find((entry) => entry.id === track.id)?.clips.find((entry) => entry.id === clip.id) };
       },
-      chiptune_edit_track: ({ op, chip, trackId, volume, pan, muted, soloed }) => {
+      chiptune_edit_track: ({ op, chip, trackId, volume, pan, muted, soloed, name, toIndex }) => {
         if (op === "add") {
           if (!chip) throw new AgentToolError("invalid-input", "Give chip, ay or sid, for the new track.");
           const made = apply((current) => addTrack(current, chip));
@@ -375,9 +381,28 @@ export function useEditorAgentTools(state: EditorAgentState): void {
           return { trackId: track.id, name: track.name, chip };
         }
         const track = trackOf(trackId);
+        if (op === "remove") {
+          const made = apply((current) => removeTrack(current, track.id));
+          // As the rail's Delete does once its question is answered.
+          latest.current.forgetTrack(track.id);
+          return { trackId: track.id, name: track.name, change: made.label, tracks: made.song.tracks.length };
+        }
+        if (op === "move") {
+          const tracks = song().tracks;
+          const places = `this song's tracks are at 0 to ${tracks.length - 1}.`;
+          if (toIndex === undefined) throw new AgentToolError("invalid-input", `Give toIndex, the track's place in the rail: ${places}`);
+          if (toIndex >= tracks.length) throw new AgentToolError("invalid-input", `toIndex ${toIndex} is past the last track; ${places}`);
+          // A move to where it is would be a step in the history that changes nothing.
+          if (tracks[toIndex]?.id === track.id) throw new AgentToolError("invalid-input", `${quoteName(track.name)} is already at ${toIndex}; ${places}`);
+          const made = apply((current) => moveTrack(current, track.id, toIndex));
+          return { trackId: track.id, name: track.name, change: made.label, index: toIndex };
+        }
+        const named = name === undefined ? undefined : trackNameFrom(name);
+        if (named === null) throw new AgentToolError("invalid-input", "Give a name with something in it.");
         const made = apply((current) =>
           steps(current, (step) => {
             let next = current;
+            if (named !== undefined && named !== track.name) next = step(updateTrack(next, track.id, { name: named }, "Renamed track"));
             if (muted !== undefined) next = step(setTrackFlag(next, track.id, "muted", muted));
             if (soloed !== undefined) next = step(setTrackFlag(next, track.id, "soloed", soloed));
             if (volume !== undefined) next = step(updateTrack(next, track.id, { volume }, "Changed track level"));
@@ -385,7 +410,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
           }),
         );
         const changed = made.song.tracks.find((entry) => entry.id === track.id);
-        return { trackId: track.id, change: made.label, volume: changed?.volume, pan: changed?.pan, muted: changed?.muted, soloed: changed?.soloed };
+        return { trackId: track.id, name: changed?.name, change: made.label, volume: changed?.volume, pan: changed?.pan, muted: changed?.muted, soloed: changed?.soloed };
       },
       chiptune_edit_chords: ({ op, chordId, root, quality }) => {
         const pitchClass = root === undefined ? undefined : NOTE_NAMES.indexOf(root);

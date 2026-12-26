@@ -12,6 +12,7 @@ import { RECOVERY_COPY_NOT_SAVED, useAutoSaveFailureNotice } from "@/core/editor
 import { useEditorDocumentActions } from "@/core/editor/hooks/useEditorDocumentActions";
 import type { EditorResponsiveConfig } from "@/core/editor/lib/types";
 import { useToast } from "@/core/components/toast/useToast";
+import { ConfirmDialog } from "@/core/components/ConfirmDialog";
 import { RecoverChangesDialog } from "@/core/components/dialogs/RecoverChangesDialog";
 import { MusicNoteIcon } from "@/core/components/icons/MusicIcons";
 import { PlusIcon } from "@/core/components/icons/ActionIcons";
@@ -19,6 +20,7 @@ import { ZoomControls } from "@/core/components/ZoomControls";
 import { AudioDebugHud } from "@/tools/chiptune/views/edit/components/AudioDebugHud";
 import { useChiptuneShortcuts } from "@/tools/chiptune/hooks/useChiptuneShortcuts";
 import { usePlayback } from "@/tools/chiptune/hooks/usePlayback";
+import { deleteTrackMessage } from "@/tools/chiptune/lib/model/trackName";
 import { useSoundingNow } from "@/tools/chiptune/hooks/useSoundingNow";
 import { useSongEditor } from "@/tools/chiptune/hooks/useSongEditor";
 import { readQualityPreference, QUALITY_LABELS } from "@/tools/chiptune/lib/playback/quality";
@@ -35,6 +37,8 @@ import {
   updateChord,
   updateClip,
   updateTrack,
+  moveTrack,
+  removeTrack,
 } from "@/tools/chiptune/lib/model/reducers";
 import {
   addClipWithNewPattern,
@@ -234,6 +238,16 @@ export function Page() {
     [edit],
   );
 
+  const handleRenameTrack = useCallback(
+    (trackId: TrackId, name: string) => edit((current) => updateTrack(current, trackId, { name }, "Renamed track")),
+    [edit],
+  );
+
+  const handleMoveTrack = useCallback(
+    (trackId: TrackId, toIndex: number) => edit((current) => moveTrack(current, trackId, toIndex)),
+    [edit],
+  );
+
   const handleToggleSolo = useCallback(
     (trackId: TrackId) => edit((current) => toggleTrackFlag(current, trackId, "soloed")),
     [edit],
@@ -291,6 +305,27 @@ export function Page() {
     () => clipLocation?.clip ?? null,
     [clipLocation],
   );
+
+  /** What was selected on a track that is gone is let go of: its row, and the clip open in the pattern editor. */
+  const forgetTrack = useCallback(
+    (trackId: TrackId) => {
+      setSelectedTrackId((selected) => (selected === trackId ? null : selected));
+      if (clipLocation?.track.id === trackId) setSelectedClipId(null);
+    },
+    [clipLocation],
+  );
+
+  /** The track the Delete Track question is about. */
+  const [trackToDelete, setTrackToDelete] = useState<TrackId | null>(null);
+  const deleting = useMemo(() => song?.tracks.find((track) => track.id === trackToDelete) ?? null, [song, trackToDelete]);
+
+  const handleDeleteTrack = useCallback(() => {
+    if (!deleting) return;
+    edit((current) => removeTrack(current, deleting.id));
+    forgetTrack(deleting.id);
+    setTrackToDelete(null);
+    toast.success(`Deleted track "${deleting.name}"`);
+  }, [deleting, edit, forgetTrack, toast]);
 
   const selectedPattern = useMemo(
     () => (selectedClip ? (song?.patterns[selectedClip.patternId] ?? null) : null),
@@ -597,6 +632,7 @@ export function Page() {
     selectedTrackId,
     selectTrack: setSelectedTrackId,
     selectClip: setSelectedClipId,
+    forgetTrack,
     defaultInstrumentId,
     defaultNoteLength,
     rememberInstrumentChoice: setChosenInstrument,
@@ -729,6 +765,9 @@ export function Page() {
             onToggleMute={handleToggleMute}
             onToggleSolo={handleToggleSolo}
             onAddTrack={handleAddTrack}
+            onRename={handleRenameTrack}
+            onMove={handleMoveTrack}
+            onDelete={setTrackToDelete}
             chordHeaderSlot={
               <ChordRailHeader readOnly={isReadOnly} isAdding={isAddingChord} onAddingChange={setIsAddingChord} />
             }
@@ -1035,6 +1074,16 @@ export function Page() {
       />
 
       <ShareModal song={song} isOpen={shareOpen} onClose={() => setShareOpen(false)} onSaveFile={handleSaveFile} />
+
+      <ConfirmDialog
+        isOpen={deleting !== null}
+        title="Delete Track?"
+        message={deleting ? deleteTrackMessage(deleting) : ""}
+        confirmLabel="Delete"
+        variant="danger"
+        onConfirm={handleDeleteTrack}
+        onCancel={() => setTrackToDelete(null)}
+      />
 
       <HelpPanel isOpen={helpOpen} onClose={() => setHelpOpen(false)} />
 

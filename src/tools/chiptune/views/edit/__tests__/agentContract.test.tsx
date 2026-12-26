@@ -338,8 +338,70 @@ runAgentContracts({
         assert: (result) =>
           expect(result).toEqual({
             ok: true,
-            result: { trackId: "t-ay", change: "Muted track; Changed track level; Changed track pan", volume: 0.5, pan: -0.5, muted: true, soloed: false },
+            result: { trackId: "t-ay", name: "Lead", change: "Muted track; Changed track level; Changed track pan", volume: 0.5, pan: -0.5, muted: true, soloed: false },
           }),
+      },
+      {
+        // The model could delete, move and name a track, and no control or tool reached any of it.
+        name: "deletes a track, as the rail's menu does, and Undo brings it back",
+        input: { op: "remove", trackId: "t-sid" },
+        assert: async (result, { call }) => {
+          expect(result).toEqual({ ok: true, result: { trackId: "t-sid", name: "Drums", change: "Deleted track Drums", tracks: 1 } });
+          expect(within(screen.getByTestId("track-rail")).getAllByTestId("track-name").map((entry) => entry.textContent)).toEqual(["Lead"]);
+
+          await call("chiptune_history", { action: "undo" });
+          expect(resultOf<{ tracks: { id: string }[] }>(await call("chiptune_get_song")).tracks.map((track) => track.id)).toEqual(["t-ay", "t-sid"]);
+        },
+      },
+      {
+        name: "lets go of the open clip and the selected track when their track is deleted",
+        input: { op: "remove", trackId: "t-ay" },
+        arrange: async ({ call }) => {
+          await call("chiptune_set_view", { clipId: "c1" });
+          expect(await call("chiptune_get_song")).toMatchObject({ result: { open: { trackId: "t-ay", clipId: "c1" } } });
+        },
+        assert: async (_result, { call }) => {
+          expect(await call("chiptune_get_song")).toMatchObject({ result: { open: { trackId: null, clipId: null } } });
+        },
+      },
+      {
+        name: "moves a track to a place in the rail, counted from 0",
+        input: { op: "move", trackId: "t-sid", toIndex: 0 },
+        assert: async (result, { call }) => {
+          expect(result).toEqual({ ok: true, result: { trackId: "t-sid", name: "Drums", change: "Moved track Drums", index: 0 } });
+          expect(resultOf<{ tracks: { id: string }[] }>(await call("chiptune_get_song")).tracks.map((track) => track.id)).toEqual(["t-sid", "t-ay"]);
+        },
+      },
+      {
+        name: "says so when a track is already where it is asked to go, and makes no step of it",
+        input: { op: "move", trackId: "t-ay", toIndex: 0 },
+        assert: async (result, { call }) => {
+          expect(result).toEqual({ ok: false, error: { code: "invalid-input", message: '"Lead" is already at 0; this song\'s tracks are at 0 to 1.' } });
+          expect(await call("chiptune_get_song")).toMatchObject({ result: { history: { canUndo: false } } });
+        },
+      },
+      {
+        name: "refuses a place the rail does not have",
+        input: { op: "move", trackId: "t-ay", toIndex: 2 },
+        assert: (result) => expect(result).toEqual({ ok: false, error: { code: "invalid-input", message: 'toIndex 2 is past the last track; this song\'s tracks are at 0 to 1.' } }),
+      },
+      {
+        name: "names a track, without the space around the name",
+        input: { op: "update", trackId: "t-ay", name: "  Melody  " },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: true, result: { trackId: "t-ay", name: "Melody", change: "Renamed track" } });
+          expect(within(screen.getByTestId("track-rail")).getAllByTestId("track-name").map((entry) => entry.textContent)).toEqual(["Melody", "Drums"]);
+        },
+      },
+      {
+        name: "refuses a name with nothing in it",
+        input: { op: "update", trackId: "t-ay", name: "   " },
+        assert: (result) => expect(result).toEqual({ ok: false, error: { code: "invalid-input", message: "Give a name with something in it." } }),
+      },
+      {
+        name: "says which tracks there are when asked to delete one that is not there",
+        input: { op: "remove", trackId: "t-none" },
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "not-found" } }),
       },
     ],
     chiptune_edit_chords: [

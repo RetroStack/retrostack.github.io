@@ -4838,3 +4838,10 @@ Landed early, as the part needed before Phase 2:
   the playing position, and the open clip's keys light with its
   notes. For agents: `chiptune_get_playback` gives `voices` and
   `keys`.
+- Chiptune tracks can be renamed, moved and deleted, from a menu on
+  each row of the track rail. A track could be added and never
+  taken away, put elsewhere or named, though the New Song page
+  says tracks can be added or removed at any time. Each is one
+  undo step; Delete asks first and says what goes with the track.
+  For agents: `chiptune_edit_track` takes `remove`, `move` and a
+  `name`.

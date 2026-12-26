@@ -20,6 +20,7 @@ import { INSPECTOR_TAB_IDS } from "@/tools/chiptune/lib/inspectorTabs";
 import { PATTERN_LENGTHS } from "@/tools/chiptune/lib/patternOptions";
 import { CHORD_ORDER } from "@/tools/chiptune/lib/theory/chords";
 import type { ChordQuality } from "@/tools/chiptune/lib/types";
+import { TRACK_NAME_MAX_LENGTH } from "@/tools/chiptune/lib/model/trackName";
 import { NOTE_NAMES } from "@/tools/chiptune/lib/theory/pitch";
 
 const patternId = s.string({ description: "Default: the pattern of the clip open in the editor", minLength: 1 });
@@ -159,12 +160,15 @@ export const chiptuneEditClip = defineAgentTool({
 export const chiptuneEditTrack = defineAgentTool({
   name: "chiptune_edit_track",
   title: "Edit a track",
-  description: "Add an AY or SID track, or change a track's level, pan, mute or solo, as the rail and mixer do.",
+  description:
+    "Add an AY or SID track, or change, name, move or delete one, as the rail and the mixer do. update takes a level, pan, mute, solo and name. remove takes the track's clips with it, and undo brings them back.",
   inputSchema: s.object(
     {
-      op: s.enumOf(["add", "update"]),
+      op: s.enumOf(["add", "update", "remove", "move"]),
       chip: s.enumOf(["ay", "sid"], { description: "For add" }),
-      trackId: s.string({ minLength: 1, description: "For update" }),
+      trackId: s.string({ minLength: 1, description: "For update, remove and move" }),
+      name: s.string({ maxLength: TRACK_NAME_MAX_LENGTH, description: "For update: the track's name" }),
+      toIndex: s.integer({ minimum: 0, description: "For move: the track's place in the rail, counted from 0" }),
       volume: s.number({ minimum: 0, maximum: 1 }),
       pan: s.number({ minimum: -1, maximum: 1, description: "-1 is left, 1 is right" }),
       muted: s.boolean(),

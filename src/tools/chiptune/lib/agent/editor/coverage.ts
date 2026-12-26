@@ -46,9 +46,9 @@ const NO_CONTROL = "No control in the editor reaches it, so it is a suggested ad
 
 const REDUCERS: AgentCoverageMap<keyof typeof Reducers, EditorToolName> = {
   addTrack: { tool: "chiptune_edit_track", op: "add" },
-  removeTrack: { excluded: NO_CONTROL },
-  updateTrack: { tool: "chiptune_edit_track", op: "update" },
-  moveTrack: { excluded: NO_CONTROL },
+  removeTrack: { tool: "chiptune_edit_track", op: "remove" },
+  updateTrack: { tool: "chiptune_edit_track", op: "update, with a track's name" },
+  moveTrack: { tool: "chiptune_edit_track", op: "move" },
   addPattern: { tool: "chiptune_edit_clip", op: "add" },
   updatePattern: { tool: "chiptune_edit_pattern", op: "editorMode" },
   setPatternLength: { tool: "chiptune_edit_pattern", op: "lengthRows" },
@@ -163,6 +163,9 @@ const PANELS = {
     onToggleMute: { tool: "chiptune_edit_track", op: "update muted" },
     onToggleSolo: { tool: "chiptune_edit_track", op: "update soloed" },
     onAddTrack: { tool: "chiptune_edit_track", op: "add" },
+    onRename: { tool: "chiptune_edit_track", op: "update name" },
+    onMove: { tool: "chiptune_edit_track", op: "move" },
+    onDelete: { tool: "chiptune_edit_track", op: "remove" },
   } satisfies AgentCoverageMap<Handlers<TrackRailProps>, EditorToolName>,
   clipInspector: {
     onLoopModeChange: { tool: "chiptune_edit_clip", op: "loopMode" },

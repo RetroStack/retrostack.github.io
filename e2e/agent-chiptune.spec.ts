@@ -121,6 +121,24 @@ test("writes a melody in the editor, and asks before leaving it unsaved", async 
   await expect(page).toHaveURL(/\/tools\/chiptune-studio\/$/);
 });
 
+test("names, moves and deletes a track, as the rail's menu does", async ({ page }) => {
+  await gotoSettled(page, "/tools/chiptune-studio/new/");
+  await waitForAgentTools(page, ["chiptune_create_song"]);
+  await callAgentTool(page, "chiptune_create_song", { template: "simple-loop", name: "Agent Tracks" });
+  await waitForAgentTools(page, ["chiptune_edit_track", "chiptune_get_song"]);
+
+  const added = await callAgentTool(page, "chiptune_edit_track", { op: "add", chip: "sid" });
+  const { trackId } = added.result as { trackId: string };
+  expect(await callAgentTool(page, "chiptune_edit_track", { op: "update", trackId, name: "Percussion" })).toMatchObject({ ok: true, result: { name: "Percussion" } });
+  await expect(page.getByTestId("track-rail").getByText("Percussion")).toBeVisible();
+
+  expect(await callAgentTool(page, "chiptune_edit_track", { op: "move", trackId, toIndex: 0 })).toMatchObject({ ok: true, result: { index: 0 } });
+  await expect(page.getByTestId("track-rail").getByTestId("track-name").first()).toHaveText("Percussion");
+
+  expect(await callAgentTool(page, "chiptune_edit_track", { op: "remove", trackId })).toMatchObject({ ok: true, result: { name: "Percussion" } });
+  await expect(page.getByTestId("track-rail").getByText("Percussion")).toHaveCount(0);
+});
+
 test("plays and stops a song through the real audio path", async ({ page }) => {
   await gotoSettled(page, "/tools/chiptune-studio/");
   await waitForAgentTools(page, LIBRARY_TOOLS);

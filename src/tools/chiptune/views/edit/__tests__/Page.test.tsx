@@ -341,6 +341,121 @@ describe("the studio", () => {
  * nothing was open, and the Sound tab offered the other chip's presets, each
  * of which rewrites every note of the open pattern.
  */
+describe("a track's menu on the page", () => {
+  jest.setTimeout(30_000);
+
+  /** An AY lead with a clip, and a SID drum track. */
+  async function duet() {
+    const lead = { ...(findPreset("ay-square-lead") as Instrument), id: "lead" };
+    const melody = makePattern({ id: "p1", name: "Melody", lengthRows: 16, notes: [makeNote({ id: "n1", startRow: 0, pitch: 60, instrumentId: "lead" })] });
+    const song = makeSong({
+      metadata: { id: "duet", name: "Duet", createdAt: 0, updatedAt: 0 },
+      tracks: [ayTrack({ id: "t-ay", name: "Lead", clips: [makeClip("p1", { id: "c1", startRow: 0 }), makeClip("p1", { id: "c3", startRow: 16 })] }), sidTrack({ id: "t-sid", name: "Drums" })],
+      patterns: { p1: melody },
+      instruments: { lead },
+    });
+    // With the agent's tools, which open a clip without a pointer on the arrangement's canvas.
+    const registry = new AgentRegistry({ confirm: async () => true });
+    storageRef.current = createStorageDouble([toStored(song)]);
+    navigation.searchParams = new URLSearchParams("id=duet");
+    render(
+      <AgentContext.Provider value={{ registry, pathname: "/tools/chiptune-studio/edit" }}>
+        <Page />
+      </AgentContext.Provider>,
+    );
+    await screen.findByText("Duet");
+    const call = async (name: string, input: object) => {
+      await act(async () => {
+        expect(await registry.call(name, input, { caller: "browser" })).toMatchObject({ ok: true });
+      });
+    };
+    return { call };
+  }
+  const rail = () => within(screen.getByTestId("track-rail"));
+  const names = () => rail().getAllByTestId("track-name").map((entry) => entry.textContent);
+  const choose = async (track: string, entry: string) => {
+    fireEvent.click(rail().getByRole("button", { name: `Options for ${track}` }));
+    fireEvent.click(await rail().findByRole("menuitem", { name: entry }));
+  };
+  const undo = () => fireEvent.keyDown(document, { key: "z", ctrlKey: true });
+
+  it("deletes a track once the question is answered, says so, and Undo brings it back", async () => {
+    await duet();
+    await choose("Lead", "Delete");
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText("Delete Track?")).toBeInTheDocument();
+    // What goes with it is said, and that it can be taken back.
+    expect(within(dialog).getByText('"Lead" and its 2 clips are removed from the song. Undo brings them back.')).toBeInTheDocument();
+    expect(names()).toEqual(["Lead", "Drums"]);
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(names()).toEqual(["Drums"]));
+    expect(toasts).toEqual([{ kind: "success", message: 'Deleted track "Lead"' }]);
+
+    undo();
+    await waitFor(() => expect(names()).toEqual(["Lead", "Drums"]));
+  });
+
+  it("deletes nothing, and says nothing, when the question is cancelled", async () => {
+    await duet();
+    await choose("Drums", "Delete");
+
+    const dialog = await screen.findByRole("alertdialog");
+    // A track with nothing on it has nothing to count.
+    expect(within(dialog).getByText('"Drums" is removed from the song. Undo brings it back.')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(names()).toEqual(["Lead", "Drums"]);
+    expect(toasts).toEqual([]);
+  });
+
+  it("closes the clip that was open on a track when the track is deleted", async () => {
+    const { call } = await duet();
+    await call("chiptune_set_view", { clipId: "c1" });
+    await screen.findByTestId("piano-roll-surface");
+
+    await choose("Lead", "Delete");
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(screen.queryByTestId("piano-roll-surface")).toBeNull());
+  });
+
+  it("moves a track, as one step that Undo takes back", async () => {
+    await duet();
+
+    await choose("Drums", "Move Up");
+    await waitFor(() => expect(names()).toEqual(["Drums", "Lead"]));
+
+    undo();
+    await waitFor(() => expect(names()).toEqual(["Lead", "Drums"]));
+  });
+
+  it("renames a track, as one step that Undo takes back", async () => {
+    await duet();
+    await choose("Drums", "Rename");
+
+    const box = rail().getByRole("textbox", { name: "Track name" });
+    fireEvent.change(box, { target: { value: "Percussion" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+
+    await waitFor(() => expect(names()).toEqual(["Lead", "Percussion"]));
+    expect(screen.getByRole("slider", { name: "History timeline", hidden: true })).toHaveAttribute("aria-valuemax", "1");
+
+    undo();
+    await waitFor(() => expect(names()).toEqual(["Lead", "Drums"]));
+  });
+
+  it("offers no menu on a built-in song, which is not edited", async () => {
+    const song = audibleSong();
+    await open({ ...song, metadata: { ...song.metadata, isBuiltIn: true } });
+
+    expect(rail().queryByRole("button", { name: /^Options for/ })).toBeNull();
+  });
+});
+
 describe("what follows the open clip when another track is selected", () => {
   // The whole studio, three tool calls and a panel: seconds, on a machine that is busy.
   jest.setTimeout(30_000);

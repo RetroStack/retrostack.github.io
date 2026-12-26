@@ -15,6 +15,7 @@ import { ArrangementRuler } from "../ArrangementRuler";
 import { ArrangementSurface, type ClipHit } from "../ArrangementSurface";
 import { ClipBlock } from "../ClipBlock";
 import { TrackRail } from "../TrackRail";
+import { TRACK_NAME_MAX_LENGTH } from "@/tools/chiptune/lib/model/trackName";
 import { DEFAULT_LANE_HEIGHT, rowToX, type ArrangementScale } from "@/tools/chiptune/lib/arrangementGeometry";
 import { resolveSongTimeline } from "@/tools/chiptune/lib/model/arrangement";
 import { makeClip, makePattern, makeSong } from "@/tools/chiptune/lib/model/__tests__/fixtures";
@@ -408,6 +409,138 @@ describe("TrackRail", () => {
 
     expect(screen.getByLabelText("2 of 3 voices")).toBeInTheDocument();
     expect(screen.getByLabelText("0 of 3 voices")).toBeInTheDocument();
+  });
+
+  /*
+   * A track could be added and never taken away, put elsewhere or named: the
+   * model had the three operations and nothing called them, while the New
+   * Song page says tracks can be added or removed at any time.
+   */
+  describe("a track's menu", () => {
+    const edits = () => ({ onRename: jest.fn(), onMove: jest.fn(), onDelete: jest.fn() });
+    const openMenu = (name: string) => fireEvent.click(screen.getByRole("button", { name: `Options for ${name}` }));
+    const item = (name: string) => screen.getByRole("menuitem", { name });
+
+    it("offers Rename, Move Up, Move Down and Delete", () => {
+      mount(edits());
+      openMenu("Lead");
+
+      expect(screen.getAllByRole("menuitem").map((entry) => entry.textContent)).toEqual(["Rename", "Move Up", "Move Down", "Delete"]);
+    });
+
+    it("cannot move the first track up, or the last one down", () => {
+      mount(edits());
+
+      openMenu("Lead");
+      expect(item("Move Up")).toBeDisabled();
+      expect(item("Move Down")).toBeEnabled();
+      fireEvent.click(item("Move Down"));
+
+      openMenu("Bass");
+      expect(item("Move Up")).toBeEnabled();
+      expect(item("Move Down")).toBeDisabled();
+    });
+
+    it("moves a track to the place above it, or below", () => {
+      const handlers = edits();
+      mount(handlers);
+
+      openMenu("Bass");
+      fireEvent.click(item("Move Up"));
+      openMenu("Lead");
+      fireEvent.click(item("Move Down"));
+
+      expect(handlers.onMove.mock.calls).toEqual([
+        ["t2", 0],
+        ["t1", 1],
+      ]);
+    });
+
+    it("renames a track in its row: Enter takes the name as typed, without the space around it", () => {
+      const handlers = edits();
+      mount(handlers);
+      openMenu("Bass");
+      fireEvent.click(item("Rename"));
+
+      const box = screen.getByRole("textbox", { name: "Track name" }) as HTMLInputElement;
+      expect(box.value).toBe("Bass");
+      expect(box).toHaveFocus();
+      fireEvent.change(box, { target: { value: "  Sub Bass " } });
+      fireEvent.keyDown(box, { key: "Enter" });
+
+      expect(handlers.onRename.mock.calls).toEqual([["t2", "Sub Bass"]]);
+      expect(screen.queryByRole("textbox", { name: "Track name" })).toBeNull();
+    });
+
+    it("takes the name when the box is left, as a click elsewhere leaves it", () => {
+      const handlers = edits();
+      mount(handlers);
+      openMenu("Lead");
+      fireEvent.click(item("Rename"));
+
+      const box = screen.getByRole("textbox", { name: "Track name" });
+      fireEvent.change(box, { target: { value: "Melody" } });
+      fireEvent.blur(box);
+
+      expect(handlers.onRename.mock.calls).toEqual([["t1", "Melody"]]);
+    });
+
+    it("leaves the name alone on Escape, on a name with nothing in it, and on the name it has", () => {
+      const handlers = edits();
+      mount(handlers);
+      const rename = (typed: string, key: string) => {
+        openMenu("Lead");
+        fireEvent.click(item("Rename"));
+        const box = screen.getByRole("textbox", { name: "Track name" });
+        fireEvent.change(box, { target: { value: typed } });
+        fireEvent.keyDown(box, { key });
+      };
+
+      rename("Something else", "Escape");
+      rename("   ", "Enter");
+      rename("Lead", "Enter");
+
+      expect(handlers.onRename).not.toHaveBeenCalled();
+      expect(screen.queryByRole("textbox", { name: "Track name" })).toBeNull();
+      expect(screen.getByText("Lead")).toBeInTheDocument();
+    });
+
+    it("keeps a name to the length a track's name may have", () => {
+      mount(edits());
+      openMenu("Lead");
+      fireEvent.click(item("Rename"));
+
+      expect(screen.getByRole("textbox", { name: "Track name" })).toHaveAttribute("maxlength", String(TRACK_NAME_MAX_LENGTH));
+    });
+
+    it("asks to delete the track the menu belongs to", () => {
+      const handlers = edits();
+      mount(handlers);
+      openMenu("Bass");
+      fireEvent.click(item("Delete"));
+
+      expect(handlers.onDelete.mock.calls).toEqual([["t2"]]);
+    });
+
+    it("does not select a track by opening its menu or choosing from it", () => {
+      const { onSelect } = mount(edits());
+      openMenu("Bass");
+      fireEvent.click(item("Delete"));
+
+      expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    it("has no menu on a read-only song", () => {
+      mount({ ...edits(), disabled: true });
+
+      expect(screen.queryByRole("button", { name: /^Options for/ })).toBeNull();
+    });
+
+    it("has no menu where the page gives it nothing to do", () => {
+      mount();
+
+      expect(screen.queryByRole("button", { name: /^Options for/ })).toBeNull();
+    });
   });
 });
 
