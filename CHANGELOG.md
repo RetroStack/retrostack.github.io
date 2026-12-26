@@ -4645,3 +4645,10 @@ Landed early, as the part needed before Phase 2:
   its gaps, marks and CRCs: a DMK image has the track itself, and a
   JV1 or JV3 image lays its sectors out as a formatted track holds
   them.
+- The IDE's trace views record what they are headed for. Step Over,
+  Step Out and the BASIC step ran their instructions without logging
+  them; every step is logged now. The Bus Tracer listed writes alone:
+  it lists what each instruction read as well. And an interrupt the
+  machine takes is an entry of its own, INT or NMI, which the
+  Interrupt Timeline looked for and never found. For agents:
+  `ide_get_trace` with `bus` gains `reads`.

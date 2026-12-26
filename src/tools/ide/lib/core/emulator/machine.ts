@@ -123,24 +123,34 @@ export class Machine {
 
   /** Execute one instruction, return T-states */
   step(): number {
-    const cpu = this.getCpu();
-    const cycles = cpu.step();
+    const cycles = this.stepInstruction();
+    return cycles + (this.takeInterrupt()?.cycles ?? 0);
+  }
+
+  /** Run one instruction, and nothing after it. */
+  stepInstruction(): number {
+    const cycles = this.getCpu().step();
     this.bus.tick(cycles);
     this.totalCycles += cycles;
+    return cycles;
+  }
 
-    // Handle interrupts — check INT first, then fall back to NMI on halt
+  /**
+   * Let the CPU take an interrupt that is waiting: one it accepts, or, on a
+   * machine whose halted CPU is woken by one, the non-maskable interrupt.
+   * Which it took and what it cost; null when it took none.
+   */
+  takeInterrupt(): { kind: "INT" | "NMI"; cycles: number } | null {
+    const cpu = this.getCpu();
+    let taken: { kind: "INT" | "NMI"; cycles: number } | null = null;
     const intCycles = cpu.handleInterrupts();
-    if (intCycles > 0) {
-      this.bus.tick(intCycles);
-      this.totalCycles += intCycles;
-    } else if (cpu.halted && this.config.haltTriggersNmi && cpu.triggerNmi) {
-      const nmiCycles = cpu.triggerNmi();
-      this.bus.tick(nmiCycles);
-      this.totalCycles += nmiCycles;
-      return cycles + intCycles + nmiCycles;
+    if (intCycles > 0) taken = { kind: "INT", cycles: intCycles };
+    else if (cpu.halted && this.config.haltTriggersNmi && cpu.triggerNmi) taken = { kind: "NMI", cycles: cpu.triggerNmi() };
+    if (taken) {
+      this.bus.tick(taken.cycles);
+      this.totalCycles += taken.cycles;
     }
-
-    return cycles + intCycles;
+    return taken;
   }
 
   /** Reset the entire machine */

@@ -78,6 +78,8 @@ let executionLogEnabled = false;
 const executionLog = new ExecutionLog();
 const MEM_WRITE_BUF_CAP = 10000;
 const memWriteBuf: { address: number; from: number; value: number }[] = [];
+/** What the CPU has read since the log's last entry, while the log is on. */
+const memReadBuf: { address: number; value: number }[] = [];
 
 /** The worker's own console lines. Its `?debug` is read from the worker script's address, not the page's. */
 const log = createLogger("emulator");
@@ -146,6 +148,7 @@ function resetWorkerStateForMachine(): void {
 
   executionLog.clear();
   memWriteBuf.length = 0;
+  memReadBuf.length = 0;
   lastDebugInfoTime = 0;
   lastLogFlushTime = 0;
 
@@ -185,13 +188,18 @@ function rebuildBusHooks() {
     machine.bus.onWrite = null;
   }
 
-  // Read hook: read watchpoints only — enable via flag (no prototype manipulation)
+  // Read hook: execution log capture + read watchpoints — enable via flag (no prototype manipulation)
   const hasReadWatchpoints = hasWatchpoints && [...watchpointAddresses.values()].some(t => t === "read" || t === "readwrite");
-  if (hasReadWatchpoints) {
-    machine.bus.onRead = (addr) => {
-      const wpType = watchpointAddresses.get(addr);
-      if (wpType === "read" || wpType === "readwrite") {
-        watchpointTriggered = { address: addr, type: "read" };
+  if (hasReadWatchpoints || executionLogEnabled) {
+    machine.bus.onRead = (addr, val) => {
+      if (executionLogEnabled && memReadBuf.length < MEM_WRITE_BUF_CAP) {
+        memReadBuf.push({ address: addr, value: val });
+      }
+      if (hasReadWatchpoints) {
+        const wpType = watchpointAddresses.get(addr);
+        if (wpType === "read" || wpType === "readwrite") {
+          watchpointTriggered = { address: addr, type: "read" };
+        }
       }
     };
     machine.bus.readHooksActive = true;
@@ -447,36 +455,91 @@ function handleStep(_cmd: Cmd<"step">) {
     running = false;
     if (frameInterval) { clearTimeout(frameInterval); frameInterval = null; }
   }
-  if (executionLogEnabled) {
-    const cpu = machine.getCpu();
-    const beforeState = cpu.getState();
-    const stepPC = cpu.pc;
-    const stepCycle = machine.getTotalCycles();
-    machine.step();
-    const afterState = cpu.getState();
-    try {
-      const instrLines = disassemble(
-        machine.config.cpu as CpuType, stepPC, 1, peek,
-      );
-      const instr = instrLines[0];
-      const changes = registerChanges(beforeState, afterState);
-      executionLog.push({
-        address: stepPC,
-        cycle: stepCycle,
-        bytes: instr?.bytes ?? [],
-        mnemonic: instr?.mnemonic ?? "???",
-        operands: instr?.operands ?? "",
-        changes,
-        memWrites: memWriteBuf.splice(0),
-      });
-    } catch (e) {
-      memWriteBuf.length = 0;
-      traceFailed(e);
-    }
-  } else {
-    machine.step();
-  }
+  stepLogged();
   endStep(machine.getCpu());
+}
+
+/**
+ * The instruction just run, for the log: what it was, what it changed, and
+ * what it read and wrote. The bytes of the instruction itself are read to run
+ * it and are the entry already, so they are not among its reads.
+ */
+function logInstruction(pc: number, cycle: number, before: Record<string, unknown>, after: Record<string, unknown>): void {
+  try {
+    const instr = disassemble(machine!.config.cpu as CpuType, pc, 1, peek)[0];
+    const length = instr?.bytes.length ?? 1;
+    executionLog.push({
+      address: pc,
+      cycle,
+      bytes: instr?.bytes ?? [],
+      mnemonic: instr?.mnemonic ?? "???",
+      operands: instr?.operands ?? "",
+      changes: registerChanges(before, after),
+      memWrites: memWriteBuf.splice(0),
+      memReads: memReadBuf.splice(0).filter((read) => ((read.address - pc) & 0xffff) >= length),
+    });
+  } catch (e) {
+    memWriteBuf.length = 0;
+    memReadBuf.length = 0;
+    traceFailed(e);
+  }
+}
+
+/**
+ * An interrupt the CPU has just taken, as an entry of its own: where the
+ * program was, where it went, what was pushed and which vector was read. The
+ * Interrupt Timeline looks for these, and no instruction is called INT or NMI.
+ */
+function logInterrupt(kind: "INT" | "NMI", from: number, cycle: number, before: Record<string, unknown>): void {
+  const cpu = machine!.getCpu();
+  executionLog.push({
+    address: from,
+    cycle,
+    bytes: [],
+    mnemonic: kind,
+    operands: cpu.pc.toString(16).toUpperCase().padStart(4, "0"),
+    changes: registerChanges(before, cpu.getState()),
+    memWrites: memWriteBuf.splice(0),
+    memReads: memReadBuf.splice(0),
+  });
+}
+
+/**
+ * Run one instruction, and whatever interrupt the machine takes after it.
+ * Every step goes through here, so every step is logged while the log is on:
+ * Step Over, Step Out and the BASIC step ran theirs unlogged.
+ */
+function stepLogged(): void {
+  const m = machine!;
+  if (!executionLogEnabled) {
+    m.step();
+    return;
+  }
+  const cpu = m.getCpu();
+  const before = cpu.getState();
+  const pc = cpu.pc;
+  const cycle = m.getTotalCycles();
+  m.stepInstruction();
+  const after = cpu.getState();
+  logInstruction(pc, cycle, before, after);
+  const from = cpu.pc;
+  const interruptedAt = m.getTotalCycles();
+  const taken = m.takeInterrupt();
+  if (taken) logInterrupt(taken.kind, from, interruptedAt, after);
+}
+
+/** The CPU's non-maskable interrupt, taken now, and logged. False where the CPU has none. */
+function takeNmi(): boolean {
+  const cpu = machine!.getCpu();
+  if (!cpu.triggerNmi) return false;
+  const before = executionLogEnabled ? cpu.getState() : null;
+  const from = cpu.pc;
+  const cycle = machine!.getTotalCycles();
+  const cycles = cpu.triggerNmi();
+  machine!.bus.tick(cycles);
+  machine!.addCycles(cycles);
+  if (before) logInterrupt("NMI", from, cycle, before);
+  return true;
 }
 
 function handleReset(_cmd: Cmd<"reset">) {
@@ -494,12 +557,7 @@ function handleReset(_cmd: Cmd<"reset">) {
 
 function handleNmi(_cmd: Cmd<"nmi">) {
   if (!machine) return;
-  const cpu = machine.getCpu();
-  if (cpu.triggerNmi) {
-    const cycles = cpu.triggerNmi();
-    machine.bus.tick(cycles);
-    machine.addCycles(cycles);
-  } else {
+  if (!takeNmi()) {
     // This is what the Reset button sends. The 8080, 8085 and 6800 cores have
     // no NMI to answer it with, so on an Altair, an SDK-85 or an ET-3400 the
     // button did nothing: their reset is the CPU's own.
@@ -519,6 +577,8 @@ function afterReset(): void {
   if (!running) {
     sendFrame();
     sendDebugInfo();
+    // An interrupt taken here is in the log: a paused machine's page has it now.
+    flushExecutionLog();
   }
 }
 
@@ -559,7 +619,7 @@ function breaksAt(cpu: CpuComponent, arriving = true): boolean {
       let message = `BP@${cpu.pc.toString(16).toUpperCase().padStart(4, "0")}`;
       // With the processor's type, as the Watch panel passes it: without it a 6502's SP was printed as a word.
       if (breakpoint.logExpression) message += `: ${breakpoint.logExpression}=${evaluateWatch(breakpoint.logExpression, cpu.getState(), peek, cpu.type)}`;
-      executionLog.push({ address: cpu.pc, cycle: machine!.getTotalCycles(), bytes: [], mnemonic: "LOG", operands: message, changes: [], memWrites: [] });
+      executionLog.push({ address: cpu.pc, cycle: machine!.getTotalCycles(), bytes: [], mnemonic: "LOG", operands: message, changes: [], memWrites: [], memReads: [] });
     }
   }
   if (hit && arriving) breakpointHitCounts.set(cpu.pc, (breakpointHitCounts.get(cpu.pc) ?? 0) + 1);
@@ -716,7 +776,7 @@ function handleStepOver(_cmd: Cmd<"stepOver">) {
     const startSP = getStackPointer(cpu);
     let safety = STEP_OVER_LIMIT;
     do {
-      machine.step();
+      stepLogged();
       safety--;
       stopped = watchpointTripped() || breaksAt(cpu);
     } while (!stopped && getStackPointer(cpu) < startSP && safety > 0 && !cpu.halted);
@@ -724,7 +784,7 @@ function handleStepOver(_cmd: Cmd<"stepOver">) {
       post({ type: "error", message: `Step Over ran ${STEP_OVER_LIMIT.toLocaleString("en-US")} instructions without coming back from the call, and stopped there.` });
     }
   } else {
-    machine.step();
+    stepLogged();
   }
   endStep(cpu, stopped);
 }
@@ -746,7 +806,7 @@ function handleStepOut(_cmd: Cmd<"stepOut">) {
   let stopped = false;
   do {
     const isReturn = isReturnInstruction(cpuType, peek(cpuRef.pc), peekBus, cpuRef.pc);
-    machine.step();
+    stepLogged();
     safety--;
     returned = isReturn && getStackPointer(cpuRef) > startSP;
     stopped = watchpointTripped() || breaksAt(cpuRef);
@@ -806,14 +866,7 @@ function handleKeyDown(cmd: Cmd<"keyDown">) {
   // ask for the NMI of a halted CPU, which is every other machine there is:
   // each key on an Apple I latched the key and then sent the CPU through its
   // NMI vector as well.
-  if (machine?.config.keyTriggersNmi) {
-    const mcpu = machine.getCpu();
-    if (mcpu.triggerNmi) {
-      const nmiCycles = mcpu.triggerNmi();
-      machine.bus.tick(nmiCycles);
-      machine.addCycles(nmiCycles);
-    }
-  }
+  if (machine?.config.keyTriggersNmi) takeNmi();
   if (kickNextTick) kickNextTick();
 }
 
@@ -889,6 +942,7 @@ function handleSetExecutionLog(cmd: Cmd<"setExecutionLog">) {
   executionLogEnabled = cmd.enabled;
   if (!cmd.enabled) {
     memWriteBuf.length = 0;
+    memReadBuf.length = 0;
     executionLog.clear();
   }
   rebuildBusHooks();
@@ -1210,7 +1264,7 @@ function handleStepBasicLine(cmd: Cmd<"stepBasicLine">) {
   const cell = cmd.lineNumberAddress;
 
   const line = runToNextBasicLine({
-    step: () => machine!.step(),
+    step: stepLogged,
     // The debugger's own look at the cell: no watchpoint on it is the program's.
     currentLine: () => peek(cell) | (peek(cell + 1) << 8),
     lines: new Set(cmd.lineNumbers),
@@ -1221,6 +1275,7 @@ function handleStepBasicLine(cmd: Cmd<"stepBasicLine">) {
 
   sendFrame();
   sendDebugInfo();
+  flushExecutionLog();
   post({ type: "basicLinePaused", basicLineNumber: line, address: cpu.pc });
 }
 
@@ -1623,17 +1678,23 @@ function startEmulationLoop() {
         bus.tick(4);
         cyclesRun += 4;
         machine!.addCycles(4);
-        // Check for INT first (e.g. EI 40 Hz heartbeat), then fall back to NMI
+        // Check for INT first (e.g. EI 40 Hz heartbeat), then fall back to NMI.
+        // What wakes the CPU is logged, with the state it slept in to say what changed.
+        const asleep = executionLogEnabled ? cpu.getState() : null;
+        const from = cpu.pc;
+        const interruptedAt = machine!.getTotalCycles();
         const intCycles = cpu.handleInterrupts();
         if (intCycles > 0) {
           bus.tick(intCycles);
           cyclesRun += intCycles;
           machine!.addCycles(intCycles);
+          if (asleep) logInterrupt("INT", from, interruptedAt, asleep);
         } else if (config.haltTriggersNmi && cpu.triggerNmi) {
           const nmiCycles = cpu.triggerNmi();
           bus.tick(nmiCycles);
           cyclesRun += nmiCycles;
           machine!.addCycles(nmiCycles);
+          if (asleep) logInterrupt("NMI", from, interruptedAt, asleep);
         }
       } else {
         let beforeState: Record<string, unknown> | null = null;
@@ -1645,34 +1706,16 @@ function startEmulationLoop() {
         const stepPC = cpu.pc;
         const cycles = cpu.step();
         bus.tick(cycles);
+        let afterState: Record<string, unknown> | null = null;
         if (executionLogEnabled && beforeState) {
-          const afterState = cpu.getState();
-          // Disassemble the single instruction at the old PC
-          try {
-            const instrLines = disassemble(
-              machine!.config.cpu as CpuType,
-              stepPC, 1, peek,
-            );
-            const instr = instrLines[0];
-            // Diff registers
-            const changes = registerChanges(beforeState, afterState);
-            executionLog.push({
-              address: stepPC,
-              cycle: stepCycle,
-              bytes: instr?.bytes ?? [],
-              mnemonic: instr?.mnemonic ?? "???",
-              operands: instr?.operands ?? "",
-              changes,
-              memWrites: memWriteBuf.splice(0),
-            });
-          } catch (e) {
-            memWriteBuf.length = 0;
-            traceFailed(e);
-          }
+          afterState = cpu.getState();
+          logInstruction(stepPC, stepCycle, beforeState, afterState);
         }
+        const from = cpu.pc;
         const intCycles = cpu.handleInterrupts();
         if (intCycles > 0) {
           bus.tick(intCycles);
+          if (afterState) logInterrupt("INT", from, stepCycle + cycles, afterState);
         }
         const total = cycles + intCycles;
         machine!.addCycles(total);

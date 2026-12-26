@@ -37,6 +37,7 @@ function logEntry(overrides: Partial<ExecutionLogEntry> = {}): ExecutionLogEntry
     operands: "",
     changes: [],
     memWrites: [],
+    memReads: [],
     ...overrides,
   };
 }
@@ -295,6 +296,22 @@ describe("BusTracerPanel", () => {
     const { container } = render(<BusTracerPanel />);
 
     expect(container.textContent).not.toMatch(/4000/i);
+  });
+
+  // The panel is headed "read/write activity" and listed writes alone.
+  it("lists a read as a read, with the value it gave, beside the writes", () => {
+    debuggerStore().setExecutionLogEnabled(true);
+    debuggerStore().setExecutionLog([
+      logEntry({ address: 0x100, mnemonic: "LD", operands: "A,(4000H)", memReads: [{ address: 0x4000, value: 0x5a }] }),
+      logEntry({ address: 0x103, mnemonic: "LD", operands: "(4001H),A", memWrites: [{ address: 0x4001, from: 0x00, value: 0x5a }] }),
+    ]);
+
+    render(<BusTracerPanel />);
+
+    expect(screen.getByText("Memory reads and writes (2 transactions)")).toBeInTheDocument();
+    const rows = screen.getAllByRole("listitem").map((row) => row.textContent);
+    expect(rows[0]).toMatch(/R\s*4000\s*5A\s*@0100/);
+    expect(rows[1]).toMatch(/W\s*4001\s*00\s*→\s*5A\s*@0103/);
   });
 });
 

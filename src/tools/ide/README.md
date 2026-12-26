@@ -257,11 +257,11 @@ Reconstructs the function call hierarchy by analyzing the stack contents. Return
 
 ### Execution Log Panel
 
-Records a history of every executed instruction (when logging is enabled). Each entry shows the address, mnemonic, operands, and any register changes. Features:
+Records a history of every executed instruction (when logging is enabled), whether the machine runs or is stepped: by Step, Step Over, Step Out or the BASIC step. Each entry shows the address, mnemonic, operands, and any register changes. An interrupt the machine takes is an entry of its own, INT or NMI, with the address it went to. Features:
 - **Filtering** — Filter log entries by address range, mnemonic, operands, or register changes to find specific events.
 - **Pagination** — Navigate through large execution histories efficiently.
 - **CSV export** — Export the log for external analysis.
-- **Configurable buffer** — The log maintains a circular buffer with a configurable maximum size to bound memory usage.
+- **Bounded buffer** — The log keeps the newest 1,000 entries, to bound memory usage.
 
 ### Profiler Panel
 
@@ -269,11 +269,11 @@ Tracks how many CPU cycles are spent at each instruction address, revealing perf
 
 ### Bus Tracer Panel
 
-Logs memory read and write transactions, showing which addresses are being accessed, what values are transferred, and which instruction initiated the access. Useful for understanding I/O behavior and debugging hardware interaction.
+Logs memory read and write transactions, showing which addresses are being accessed, what values are transferred, and which instruction initiated the access. It lists what the logged instructions read and wrote, other than the instruction's own bytes: the newest 200, an instruction's reads before its writes. Useful for understanding I/O behavior and debugging hardware interaction.
 
 ### Interrupt Timeline Panel
 
-Records interrupt-related events (RST, INT, NMI, RETI, RETN instructions) in a chronological timeline. Useful for debugging interrupt-driven programs and understanding the timing of hardware interrupts.
+Picks the interrupt-related events out of the execution log, in order: the instructions that have to do with interrupts (RST, RETI, RETN, EI, DI and the like) and the interrupts the machine took, INT and NMI. Useful for debugging interrupt-driven programs and understanding the timing of hardware interrupts.
 
 ### BASIC Debug Panel
 

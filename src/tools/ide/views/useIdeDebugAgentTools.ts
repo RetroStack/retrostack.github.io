@@ -182,8 +182,15 @@ export function useIdeDebugAgentTools(state: IdeAgentState): void {
             const { entries, totalCycles } = profileLog(log, n);
             return { note, totalCycles, entries: entries.map((e) => ({ at: at(e.address), cycles: e.cycles, count: e.count, instruction: `${e.mnemonic} ${e.operands}`.trim() })) };
           }
-          case "bus":
-            return { note, writes: busTransactions(log, n).map((t) => `cycle ${t.cycle}: ${hex(t.address)} ${hex(t.from, 2)} -> ${hex(t.value, 2)} by ${hex(t.pc)}`) };
+          case "bus": {
+            // The panel's list, as two: what was read, and what was written, each line with its cycle.
+            const transactions = busTransactions(log, n);
+            return {
+              note,
+              reads: transactions.flatMap((t) => (t.type === "R" ? [`cycle ${t.cycle}: ${hex(t.address)} = ${hex(t.value, 2)} by ${hex(t.pc)}`] : [])),
+              writes: transactions.flatMap((t) => (t.type === "W" ? [`cycle ${t.cycle}: ${hex(t.address)} ${hex(t.from, 2)} -> ${hex(t.value, 2)} by ${hex(t.pc)}`] : [])),
+            };
+          }
           case "interrupts":
             return { note, events: interruptEvents(log, n).map((e) => `cycle ${e.cycle}: ${hex(e.address)} ${e.mnemonic} ${e.operands}`.trimEnd()) };
         }

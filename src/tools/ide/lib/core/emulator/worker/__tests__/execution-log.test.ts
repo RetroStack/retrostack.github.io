@@ -2,7 +2,7 @@
 import { ExecutionLog } from "../execution-log";
 import { EXECUTION_LOG_CAP, type ExecutionLogEntry } from "../protocol";
 
-const entry = (address: number): ExecutionLogEntry => ({ address, cycle: address, bytes: [], mnemonic: "NOP", operands: "", changes: [], memWrites: [] });
+const entry = (address: number): ExecutionLogEntry => ({ address, cycle: address, bytes: [], mnemonic: "NOP", operands: "", changes: [], memWrites: [], memReads: [] });
 const addresses = (entries: ExecutionLogEntry[]) => entries.map((item) => item.address);
 
 describe("the execution log", () => {

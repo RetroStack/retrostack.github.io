@@ -2164,3 +2164,176 @@ describe("formatting a disk in the machine", () => {
     expect(Array.from({ length: 10 }, (_, entry) => [table[entry * 3], table[entry * 3 + 1]])).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((sector) => [0, sector]));
   });
 });
+
+/*
+ * The log was written by Step and by a run, and by nothing else: Step Over,
+ * Step Out and the BASIC step ran their instructions unlogged. It recorded
+ * what an instruction wrote and never what it read. And an interrupt left no
+ * entry, though the Interrupt Timeline looks for INT and NMI.
+ */
+describe("the execution log records every step, what was read, and the interrupts taken", () => {
+  const logged = () => of("executionLog").flatMap((event) => event.entries);
+  const brief = () => logged().map((entry) => `${entry.address.toString(16)} ${entry.mnemonic}`);
+
+  function machineWith(program: number[], config = trs80) {
+    send({ type: "loadMachine", configJson: config });
+    send({ type: "writeMemory", address: RAM, data: program });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    send({ type: "writeRegister", register: "sp", value: 0x5000 });
+    send({ type: "setExecutionLog", enabled: true });
+    events = [];
+  }
+  afterEach(() => {
+    send({ type: "pause" });
+    send({ type: "setBreakpoints", breakpoints: [] });
+    send({ type: "setExecutionLog", enabled: false });
+  });
+
+  // CALL 4010H / JR $; at 4010H: LD A,5 / RET.
+  const CALLER = [0xcd, 0x10, 0x40, 0x18, 0xfe, ...new Array<number>(11).fill(0x00), 0x3e, 0x05, 0xc9];
+
+  it("logs the instructions Step Over ran: the call, the routine and its return", () => {
+    machineWith(CALLER);
+
+    send({ type: "stepOver" });
+
+    expect(brief()).toEqual(["4000 CALL", "4010 LD", "4012 RET"]);
+    expect(of("paused")).toMatchObject([{ reason: "step", address: RAM + 3 }]);
+    // Sent before the pause is, as a step's is.
+    expect(events.findIndex((event) => event.type === "executionLog")).toBeLessThan(events.findIndex((event) => event.type === "paused"));
+  });
+
+  it("logs the instructions Step Out ran, to the return and no further", () => {
+    machineWith(CALLER);
+    send({ type: "step" });
+    events = [];
+
+    send({ type: "stepOut" });
+
+    expect(brief()).toEqual(["4010 LD", "4012 RET"]);
+  });
+
+  it("logs the instructions a BASIC line step ran", () => {
+    // A stand-in for the interpreter: LD HL,10 / LD (40A2H),HL / NOP, which is where line 10 is reached.
+    machineWith([0x21, 0x0a, 0x00, 0x22, 0xa2, 0x40, 0x00, ...SELF_LOOP]);
+    send({ type: "writeMemory", address: 0x40a2, data: [0xff, 0xff] });
+    events = [];
+
+    send({ type: "stepBasicLine", lineNumberAddress: 0x40a2, lineNumbers: [10] });
+
+    expect(of("basicLinePaused")).toMatchObject([{ basicLineNumber: 10 }]);
+    expect(brief()).toEqual(["4000 LD", "4003 LD"]);
+  });
+
+  it("logs a load as a read of the byte it loaded, and not the instruction's own bytes", () => {
+    // LD A,(4100H) / LD (4101H),A / POP HL.
+    machineWith([0x3a, 0x00, 0x41, 0x32, 0x01, 0x41, 0xe1]);
+    send({ type: "writeMemory", address: 0x4100, data: [0x5a] });
+    send({ type: "writeMemory", address: 0x5000, data: [0x34, 0x12] });
+    events = [];
+
+    for (let i = 0; i < 3; i++) send({ type: "step" });
+
+    const [load, store, pop] = logged();
+    expect(load).toMatchObject({ mnemonic: "LD", memReads: [{ address: 0x4100, value: 0x5a }], memWrites: [] });
+    expect(store).toMatchObject({ memReads: [], memWrites: [{ address: 0x4101, from: 0x00, value: 0x5a }] });
+    // A pull reads the stack.
+    expect(pop).toMatchObject({ mnemonic: "POP", memReads: [{ address: 0x5000, value: 0x34 }, { address: 0x5001, value: 0x12 }] });
+  });
+
+  it("logs the reads of a run as it logs a step's", () => {
+    machineWith([0x3a, 0x00, 0x41, ...SELF_LOOP]);
+    send({ type: "writeMemory", address: 0x4100, data: [0x77] });
+    // The run stops after the load, before the loop fills the log.
+    send({ type: "setBreakpoints", breakpoints: [{ address: RAM + 3 }] });
+    events = [];
+
+    send({ type: "start" });
+
+    expect(logged()).toMatchObject([{ address: RAM, memReads: [{ address: 0x4100, value: 0x77 }] }]);
+  });
+
+  it("stops recording reads when the log is turned off, and leaves none for the next entry", () => {
+    machineWith([0x3a, 0x00, 0x41, 0x3a, 0x00, 0x41]);
+    send({ type: "setExecutionLog", enabled: false });
+    send({ type: "step" });
+    send({ type: "setExecutionLog", enabled: true });
+    events = [];
+
+    send({ type: "step" });
+
+    expect(logged()).toMatchObject([{ address: RAM + 3, memReads: [{ address: 0x4100 }] }]);
+    expect(logged()[0]!.memReads).toHaveLength(1);
+  });
+
+  describe("an interrupt", () => {
+    // IM 1 / EI / JR $: the expansion interface's 40 Hz interrupt is taken in the loop.
+    const WAITING = [0xed, 0x56, 0xfb, 0x18, 0xfe];
+    const LOOP = RAM + 3;
+
+    it("the machine takes while it is stepped is an entry of its own: where it was taken, where it went, and what it pushed", () => {
+      machineWith(WAITING, trs80Ei);
+      // Most of the way to the interrupt at a run, unlogged; then by steps.
+      send({ type: "setExecutionLog", enabled: false });
+      runOneFrame();
+      send({ type: "setExecutionLog", enabled: true });
+      events = [];
+
+      for (let step = 0; step < 3000 && !logged().some((entry) => entry.mnemonic === "INT"); step++) send({ type: "step" });
+
+      const entries = logged();
+      const at = entries.findIndex((entry) => entry.mnemonic === "INT");
+      expect(entries[at]).toMatchObject({ address: LOOP, mnemonic: "INT", operands: "0038", bytes: [] });
+      // The return address, pushed: the loop's, its high byte at the higher address.
+      expect(new Map(entries[at]!.memWrites.map((write) => [write.address, write.value]))).toEqual(
+        new Map([
+          [0x4fff, 0x40],
+          [0x4ffe, 0x03],
+        ]),
+      );
+      expect(entries[at]!.memWrites).toHaveLength(2);
+      // What it changed: the stack pointer moved, and interrupts are off until the handler turns them on.
+      expect(entries[at]!.changes.map((change) => change.reg)).toEqual(expect.arrayContaining(["sp", "iff1"]));
+      // The instruction before it is the loop's own, with none of the interrupt's writes.
+      expect(entries[at - 1]).toMatchObject({ address: LOOP, mnemonic: "JR", memWrites: [] });
+    });
+
+    it("the machine takes while it runs is logged the same way", () => {
+      machineWith(WAITING, trs80Ei);
+      // The handler: a HALT at 0038H, so the log is not run over by what follows.
+      send({ type: "debugWriteMemory", address: 0x0038, data: [0x76] });
+      events = [];
+
+      runOneFrame();
+      runOneFrame();
+
+      const entries = logged();
+      const at = entries.findIndex((entry) => entry.mnemonic === "INT");
+      expect(entries[at]).toMatchObject({ address: LOOP, mnemonic: "INT", operands: "0038" });
+      expect(entries[at + 1]).toMatchObject({ address: 0x0038, mnemonic: "HALT" });
+    });
+
+    it("that cannot be masked is an NMI entry, and is sent at once when the machine is paused", () => {
+      machineWith(SELF_LOOP);
+
+      send({ type: "nmi" });
+
+      expect(logged()).toMatchObject([{ address: RAM, mnemonic: "NMI", operands: "0066", bytes: [] }]);
+      expect(logged()[0]!.memWrites).toHaveLength(2);
+    });
+
+    it("leaves no entry while the log is off, and none of what it pushed for the next one", () => {
+      machineWith(SELF_LOOP);
+      // A NOP where the interrupt goes.
+      send({ type: "debugWriteMemory", address: 0x0066, data: [0x00] });
+      send({ type: "setExecutionLog", enabled: false });
+
+      send({ type: "nmi" });
+      send({ type: "setExecutionLog", enabled: true });
+      events = [];
+      send({ type: "step" });
+
+      expect(logged()).toMatchObject([{ address: 0x0066, mnemonic: "NOP", memWrites: [], memReads: [] }]);
+    });
+  });
+});

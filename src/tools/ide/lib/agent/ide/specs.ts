@@ -344,7 +344,7 @@ export const ideGetTrace = defineAgentTool({
   name: "ide_get_trace",
   title: "Read the execution trace",
   description:
-    "Read the execution log, profile, bus writes or interrupts. Needs execution logging on (ide_set_settings).",
+    "Read the execution log, profile, bus reads and writes, or interrupts. Needs execution logging on (ide_set_settings). The log has every instruction run or stepped, and an INT or NMI entry for each interrupt taken.",
   inputSchema: s.object(
     {
       view: s.enumOf(["log", "profile", "bus", "interrupts"], { description: "Which panel's view" }),

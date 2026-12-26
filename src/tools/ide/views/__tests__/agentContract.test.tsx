@@ -949,6 +949,27 @@ runAgentContracts({
         },
       },
       {
+        // The bus view listed writes alone: what the program read was nowhere.
+        name: "lists what the program read and what it wrote",
+        input: { view: "bus" },
+        arrange: async ({ call }) => {
+          act(() => useDebuggerStore.getState().setExecutionLogEnabled(true));
+          // LDA 0100H / STA 0101H, on the Altair: a byte read, then written beside it.
+          act(() => {
+            const send = useActionsStore.getState().send!;
+            send({ type: "debugWriteMemory", address: 0x0000, data: [0x3a, 0x00, 0x01, 0x32, 0x01, 0x01] });
+            send({ type: "debugWriteMemory", address: 0x0100, data: [0x6b, 0x00] });
+            send({ type: "writeRegister", register: "pc", value: 0x0000 });
+          });
+          await call("ide_control", { op: "step" });
+          await call("ide_control", { op: "step" });
+        },
+        assert: (outcome) => {
+          expect(result(outcome).reads).toEqual([expect.stringMatching(/^cycle \d+: 0100 = 6B by 0000$/)]);
+          expect(result(outcome).writes).toEqual([expect.stringMatching(/^cycle \d+: 0101 00 -> 6B by 0003$/)]);
+        },
+      },
+      {
         name: "says logging is off",
         input: { view: "profile" },
         assert: (outcome) => expect(result(outcome).note).toMatch(/logging is off/),

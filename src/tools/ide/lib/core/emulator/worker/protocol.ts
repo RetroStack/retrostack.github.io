@@ -209,6 +209,8 @@ export interface ExecutionLogEntry {
   operands: string;
   changes: { reg: string; from: number; to: number }[];
   memWrites: { address: number; from: number; value: number }[];
+  /** What it read from memory, other than its own bytes. */
+  memReads: { address: number; value: number }[];
 }
 
 export interface MemoryRegion {

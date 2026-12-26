@@ -109,19 +109,22 @@ export function logCsv(entries: readonly ExecutionLogEntry[]): string {
   return header + rows.join("\n");
 }
 
-export interface BusTransaction {
-  cycle: number;
-  type: "W";
-  address: number;
-  from: number;
-  value: number;
-  pc: number;
-}
+/** A byte the program read from memory, or one it wrote there, with what the address held before. */
+export type BusTransaction =
+  | { cycle: number; type: "R"; address: number; value: number; pc: number }
+  | { cycle: number; type: "W"; address: number; from: number; value: number; pc: number };
 
-/** The memory writes in the execution log, as the Bus Tracer lists them: the last `limit`. */
+/**
+ * The memory reads and writes in the execution log, as the Bus Tracer lists
+ * them: the last `limit`. The log keeps an instruction's reads and its
+ * writes apart, so its reads are listed first.
+ */
 export function busTransactions(log: readonly ExecutionLogEntry[], limit = 200): BusTransaction[] {
   const transactions: BusTransaction[] = [];
   for (const entry of log) {
+    for (const read of entry.memReads ?? []) {
+      transactions.push({ cycle: entry.cycle, type: "R", address: read.address, value: read.value, pc: entry.address });
+    }
     for (const write of entry.memWrites ?? []) {
       transactions.push({ cycle: entry.cycle, type: "W", address: write.address, from: write.from, value: write.value, pc: entry.address });
     }

@@ -29,6 +29,7 @@ const entry = (address: number, cycle: number, mnemonic: string, extra: Partial<
   operands: "",
   changes: [],
   memWrites: [],
+  memReads: [],
   ...extra,
 });
 
@@ -100,6 +101,29 @@ describe("execution log views", () => {
   it("lists memory writes and interrupt instructions", () => {
     expect(busTransactions(log)).toEqual([{ cycle: 30, type: "W", address: 0x4100, from: 0, value: 5, pc: 0x4003 }]);
     expect(interruptEvents(log).map((e) => e.mnemonic)).toEqual(["EI"]);
+  });
+
+  // The Bus Tracer listed writes alone: nothing recorded a read.
+  it("lists what each instruction read as well, before what it wrote", () => {
+    const moved = [
+      entry(0x4000, 4, "LD", { operands: "A,(4100H)", memReads: [{ address: 0x4100, value: 7 }] }),
+      // INC (HL): the byte is read, then written back.
+      entry(0x4003, 17, "INC", { operands: "(HL)", memReads: [{ address: 0x4200, value: 1 }], memWrites: [{ address: 0x4200, from: 1, value: 2 }] }),
+    ];
+
+    expect(busTransactions(moved)).toEqual([
+      { cycle: 4, type: "R", address: 0x4100, value: 7, pc: 0x4000 },
+      { cycle: 17, type: "R", address: 0x4200, value: 1, pc: 0x4003 },
+      { cycle: 17, type: "W", address: 0x4200, from: 1, value: 2, pc: 0x4003 },
+    ]);
+    expect(busTransactions(moved, 1)).toEqual([{ cycle: 17, type: "W", address: 0x4200, from: 1, value: 2, pc: 0x4003 }]);
+  });
+
+  // The Interrupt Timeline counts INT and NMI, which no instruction is called: the machine never logged one.
+  it("counts an interrupt the machine took among the interrupt events", () => {
+    const taken = [entry(0x4002, 15, "EI"), entry(0x4003, 40, "INT", { operands: "0038" }), entry(0x0038, 53, "PUSH", { operands: "AF" }), entry(0x4003, 90, "NMI", { operands: "0066" })];
+
+    expect(interruptEvents(taken).map((e) => `${e.mnemonic} ${e.operands}`.trim())).toEqual(["EI", "INT 0038", "NMI 0066"]);
   });
 });
 
