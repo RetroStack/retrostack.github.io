@@ -4569,3 +4569,8 @@ Landed early, as the part needed before Phase 2:
   characters before it is split; unreadable INCLUDEs are listed up to
   a hundred. Macros have the same bounds on what their calls write
   out, where a long body called often had none.
+  A macro's arguments are put in with one pass over each line, and a
+  line is counted for what is read to make it: each parameter was a
+  pass of its own, whatever was written. An argument that is another
+  parameter's name is no longer replaced a second time, so a macro
+  that swaps its two arguments does swap them.

@@ -213,10 +213,46 @@ describe("macros that multiply", () => {
     expect(size).toBe(0);
   });
 
+  /*
+   * The bound was on what is written. A long line read to write a short one
+   * cost nothing, and each parameter was a pass of its own over every line.
+   */
+  it("count a long line that is read to write a short one", () => {
+    // A parameter with a name a thousand characters long, two thousand times in a line: two million read, four thousand written.
+    const name = "P".repeat(1000);
+    const program = [`SHRINK MACRO ${name}`, `  DB ${Array.from({ length: 2000 }, () => name).join(",")}`, "  ENDM", ...Array.from({ length: 20 }, () => "  SHRINK 1")];
+
+    const { said, size } = expand(program);
+
+    expect(said).toEqual(["error 5: SHRINK MACRO: the program's macros write out more than 4,000,000 characters."]);
+    expect(size).toBe(0);
+  });
+
   it("leave alone a macro called often within the bounds", () => {
     const { said } = expand(["TWICE MACRO", "  NOP", "  NOP", "  ENDM", ...Array.from({ length: 2000 }, () => "  TWICE")]);
 
     expect(said).toEqual([]);
+  });
+});
+
+/*
+ * Each parameter was replaced in turn, in what the ones before it had left:
+ * an argument that is another parameter's name was replaced a second time,
+ * by that parameter's argument.
+ */
+describe("a macro's arguments", () => {
+  it("are put in once each: one that is another parameter's name is not taken for that parameter", () => {
+    // LD B,A. It was LD A,A: A became B, and then every B became A.
+    expect(build(["SWAP MACRO A, B", "  LD A,B", "  ENDM", "  SWAP B, A"]).bytes).toEqual([0x47]);
+  });
+
+  it("are found whatever the case of the name, and only as whole words", () => {
+    // LD A,5 and then LD B,5: the N in "nn" and in a longer name is not the parameter.
+    expect(build(["LOAD MACRO N", "  LD A,n", "  LD B,N", "NN: NOP", "  ENDM", "  LOAD 5"]).bytes).toEqual([0x3e, 0x05, 0x06, 0x05, 0x00]);
+  });
+
+  it("go to the first of two parameters with one name", () => {
+    expect(build(["TWIN MACRO V, V", "  LD A,V", "  ENDM", "  TWIN 1, 2"]).bytes).toEqual([0x3e, 0x01]);
   });
 });
 

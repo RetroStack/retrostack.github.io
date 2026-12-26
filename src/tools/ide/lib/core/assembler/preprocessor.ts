@@ -178,6 +178,10 @@ interface MacroDef {
   name: string;
   params: string[];
   body: string[];
+  /** Where each parameter's argument is in a call, by the parameter's name in capitals. The first of two with one name. */
+  argumentAt: Map<string, number>;
+  /** The labels the body defines with a dot, which each call makes its own. */
+  locals: ReturnType<typeof localLabels>;
 }
 
 /**
@@ -381,7 +385,11 @@ export function preprocess(
           body.push(lines[i]);
           i++;
         }
-        macros.set(name, { name, params, body });
+        const argumentAt = new Map<string, number>();
+        params.forEach((param, index) => {
+          if (!argumentAt.has(param.toUpperCase())) argumentAt.set(param.toUpperCase(), index);
+        });
+        macros.set(name, { name, params, body, argumentAt, locals: localLabels(body) });
         continue;
       }
       output.push(lines[i]);
@@ -402,10 +410,14 @@ export function preprocess(
       overrun = true;
       errors.push({ message: `${macro.name} MACRO: the program's macros write out more than ${what}.`, line: writtenAt(origin), severity: "error" });
     };
-    /** One line of a call's expansion, counted. Not kept once the calls have written too much. */
-    const write = (macro: MacroDef, text: string, origin: number) => {
+    /**
+     * One line of a call's expansion, counted. Not kept once the calls have
+     * written too much. A line is counted for what was read to make it as well
+     * as for what it is: a long line read to write a short one is not free.
+     */
+    const write = (macro: MacroDef, text: string, origin: number, read = 0) => {
       if (overrun) return;
-      written.characters += text.length;
+      written.characters += Math.max(text.length, read);
       if (++written.lines > MAX_ADDED_LINES) return wroteTooMuch(macro, "200,000 lines", origin);
       if (written.characters > MAX_ADDED_CHARACTERS) return wroteTooMuch(macro, "4,000,000 characters", origin);
       result.push(text);
@@ -444,41 +456,40 @@ export function preprocess(
         macroCounter++;
         const localPrefix = `__M${macroCounter}_`;
 
-        // Expand macro body with parameter substitution
-        // Sort parameters by length descending to prevent shorter names
-        // from matching inside longer ones (e.g., "A" matching in "AB")
-        const sortedParamIndices = macro.params
-          .map((_, idx) => idx)
-          .sort((a, b) => macro.params[b].length - macro.params[a].length);
-
         // Every expanded line reports at the invocation site, which is where the user
         // can actually act on the error.
-        const locals = localLabels(macro.body);
         write(macro, `; --- MACRO ${macro.name} ---`, origin);
         for (const bodyLine of macro.body) {
           if (overrun) break;
-          let expanded = bodyLine;
-          // Replace parameters (longest first to avoid partial matches)
-          for (const p of sortedParamIndices) {
-            const re = new RegExp(`\\b${macro.params[p]}\\b`, "gi");
-            // Counted before the line is made: an argument used a thousand times is a thousand copies of it.
-            const uses = expanded.match(re)?.length ?? 0;
-            if (written.characters + uses * args[p].length > MAX_ADDED_CHARACTERS) {
+          // One pass over the line, each word looked up among the parameters.
+          // Each parameter used to be a pass of its own, over what the ones
+          // before it had left: the work grew with the parameters whatever
+          // was written, and an argument that is another parameter's name was
+          // replaced a second time, by that parameter's argument.
+          let expanded = "";
+          let from = 0;
+          for (const word of bodyLine.matchAll(/\w+/g)) {
+            const argument = macro.argumentAt.get(word[0].toUpperCase());
+            if (argument === undefined) continue;
+            expanded += bodyLine.slice(from, word.index) + args[argument];
+            from = word.index + word[0].length;
+            // Counted as the line is made: an argument used a thousand times is a thousand copies of it.
+            if (written.characters + expanded.length > MAX_ADDED_CHARACTERS) {
               wroteTooMuch(macro, "4,000,000 characters", origin);
               break;
             }
-            expanded = expanded.replace(re, () => args[p]);
           }
           if (overrun) break;
+          expanded += bodyLine.slice(from);
           // Replace local labels (@@label or .label → unique). Only the
           // dotted names the macro defines as labels, and nothing inside
           // quotes: every dotted word not on a short list of directives used
           // to be renamed, which turned .FCB into an unknown instruction and
           // "a.txt" into other text.
           expanded = outsideQuotes(expanded, (text) =>
-            text.replace(/@@(\w+)/g, `${localPrefix}$1`).replace(/\.([A-Za-z_]\w*)/g, (m, name: string) => (locals.has(name) ? `${localPrefix}${name}` : m)),
+            text.replace(/@@(\w+)/g, `${localPrefix}$1`).replace(/\.([A-Za-z_]\w*)/g, (m, name: string) => (macro.locals.has(name) ? `${localPrefix}${name}` : m)),
           );
-          write(macro, expanded, origin);
+          write(macro, expanded, origin, bodyLine.length);
         }
         write(macro, `; --- END MACRO ---`, origin);
       } else {
