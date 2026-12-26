@@ -5,6 +5,8 @@ import { UseExportWizardReturn } from "@/tools/character-editor/hooks/useExportW
 import { exportFilename } from "@/tools/character-editor/lib/export/buildRomExport";
 import { getRomColor } from "@/tools/character-editor/lib/export/wizardTypes";
 import { TextInput } from "@/core/components/TextInput";
+import { ExportFilePreview } from "@/tools/character-editor/views/rom-export/components/ExportFilePreview";
+import { useExportFilePreview } from "@/tools/character-editor/views/rom-export/useExportFilePreview";
 import { CopyIcon } from "@/core/components/icons/ActionIcons";
 
 interface PreviewDownloadStepProps {
@@ -30,6 +32,7 @@ export function PreviewDownloadStep({ wizard }: PreviewDownloadStepProps) {
   // format alone it said ".pdf" for a sheet saved as ".png", and ".h" for a zip of headers.
   const placeholderFilename = exportFilename("export", formatOptions, roms.length);
   const displayFilename = filename ? exportFilename(filename, formatOptions, roms.length) : placeholderFilename;
+  const filePreview = useExportFilePreview(wizard);
 
   return (
     <div className="grid lg:grid-cols-2 gap-6">
@@ -38,32 +41,7 @@ export function PreviewDownloadStep({ wizard }: PreviewDownloadStepProps) {
         <h3 className="text-sm font-medium text-gray-300">Preview</h3>
 
         <div className="card-retro p-4">
-          {/* Format-specific preview placeholder */}
-          <div className="bg-black/30 rounded-lg p-4 min-h-[200px] flex items-center justify-center">
-            <div className="text-center">
-              <svg
-                className="w-12 h-12 mx-auto mb-3 text-gray-600"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                />
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                />
-              </svg>
-              <p className="text-sm text-gray-300">{displayFilename}</p>
-              <p className="text-xs text-gray-400 mt-1">The Preview panel shows what the file holds.</p>
-            </div>
-          </div>
+          <ExportFilePreview state={filePreview} filename={displayFilename} />
 
           {/* File info */}
           <div className="mt-4 pt-4 border-t border-retro-grid/30 space-y-2">

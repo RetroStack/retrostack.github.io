@@ -4222,3 +4222,15 @@ Landed early, as the part needed before Phase 2:
     the warning now say "filler" where they said "partial mirror".
   - For agents, `romexport_set_options` takes `mirrored` and `split`
     with their fields, and no longer refuses a layout for one ROM.
+- ROM Export's last step previews the file. Where the preview should
+  be was a placeholder: first "Preview will be available in a future
+  update", then a line pointing at the side panel, which shows the
+  first set's characters and not the file. The step now builds the
+  file Download saves and shows it, so the two cannot differ.
+  - A binary shows its first 256 bytes as a hex dump, its size, and
+    an address map: where each ROM, and each run of filler, padding
+    or empty slot, lies in the file.
+  - A zip (a split ROM's sections) lists its files by the names they
+    are saved under, with their sizes.
+  - A layout that cannot be built says why, as Download would.
+  - For agents, `romexport_get_export` returns the same `addressMap`.

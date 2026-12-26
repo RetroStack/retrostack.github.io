@@ -31,7 +31,7 @@ jest.mock("@/tools/character-editor/lib/storage/characterStorage", () => jest.re
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { unzipSync } from "fflate";
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
@@ -153,6 +153,38 @@ describe("the download step", () => {
     render(<Page />);
     await waitFor(() => expect(screen.queryByText("Loading ROMs...")).not.toBeInTheDocument());
   }
+
+  /*
+   * Where the preview should be was a placeholder: an eye, the file's name and
+   * a line pointing at the side panel, which shows characters and not the file.
+   */
+  it("shows a binary's first bytes, and where each ROM lies in it", async () => {
+    seedTwo();
+    await openDownload("ids=a,b&format=binary&step=4&fn=out.bin");
+
+    const dump = await screen.findByLabelText("First bytes of out.bin");
+    expect(dump.textContent!.split("\n")).toHaveLength(4);
+    expect(dump.textContent!.split("\n")[0]).toMatch(/^0000: ([0-9A-F]{2} ){15}[0-9A-F]{2}$/);
+    expect(screen.getByText("All 64 bytes")).toBeInTheDocument();
+    const map = screen.getByRole("table", { name: "Address map" });
+    expect(within(map).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent))).toEqual([
+      ["Alpha", "0000 - 001F", "32 B"],
+      ["Beta", "0020 - 003F", "32 B"],
+    ]);
+    expect(screen.queryByText("The Preview panel shows what the file holds.")).toBeNull();
+  });
+
+  it("lists the files of a split ROM saved as a zip, by the names they are saved under", async () => {
+    seed("a", "Alpha", 4);
+    const user = await openBinaryOptions(["a"]);
+    await chooseMode(user, "Split");
+    await user.click(screen.getByRole("switch", { name: /Download as separate files/ }));
+    await user.click(screen.getByRole("button", { name: /^next$/i }));
+
+    const files = await screen.findByRole("list", { name: "Files in out.zip" });
+    expect(within(files).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["out-high.bin16 B", "out-low.bin16 B"]);
+    expect(screen.queryByRole("table", { name: "Address map" })).toBeNull();
+  });
 
   it("names the file a default reference sheet is saved as, which is a PNG", async () => {
     seed("a", "Alpha", 4);

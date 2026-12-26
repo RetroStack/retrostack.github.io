@@ -344,7 +344,8 @@ export interface WizardUrlFullState extends WizardUrlState {
  * Preview data returned by the wizard
  */
 export interface PreviewData {
-  type: "hex" | "code" | "image" | "json";
+  /** "files" is a zip: `content` lists its files, a line each, name then size. */
+  type: "hex" | "code" | "image" | "json" | "files";
   content: string | Blob;
   /** Additional metadata for display */
   meta?: {

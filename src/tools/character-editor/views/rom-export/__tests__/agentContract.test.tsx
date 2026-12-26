@@ -244,7 +244,16 @@ runAgentContracts({
           await choosing("a", "b")(ctx);
           expect(await ctx.call("romexport_set_options", { layout: { mode: "slot", slotSize: 64 } })).toMatchObject({ ok: true });
         },
-        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { totalSize: 48, fileSize: 128 } }),
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { totalSize: 48, fileSize: 128 } });
+          // Where each ROM and each run of filler lies in that file: the last step's address map.
+          expect(resultOf<{ addressMap: unknown }>(outcome).addressMap).toEqual([
+            { label: "Alpha", start: 0, end: 31, size: 32, filler: false },
+            { label: "Filler", start: 32, end: 63, size: 32, filler: true },
+            { label: "Beta", start: 64, end: 79, size: 16, filler: false },
+            { label: "Filler", start: 80, end: 127, size: 48, filler: true },
+          ]);
+        },
       },
       {
         name: "gives no file size for a format whose file is not the ROM",
@@ -256,6 +265,7 @@ runAgentContracts({
         assert: (outcome) => {
           expect(outcome).toMatchObject({ ok: true, result: { totalSize: 32, filename: "alpha.png" } });
           expect((outcome as { result: object }).result).not.toHaveProperty("fileSize");
+          expect((outcome as { result: object }).result).not.toHaveProperty("addressMap");
         },
       },
       {

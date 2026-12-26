@@ -24,6 +24,7 @@ import { isModeAvailable } from "@/tools/character-editor/lib/export/multiValida
 import type { WizardStep } from "@/tools/character-editor/lib/export/wizardTypes";
 import { bytesPerCharacter } from "@/tools/character-editor/lib/types";
 import { findSet } from "@/tools/character-editor/lib/agent/library";
+import { addressMap } from "@/tools/character-editor/lib/export/romExportPreview";
 
 /** The fields each layout's options panel offers. */
 const LAYOUT_FIELDS: Record<(typeof AGENT_LAYOUT_MODES)[number], readonly string[]> = {
@@ -75,6 +76,8 @@ export function useRomExportAgentTools(wizard: UseExportWizardReturn): void {
   const describeRoms = () => current().roms.map(({ id, name, characterCount, size }) => ({ id, name, characters: characterCount, size }));
   const describeExport = () => {
     const now = current();
+    // The last step's address map, without the colours it is drawn in.
+    const addresses = addressMap(now.roms, now.loadedCharacterSets, now.formatOptions)?.map((row) => without(row, ["color"]));
     return {
       step: now.currentStep,
       stepName: now.stepLabels[now.currentStep - 1],
@@ -82,6 +85,7 @@ export function useRomExportAgentTools(wizard: UseExportWizardReturn): void {
       totalSize: now.totalSize,
       // The file's own size, where the layout decides it: a binary's slots, banks and padding.
       ...(now.sizeLine.label === "File Size" ? { fileSize: now.sizeLine.bytes } : {}),
+      ...(addresses ? { addressMap: addresses } : {}),
       format: now.exportFormat,
       options: now.formatOptions,
       filename: now.filename,
