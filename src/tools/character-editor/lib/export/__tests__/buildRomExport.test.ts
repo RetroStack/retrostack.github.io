@@ -156,6 +156,64 @@ describe("buildRomExport", () => {
  * all the same: two 4 KB sets in 2 KB slots threw a RangeError from the byte
  * copy, or one overwrote the other. The reason is now the refusal.
  */
+/*
+ * The wizard's entries were typed as a character set or a raw binary, the
+ * formats said which of them need character sets, and every entry was a
+ * character set: nothing could put a raw binary there, and nothing would have
+ * known what to write for one.
+ */
+describe("a raw binary among the ROMs", () => {
+  const KERNAL = new Uint8Array([0xa9, 0x00, 0x8d, 0x20, 0xd0, 0x60]);
+  const raw = (colorIndex: number): WizardRomEntry => ({ id: "bin-1", name: "kernal", characterCount: 0, size: KERNAL.length, colorIndex, type: "raw-binary", bytes: KERNAL });
+  const bytesOf = async (blob: Blob) => [...new Uint8Array(await blob.arrayBuffer())];
+
+  it("is written as its own bytes, whatever byte layout the character rows are given", async () => {
+    // Bit order and padding say how a row of pixels becomes bytes. These bytes are not rows of pixels.
+    const options: BinaryFormatOptions = { ...BINARY, padding: "left", bitDirection: "lsb", byteOrder: "little" };
+
+    const { blob, filename } = await buildRomExport([raw(0)], new Map(), options, "kernal");
+
+    expect(filename).toBe("kernal.bin");
+    expect(await bytesOf(blob)).toEqual([...KERNAL]);
+  });
+
+  it("is laid out beside character sets, in the wizard's order", async () => {
+    const alpha = await bytesOf((await buildRomExport([rom("a", 0)], sets, BINARY, "alpha")).blob);
+
+    const { blob } = await buildRomExport([raw(0), rom("a", 1)], sets, BINARY, "image");
+
+    expect(await bytesOf(blob)).toEqual([...KERNAL, ...alpha]);
+  });
+
+  it("takes its place in a slot, padded to the slot's size as a character ROM is", async () => {
+    const layoutOptions = { ...defaultLayoutOptionsFor("slot", toRomEntries([raw(0)], new Map())), slotSize: 8 };
+
+    const { blob } = await buildRomExport([raw(0)], new Map(), { ...BINARY, layoutOptions } as BinaryFormatOptions, "kernal");
+
+    const built = await bytesOf(blob);
+    expect(built).toHaveLength(8);
+    expect(built.slice(0, 6)).toEqual([...KERNAL]);
+  });
+
+  it("is refused by a format that is made from character sets, naming it and the way out", async () => {
+    const png: FormatOptions = { format: "png", pngOptions: getDefaultPngOptions(), multiRomOutput: "combined" };
+    const refusal = '"kernal" is a raw binary, and the PNG Image format is made from character sets: choose Binary ROM, or take it out of the export';
+
+    expect(romExportProblem([rom("a", 0), raw(1)], sets, png)).toBe(refusal);
+    await expect(buildRomExport([rom("a", 0), raw(1)], sets, png, "both")).rejects.toThrow(refusal);
+    // Source code and JSON are written from a set's characters too.
+    expect(romExportProblem([raw(0)], new Map(), SOURCE)).toMatch(/^"kernal" is a raw binary, and the Source Code format is made from character sets:/);
+    expect(romExportProblem([rom("a", 0)], sets, png)).toBeNull();
+  });
+
+  it("keeps its bytes when the entries are made for a layout", () => {
+    const [entry] = toRomEntries([raw(0)], new Map());
+
+    expect(entry).toMatchObject({ name: "kernal", size: 6, characters: [] });
+    expect(entry.bytes).toBe(KERNAL);
+  });
+});
+
 describe("a layout that cannot be built", () => {
   const big = new Map<string, CharacterSet>([
     ["x", createMockCharacterSet({ metadata: { name: "Big One" }, characterCount: 512 })],

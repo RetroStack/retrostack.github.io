@@ -31,7 +31,8 @@ import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasF
 import { ROM_EXPORT_SPECS } from "@/tools/character-editor/lib/agent/romexport/specs";
 import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 import { Page } from "@/tools/character-editor/views/rom-export/Page";
-import { downloads } from "@/core/lib/__tests__/moduleMocks";
+import { downloads, navigation } from "@/core/lib/__tests__/moduleMocks";
+import { createMemoryFileSystem, setFileSystem } from "@/core/vfs/lib/instance";
 import { resetLibraryStorage, storeSet } from "@/tools/character-editor/lib/__tests__/libraryStorage";
 
 jest.setTimeout(30_000);
@@ -55,8 +56,20 @@ const withNarrow = () => {
 /** Adds a set that names its chip: the options step starts from that chip's byte layout, which is left padding and LSB first. */
 const withTeletext = () => storeSet(createMockCharacterSet({ metadata: { id: "t", name: "Teletext", manufacturer: "Mullard", chip: "SAA5050" }, characterCount: 2 }));
 
-beforeEach(() => {
+/** A document of the Binary ROM Editor's, as that editor's "ROM Export" link names it: a file in Files, by its id. */
+const KERNAL = [0xa9, 0x00, 0x8d, 0x20, 0xd0, 0x60];
+const withBinaryDocument = async () => {
+  const fs = await createMemoryFileSystem();
+  await fs.writeFile("/Binary ROMs/kernal.rom", { encoding: "bytes", data: new Uint8Array(KERNAL) }, { createParents: true, typeId: "binary-rom", id: "bin-1" });
+  setFileSystem(fs);
+  navigation.searchParams = new URLSearchParams("ids=bin-1&source=binary-rom-editor");
+};
+
+beforeEach(async () => {
   installCanvas2D();
+  navigation.searchParams = new URLSearchParams();
+  setFileSystem(null);
+  if (expect.getState().currentTestName?.includes("raw binary")) await withBinaryDocument();
   // The page lists the library as it mounts, so the set is there before a case that names a chip starts.
   withLibrary();
   if (expect.getState().currentTestName?.includes("chip's")) withTeletext();
@@ -370,6 +383,62 @@ runAgentContracts({
       },
     ],
     romexport_export_roms: [
+      {
+        // The verb was built for it and nothing could give the wizard one: an id was looked up among the character sets only.
+        name: "exports a raw binary the Binary ROM Editor's link names as the bytes it holds, and leads back to that editor",
+        input: {},
+        arrange: async ({ call }) => {
+          expect(await call("romexport_list_roms", {})).toMatchObject({ ok: true, result: { chosen: [{ id: "bin-1", name: "kernal", characters: 0, size: 6, rawBinary: true }] } });
+          // In the list as what it is: it has no characters to count.
+          expect(await screen.findByText(/Raw binary · 6 B/)).toBeInTheDocument();
+          expect(screen.getByRole("link", { name: /Back to Binary ROM Editor/ })).toHaveAttribute("href", "/tools/binary-rom-editor");
+          // Through the options and on to the last step, which were drawn from a character set every time.
+          expect(await call("romexport_set_view", { step: 4 })).toMatchObject({ ok: true, result: { step: 4 } });
+          expect(await screen.findByText("Raw binary")).toBeInTheDocument();
+          expect(await call("romexport_get_export", {})).toMatchObject({ ok: true, result: { format: "binary", filename: "kernal.bin", totalSize: 6, fileSize: 6 } });
+        },
+        assert: (outcome) => {
+          const file = resultOf<{ name: string; size: number; base64: string }>(outcome);
+          expect(file).toMatchObject({ name: "kernal.bin", size: 6 });
+          expect([...atob(file.base64)].map((char) => char.charCodeAt(0))).toEqual(KERNAL);
+        },
+      },
+      {
+        name: "lays a raw binary out with a character set added beside it, and offers it only the binary format",
+        input: {},
+        arrange: async (ctx) => {
+          await choosing("b")(ctx);
+          expect(await ctx.call("romexport_set_view", { step: 2 })).toMatchObject({ ok: true });
+          // Every other format is written from characters, and says so in place of what it makes.
+          expect(screen.getByRole("button", { name: /Binary ROM/ })).toBeEnabled();
+          for (const reason of ["JSON export requires character sets", "Source code export requires character sets", "PNG export requires character sets", "PSF fonts require character sets"]) {
+            expect(screen.getByText(new RegExp(reason)).closest("button")).toBeDisabled();
+          }
+        },
+        assert: (outcome) => {
+          const file = resultOf<{ size: number; base64: string }>(outcome);
+          // The kernal's six bytes first, as the link had it, then Beta's two characters of eight rows.
+          expect(file.size).toBe(6 + 2 * 8);
+          expect([...atob(file.base64)].slice(0, 6).map((char) => char.charCodeAt(0))).toEqual(KERNAL);
+        },
+      },
+      {
+        name: "refuses a raw binary in a format made from character sets, with the reason and the way out",
+        input: {},
+        arrange: async ({ call }) => {
+          expect(await call("romexport_set_options", { format: "png" })).toMatchObject({ ok: true });
+        },
+        assert: (outcome) => {
+          expect(outcome).toEqual({
+            ok: false,
+            error: {
+              code: "conflict",
+              message: '"kernal" is a raw binary, and the PNG Image format is made from character sets: choose Binary ROM, or take it out of the export. Change the layout (romexport_set_options) or the ROMs first.',
+            },
+          });
+          expect(downloads).toEqual([]);
+        },
+      },
       {
         // Alpha is 32 bytes. The file was built all the same: a RangeError, or one ROM over the other.
         name: "refuses a layout the ROMs do not fit, with the reason the options step shows",

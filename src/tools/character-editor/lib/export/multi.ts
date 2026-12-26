@@ -28,6 +28,13 @@ export interface RomEntry {
   size: number;
   /** Auto-assigned color from palette */
   color: string;
+  /**
+   * A raw binary's bytes, written into the layout as they are. The byte
+   * layout options say how a row of pixels becomes bytes, and these are not
+   * rows of pixels. Absent for a character set, whose bytes are made from
+   * `characters`.
+   */
+  bytes?: Uint8Array;
 }
 
 /**

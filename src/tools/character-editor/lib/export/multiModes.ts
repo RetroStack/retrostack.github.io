@@ -24,6 +24,7 @@ import type {
  * Serialize a ROM entry to bytes using the given binary options
  */
 function serializeRom(rom: RomEntry, binaryOptions: MultiBinaryOptions): Uint8Array {
+  if (rom.bytes) return rom.bytes;
   const exportConfig: CharacterSetConfig = {
     ...rom.config,
     padding: binaryOptions.padding,

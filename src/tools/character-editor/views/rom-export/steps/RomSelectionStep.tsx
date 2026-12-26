@@ -27,7 +27,7 @@ import { Modal, ModalHeader, ModalContent, ModalActions } from "@/core/component
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { UseExportWizardReturn } from "@/tools/character-editor/hooks/useExportWizard";
-import { getRomColor, WizardRomEntry } from "@/tools/character-editor/lib/export/wizardTypes";
+import { getRomColor, romKindLabel, WizardRomEntry } from "@/tools/character-editor/lib/export/wizardTypes";
 import {
   bytesPerCharacter,
   SerializedCharacterSet,
@@ -119,7 +119,7 @@ function SortableRomItem({ rom, onRemove }: SortableRomItemProps) {
       <div className="flex-1 min-w-0">
         <div className="text-sm text-gray-200 truncate">{rom.name}</div>
         <div className="text-xs text-gray-400">
-          {formatCount(rom.characterCount, "char")} &middot; {formatByteSize(rom.size)}
+          {romKindLabel(rom)} &middot; {formatByteSize(rom.size)}
         </div>
       </div>
 
@@ -152,7 +152,7 @@ function DragOverlayRomItem({ rom }: { rom: WizardRomEntry }) {
       <div className="flex-1 min-w-0">
         <div className="text-sm text-gray-200 truncate">{rom.name}</div>
         <div className="text-xs text-gray-400">
-          {formatCount(rom.characterCount, "char")} &middot; {formatByteSize(rom.size)}
+          {romKindLabel(rom)} &middot; {formatByteSize(rom.size)}
         </div>
       </div>
     </div>

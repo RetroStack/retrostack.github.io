@@ -73,7 +73,8 @@ export function useRomExportAgentTools(wizard: UseExportWizardReturn): void {
     return rom;
   };
 
-  const describeRoms = () => current().roms.map(({ id, name, characterCount, size }) => ({ id, name, characters: characterCount, size }));
+  const describeRoms = () =>
+    current().roms.map(({ id, name, characterCount, size, type }) => ({ id, name, characters: characterCount, size, ...(type === "raw-binary" && { rawBinary: true }) }));
   const describeExport = () => {
     const now = current();
     // The last step's address map, without the colours it is drawn in.

@@ -4425,3 +4425,15 @@ Landed early, as the part needed before Phase 2:
   localStorage as before. The corruption reset deletes snapshots and
   recovery copies and no longer deletes documents, as with character
   sets.
+- ROM Export takes a raw binary beside character sets. Its entries
+  were typed for one, its formats said which of them need character
+  sets, and its back link knew the Binary ROM Editor, but an id in a
+  link was looked up among the character sets only. A file in Files
+  that is not a character ROM is now a ROM of the export: it is
+  written as the bytes it holds, in any layout, whatever byte layout
+  the character rows are given. Only the binary format is made from
+  bytes alone; the others say so on the format step, and a link that
+  names one of them is held at its options with the reason. JSON and
+  source code are among them now: they are written from a set's
+  characters. For agents, a chosen ROM of this kind is marked
+  `rawBinary`.

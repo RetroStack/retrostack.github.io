@@ -458,12 +458,18 @@ describe("wizardTypes - the format vocabulary", () => {
     ]);
   });
 
-  // A font is drawn from characters: a raw binary has none to draw from, as with the two picture formats.
-  it("keeps the formats that draw characters from raw binaries, each with its reason", () => {
+  /*
+   * A font and a picture are drawn from characters, and source code and JSON
+   * are written from them: a raw binary has none. Only the binary format is
+   * made from bytes alone. JSON and source code were left open here while no
+   * entry could be a raw binary, with nothing that would have written one.
+   */
+  it("keeps every format but the binary one from raw binaries, each with its reason", () => {
     const needsSets = WIZARD_FORMAT_INFO.filter((info) => info.requiresCharacterSet);
 
-    expect(needsSets.map((info) => info.id).sort()).toEqual(["bdf", "png", "psf", "reference-sheet"]);
+    expect(needsSets.map((info) => info.id).sort()).toEqual(["bdf", "json", "png", "psf", "reference-sheet", "source-code"]);
     expect(needsSets.every((info) => info.disabledReason?.includes("not raw binaries"))).toBe(true);
+    expect(WIZARD_FORMAT_INFO.filter((info) => !info.requiresCharacterSet).map((info) => info.id)).toEqual(["binary"]);
   });
 
   it("names all four steps", () => {

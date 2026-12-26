@@ -35,7 +35,8 @@ const BYTE_LAYOUT = {
 export const romexportListRoms = defineAgentTool({
   name: "romexport_list_roms",
   title: "List the ROMs",
-  description: "List the ROMs chosen for export in their order, and the library's character sets that can be added. Returns ids.",
+  description:
+    "List the ROMs chosen for export in their order, and the library's character sets that can be added. Returns ids. A chosen ROM marked rawBinary is a file the Binary ROM Editor's link named: it is written as the bytes it holds, in the binary format only.",
   inputSchema: s.object({
     search: s.string({ maxLength: 200, description: "Words in a set's name, description, manufacturer or system, as Add ROMs searches" }),
     offset: s.integer({ minimum: 0 }),

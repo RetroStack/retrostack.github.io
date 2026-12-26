@@ -265,6 +265,89 @@ describe("start-up", () => {
   });
 });
 
+/*
+ * The wizard was built to take raw binaries beside character sets, and to send
+ * the user back to the Binary ROM Editor, and nothing could give it one: a
+ * link's id was looked up among the character sets and nowhere else.
+ */
+describe("a binary document named in the link", () => {
+  const KERNAL = new Uint8Array([0xa9, 0x00, 0x8d, 0x20, 0xd0, 0x60]);
+  const readBinary = jest.fn(async (id: string) => (id === "bin-1" ? { name: "kernal", bytes: KERNAL } : null));
+
+  async function mountFromBinaryEditor(query = "ids=bin-1&source=binary-rom-editor") {
+    searchParams = new URLSearchParams(query);
+    const view = renderHook(() => useExportWizard({ readBinary }));
+    await waitFor(() => expect(view.result.current.loading).toBe(false));
+    return view;
+  }
+
+  beforeEach(() => readBinary.mockClear());
+
+  it("is a raw binary among the ROMs, by its name and size, and is not looked up as a character set", async () => {
+    const { result } = await mountFromBinaryEditor();
+
+    expect(result.current.roms).toEqual([{ id: "bin-1", name: "kernal", characterCount: 0, size: 6, colorIndex: 0, type: "raw-binary", bytes: KERNAL }]);
+    expect(getById).not.toHaveBeenCalled();
+    expect(toasts).toEqual([]);
+    expect(result.current.backNavigation).toEqual({ url: "/tools/binary-rom-editor", text: "Back to Binary ROM Editor" });
+  });
+
+  it("downloads as the bytes it holds", async () => {
+    const { result } = await mountFromBinaryEditor("ids=bin-1&source=binary-rom-editor&step=4");
+    await waitFor(() => expect(result.current.filename).toBe("kernal.bin"));
+
+    await act(async () => {
+      await result.current.executeExport();
+    });
+
+    expect(downloads).toHaveLength(1);
+    expect(downloads[0].name).toBe("kernal.bin");
+    expect([...(await bytes(downloads[0].blob))]).toEqual([...KERNAL]);
+  });
+
+  it("sits beside a character set in one image, in the link's order", async () => {
+    const alpha = seed("a", "Alpha", 2);
+    const { result } = await mountFromBinaryEditor("ids=a,bin-1&step=4");
+    await waitFor(() => expect(result.current.roms.map((rom) => rom.type)).toEqual(["character-set", "raw-binary"]));
+
+    await act(async () => {
+      await result.current.executeExport();
+    });
+
+    expect([...(await bytes(downloads[0].blob))]).toEqual([...serializeCharacterRom(alpha.characters, alpha.config), ...KERNAL]);
+  });
+
+  it("is held at the options of a format made from character sets, and Download says why", async () => {
+    const { result } = await mountFromBinaryEditor("ids=bin-1&format=png&step=3");
+
+    expect(result.current.currentStep).toBe(3);
+    expect(result.current.canGoNext).toBe(false);
+
+    await act(async () => {
+      await result.current.executeExport();
+    });
+    expect(downloads).toEqual([]);
+    expect(toasts.map((toast) => toast.message)).toEqual(['"kernal" is a raw binary, and the PNG Image format is made from character sets: choose Binary ROM, or take it out of the export']);
+  });
+
+  it("is read from Files where nothing else is given: a file that is not a character ROM", async () => {
+    const { createMemoryFileSystem, setFileSystem } = await import("@/core/vfs/lib/instance");
+    const fs = await createMemoryFileSystem();
+    setFileSystem(fs);
+    await fs.writeFile("/Binary ROMs/basic v2.rom", { encoding: "bytes", data: new Uint8Array([1, 2, 3]) }, { createParents: true, typeId: "binary-rom", id: "bin-2" });
+    const set = await fs.writeFile("/Character ROMs/pet.chr", { encoding: "bytes", data: new Uint8Array(16) }, { createParents: true, typeId: "character-rom" });
+    const song = await fs.writeFile("/tune.rsong.json", { encoding: "json", data: {} }, { typeId: "song" });
+    const { readRawBinary } = await import("@/tools/character-editor/lib/export/rawBinary");
+
+    expect(await readRawBinary("bin-2")).toEqual({ name: "basic v2", bytes: new Uint8Array([1, 2, 3]) });
+    // A character ROM is a character set, read by its cell size and not as bytes; a song holds no bytes at all.
+    expect(await readRawBinary(set.id)).toBeNull();
+    expect(await readRawBinary(song.id)).toBeNull();
+    expect(await readRawBinary("nowhere")).toBeNull();
+    setFileSystem(null);
+  });
+});
+
 describe("ROM selection", () => {
   it("adds a ROM and colours it by position", async () => {
     seed("a", "Alpha");

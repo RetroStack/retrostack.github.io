@@ -26,7 +26,7 @@ import {
   exportToSourceCodeZip,
 } from "@/tools/character-editor/lib/export/sourceCodeMulti";
 import type { ReferenceSheetOptions } from "@/tools/character-editor/lib/export/types";
-import type { FormatOptions, ReferenceSheetFormatOptions, SourceCodeFormatOptions, WizardRomEntry } from "@/tools/character-editor/lib/export/wizardTypes";
+import { WIZARD_FORMAT_INFO, type FormatOptions, type ReferenceSheetFormatOptions, type SourceCodeFormatOptions, type WizardRomEntry } from "@/tools/character-editor/lib/export/wizardTypes";
 import { exportToBdf } from "@/tools/character-editor/lib/export/bdfExport";
 import { exportToPsf2 } from "@/tools/character-editor/lib/export/psfExport";
 
@@ -75,19 +75,29 @@ export function toRomEntries(roms: readonly WizardRomEntry[], characterSets: Rea
       config: characterSet?.config ?? { width: 8, height: 8, padding: "right" as const, bitDirection: "msb" as const },
       size: rom.size,
       color: `hsl(${(index * 137.5) % 360}, 70%, 60%)`,
+      ...(rom.bytes && { bytes: rom.bytes }),
     };
   });
 }
 
 /**
- * Why these ROMs cannot be built into the binary the options ask for, or null.
+ * Why these ROMs cannot be built into the file the options ask for, or null.
  *
  * The one check the options step, Download and the agent's export share: the
  * step showed the reason and the other two built the file regardless, which
  * for a ROM larger than its slot threw from the byte copy or overwrote a
  * neighbour.
+ *
+ * A raw binary is bytes and no characters: only the binary format can be
+ * made from it, and the format step does not offer it the others. A link
+ * can still name one of them.
  */
 export function romExportProblem(roms: readonly WizardRomEntry[], loaded: ReadonlyMap<string, CharacterSet>, formatOptions: FormatOptions): string | null {
+  const format = WIZARD_FORMAT_INFO.find((info) => info.id === formatOptions.format);
+  const raw = roms.find((rom) => rom.type === "raw-binary");
+  if (raw && format?.requiresCharacterSet) {
+    return `"${raw.name}" is a raw binary, and the ${format.name} format is made from character sets: choose Binary ROM, or take it out of the export`;
+  }
   if (formatOptions.format !== "binary") return null;
   const entries = toRomEntries(roms, loaded);
   return validateRomCount(entries, formatOptions.layoutOptions.mode).error ?? validateLayoutOptions(entries, formatOptions.layoutOptions).error;
@@ -171,14 +181,14 @@ export async function buildRomExport(
   filename: string,
 ): Promise<{ blob: Blob; filename: string }> {
   const characterSets = roms.map((rom) => loaded.get(rom.id)).filter((cs): cs is CharacterSet => cs !== undefined);
-  if (characterSets.length === 0) throw new Error("No character sets loaded");
+  if (characterSets.length === 0 && !roms.some((rom) => rom.bytes)) throw new Error("No character sets loaded");
+  const problem = romExportProblem(roms, loaded, formatOptions);
+  if (problem) throw new Error(problem);
   const multi = roms.length > 1;
   const name = exportFilename(filename, formatOptions, roms.length);
 
   switch (formatOptions.format) {
     case "binary": {
-      const problem = romExportProblem(roms, loaded, formatOptions);
-      if (problem) throw new Error(problem);
       const binaryOptions: MultiBinaryOptions = { padding: formatOptions.padding, bitDirection: formatOptions.bitDirection, byteOrder: formatOptions.byteOrder };
       const layout = formatOptions.layoutOptions;
       if (layout.mode === "split" && layout.outputSeparateFiles) {

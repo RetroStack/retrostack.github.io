@@ -7,6 +7,7 @@
  * @module lib/character-editor/export/wizardTypes
  */
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import type {
   CHeaderOptions,
   AssemblyOptions,
@@ -75,6 +76,8 @@ export const WIZARD_FORMAT_INFO: ExportFormatMeta[] = [
     extensions: [".json"],
     supportsMultiRom: true,
     iconColor: "cyan",
+    requiresCharacterSet: true,
+    disabledReason: "JSON export requires character sets (not raw binaries)",
   },
   {
     id: "source-code",
@@ -84,6 +87,9 @@ export const WIZARD_FORMAT_INFO: ExportFormatMeta[] = [
     extensions: [".h", ".asm", ".zip"],
     supportsMultiRom: true,
     iconColor: "amber",
+    // Written from a set's characters, one array or table each. A raw binary has none.
+    requiresCharacterSet: true,
+    disabledReason: "Source code export requires character sets (not raw binaries)",
   },
   {
     id: "png",
@@ -308,6 +314,13 @@ export interface WizardRomEntry {
   colorIndex: number;
   /** Type of ROM - character set or raw binary */
   type: RomEntryType;
+  /** A raw binary's bytes: a file from Files that is not a character ROM. A character set's are made from the loaded set. */
+  bytes?: Uint8Array;
+}
+
+/** What a ROM is, in the line under its name: how many characters, or that it is a raw binary and has none. */
+export function romKindLabel(rom: Pick<WizardRomEntry, "type" | "characterCount">): string {
+  return rom.type === "raw-binary" ? "Raw binary" : formatCount(rom.characterCount, "char");
 }
 
 /**

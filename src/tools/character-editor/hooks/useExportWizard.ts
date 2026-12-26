@@ -13,6 +13,7 @@
 "use client";
 
 import { formatCount } from "@/core/lib/utils/formatting";
+import { readRawBinary, type RawBinary } from "@/tools/character-editor/lib/export/rawBinary";
 import { createLogger } from "@/core/lib/log";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { copyText } from "@/core/lib/clipboard";
@@ -215,7 +216,12 @@ export function generateFilename(roms: WizardRomEntry[], format: WizardExportFor
 const choosesByteLayout = (options: { padding?: unknown; bitDirection?: unknown; byteOrder?: unknown }) =>
   options.padding !== undefined || options.bitDirection !== undefined || options.byteOrder !== undefined;
 
-export function useExportWizard(): UseExportWizardReturn {
+export interface UseExportWizardOptions {
+  /** Reads a raw binary by its file's id. Injected in tests; the wizard reads Files. */
+  readBinary?: (id: string) => Promise<RawBinary | null>;
+}
+
+export function useExportWizard({ readBinary = readRawBinary }: UseExportWizardOptions = {}): UseExportWizardReturn {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const toast = useToast();
@@ -335,6 +341,13 @@ export function useExportWizard(): UseExportWizardReturn {
       for (let i = 0; i < ids.length; i++) {
         const id = ids[i];
         try {
+          // A file that is not a character ROM is laid out as the bytes it holds. Asked first:
+          // the library would read any file's bytes as a character set of the usual size.
+          const raw = await readBinary(id);
+          if (raw) {
+            loadedRoms.push({ id, name: raw.name, characterCount: 0, size: raw.bytes.length, colorIndex: i, type: "raw-binary", bytes: raw.bytes });
+            continue;
+          }
           const characterSet = await getById(id, { rethrow: true });
           if (!characterSet) gone.push(id);
           if (characterSet) {
@@ -383,7 +396,7 @@ export function useExportWizard(): UseExportWizardReturn {
         setFilename(generateFilename(loadedRoms, exportFormat));
       }
     },
-    [getById, filename, exportFormat, warnMissing, reportUnreadable],
+    [getById, readBinary, filename, exportFormat, warnMissing, reportUnreadable],
   );
 
   // Initial load from URL state - runs once after library is ready
