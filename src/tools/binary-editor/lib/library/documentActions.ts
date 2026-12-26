@@ -12,6 +12,7 @@ import { classifyStorageError } from "@/core/lib/storage/storageErrors";
 import { setPendingFile, type RomLoadAddresses } from "@/core/lib/rom/handoff";
 import type { UseBinaryLibraryResult } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import type { BinaryDocument, BinaryDocumentMetadata, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
+import { getLinkedCharacterSetId, isCharacterRomDocument } from "@/tools/binary-editor/lib/integration/characterRomAdapter";
 import { documentFromOpenedFile } from "@/tools/binary-editor/lib/analysis/templates";
 import { bytesToBase64 } from "@/tools/binary-editor/lib/utils/conversion";
 import { readFileArgument, type AgentFile, type FileArgument } from "@/core/agent/lib/files";
@@ -42,6 +43,18 @@ export function characterEditorHref(library: LibraryLookup, doc: SerializedBinar
 
 /** Where Export opens a document. */
 export const exportHref = (id: string) => `${BINARY_EDITOR_PATH}/export?id=${id}`;
+
+/**
+ * The id ROM Export reads a document by, which is its file's. A character set
+ * seen as a ROM goes by the set's own id, and is there the character set it is.
+ */
+export const romExportId = (doc: BinaryDocument): string => (isCharacterRomDocument(doc) ? (getLinkedCharacterSetId(doc) as string) : doc.id);
+
+/** ROM Export with one document as its ROM, laid out as the bytes it holds, and its way back leading to this editor. */
+export const romExportHref = (id: string) => `/tools/rom-export?ids=${encodeURIComponent(id)}&source=binary-rom-editor`;
+
+/** Why ROM Export cannot take a document: it reads Files, and a browser with no database keeps documents elsewhere. */
+export const ROM_EXPORT_NEEDS_FILE = "ROM Export reads a document from Files, and this browser keeps documents in localStorage.";
 
 /**
  * Copies a document, or a character ROM, as a new binary document named "<name> (Copy)" unless

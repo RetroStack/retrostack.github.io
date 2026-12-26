@@ -192,6 +192,7 @@ type EditorFeature =
   | "history-slider"
   | "status-bar-dirty"
   | "empty-state-open-file"
+  | "rom-export"
   | "leave-warning";
 
 const EDITOR_FEATURES: AgentCoverageMap<EditorFeature, ToolName> = {
@@ -214,6 +215,7 @@ const EDITOR_FEATURES: AgentCoverageMap<EditorFeature, ToolName> = {
   "history-slider": { tool: "binrom_get_history", op: "binrom_move_history jumps" },
   "status-bar-dirty": { tool: "binrom_get_document", op: "unsavedChanges" },
   "empty-state-open-file": { tool: "binrom_load_file" },
+  "rom-export": { tool: "binrom_open_rom_export" },
   "leave-warning": { tool: "binrom_go_to", op: "a call that leaves with unsaved changes asks the user first" },
 };
 

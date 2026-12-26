@@ -59,12 +59,13 @@ import { AUTO_SAVE_INTERVAL, MAX_FILE_SIZE } from "@/tools/binary-editor/lib/sto
 import { useEditAgentTools } from "@/tools/binary-editor/views/edit/useEditAgentTools";
 import { BookmarkIcon, ShieldCheckIcon, SpinnerIcon } from "@/core/components/icons/StatusIcons";
 import { ClipboardIcon, CopyIcon } from "@/core/components/icons/ActionIcons";
-import { FileWithLinesIcon, PasteHexIcon, TrayDownloadIcon } from "@/core/components/icons/FileIcons";
+import { ExportSetIcon, FileWithLinesIcon, PasteHexIcon, TrayDownloadIcon } from "@/core/components/icons/FileIcons";
+import { getFileSystem } from "@/core/vfs/lib/instance";
 import { GoToIcon } from "@/core/components/icons/NavigationIcons";
 import { CompareIcon, SearchIcon } from "@/core/components/icons/ViewIcons";
 import { ChecksumModal } from "@/tools/binary-editor/components/modals/ChecksumModal";
 import { fileTooLargeMessage, formatCount } from "@/core/lib/utils/formatting";
-import { BINARY_EDITOR_PATH, COMPARE_PATH, editHref, exportHref } from "@/tools/binary-editor/lib/library/documentActions";
+import { BINARY_EDITOR_PATH, COMPARE_PATH, editHref, exportHref, ROM_EXPORT_NEEDS_FILE, romExportHref, romExportId } from "@/tools/binary-editor/lib/library/documentActions";
 import { ExportDocIcon } from "@/core/components/icons/OnboardingIcons";
 import { BUILT_IN_NOT_DELETED, DETAILS_SAVED } from "@/tools/binary-editor/lib/messages";
 import { createLogger } from "@/core/lib/log";
@@ -627,6 +628,28 @@ export function Page() {
   }, [exporterHref, router]);
 
   /**
+   * Where ROM Export is with the open document as its ROM: saved first, as
+   * for the exporter, since the wizard reads the stored document. Null when
+   * the save failed; a refusal when the document is not a file in Files,
+   * which is where the wizard reads it.
+   */
+  const romExportTarget = useCallback(async (): Promise<{ href: string } | { refusal: string } | null> => {
+    const doc = editor.document;
+    if (!doc || !inLibrary) return null;
+    if (editor.isDirty && !doc.metadata.isBuiltIn && !(await handleSave())) return null;
+    const id = romExportId(doc);
+    const isFile = (await getFileSystem().catch(() => null))?.statById(id)?.kind === "file";
+    return isFile ? { href: romExportHref(id) } : { refusal: ROM_EXPORT_NEEDS_FILE };
+  }, [editor.document, editor.isDirty, inLibrary, handleSave]);
+
+  const handleRomExport = useCallback(async () => {
+    const target = await romExportTarget();
+    if (!target) return;
+    if ("refusal" in target) showToast(target.refusal, "info");
+    else router.push(target.href);
+  }, [romExportTarget, router, showToast]);
+
+  /**
    * Where the compare view is, with the open document as its original when
    * the library holds it: that view reads the library's copy too, so it is
    * saved first. Null when it could not be. A file the library does not
@@ -764,6 +787,7 @@ export function Page() {
       clearHistory: handleClearHistoryConfirm,
       exportFile: handleExport,
       exporterHref,
+      romExportTarget,
       compareHref,
       exportSelection: handleExportSelection,
       applyTemplate,
@@ -999,6 +1023,16 @@ export function Page() {
             : "Save the document to the library first: the other formats are exported from there",
           icon: <ExportDocIcon className="w-4 h-4" />,
           onClick: () => void handleExportAs(),
+          disabled: !inLibrary,
+        },
+        {
+          id: "romExport",
+          label: "ROM Export",
+          tooltip: inLibrary
+            ? "Lay this ROM out with others into one image, in ROM Export"
+            : "Save the document to the library first: ROM Export reads it from there",
+          icon: <ExportSetIcon className="w-4 h-4" />,
+          onClick: () => void handleRomExport(),
           disabled: !inLibrary,
         },
       ],

@@ -4437,3 +4437,10 @@ Landed early, as the part needed before Phase 2:
   source code are among them now: they are written from a set's
   characters. For agents, a chosen ROM of this kind is marked
   `rawBinary`.
+- The Binary ROM Editor leads to ROM Export. The toolbar's ROM Export
+  opens the wizard with the open document as its ROM, saved first, and
+  the wizard's way back leads to the editor. A character set seen as a
+  ROM goes as the character set it is. Where the document is not a
+  file in Files (a browser with no IndexedDB keeps documents in
+  localStorage) the editor says so and stays. For agents:
+  `binrom_open_rom_export`.

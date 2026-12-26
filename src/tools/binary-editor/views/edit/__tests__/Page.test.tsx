@@ -1110,6 +1110,29 @@ describe("the document's place in the library", () => {
     expect(mockDocumentStorage.saveDocument.mock.calls.at(-1)![0].data[0]).toBe(0xff);
   }, PAGE_RENDER_TIMEOUT_MS);
 
+  /*
+   * ROM Export was built to take a raw binary and to lead back to this
+   * editor, and nothing here led to it.
+   */
+  it("opens ROM Export with the document as its ROM, and says why when the document is not a file in Files", async () => {
+    const { createMemoryFileSystem, setFileSystem } = await import("@/core/vfs/lib/instance");
+    setFileSystem(await createMemoryFileSystem());
+    await openFromLibrary();
+
+    // A browser with no database keeps documents in localStorage, where ROM Export cannot read them.
+    await click("ROM Export");
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("ROM Export reads a document from Files, and this browser keeps documents in localStorage.", "info"));
+    expect(mockPush).not.toHaveBeenCalled();
+
+    const fs = await createMemoryFileSystem();
+    await fs.writeFile("/Binary ROMs/first.bin", { encoding: "bytes", data: new Uint8Array([1]) }, { createParents: true, typeId: "binary-rom", id: "doc-1" });
+    setFileSystem(fs);
+    await click("ROM Export");
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/tools/rom-export?ids=doc-1&source=binary-rom-editor"));
+    setFileSystem(null);
+  }, PAGE_RENDER_TIMEOUT_MS);
+
   it("draws the bytes a save would write in amber, and plainly once it has", async () => {
     await openFromLibrary();
     expect(hexCell(0)?.className).not.toMatch(/text-retro-amber/);
@@ -1130,6 +1153,7 @@ describe("the document's place in the library", () => {
     await openFromDisk();
 
     expect(toolbarButton("Export As")).toBeDisabled();
+    expect(toolbarButton("ROM Export")).toBeDisabled();
   }, PAGE_RENDER_TIMEOUT_MS);
 });
 

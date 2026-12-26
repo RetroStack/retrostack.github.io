@@ -81,6 +81,8 @@ export interface EditAgentState {
     exportSelection(): void;
     /** Where the exporter is, after saving what is unsaved; null when that failed. */
     exporterHref(): Promise<string | null>;
+    /** Where ROM Export is with the open document as its ROM; null when saving failed, a refusal when the document is not a file. */
+    romExportTarget(): Promise<{ href: string } | { refusal: string } | null>;
     openFile(file: File): Promise<void>;
     createSnapshot(name: string, description?: string): Promise<boolean>;
     restoreSnapshot(id: string): Promise<boolean>;
@@ -647,6 +649,16 @@ export function useEditAgentTools(state: EditAgentState): void {
         const href = await latest.current.actions.exporterHref();
         if (!href) return failed("save the document");
         return navigateAfterCall(latest.current.push, href);
+      },
+      binrom_open_rom_export: async () => {
+        const { document } = editor();
+        if (!latest.current.inLibrary) {
+          throw new AgentToolError("conflict", `"${document!.name}" is not in the library yet; save it with binrom_save_document, then export it.`);
+        }
+        const target = await latest.current.actions.romExportTarget();
+        if (!target) return failed("save the document");
+        if ("refusal" in target) throw new AgentToolError("conflict", `${target.refusal} Export it with binrom_open_export instead.`);
+        return navigateAfterCall(latest.current.push, target.href);
       },
       binrom_go_to: async (input) => {
         if (input.page !== "compare") return binromGoToBinding(latest.current.push)(input);

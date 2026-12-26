@@ -43,6 +43,7 @@ import { deleteAllSnapshotsForDocument, getSnapshotsForDocument, indexedDBSnapsh
 import { BINARY_EDITOR_STORAGE_KEY_DISPLAY } from "@/tools/binary-editor/lib/storage/keys";
 import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/documents";
 import { EDIT_SPECS } from "@/tools/binary-editor/lib/agent/editor/specs";
+import { createMemoryFileSystem, setFileSystem } from "@/core/vfs/lib/instance";
 import { binaryEditorConfig } from "@/tools/binary-editor/lib/toolConfig";
 import { createDocumentFromFile } from "@/tools/binary-editor/lib/types";
 import { Page } from "@/tools/binary-editor/views/edit/Page";
@@ -59,7 +60,15 @@ function fixture() {
 /** 256 glyphs of 8x8, blank top and bottom rows: the shape the detection tests use for a font. */
 const fontBytes = () => new Uint8Array(2048).map((_, i) => (i % 8 === 0 || i % 8 === 7 ? 0x00 : 0x3c));
 
+/** The open document as a file in Files, which is where it is kept in a browser with a database, and where ROM Export reads it. */
+const asFileInFiles = async (bytes = [1, 2, 3]) => {
+  const fs = await createMemoryFileSystem();
+  await fs.writeFile("/Binary ROMs/Boot.rom", { encoding: "bytes", data: new Uint8Array(bytes) }, { createParents: true, typeId: "binary-rom", id: "doc-1" });
+  setFileSystem(fs);
+};
+
 beforeEach(async () => {
+  setFileSystem(null);
   toasts.length = 0;
   push.mockReset();
   library.saveAs.mockClear();
@@ -998,6 +1007,57 @@ runAgentContracts({
         arrange: async ({ call }) => {
           expect(await call("binrom_load_file", { file: { name: "new.bin", base64: Buffer.from([1, 2, 3]).toString("base64") } })).toMatchObject({ ok: true });
           expect(await call("binrom_get_document")).toMatchObject({ ok: true, result: { inLibrary: false } });
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("binrom_save_document") } });
+          expect(push).not.toHaveBeenCalled();
+        },
+      },
+    ],
+    /*
+     * ROM Export was built to take a raw binary and to lead back to this
+     * editor, and nothing here led to it.
+     */
+    binrom_open_rom_export: [
+      {
+        name: "opens ROM Export with the open document as its ROM, the way back leading here",
+        input: {},
+        arrange: () => asFileInFiles(),
+        assert: async (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { navigatingTo: "/tools/rom-export?ids=doc-1&source=binary-rom-editor" } });
+          await waitFor(() => expect(push).toHaveBeenCalledWith("/tools/rom-export?ids=doc-1&source=binary-rom-editor"));
+        },
+      },
+      {
+        name: "saves unsaved changes first: ROM Export reads the stored document",
+        input: {},
+        arrange: async (ctx) => {
+          await asFileInFiles();
+          await writing(ctx);
+        },
+        assert: async (outcome, { call }) => {
+          expect(outcome).toMatchObject({ ok: true, result: { navigatingTo: "/tools/rom-export?ids=doc-1&source=binary-rom-editor" } });
+          expect(await call("binrom_get_document")).toMatchObject({ ok: true, result: { unsavedChanges: false } });
+          expect((await indexedDBDocumentStorage.loadDocument("doc-1"))?.data[0]).toBe(0xff);
+        },
+      },
+      {
+        // A browser with no database keeps its documents in localStorage. ROM Export would say the link names nothing.
+        name: "refuses a document that is not a file in Files, and says where it is kept",
+        input: {},
+        assert: (outcome) => {
+          expect(outcome).toEqual({
+            ok: false,
+            error: { code: "conflict", message: "ROM Export reads a document from Files, and this browser keeps documents in localStorage. Export it with binrom_open_export instead." },
+          });
+          expect(push).not.toHaveBeenCalled();
+        },
+      },
+      {
+        name: "refuses a file that is not in the library yet, and says to save it",
+        input: {},
+        arrange: async ({ call }) => {
+          expect(await call("binrom_load_file", { file: { name: "new.bin", base64: Buffer.from([1, 2, 3]).toString("base64") } })).toMatchObject({ ok: true });
         },
         assert: (outcome) => {
           expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("binrom_save_document") } });

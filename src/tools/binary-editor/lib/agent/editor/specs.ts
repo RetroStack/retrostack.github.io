@@ -420,6 +420,16 @@ export const binromOpenExport = defineAgentTool({
   untrustedOutput: false,
 });
 
+export const binromOpenRomExport = defineAgentTool({
+  name: "binrom_open_rom_export",
+  title: "Open ROM Export with the document",
+  description:
+    "Open ROM Export with the open document as its ROM, to lay it out with others into one image. As ROM Export does in the toolbar: unsaved changes are saved first, and a file not in the library yet is refused until it is saved. That page's romexport tools replace these; its way back leads here.",
+  inputSchema: s.object({}),
+  effect: "navigate",
+  untrustedOutput: false,
+});
+
 export const binromLoadFile = defineAgentTool({
   name: "binrom_load_file",
   title: "Open a file here",
@@ -469,6 +479,7 @@ export const EDIT_SPECS = [
   binromShareDocument,
   binromDownloadDocument,
   binromOpenExport,
+  binromOpenRomExport,
   binromLoadFile,
   binromGoTo,
 ] as const;
