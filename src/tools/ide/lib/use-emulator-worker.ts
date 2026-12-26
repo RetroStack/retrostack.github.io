@@ -47,7 +47,6 @@ export function useEmulatorWorker() {
       step: session.step,
       stepOver: session.stepOver,
       stepOut: session.stepOut,
-      loadCassette: session.loadCassette,
       loadDisk: session.loadDisk,
       sendSerialInput: session.sendSerialInput,
       send: session.send,

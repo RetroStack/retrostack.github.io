@@ -23,16 +23,25 @@ const JV3 = new Uint8Array(blankDisk("jv3", 35).data);
 
 /** What the machine was told, in order. */
 let told: string[];
+/** What the machine says its reader left out of a tape put in the deck, and why it would not take one. */
+let leftOut: string[];
+let tapeRefused: string | null;
 
 beforeEach(() => {
   told = [];
+  leftOut = [];
+  tapeRefused = null;
+  useToastStore.setState({ toasts: [] });
   useCassetteStore.getState().reset();
   useDiskStore.getState().reset();
   useActionsStore.setState({
-    onCassetteLoad: (data, name) => told.push(`tape ${name} [${[...data]}]`),
     onCassetteEject: () => told.push("tape out"),
-    // The deck answers Stop and Rewind with what it then holds.
+    // The deck answers a tape, Stop and Rewind with what it then holds.
     request: (command) => {
+      if (command.type === "cassetteLoad") {
+        told.push(`tape ${command.filename} [${[...new Uint8Array(command.data)]}]`);
+        return Promise.resolve(tapeRefused ? { type: "error", message: tapeRefused } : { type: "cassetteState", mode: "idle", position: 0, length: 1000, clockHz: 1000, warnings: leftOut });
+      }
       told.push(command.type);
       const { length } = useCassetteStore.getState();
       return Promise.resolve({ type: "cassetteState", mode: command.type === "cassetteRewind" ? "playing" : "idle", position: command.type === "cassetteRewind" ? 0 : 400, length, clockHz: 1000 });
@@ -43,7 +52,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  useActionsStore.setState({ onCassetteLoad: null, onCassetteEject: null, onDiskLoad: null, onDiskEject: null, onDiskSave: null });
+  useActionsStore.setState({ request: null, onCassetteEject: null, onDiskLoad: null, onDiskEject: null, onDiskSave: null });
   downloads.length = 0;
 });
 
@@ -76,6 +85,38 @@ describe("the cassette deck", () => {
 
     expect(told).toEqual(["tape game.cas [1]", "tape out"]);
     expect(screen.getByText("No tape")).toBeInTheDocument();
+  });
+
+  /*
+   * A tape's reader may leave something out of it: a block it does not know,
+   * a choice it cannot offer. The machine says so when the tape goes in, and
+   * the deck showed the tape as loaded and nothing else.
+   */
+  it("says what the tape's reader left out of it, under the tape, until the tape is taken out", async () => {
+    leftOut = ["TZX block 4B is not one this reader plays, so the tape is played without it."];
+    const { container } = render(<CassetteDeckPanel />);
+    expect(screen.queryByRole("list", { name: "What was left out of the tape" })).toBeNull();
+
+    fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [fileOf("game.tzx", [1])] } });
+
+    const said = await screen.findByRole("list", { name: "What was left out of the tape" });
+    expect(within(said).getByText("TZX block 4B is not one this reader plays, so the tape is played without it.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Eject" }));
+    expect(screen.queryByRole("list", { name: "What was left out of the tape" })).toBeNull();
+  });
+
+  it("says why the machine would not take a tape, and goes on showing the tape that is in the deck", async () => {
+    const { container } = render(<CassetteDeckPanel />);
+    fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [fileOf("first.cas", [1])] } });
+    await screen.findByText("Loaded: first.cas");
+
+    // The deck named the tape it had been handed, whether or not the machine could read it.
+    tapeRefused = 'Could not load "broken.tzx": TZX block 18 (CSW recording) gives a sample rate of 0.';
+    fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [fileOf("broken.tzx", [2])] } });
+
+    await waitFor(() => expect(useToastStore.getState().toasts.map((toast) => [toast.type, toast.message])).toEqual([["error", tapeRefused]]));
+    expect(screen.getByText("Loaded: first.cas")).toBeInTheDocument();
   });
 });
 

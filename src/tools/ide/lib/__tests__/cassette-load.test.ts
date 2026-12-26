@@ -35,12 +35,14 @@ afterEach(() => {
 });
 
 const errors = () => useToastStore.getState().toasts.filter((toast) => toast.type === "error").map((toast) => toast.message);
+/** Put a tape in the machine's deck with nobody waiting on the answer: what the machine then says goes to the page at large. */
+const load = (tape: Uint8Array, filename: string) => session.send({ type: "cassetteLoad", data: tape.slice().buffer, filename });
 
 describe("a tape loaded into the TRS-80's deck", () => {
   it("is read as a TRS-80 tape when it is a TRS-80 .cas file, whatever else uses that extension", () => {
     // Atari and MSX tapes are .cas files too, and both say what they are in
     // their first bytes. A file that says nothing is the machine's own.
-    session.loadCassette(SYSTEM_TAPE, "recording.cas");
+    load(SYSTEM_TAPE, "recording.cas");
     session.step();
 
     expect(errors()).toEqual([]);
@@ -52,7 +54,7 @@ describe("a tape loaded into the TRS-80's deck", () => {
     // An Atari tape opens with a FUJI chunk; this one holds nothing else, and its reader says so.
     const fuji = new Uint8Array([0x46, 0x55, 0x4a, 0x49, 0x00, 0x00, 0x00, 0x00]);
 
-    session.loadCassette(fuji, "tape.cas");
+    load(fuji, "tape.cas");
 
     expect(errors()).toEqual([expect.stringContaining("CAS (Atari 8-bit / FUJI)")]);
   });
@@ -78,7 +80,7 @@ describe("switching to another machine", () => {
     // drive feeds them nothing: after TRS-80 to KIM-1 the deck still said
     // Playing, with the old tape's name, and the drives stayed loaded with
     // Eject enabled.
-    session.loadCassette(SYSTEM_TAPE, "recording.cas");
+    load(SYSTEM_TAPE, "recording.cas");
     session.step();
     useCassetteStore.getState().setFileName("recording.cas");
     useDiskStore.getState().setDrives([{ drive: 1, track: 17, loaded: true, active: false }]);

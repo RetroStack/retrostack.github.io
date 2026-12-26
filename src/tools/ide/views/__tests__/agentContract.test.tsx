@@ -97,6 +97,10 @@ const steppedOnce = () => {
 
 const base64 = (bytes: number[] | Uint8Array) => Buffer.from(bytes).toString("base64");
 
+/** A TZX's first ten bytes, and a tone of a hundred pulses. */
+const TZX_HEADER = [...Buffer.from("ZXTape!"), 0x1a, 1, 20];
+const TZX_TONE = [0x12, 0x78, 0x08, 100, 0];
+
 /** Puts the machine's own audio back after a case that stood another in for it. */
 let restoreAudio: () => void = () => undefined;
 
@@ -1333,7 +1337,37 @@ runAgentContracts({
         arrange: async ({ call }) => {
           expect(await call("ide_switch_machine", { machine: "trs80-model1" })).toMatchObject({ ok: true });
         },
-        assert: (outcome) => expect(result(outcome)).toMatchObject({ tape: "game.cas" }),
+        assert: (outcome) => expect(result(outcome)).toMatchObject({ tape: "game.cas", warnings: [] }),
+      },
+      {
+        // The tool answered before the machine had read the tape: what the reader left out reached no one.
+        name: "says what the tape's reader left out of it, as the deck does",
+        input: { op: "load", file: { name: "game.tzx", base64: base64([...TZX_HEADER, ...TZX_TONE, 0x4b, 1, 0, 0, 0, 9, ...TZX_TONE]) } },
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1" })).toMatchObject({ ok: true });
+        },
+        assert: (outcome) => {
+          const deck = result(outcome);
+          expect(deck).toMatchObject({ tape: "game.tzx", warnings: ["TZX block 4B is not one this reader plays, so the tape is played without it."] });
+          // The machine has read it: the tape has its length.
+          expect(deck.length).toBeGreaterThan(0);
+        },
+      },
+      {
+        // A tape the machine could not read was named in the answer as loaded, and the reason went to a toast.
+        name: "says why the machine could not read a tape, and the tape that was in the deck stays",
+        input: { op: "load", file: { name: "broken.tzx", base64: base64([...TZX_HEADER, 0x18, 15, 0, 0, 0, 0, 0, 0x44, 0xac, 0x00, 0x02, 2, 0, 0, 0, 0x78, 0x9c, 1, 2, 3]) } },
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1" })).toMatchObject({ ok: true });
+          expect(await call("ide_use_cassette", { op: "load", file: { name: "first.cas", base64: base64(new Array<number>(20).fill(0x55)) } })).toMatchObject({ ok: true });
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({
+            ok: false,
+            error: { code: "invalid-input", message: expect.stringContaining('Could not load "broken.tzx": TZX block 18 (CSW recording) is packed with Z-RLE that does not unpack') },
+          });
+          expect(useCassetteStore.getState().fileName).toBe("first.cas");
+        },
       },
       {
         // The Altair has no deck. The tape was named in the answer as if it had gone in, and reached nothing.

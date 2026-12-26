@@ -72,8 +72,16 @@ const cassetteNow = () => {
     positionSeconds: seconds(c.length > 0 ? Math.min(c.position, c.length) : c.position),
     lengthSeconds: seconds(c.length),
     tape: c.fileName,
+    // What the tape's reader left out of it, as the deck says under the tape.
+    warnings: c.warnings,
     hasRecording: c.recordedData !== null,
   };
+};
+
+/** Why a tape did not go in: the file is one the machine cannot read as a tape, or there is no deck to put it in. */
+const tapeRefused = (e: unknown): never => {
+  const reason = errorMessage(e);
+  throw new AgentToolError(/^Could not load |decoded to no audio/.test(reason) ? "invalid-input" : "conflict", reason);
 };
 
 /** The deck's own reason for not doing what was asked: no machine, or a machine with no deck. */
@@ -226,7 +234,8 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
         if (op === "load") {
           if (!file) throw new AgentToolError("invalid-input", "load needs file.");
           const { name, bytes } = await readFileArgument(file);
-          loadCassette(name, bytes);
+          // The machine reads the tape before the deck names it: a tape it cannot read is refused in its words.
+          await loadCassette(name, bytes).catch(tapeRefused);
         } else if (op === "record") useActionsStore.getState().onCassetteRecord?.();
         else if (op === "stop") await stopCassette().catch(deckRefused);
         else if (op === "rewind") {

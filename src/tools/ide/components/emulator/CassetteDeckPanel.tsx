@@ -37,6 +37,8 @@ function Reel({ cx, cy, r, rotation }: { cx: number; cy: number; r: number; rota
 
 /** The machine's reason, where it cannot do what a button asks. */
 const say = (what: string) => (e: unknown) => useToastStore.getState().addToast(`${what}: ${errorMessage(e)}`, "error");
+/** Why the machine would not take a tape, in its own words: they name the tape and say what is wrong with it. */
+const sayAsGiven = (e: unknown) => useToastStore.getState().addToast(errorMessage(e), "error");
 
 export default function CassetteDeckPanel() {
   const mode = useCassetteStore((s) => s.mode);
@@ -44,6 +46,7 @@ export default function CassetteDeckPanel() {
   const length = useCassetteStore((s) => s.length);
   const clockHz = useCassetteStore((s) => s.clockHz);
   const fileName = useCassetteStore((s) => s.fileName);
+  const warnings = useCassetteStore((s) => s.warnings);
   const recordedData = useCassetteStore((s) => s.recordedData);
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Known once a machine has loaded; until then the deck is shown, so nothing flashes at start-up.
@@ -56,14 +59,14 @@ export default function CassetteDeckPanel() {
   const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    readFileBytes(file).then((data) => loadCassette(file.name, data), reportFileReadError);
+    readFileBytes(file).then((data) => loadCassette(file.name, data).catch(sayAsGiven), reportFileReadError);
     // Reset input so the same file can be loaded again
     e.target.value = "";
   }, []);
 
   const handleDropped = useCallback((files: FileList) => {
     const file = files[0]!;
-    readFileBytes(file).then((data) => loadCassette(file.name, data), reportFileReadError);
+    readFileBytes(file).then((data) => loadCassette(file.name, data).catch(sayAsGiven), reportFileReadError);
   }, []);
   const { dropHandlers } = useFileDrop({ onFiles: handleDropped });
 
@@ -160,6 +163,14 @@ export default function CassetteDeckPanel() {
         <div className="text-[10px] text-text-muted font-mono">
           {timeText}
         </div>
+      )}
+      {/* What the tape's reader could not play as the tape asks: the tape in the deck is the tape without it. */}
+      {warnings.length > 0 && (
+        <ul aria-label="What was left out of the tape" className="max-w-full space-y-1 text-[10px] leading-snug text-status-warn">
+          {warnings.map((warning) => (
+            <li key={warning}>{warning}</li>
+          ))}
+        </ul>
       )}
 
       {/* Position indicator */}

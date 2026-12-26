@@ -2433,3 +2433,87 @@ describe("the C64's SID, in a running machine", () => {
     expect(sound()).toEqual([]);
   });
 });
+
+/*
+ * A tape goes into the deck and the machine reads it there: which reader it
+ * is, whether it can be read, and what the reader left out of it. Whoever put
+ * the tape in was told none of that. A tape that could not be read was
+ * reported to the page at large, and one read with a block missing was not
+ * reported at all.
+ */
+describe("a tape put in a machine's deck", () => {
+  const header = [...new TextEncoder().encode("ZXTape!"), 0x1a, 1, 20];
+  const TONE = [0x12, 0x78, 0x08, 100, 0];
+  const UNKNOWN_BLOCK = [0x4b, 1, 0, 0, 0, 9];
+  /** A CSW recording that says it is packed with Z-RLE and holds no zlib stream. */
+  const BROKEN_RECORDING = [0x18, 15, 0, 0, 0, 0, 0, 0x44, 0xac, 0x00, 0x02, 2, 0, 0, 0, 0x78, 0x9c, 1, 2, 3];
+  const tape = (...blocks: number[][]) => Uint8Array.from([...header, ...blocks.flat()]).buffer;
+  const answers = (requestId: number) => events.filter((event) => "requestId" in event && event.requestId === requestId);
+
+  beforeEach(() => {
+    send({ type: "loadMachine", configJson: trs80 });
+    events = [];
+  });
+
+  it("answers whoever put it in with the deck's state, and with what its reader left out of it", () => {
+    send({ type: "cassetteLoad", data: tape(TONE, UNKNOWN_BLOCK, TONE), filename: "game.tzx", requestId: 21 });
+
+    expect(of("error")).toEqual([]);
+    expect(answers(21)).toEqual([
+      expect.objectContaining({
+        type: "cassetteState",
+        warnings: ["TZX block 4B is not one this reader plays, so the tape is played without it."],
+      }),
+    ]);
+    expect((answers(21)[0] as { length: number }).length).toBeGreaterThan(0);
+  });
+
+  it("says nothing was left out of a tape that was read whole", () => {
+    send({ type: "cassetteLoad", data: tape(TONE, TONE), filename: "game.tzx", requestId: 22 });
+
+    expect(answers(22)).toEqual([expect.objectContaining({ type: "cassetteState", warnings: [] })]);
+  });
+
+  it("answers with the reader's reason when the tape cannot be read, and the tape that was in the deck stays", () => {
+    send({ type: "cassetteLoad", data: tape(TONE, TONE), filename: "first.tzx", requestId: 23 });
+    const { length } = answers(23)[0] as { length: number };
+
+    send({ type: "cassetteLoad", data: tape(TONE, BROKEN_RECORDING), filename: "broken.tzx", requestId: 24 });
+
+    expect(answers(24)).toEqual([
+      {
+        type: "error",
+        message: 'Could not load "broken.tzx": TZX block 18 (CSW recording) is packed with Z-RLE that does not unpack, so this tape cannot be played.',
+        requestId: 24,
+      },
+    ]);
+    expect(of("cassetteState").at(-1)).toMatchObject({ length });
+  });
+
+  it("says what was left out with the load alone: the deck's later states do not repeat it", () => {
+    send({ type: "cassetteLoad", data: tape(TONE, UNKNOWN_BLOCK), filename: "game.tzx", requestId: 25 });
+
+    send({ type: "cassetteRewind", requestId: 26 });
+
+    expect(answers(26)).toHaveLength(1);
+    expect(answers(26)[0]).not.toHaveProperty("warnings");
+  });
+
+  it("tells whoever asks that a machine has no deck to put it in, and says nothing unasked", () => {
+    send({ type: "loadMachine", configJson: kim1 });
+    events = [];
+
+    send({ type: "cassetteLoad", data: tape(TONE), filename: "game.tzx" });
+    expect(events).toEqual([]);
+
+    send({ type: "cassetteLoad", data: tape(TONE), filename: "game.tzx", requestId: 27 });
+    expect(events).toEqual([{ type: "error", message: "This machine has no cassette interface.", requestId: 27 }]);
+  });
+
+  it("still tells the page at large when nobody asked: a tape that cannot be read is an error", () => {
+    send({ type: "cassetteLoad", data: tape(BROKEN_RECORDING), filename: "broken.tzx" });
+
+    expect(of("error")).toEqual([expect.objectContaining({ message: expect.stringContaining('Could not load "broken.tzx"') })]);
+    expect(of("error")[0]).not.toHaveProperty("requestId", expect.anything());
+  });
+});

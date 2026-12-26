@@ -26,7 +26,7 @@ export const workerCalls: WorkerCall[] = [];
 const METHODS = [
   "loadMachine", "loadProgram", "loadSegments", "loadRomBuffer",
   "start", "step", "stepOver", "stepOut",
-  "loadCassette", "loadDisk", "sendSerialInput",
+  "loadDisk", "sendSerialInput",
   "send",
 ] as const;
 

@@ -3,7 +3,8 @@
  *
  * The two panels and the agent's tools each wrote these out: name the medium
  * in its store, then tell the machine. They act through one place now, and
- * this holds it to the order and the arguments the panels used.
+ * this holds it to the order and the arguments the panels used. A tape is
+ * the exception: the machine is asked first, and the deck names what it took.
  */
 import { createBlankDisk, diskProblem, downloadDisk, ejectCassette, ejectDisk, loadCassette, loadDisk, readDisk } from "@/tools/ide/lib/media-actions";
 import { downloads } from "@/core/lib/__tests__/moduleMocks";
@@ -12,6 +13,7 @@ import { useToastStore } from "@/tools/ide/store/toast-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useCassetteStore } from "@/tools/ide/store/cassette-store";
 import { useDiskStore } from "@/tools/ide/store/disk-store";
+import type { WorkerEvent } from "@/tools/ide/lib/core/emulator/worker/protocol";
 
 jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 
@@ -28,7 +30,6 @@ beforeEach(() => {
   useCassetteStore.getState().setFileName(null);
   useDiskStore.getState().reset();
   useActionsStore.setState({
-    onCassetteLoad: (data, name) => log.push(`machine: tape ${name}, ${data.length} bytes, deck names ${useCassetteStore.getState().fileName}`),
     onCassetteEject: () => log.push(`machine: tape out, deck names ${useCassetteStore.getState().fileName}`),
     onDiskLoad: (drive, data, format) => log.push(`machine: disk in ${drive}, ${data.length} bytes, format "${format}", drive names ${useDiskStore.getState().drives[drive]!.fileName}`),
     onDiskEject: (drive) => log.push(`machine: disk out of ${drive}, drive names ${useDiskStore.getState().drives[drive]!.fileName}`),
@@ -36,32 +37,89 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  useActionsStore.setState({ onCassetteLoad: null, onCassetteEject: null, onDiskLoad: null, onDiskEject: null, onDiskSave: null });
+  useActionsStore.setState({ onCassetteEject: null, onDiskLoad: null, onDiskEject: null, onDiskSave: null });
 });
 
+/*
+ * A tape was named in the deck, then given to the machine, and nothing waited
+ * for the machine to read it: the deck named a tape the machine had refused,
+ * and what a reader left out of a tape reached no one. The machine is asked,
+ * and the deck shows what it answers.
+ */
 describe("the cassette deck", () => {
-  it("names the tape, then gives it to the machine", () => {
-    loadCassette("game.cas", BYTES);
+  /** What the machine answers a tape with. */
+  let machineSays: WorkerEvent;
 
-    expect(log).toEqual(["machine: tape game.cas, 2 bytes, deck names game.cas"]);
+  beforeEach(() => {
+    machineSays = { type: "cassetteState", mode: "playing", position: 0, length: 5000, clockHz: 1000, warnings: [] };
+    useCassetteStore.getState().reset();
+    useActionsStore.setState({
+      request: (command) => {
+        if (command.type === "cassetteLoad") log.push(`machine: tape ${command.filename}, ${command.data.byteLength} bytes, deck names ${useCassetteStore.getState().fileName}`);
+        return Promise.resolve(machineSays);
+      },
+    });
   });
 
-  it("takes the tape from the machine, then forgets its name", () => {
-    loadCassette("game.cas", BYTES);
+  afterEach(() => useActionsStore.setState({ request: null }));
+
+  it("gives the tape to the machine, and names it in the deck once the machine has read it", async () => {
+    await loadCassette("game.cas", BYTES);
+
+    expect(log).toEqual(["machine: tape game.cas, 2 bytes, deck names null"]);
+    expect(useCassetteStore.getState()).toMatchObject({ fileName: "game.cas", mode: "playing", length: 5000, clockHz: 1000, warnings: [] });
+  });
+
+  it("gives the machine the tape's own bytes, where the tape is part of a larger buffer", async () => {
+    const sent: number[][] = [];
+    useActionsStore.setState({
+      request: (command) => {
+        if (command.type === "cassetteLoad") sent.push([...new Uint8Array(command.data)]);
+        return Promise.resolve(machineSays);
+      },
+    });
+
+    await loadCassette("part.cas", new Uint8Array([9, 9, 1, 2, 3, 9]).subarray(2, 5));
+
+    expect(sent).toEqual([[1, 2, 3]]);
+  });
+
+  it("keeps what the tape's reader left out of it, for the deck to say", async () => {
+    machineSays = { type: "cassetteState", mode: "playing", position: 0, length: 5000, clockHz: 1000, warnings: ["TZX block 4B is not one this reader plays, so the tape is played without it."] };
+
+    await loadCassette("game.tzx", BYTES);
+
+    expect(useCassetteStore.getState().warnings).toEqual(["TZX block 4B is not one this reader plays, so the tape is played without it."]);
+  });
+
+  it("leaves the deck as it was when the machine cannot read the tape, and gives the machine's reason", async () => {
+    machineSays = { type: "cassetteState", mode: "playing", position: 0, length: 5000, clockHz: 1000, warnings: ["Something was left out."] };
+    await loadCassette("first.tzx", BYTES);
+
+    machineSays = { type: "error", message: 'Could not load "broken.tzx": it is cut short.' };
+    await expect(loadCassette("broken.tzx", BYTES)).rejects.toThrow('Could not load "broken.tzx": it is cut short.');
+
+    // The first tape is still in the machine's deck.
+    expect(useCassetteStore.getState()).toMatchObject({ fileName: "first.tzx", warnings: ["Something was left out."] });
+  });
+
+  it("names no tape when no machine is running", async () => {
+    useActionsStore.setState({ request: null });
+
+    await expect(loadCassette("game.cas", BYTES)).rejects.toThrow("No machine is running.");
+
+    expect(useCassetteStore.getState().fileName).toBeNull();
+  });
+
+  it("takes the tape from the machine, then forgets its name and what was said of it", async () => {
+    machineSays = { type: "cassetteState", mode: "playing", position: 0, length: 5000, clockHz: 1000, warnings: ["Something was left out."] };
+    await loadCassette("game.cas", BYTES);
     log.length = 0;
 
     ejectCassette();
 
     expect(log).toEqual(["machine: tape out, deck names game.cas"]);
-    expect(useCassetteStore.getState().fileName).toBeNull();
-  });
-
-  it("names the tape even when no machine is listening", () => {
-    useActionsStore.setState({ onCassetteLoad: null });
-
-    loadCassette("game.cas", BYTES);
-
-    expect(useCassetteStore.getState().fileName).toBe("game.cas");
+    expect(useCassetteStore.getState()).toMatchObject({ fileName: null, warnings: [] });
   });
 });
 

@@ -14,7 +14,6 @@ interface ActionsState {
   onBuildAndRun: (() => void) | null;
   /** Ask for a name and save the program, as the toolbar's Save does: the toolbar registers it. */
   onSaveSource: (() => void) | null;
-  onCassetteLoad: ((data: Uint8Array, filename: string) => void) | null;
   onCassetteRecord: (() => void) | null;
   onCassetteEject: (() => void) | null;
   onDiskLoad: ((drive: number, data: Uint8Array, format: string) => void) | null;
@@ -42,7 +41,6 @@ const NO_ACTIONS = {
   onPowerToggle: null,
   onBuildAndRun: null,
   onSaveSource: null,
-  onCassetteLoad: null,
   onCassetteRecord: null,
   onCassetteEject: null,
   onDiskLoad: null,

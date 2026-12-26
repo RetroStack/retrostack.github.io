@@ -421,7 +421,6 @@ export function Page() {
         : () => worker.send({ type: "nmi" }),
       onPowerToggle: handlePowerToggle,
       onBuildAndRun: handleBuildAndRun,
-      onCassetteLoad: worker.loadCassette,
       onCassetteRecord: () => worker.send({ type: "cassetteRecord" }),
       onCassetteEject: () => worker.send({ type: "cassetteEject" }),
       onDiskLoad: worker.loadDisk,

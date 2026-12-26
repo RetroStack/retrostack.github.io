@@ -484,7 +484,7 @@ export const ideUseCassette = defineAgentTool({
   name: "ide_use_cassette",
   title: "Use the cassette deck",
   description:
-    "Load, record, stop, rewind or eject the cassette. stop holds a playing tape where it is, and a TRS-80 takes it on when it next starts the motor; it ends a recording. rewind plays the tape again from its start. position and length count ticks of the machine's clock; positionSeconds and lengthSeconds say them as time. For a machine with a cassette interface: ide_get_state says which has one (hasCassette).",
+    "Load, record, stop, rewind or eject the cassette. load waits for the machine to read the tape: one it cannot read is refused with its reason, and warnings lists what the tape's reader left out of it, such as a TZX block it does not play. stop holds a playing tape where it is, and a TRS-80 takes it on when it next starts the motor; it ends a recording. rewind plays the tape again from its start. position and length count ticks of the machine's clock; positionSeconds and lengthSeconds say them as time. For a machine with a cassette interface: ide_get_state says which has one (hasCassette).",
   inputSchema: s.object(
     { op: s.enumOf(["load", "record", "stop", "rewind", "eject"]), file: fileArgument("For load: a .cas, .wav, .tap or another tape the deck reads") },
     { required: ["op"] },

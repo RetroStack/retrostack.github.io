@@ -4674,3 +4674,11 @@ Landed early, as the part needed before Phase 2:
   blocks, a request to stop the tape, a block it does not know. The
   Tape Converter shows that under the file, and for agents
   `tape_open_file` and `tape_get_tape` return it as `warnings`.
+- The IDE's cassette deck names a tape once the machine has read
+  it. It named whatever it was handed: a tape the machine could not
+  read showed as loaded, and the one before it was still in the
+  machine. A tape that cannot be read is now refused with the
+  reason, and what a reader left out of a tape is said under it. For
+  agents, `ide_use_cassette` with `load` waits for the machine,
+  answers `invalid-input` for a tape it cannot read, and returns
+  `warnings`.

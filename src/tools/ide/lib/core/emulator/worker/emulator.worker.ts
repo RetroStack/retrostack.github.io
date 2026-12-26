@@ -958,7 +958,7 @@ function handleRefreshDebugInfo(_cmd: Cmd<"refreshDebugInfo">) {
  * What the deck holds now. Every frame says it, and so does whatever was just
  * done to the deck: a machine that is not running shows its tape too.
  */
-function postCassetteState(requestId?: number) {
+function postCassetteState(requestId?: number, warnings?: string[]) {
   if (!machine || !cachedCassetteIO) return;
   post({
     type: "cassetteState",
@@ -967,6 +967,8 @@ function postCassetteState(requestId?: number) {
     // A tape in the deck has its length whether or not it is moving. A recording has none yet.
     length: cachedCassetteIO.mode === "recording" ? 0 : (cachedCassetteIO.getState().cassetteLength as number),
     clockHz: machine.config.clockSpeedHz,
+    // What a tape's reader left out of it, with the state that follows the tape going in.
+    ...(warnings && { warnings }),
     requestId,
   });
 }
@@ -977,10 +979,12 @@ function noCassetteInterface(requestId: number | undefined) {
 }
 
 function handleCassetteLoad(cmd: Cmd<"cassetteLoad">) {
-  if (!cachedCassetteIO) return;
+  if (!cachedCassetteIO) return noCassetteInterface(cmd.requestId);
   const casData = new Uint8Array(cmd.data);
   const casFilename = cmd.filename ?? "";
   const label = casFilename || "tape";
+  // What the tape's reader could not play as the tape asks: told to whoever put the tape in.
+  const warnings: string[] = [];
 
   // No try/catch here previously: a corrupt image threw straight out of self.onmessage
   // and reached worker.onerror, which stops the emulator with no explanation.
@@ -992,12 +996,13 @@ function handleCassetteLoad(cmd: Cmd<"cassetteLoad">) {
     const format = cassetteFormatRegistry.detect(casData, casFilename, { strict: true });
     if (format && cachedCassetteIO.loadTransitions) {
       const clockHz = machine?.config.clockSpeedHz ?? 3500000;
-      const transitions = format.toTransitions(casData, clockHz);
+      const transitions = format.toTransitions(casData, clockHz, warnings);
       if (transitions.length === 0) {
         // A detected container that decodes to nothing is a failure, not an empty tape.
         post({
           type: "error",
           message: `"${label}" was detected as ${format.name} but decoded to no audio.`,
+          requestId: cmd.requestId,
         });
         return;
       }
@@ -1007,12 +1012,16 @@ function handleCassetteLoad(cmd: Cmd<"cassetteLoad">) {
       cachedCassetteIO.loadTape(casData);
     }
   } catch (e) {
+    // The answer to whoever put the tape in. The deck is as it was: its state goes to the page at large.
     post({
       type: "error",
       message: `Could not load "${label}": ${errorMessage(e)}`,
+      requestId: cmd.requestId,
     });
+    postCassetteState();
+    return;
   }
-  postCassetteState();
+  postCassetteState(cmd.requestId, warnings);
 }
 
 function handleCassetteRecord(_cmd: Cmd<"cassetteRecord">) {

@@ -46,7 +46,6 @@ const ACTIONS: AgentCoverageMap<ActionName, ToolName> = {
   onPowerToggle: { tool: "ide_control", op: "power" },
   onBuildAndRun: { tool: "ide_build", op: "run" },
   onSaveSource: { tool: "ide_manage_source", op: "save" },
-  onCassetteLoad: { tool: "ide_use_cassette", op: "load" },
   onCassetteRecord: { tool: "ide_use_cassette", op: "record" },
   onCassetteEject: { tool: "ide_use_cassette", op: "eject" },
   onDiskLoad: { tool: "ide_use_disk", op: "load" },

@@ -503,11 +503,6 @@ export class EmulatorSession {
     });
   };
 
-  loadCassette = (data: Uint8Array, filename?: string) => {
-    const buf = (data.buffer as ArrayBuffer).slice(data.byteOffset, data.byteOffset + data.byteLength);
-    this.send({ type: "cassetteLoad", data: buf, filename });
-  };
-
   loadDisk = (drive: number, data: Uint8Array, format: string) => {
     const buf = (data.buffer as ArrayBuffer).slice(data.byteOffset, data.byteOffset + data.byteLength);
     this.send({ type: "diskLoad", drive, data: buf, format });

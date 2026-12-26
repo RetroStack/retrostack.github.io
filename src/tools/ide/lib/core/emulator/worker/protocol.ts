@@ -57,7 +57,8 @@ export type WorkerCommand =
   | { type: "setLiveDebugInfo"; enabled: boolean }
   | { type: "setExecutionLog"; enabled: boolean }
   | { type: "refreshDebugInfo" }
-  | { type: "cassetteLoad"; data: ArrayBuffer; filename?: string }
+  /** Put a tape in the deck. Answered with the deck's state and what the tape's reader left out of it, or with why the tape could not be read. */
+  | ({ type: "cassetteLoad"; data: ArrayBuffer; filename?: string } & Requested)
   | { type: "cassetteRecord" }
   /** Stop a playing tape where it is, or end a recording. Answered with what the deck then holds. */
   | ({ type: "cassetteStop" } & Requested)
@@ -166,8 +167,12 @@ export type WorkerEvent =
   | { type: "memoryMap"; regions: MemoryRegion[] }
   | { type: "throttleChanged"; throttled: boolean }
   | { type: "executionLog"; entries: ExecutionLogEntry[] }
-  /** The deck: where the tape stands and how long it is, in ticks of the machine's clock, and how many of those make a second. */
-  | ({ type: "cassetteState"; mode: "idle" | "playing" | "recording"; position: number; length: number; clockHz: number } & Requested)
+  /**
+   * The deck: where the tape stands and how long it is, in ticks of the machine's clock, and how many of those make a second.
+   * `warnings` comes with the state that follows a tape going in, and with no other: what the tape's reader could not
+   * play as the tape asks, and played it without.
+   */
+  | ({ type: "cassetteState"; mode: "idle" | "playing" | "recording"; position: number; length: number; clockHz: number; warnings?: string[] } & Requested)
   | { type: "cassetteData"; data: ArrayBuffer }
   | { type: "diskState"; drives: { drive: number; track: number; loaded: boolean; active: boolean }[] }
   | ({ type: "diskData"; drive: number; data: ArrayBuffer } & Requested)

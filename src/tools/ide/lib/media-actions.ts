@@ -17,30 +17,42 @@ import { blankDisk, diskFormatFromName, emptyDrive, type BlankDiskFormat } from 
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useCassetteStore } from "@/tools/ide/store/cassette-store";
 import { useDiskStore } from "@/tools/ide/store/disk-store";
+import type { WorkerEvent } from "@/tools/ide/lib/core/emulator/worker/protocol";
+import type { WorkerRequest } from "@/tools/ide/lib/worker-requests";
 
-/** Puts a tape in the deck. */
-export function loadCassette(name: string, bytes: Uint8Array): void {
-  useCassetteStore.getState().setFileName(name);
-  useActionsStore.getState().onCassetteLoad?.(bytes, name);
-}
+type DeckCommand = Extract<WorkerRequest, { type: "cassetteLoad" | "cassetteStop" | "cassetteRewind" }>;
 
 /** Ask the deck to do something, and put what it then holds where its panel reads it. Rejects with the machine's reason. */
-async function askDeck(command: { type: "cassetteStop" } | { type: "cassetteRewind" }): Promise<void> {
+async function askDeck(command: DeckCommand): Promise<Extract<WorkerEvent, { type: "cassetteState" }>> {
   const request = useActionsStore.getState().request;
   if (!request) throw new Error("No machine is running.");
   const answer = await request(command);
   if (answer.type !== "cassetteState") throw new Error(answer.type === "error" ? answer.message : `The emulator answered ${answer.type}.`);
   useCassetteStore.getState().setTransport(answer.mode, answer.position, answer.length, answer.clockHz);
+  return answer;
+}
+
+/**
+ * Puts a tape in the deck, and waits for the machine to have read it: the
+ * deck then names it, with what its reader left out of it. Rejects with the
+ * machine's reason where the tape could not be read, and the deck is as it was.
+ */
+export async function loadCassette(name: string, bytes: Uint8Array): Promise<void> {
+  const data = (bytes.buffer as ArrayBuffer).slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  const { warnings = [] } = await askDeck({ type: "cassetteLoad", data, filename: name });
+  const deck = useCassetteStore.getState();
+  deck.setFileName(name);
+  deck.setWarnings(warnings);
 }
 
 /** Stops the tape where it is, and leaves it in the deck. A recording is ended, and what was recorded is handed over. */
-export function stopCassette(): Promise<void> {
-  return askDeck({ type: "cassetteStop" });
+export async function stopCassette(): Promise<void> {
+  await askDeck({ type: "cassetteStop" });
 }
 
 /** Winds the tape back to its start and plays it from there. */
-export function rewindCassette(): Promise<void> {
-  return askDeck({ type: "cassetteRewind" });
+export async function rewindCassette(): Promise<void> {
+  await askDeck({ type: "cassetteRewind" });
 }
 
 /** Takes the tape out of the deck. */
