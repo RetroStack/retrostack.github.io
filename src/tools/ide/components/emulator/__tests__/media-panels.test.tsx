@@ -80,6 +80,43 @@ describe("the cassette deck", () => {
 });
 
 /*
+ * The light on each drive was on for any drive with a disk in it. It is the
+ * drive's light: on while the machine has the drive in use.
+ */
+describe("a drive's light", () => {
+  const drives = (...states: { loaded: boolean; active: boolean }[]) =>
+    act(() => useDiskStore.getState().setDrives(states.map((state, drive) => ({ drive, track: 0, ...state }))));
+
+  it("is off for a drive that only holds a disk, and on for the one in use", () => {
+    render(<FloppyDrivePanel />);
+
+    drives({ loaded: true, active: false }, { loaded: true, active: true }, { loaded: false, active: false });
+
+    expect(screen.getByRole("img", { name: "Drive 0: disk loaded" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Drive 1: in use" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Drive 2: empty" })).toBeInTheDocument();
+  });
+
+  it("goes off when the machine lets the drive go", () => {
+    render(<FloppyDrivePanel />);
+    drives({ loaded: true, active: true });
+    expect(screen.getByRole("img", { name: "Drive 0: in use" })).toBeInTheDocument();
+
+    drives({ loaded: true, active: false });
+
+    expect(screen.queryByRole("img", { name: "Drive 0: in use" })).toBeNull();
+  });
+
+  it("is on for a drive in use with no disk in it", () => {
+    render(<FloppyDrivePanel />);
+
+    drives({ loaded: false, active: true });
+
+    expect(screen.getByRole("img", { name: "Drive 0: in use" })).toBeInTheDocument();
+  });
+});
+
+/*
  * The deck and the drives opened for every machine. On one with no interface
  * for them a tape or a disk went in, was named, and reached nothing.
  */
@@ -298,7 +335,7 @@ describe("the floppy drives", () => {
     fireEvent.change(slot(0).querySelector('input[type="file"]')!, { target: { files: [new File([ONE_TRACK], "dos.jv1")] } });
     await within(slot(0)).findByText("dos.jv1");
     // The machine reports the drive as loaded; Eject is offered only then.
-    useDiskStore.getState().setDrives([{ drive: 0, track: 0, loaded: true }]);
+    useDiskStore.getState().setDrives([{ drive: 0, track: 0, loaded: true, active: false }]);
 
     fireEvent.click(await within(slot(0)).findByRole("button", { name: "Eject" }));
 
@@ -312,7 +349,7 @@ describe("the floppy drives", () => {
     render(<FloppyDrivePanel />);
     fireEvent.change(slot(1).querySelector('input[type="file"]')!, { target: { files: [new File([ONE_TRACK], "work.jv1")] } });
     await within(slot(1)).findByText("work.jv1");
-    useDiskStore.getState().setDrives([{ drive: 1, track: 0, loaded: true }]);
+    useDiskStore.getState().setDrives([{ drive: 1, track: 0, loaded: true, active: false }]);
 
     fireEvent.click(await within(slot(1)).findByRole("button", { name: "Download" }));
 
@@ -338,7 +375,7 @@ describe("the floppy drives", () => {
 
   it("puts a new blank disk in the first empty drive", async () => {
     render(<FloppyDrivePanel />);
-    useDiskStore.getState().setDrives([{ drive: 0, track: 0, loaded: true }]);
+    useDiskStore.getState().setDrives([{ drive: 0, track: 0, loaded: true, active: false }]);
 
     fireEvent.click(screen.getByRole("button", { name: "New Disk" }));
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
@@ -406,7 +443,7 @@ describe("the floppy drives", () => {
   it("puts no new disk anywhere when a drive filled up while the dialog was open", () => {
     render(<FloppyDrivePanel />);
     fireEvent.click(screen.getByRole("button", { name: "New Disk" }));
-    useDiskStore.setState({ drives: [0, 1, 2, 3].map((drive) => ({ drive, track: 0, loaded: true, fileName: `disk${drive}.dsk` })) });
+    useDiskStore.setState({ drives: [0, 1, 2, 3].map((drive) => ({ drive, track: 0, loaded: true, active: false, fileName: `disk${drive}.dsk` })) });
 
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
 

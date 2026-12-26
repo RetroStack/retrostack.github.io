@@ -64,12 +64,18 @@ function DriveSlot({ driveIndex }: { driveIndex: number }) {
       {...dropHandlers}
     >
       {/* Drive icon */}
-      <svg width={28} height={28} viewBox="0 0 28 28">
+      <svg
+        width={28}
+        height={28}
+        viewBox="0 0 28 28"
+        role="img"
+        aria-label={`Drive ${driveIndex}: ${drive.active ? "in use" : drive.loaded ? "disk loaded" : "empty"}`}
+      >
         <rect x={2} y={6} width={24} height={16} rx={2} fill="#222" stroke="#555" strokeWidth={1} />
         <circle cx={14} cy={14} r={5} fill="none" stroke={drive.loaded ? "#4a9" : "#444"} strokeWidth={1} />
         <circle cx={14} cy={14} r={1.5} fill={drive.loaded ? "#4a9" : "#444"} />
-        {/* Activity LED */}
-        <circle cx={22} cy={19} r={1.5} fill={drive.loaded ? "#4a9" : "#333"} />
+        {/* The drive's light: on while the machine has the drive in use. It was on for any drive with a disk in it. */}
+        <circle cx={22} cy={19} r={1.5} fill={drive.active ? "#ff3333" : "#333"} />
       </svg>
 
       {/* Drive label and status */}

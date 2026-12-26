@@ -2081,3 +2081,43 @@ describe("what media a machine takes", () => {
     ]);
   });
 });
+
+/*
+ * The drive panel's light was on for any drive that held a disk: the machine
+ * said which drives were loaded, and not which one it was using.
+ */
+describe("the drive a machine has in use", () => {
+  const PROGRAM = 0x4200;
+  // LD A,02H / LD (37E0H),A: select drive 1. Then round and round.
+  const SELECT_DRIVE_1 = [0x3e, 0x02, 0x32, 0xe0, 0x37, 0x18, 0xfe];
+  /** Which drives the machine last said were in use. */
+  const inUse = () => of("diskState").at(-1)!.drives.map((drive) => drive.active);
+
+  function machineWithDisks() {
+    send({ type: "loadMachine", configJson: trs80Ei });
+    for (const drive of [0, 1]) send({ type: "diskLoad", drive, data: new Uint8Array(35 * 10 * 256).buffer, format: "jv1" });
+    send({ type: "writeMemory", address: PROGRAM, data: SELF_LOOP });
+    send({ type: "writeRegister", register: "pc", value: PROGRAM });
+  }
+
+  it("is none while the program leaves the drives alone, though they hold disks", () => {
+    machineWithDisks();
+
+    runOneFrame();
+
+    expect(of("diskState").at(-1)!.drives.map((drive) => drive.loaded)).toEqual([true, true, false, false]);
+    expect(inUse()).toEqual([false, false, false, false]);
+  });
+
+  it("is the drive the program selects, and none again once the program has left it alone for a while", () => {
+    machineWithDisks();
+    send({ type: "writeMemory", address: PROGRAM, data: SELECT_DRIVE_1 });
+
+    runOneFrame();
+    expect(inUse()).toEqual([false, true, false, false]);
+
+    // Three seconds of frames with no more said to the drives.
+    for (let frame = 0; frame < 180; frame++) runOneFrame();
+    expect(inUse()).toEqual([false, false, false, false]);
+  });
+});

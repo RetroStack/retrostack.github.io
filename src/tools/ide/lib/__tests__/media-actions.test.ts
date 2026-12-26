@@ -185,7 +185,7 @@ describe("a disk taken out as a file", () => {
 
 describe("a new blank disk", () => {
   it("goes into the first empty drive, named for its tracks and format", () => {
-    useDiskStore.getState().setDrives([{ drive: 0, track: 0, loaded: true }]);
+    useDiskStore.getState().setDrives([{ drive: 0, track: 0, loaded: true, active: false }]);
 
     expect(createBlankDisk("jv3", 40)).toEqual({ drive: 1, name: "blank-40t.jv3" });
 
@@ -194,7 +194,7 @@ describe("a new blank disk", () => {
   });
 
   it("is not made when every drive holds a disk, and no drive is touched", () => {
-    useDiskStore.setState({ drives: [0, 1, 2, 3].map((drive) => ({ drive, track: 0, loaded: true, fileName: `disk${drive}.dsk` })) });
+    useDiskStore.setState({ drives: [0, 1, 2, 3].map((drive) => ({ drive, track: 0, loaded: true, active: false, fileName: `disk${drive}.dsk` })) });
 
     expect(createBlankDisk("jv1", 35)).toBeNull();
 

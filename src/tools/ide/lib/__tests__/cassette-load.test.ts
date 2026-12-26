@@ -81,7 +81,7 @@ describe("switching to another machine", () => {
     session.loadCassette(SYSTEM_TAPE, "recording.cas");
     session.step();
     useCassetteStore.getState().setFileName("recording.cas");
-    useDiskStore.getState().setDrives([{ drive: 1, track: 17, loaded: true }]);
+    useDiskStore.getState().setDrives([{ drive: 1, track: 17, loaded: true, active: false }]);
     useDiskStore.getState().setFileName(1, "dos.dsk");
     useTerminalStore.getState().appendOutput([0x48, 0x49]);
     expect(useCassetteStore.getState()).toMatchObject({ mode: "playing", fileName: "recording.cas" });
@@ -90,7 +90,7 @@ describe("switching to another machine", () => {
     session.loadMachine(kim1);
 
     expect(useCassetteStore.getState()).toMatchObject({ mode: "idle", position: 0, length: 0, fileName: null, recordedData: null });
-    expect(useDiskStore.getState().drives).toEqual([0, 1, 2, 3].map((drive) => ({ drive, track: 0, loaded: false, fileName: null })));
+    expect(useDiskStore.getState().drives).toEqual([0, 1, 2, 3].map((drive) => ({ drive, track: 0, loaded: false, active: false, fileName: null })));
     expect(useTerminalStore.getState()).toMatchObject({ cursorX: 0, cursorY: 0 });
   });
 });

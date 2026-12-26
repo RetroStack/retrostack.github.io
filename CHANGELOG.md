@@ -4627,3 +4627,8 @@ Landed early, as the part needed before Phase 2:
   disk went in, was shown loaded, and reached nothing. For agents:
   `ide_use_cassette` and `ide_use_disk` answer `conflict` there, and
   `ide_get_state` says which a machine has.
+- The light on each of the IDE's floppy drives shows the drive in
+  use. It was on for any drive with a disk in it; it now comes on
+  when the machine selects the drive and goes off once the machine
+  has left it alone for a couple of seconds. For agents:
+  `ide_use_disk` lists each drive's `active`.

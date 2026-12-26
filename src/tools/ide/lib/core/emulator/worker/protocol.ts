@@ -169,7 +169,7 @@ export type WorkerEvent =
   /** The deck: where the tape stands and how long it is, in ticks of the machine's clock, and how many of those make a second. */
   | ({ type: "cassetteState"; mode: "idle" | "playing" | "recording"; position: number; length: number; clockHz: number } & Requested)
   | { type: "cassetteData"; data: ArrayBuffer }
-  | { type: "diskState"; drives: { drive: number; track: number; loaded: boolean }[] }
+  | { type: "diskState"; drives: { drive: number; track: number; loaded: boolean; active: boolean }[] }
   | ({ type: "diskData"; drive: number; data: ArrayBuffer } & Requested)
   /** What the Stringy Floppy holds after a wafer was put in, made or taken out. */
   | ({ type: "waferState"; loaded: boolean; length: number; writeProtected: boolean } & Requested)

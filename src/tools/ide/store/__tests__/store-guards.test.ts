@@ -13,8 +13,8 @@ describe("disk store", () => {
     // The worker posts diskState every frame. Allocating a new array and new drive
     // objects unconditionally re-rendered all four FloppyDrivePanels at 60Hz.
     const payload = [
-      { drive: 0, track: 3, loaded: true },
-      { drive: 1, track: 0, loaded: false },
+      { drive: 0, track: 3, loaded: true, active: false },
+      { drive: 1, track: 0, loaded: false, active: false },
     ];
     useDiskStore.getState().setDrives(payload);
 
@@ -27,24 +27,24 @@ describe("disk store", () => {
   });
 
   it("does not notify subscribers on an unchanged update", () => {
-    useDiskStore.getState().setDrives([{ drive: 0, track: 1, loaded: true }]);
+    useDiskStore.getState().setDrives([{ drive: 0, track: 1, loaded: true, active: false }]);
     const listener = jest.fn();
     const unsub = useDiskStore.subscribe(listener);
-    useDiskStore.getState().setDrives([{ drive: 0, track: 1, loaded: true }]);
+    useDiskStore.getState().setDrives([{ drive: 0, track: 1, loaded: true, active: false }]);
     unsub();
     expect(listener).not.toHaveBeenCalled();
   });
 
   it("still updates when a value genuinely changes, and only for that drive", () => {
     useDiskStore.getState().setDrives([
-      { drive: 0, track: 1, loaded: true },
-      { drive: 1, track: 5, loaded: true },
+      { drive: 0, track: 1, loaded: true, active: false },
+      { drive: 1, track: 5, loaded: true, active: false },
     ]);
     const before = useDiskStore.getState().drives;
 
     useDiskStore.getState().setDrives([
-      { drive: 0, track: 2, loaded: true },
-      { drive: 1, track: 5, loaded: true },
+      { drive: 0, track: 2, loaded: true, active: false },
+      { drive: 1, track: 5, loaded: true, active: false },
     ]);
     const after = useDiskStore.getState().drives;
 
@@ -59,6 +59,26 @@ describe("disk store", () => {
     const before = useDiskStore.getState().drives;
     useDiskStore.getState().setFileName(0, "disk.dsk");
     expect(useDiskStore.getState().drives).toBe(before);
+  });
+});
+
+describe("a drive coming into use", () => {
+  // The panel's light follows this, and the drive's row is drawn again only for it.
+  it("is a change to that drive, and to no other", () => {
+    useDiskStore.getState().setDrives([
+      { drive: 0, track: 0, loaded: true, active: false },
+      { drive: 1, track: 0, loaded: true, active: false },
+    ]);
+    const before = useDiskStore.getState().drives;
+
+    useDiskStore.getState().setDrives([
+      { drive: 0, track: 0, loaded: true, active: true },
+      { drive: 1, track: 0, loaded: true, active: false },
+    ]);
+
+    const after = useDiskStore.getState().drives;
+    expect(after[0]).toMatchObject({ active: true });
+    expect(after[1]).toBe(before[1]);
   });
 });
 

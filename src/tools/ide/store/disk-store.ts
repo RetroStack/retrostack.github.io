@@ -4,18 +4,20 @@ export interface DriveState {
   drive: number;
   track: number;
   loaded: boolean;
+  /** The machine has the drive in use: what its light shows. */
+  active: boolean;
   fileName: string | null;
 }
 
 interface DiskState {
   drives: DriveState[];
-  setDrives: (drives: { drive: number; track: number; loaded: boolean }[]) => void;
+  setDrives: (drives: { drive: number; track: number; loaded: boolean; active: boolean }[]) => void;
   setFileName: (drive: number, name: string | null) => void;
   /** Four empty drives: what a machine that has just been loaded has. */
   reset: () => void;
 }
 
-const emptyDrives = (): DriveState[] => [0, 1, 2, 3].map((drive) => ({ drive, track: 0, loaded: false, fileName: null }));
+const emptyDrives = (): DriveState[] => [0, 1, 2, 3].map((drive) => ({ drive, track: 0, loaded: false, active: false, fileName: null }));
 
 export const useDiskStore = create<DiskState>((set) => ({
   drives: emptyDrives(),
@@ -29,9 +31,9 @@ export const useDiskStore = create<DiskState>((set) => ({
       let changed = false;
       const drives = state.drives.map((d) => {
         const match = incoming.find((i) => i.drive === d.drive);
-        if (!match || (match.track === d.track && match.loaded === d.loaded)) return d;
+        if (!match || (match.track === d.track && match.loaded === d.loaded && match.active === d.active)) return d;
         changed = true;
-        return { ...d, track: match.track, loaded: match.loaded };
+        return { ...d, track: match.track, loaded: match.loaded, active: match.active };
       });
       return changed ? { drives } : state;
     }),

@@ -176,7 +176,8 @@ export interface DiskCapable {
   ejectDisk(drive: number): void;
   /** The disk in a drive as the file it is now, with what was written to it; null for a drive without one. */
   getDiskBytes(drive: number): Uint8Array | null;
-  getDriveState(): { drive: number; track: number; loaded: boolean }[];
+  /** Each drive: where its head is, whether it holds a disk, and whether the machine has it in use now. */
+  getDriveState(): { drive: number; track: number; loaded: boolean; active: boolean }[];
 }
 
 /** Component that supports cassette tape I/O. */

@@ -244,7 +244,7 @@ describe("the layouts in the View menu", () => {
 
 describe("New Disk", () => {
   const loaded = (flags: boolean[]) =>
-    useDiskStore.setState({ drives: flags.map((isLoaded, drive) => ({ drive, track: 0, loaded: isLoaded, fileName: isLoaded ? `disk${drive}.dsk` : null })) });
+    useDiskStore.setState({ drives: flags.map((isLoaded, drive) => ({ drive, track: 0, loaded: isLoaded, active: false, fileName: isLoaded ? `disk${drive}.dsk` : null })) });
 
   it("is not offered when every drive holds a disk: it went into drive 0, over the disk there", () => {
     loaded([true, true, true, true]);

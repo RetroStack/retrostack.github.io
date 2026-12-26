@@ -1352,7 +1352,7 @@ runAgentContracts({
         input: { op: "new" },
         arrange: async (context) => {
           await withDrives(context);
-          useDiskStore.setState({ drives: [0, 1, 2, 3].map((drive) => ({ drive, track: 0, loaded: true, fileName: `disk${drive}.dsk` })) });
+          useDiskStore.setState({ drives: [0, 1, 2, 3].map((drive) => ({ drive, track: 0, loaded: true, active: false, fileName: `disk${drive}.dsk` })) });
         },
         assert: (outcome) => {
           expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } });
@@ -1417,6 +1417,25 @@ runAgentContracts({
           expect(result(outcome)).toMatchObject({ drive: 0, name: "blank-35t.jv1", size: 35 * 10 * 256, downloaded: true });
           expect(result(outcome)).not.toHaveProperty("base64");
           expect(downloads.map((download) => download.name)).toEqual(["blank-35t.jv1"]);
+        },
+      },
+      {
+        // The answer listed which drives held disks, and nothing said which one the program was using.
+        name: "says which drive the program has in use",
+        input: { op: "eject", drive: 3 },
+        arrange: async (context) => {
+          await withDrives(context);
+          // LD A,02H / LD (37E0H),A: select drive 1. Then round and round.
+          act(() => {
+            const send = useActionsStore.getState().send!;
+            send({ type: "debugWriteMemory", address: 0x4200, data: [0x3e, 0x02, 0x32, 0xe0, 0x37, 0x18, 0xfe] });
+            send({ type: "writeRegister", register: "pc", value: 0x4200 });
+            send({ type: "start" });
+          });
+          await context.call("ide_control", { op: "pause" });
+        },
+        assert: (outcome) => {
+          expect(result(outcome).drives.map((drive: { active: boolean }) => drive.active)).toEqual([false, true, false, false]);
         },
       },
       {

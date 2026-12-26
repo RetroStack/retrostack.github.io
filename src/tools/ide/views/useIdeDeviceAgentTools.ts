@@ -81,7 +81,7 @@ const deckRefused = (e: unknown): never => {
   throw new AgentToolError("conflict", errorMessage(e));
 };
 
-const drivesNow = () => useDiskStore.getState().drives.map((d) => ({ drive: d.drive, disk: d.fileName, loaded: d.loaded, track: d.track }));
+const drivesNow = () => useDiskStore.getState().drives.map((d) => ({ drive: d.drive, disk: d.fileName, loaded: d.loaded, track: d.track, active: d.active }));
 
 export function useIdeDeviceAgentTools(state: IdeAgentState): void {
   const hydrated = useEditorStore((s) => s.hydrated);

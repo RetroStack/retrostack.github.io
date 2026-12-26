@@ -33,6 +33,15 @@ const SEEK_STEP_CYCLES = 1780;   // ~1ms per step
 const SECTOR_OP_CYCLES = 17800;  // ~10ms for a sector read/write
 
 /**
+ * How long a drive stays in use after the program last wrote the select
+ * latch. The expansion interface holds the selected drive, with its motor
+ * running, for a few seconds and then lets it go; a DOS writes the latch
+ * again before each thing it does. Two seconds here, which is the light's
+ * time on the panel and not a measured one.
+ */
+export const MOTOR_ON_CYCLES = 2 * 1_780_000;
+
+/**
  * Base class for the TRS-80's floppy disk controller card (WD1771 / WD1793).
  *
  * Named for the card, not the chip. A bare WD1771 has four registers at consecutive
@@ -75,6 +84,8 @@ export abstract class Trs80FdcBase implements BusComponent {
 
   // Drive state
   protected currentDrive = 0;
+  /** What is left of the time the selected drive is held, with its motor running. */
+  private motorCyclesRemaining = 0;
   protected headPosition: number[] = [0, 0, 0, 0];
   protected disks: (DiskImage | null)[] = [null, null, null, null];
 
@@ -166,6 +177,8 @@ export abstract class Trs80FdcBase implements BusComponent {
     switch (offset) {
       case 0x00: // Drive select
         this.decodeDriveSelect(value);
+        // A drive bit holds that drive for a while. None lets the drive go at once.
+        this.motorCyclesRemaining = value & 0x0f ? MOTOR_ON_CYCLES : 0;
         return true;
 
       // Printer data: decline, so the write falls through to whatever is mapped there.
@@ -202,6 +215,7 @@ export abstract class Trs80FdcBase implements BusComponent {
   }
 
   tick(tStates: number): void {
+    if (this.motorCyclesRemaining > 0) this.motorCyclesRemaining = Math.max(0, this.motorCyclesRemaining - tStates);
     if (!this.busy || this.busyCyclesRemaining <= 0) return;
 
     this.busyCyclesRemaining -= tStates;
@@ -227,6 +241,7 @@ export abstract class Trs80FdcBase implements BusComponent {
     this.stepDirection = 1;
     this.lastCommandClass = 1;
     this.currentDrive = 0;
+    this.motorCyclesRemaining = 0;
     this.headPosition.fill(0);
     this.sectorBuffer = null;
     this.sectorBufferIndex = 0;
@@ -263,11 +278,13 @@ export abstract class Trs80FdcBase implements BusComponent {
     return this.disks[drive]?.toBytes() ?? null;
   }
 
-  getDriveState(): { drive: number; track: number; loaded: boolean }[] {
+  getDriveState(): { drive: number; track: number; loaded: boolean; active: boolean }[] {
     return this.disks.map((disk, i) => ({
       drive: i,
       track: this.headPosition[i],
       loaded: disk !== null,
+      // The drive's light: the one selected, while it is held or a command is at work on it. Disk or no disk.
+      active: i === this.currentDrive && (this.motorCyclesRemaining > 0 || this.busy),
     }));
   }
 
