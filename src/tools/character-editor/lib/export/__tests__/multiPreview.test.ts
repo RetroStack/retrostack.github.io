@@ -439,6 +439,49 @@ describe("calculateMirroredBlocks", () => {
     expect(blocks.slice(0, 2).map((block) => block.isFiller)).toEqual([false, false]);
   });
 
+  /*
+   * The blocks are drawn as the last step's address map, a row each, and are
+   * what an agent is told. A row for every mirror is a few rows for a ROM
+   * mirrored a few times, and two million for a character mirrored into 16 MB.
+   */
+  it("gives the mirrors after the first as one block once there are many of them", () => {
+    const blocks = calculateMirroredBlocks([rom("A", 8)], { ...getDefaultMirroredOptions(), targetSize: 8192 + 4 });
+
+    expect(labels(blocks)).toEqual(["A", "Mirrors 1 to 1023", "Filler"]);
+    expect(ranges(blocks)).toEqual([
+      [0, 8],
+      [8, 8192],
+      [8192, 8196],
+    ]);
+    expect(blocks[1]).toMatchObject({ isFiller: false, size: 8184, romIndex: 0 });
+  });
+
+  it("takes no longer for the largest target there is", () => {
+    const started = performance.now();
+
+    const blocks = calculateMirroredBlocks([rom("A", 8)], { ...getDefaultMirroredOptions(), targetSize: 16 * 1024 * 1024 });
+
+    expect(blocks).toHaveLength(2);
+    expect(blocks[1].endAddress).toBe(16 * 1024 * 1024);
+    expect(performance.now() - started).toBeLessThan(200);
+  });
+
+  // Its mirrors were counted by dividing by its size, and a block made for each: without end.
+  it("shows a ROM of no bytes as the filler the file is, and ends", () => {
+    const blocks = calculateMirroredBlocks([rom("Empty", 0)], { ...getDefaultMirroredOptions(), targetSize: 16 });
+
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0]).toMatchObject({ label: "Filler", isFiller: true, rom: null, startAddress: 0, endAddress: 16, size: 16 });
+    expect(calculateMirroredBlocks([rom("Empty", 0)], { ...getDefaultMirroredOptions(), targetSize: 0 })).toEqual([]);
+  });
+
+  it("still gives a row to each of a few mirrors", () => {
+    const blocks = calculateMirroredBlocks([rom("A", 1024)], { ...getDefaultMirroredOptions(), targetSize: 16 * 1024 });
+
+    expect(blocks).toHaveLength(16);
+    expect(labels(blocks).slice(0, 3)).toEqual(["A", "Mirror 1", "Mirror 2"]);
+  });
+
   it("does not mirror a ROM that already meets the target", () => {
     const blocks = calculateMirroredBlocks([rom("A", 4096)], {
       ...getDefaultMirroredOptions(),

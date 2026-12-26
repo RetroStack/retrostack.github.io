@@ -331,6 +331,9 @@ export function getInterleavedPreviewInfo(
   };
 }
 
+/** The most copies of a mirrored ROM that get a block each. */
+const MAX_MIRROR_BLOCKS = 16;
+
 /**
  * Calculate ROM blocks for Mirrored mode
  */
@@ -345,6 +348,26 @@ export function calculateMirroredBlocks(
   const rom = roms[0];
   const targetSize = options.targetSize;
   const blocks: RomBlock[] = [];
+
+  // A ROM of no bytes has nothing to repeat: the file is the filler, as the
+  // generator writes it. Counting its mirrors divides by zero, and the loop
+  // below then has no end.
+  if (rom.size === 0) {
+    if (targetSize <= 0) return [];
+    return [
+      {
+        rom: null,
+        isFiller: true,
+        startAddress: 0,
+        endAddress: targetSize,
+        color: "#374151", // gray-700
+        label: "Filler",
+        size: targetSize,
+        selectionIndex: -1,
+        romIndex: -1,
+      },
+    ];
+  }
 
   if (rom.size >= targetSize) {
     // ROM is already >= target, show as single block
@@ -366,8 +389,12 @@ export function calculateMirroredBlocks(
   const fullMirrors = Math.floor(targetSize / rom.size);
   const partialSize = targetSize % rom.size;
 
+  // A block to each copy while there are few. Past that the copies after the
+  // first are one block: a character mirrored into 16 MB is two million of
+  // them, and each block is a row drawn and a row told to an agent.
+  const separate = fullMirrors <= MAX_MIRROR_BLOCKS ? fullMirrors : 1;
   let currentAddress = 0;
-  for (let i = 0; i < fullMirrors; i++) {
+  for (let i = 0; i < separate; i++) {
     blocks.push({
       rom,
       isFiller: false,
@@ -380,6 +407,21 @@ export function calculateMirroredBlocks(
       romIndex: 0,
     });
     currentAddress += rom.size;
+  }
+  if (separate < fullMirrors) {
+    const end = fullMirrors * rom.size;
+    blocks.push({
+      rom,
+      isFiller: false,
+      startAddress: currentAddress,
+      endAddress: end,
+      color: rom.color,
+      label: `Mirrors 1 to ${fullMirrors - 1}`,
+      size: end - currentAddress,
+      selectionIndex: 1,
+      romIndex: 0,
+    });
+    currentAddress = end;
   }
 
   // What is left after the last whole mirror holds the filler byte, not a copy cut short.

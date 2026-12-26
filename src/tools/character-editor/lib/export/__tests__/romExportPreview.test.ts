@@ -98,6 +98,16 @@ describe("addressMap", () => {
     ]);
   });
 
+  // Each is a row on the last step and a row told to an agent: neither is without end, nor two million long.
+  it("stays a few rows for a set of no characters, and for one character mirrored into megabytes", () => {
+    const more = new Map(sets).set("none", createMockCharacterSet({ metadata: { name: "None" }, characterCount: 0 })).set("one", createMockCharacterSet({ metadata: { name: "One" }, characterCount: 1 }));
+    const entry = (id: string): WizardRomEntry => ({ id, name: more.get(id)!.metadata.name, characterCount: more.get(id)!.characters.length, size: more.get(id)!.characters.length * 8, colorIndex: 0, type: "character-set" });
+    const mirrored = (targetSize: number) => ({ ...BINARY, layoutOptions: { mode: "mirrored", targetSize, fillerByte: 0 } }) as BinaryFormatOptions;
+
+    expect(addressMap([entry("none")], more, mirrored(16))).toEqual([{ label: "Filler", start: 0, end: 15, size: 16, filler: true, color: expect.any(String) }]);
+    expect(addressMap([entry("one")], more, mirrored(16 * 1024 * 1024))?.map((row) => row.label)).toEqual(["One", "Mirrors 1 to 2097151"]);
+  });
+
   it("is none for a format that is not one binary file, and for a layout that cannot be built", () => {
     const split = { ...BINARY, layoutOptions: { mode: "split", wordSize: 16, byteOrder: "high-first", outputSeparateFiles: true } } as BinaryFormatOptions;
     const tooSmall = { ...BINARY, layoutOptions: { ...getDefaultLayoutOptions("slot"), slotSize: 16 } } as BinaryFormatOptions;

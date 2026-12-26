@@ -4234,3 +4234,7 @@ Landed early, as the part needed before Phase 2:
     are saved under, with their sizes.
   - A layout that cannot be built says why, as Download would.
   - For agents, `romexport_get_export` returns the same `addressMap`.
+  - The map stays a few rows: a ROM mirrored more than sixteen times
+    shows the mirrors after the first as one row, and a set with no
+    characters shows as the filler its file is. Counting that set's
+    mirrors had no end.
