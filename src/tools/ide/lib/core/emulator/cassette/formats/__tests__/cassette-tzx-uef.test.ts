@@ -263,12 +263,62 @@ describe("TZX", () => {
       expect(() => play(generalized({ pilot: { symbols: three, stream: [[7, 1]] } }))).toThrow("names a symbol its alphabet does not have");
     });
 
-    it("is stopped by the tape's limits, however many symbols of nothing it asks for", () => {
+    it("is stopped before it is played, however many symbols of nothing it asks for", () => {
       // One symbol in the alphabet takes no bits to name: four thousand million of them fit in no bytes at all.
       const endless = generalized({ data: { symbols: [{ polarity: 1, pulses: [1] }], stream: [0] } });
       endless.splice(1 + 4 + 2 + 4 + 2, 4, ...u32(0xffffffff));
 
-      expect(() => play(endless)).toThrow();
+      expect(() => play(endless)).toThrow("This TZX asks for more than any tape holds, so it cannot be played.");
+    });
+
+    it("is stopped by the tape's length while it plays, not after: a few bytes can name hours of pulses", () => {
+      // Twenty million symbols, named in no bytes, of 255 pulses each. The count alone passed; the
+      // length of the tape was looked at after the block, by when it was thousands of millions of edges.
+      const long = generalized({ data: { symbols: [{ pulses: new Array<number>(255).fill(0xffff) }], stream: [0] } });
+      long.splice(1 + 4 + 2 + 4 + 2, 4, ...u32(20_000_000));
+      const made: number[] = [];
+
+      expect(() => made.push(tzxFormat.toTransitions(tzx(long), CLOCK).length)).toThrow("The tape is longer than");
+      expect(made).toEqual([]);
+    });
+
+    it("is stopped the same way in its pilot, where one entry repeats a symbol 65,535 times", () => {
+      const symbols = [{ pulses: new Array<number>(255).fill(0xffff) }];
+
+      expect(() => play(generalized({ pilot: { symbols, stream: [[0, 0xffff], [0, 0xffff]] } }))).toThrow("The tape is longer than");
+    });
+  });
+
+  /*
+   * A tape may be made to cost far more to read than it is long: by blocks
+   * that make no signal and take no time, played round and round. The
+   * tape's length and its count of edges do not see those. What reading
+   * costs is counted over the whole tape, and a file of more blocks than
+   * any tape has is not indexed.
+   */
+  describe("a tape made to cost more than it plays", () => {
+    it("is stopped by what reading it costs, added up over every block and every time round", () => {
+      // An empty Z-RLE recording: nothing to play, and a stream to unpack each time it is come to.
+      const empty = [...zlibSync(new Uint8Array(0))];
+      const recording = [0x18, ...u32(10 + empty.length), ...u16(0), ...u24(44100), 0x02, ...u32(0), ...empty];
+
+      // A few times round is a tape.
+      expect(play(loopStart(50), recording, LOOP_END, tone(1000, 1))).toEqual([1000]);
+      expect(() => play(loopStart(0xffff), recording, LOOP_END, tone(1000, 1))).toThrow("This TZX asks for more than any tape holds, so it cannot be played.");
+    });
+
+    it("refuses a direct recording whose samples have no length, which made every edge of it fall at once", () => {
+      const recording = [0x15, ...u16(0), ...u16(0), 8, ...u24(2), 0xaa, 0xaa];
+
+      expect(() => play(recording)).toThrow("TZX block 15 (direct recording) gives a sample length of 0.");
+    });
+
+    it("is not indexed past a million blocks, which no tape has", () => {
+      // A megabyte of group ends: a block each, of one byte.
+      const blocks = new Uint8Array(10 + 1_000_001).fill(0x22);
+      blocks.set([...new TextEncoder().encode("ZXTape!"), 0x1a, 1, 20]);
+
+      expect(() => tzxFormat.toTransitions(blocks, CLOCK)).toThrow("This TZX holds more than 1,000,000 blocks, which no tape does.");
     });
   });
 

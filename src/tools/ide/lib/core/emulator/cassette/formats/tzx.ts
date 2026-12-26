@@ -71,11 +71,21 @@ const ROM_PILOT_DATA = 3223;
  */
 const MAX_BLOCKS_PLAYED = 1_000_000;
 
-/** A block of the file: its ID, and where what follows the ID begins. */
-interface Block {
-  id: number;
-  body: number;
-}
+/**
+ * What reading a tape may cost, counted over the whole tape: a unit for each
+ * sample of a direct recording, each byte of a CSW recording, each symbol of
+ * a generalized block and each entry of its tables. Four hours of direct
+ * recording at 48 kHz is under seven hundred million.
+ *
+ * The tape's length and its count of edges bound what a tape plays. They do
+ * not see work that plays nothing: samples that never change, symbols with
+ * no edge and no length, a stream unpacked each time a loop comes round to
+ * it. A few bytes can ask for any amount of that.
+ */
+const MAX_TAPE_WORK = 1_000_000_000;
+
+/** What unpacking a Z-RLE recording costs, however little is in it: ten thousand of them is a tape's whole allowance. */
+const Z_RLE_UNPACK_WORK = 100_000;
 
 /** How many bytes follow a block's ID, by the ID. A block not listed says so in its first four, as the format has required since 1.10. */
 function bodyLength(data: Uint8Array, id: number, body: number): number {
@@ -113,16 +123,23 @@ function bodyLength(data: Uint8Array, id: number, body: number): number {
   }
 }
 
-/** Every block of the file, in order. Jumps and calls count in blocks, so they are found before any is played. */
-function indexBlocks(data: Uint8Array): Block[] {
-  const blocks: Block[] = [];
+/**
+ * Where each block of the file begins, past its ID, in order. Jumps and
+ * calls count in blocks, so the blocks are found before any is played. A
+ * file can be a block a byte: more than could ever be played are not kept.
+ */
+function indexBlocks(data: Uint8Array): number[] {
+  const bodies: number[] = [];
   let offset = 10; // past the header
   while (offset < data.length) {
+    if (bodies.length === MAX_BLOCKS_PLAYED) {
+      throw new Error(`This TZX holds more than ${MAX_BLOCKS_PLAYED.toLocaleString("en-US")} blocks, which no tape does.`);
+    }
     const body = offset + 1;
-    blocks.push({ id: data[offset]!, body });
+    bodies.push(body);
     offset = body + bodyLength(data, data[offset]!, body);
   }
-  return blocks;
+  return bodies;
 }
 
 const TAPE_ASKS_TO_STOP = "This TZX asks for the tape to be stopped part way, for what follows to be loaded later. It is played on without a stop.";
@@ -216,6 +233,12 @@ function tzxToTransitions(data: Uint8Array, clockHz: number, warnings?: string[]
   let call: { from: number; next: number } | null = null;
   let played = 0;
   let index = 0;
+  // What reading has cost so far, over every block and every time round.
+  let work = 0;
+  const spend = (units: number) => {
+    work += units;
+    if (work > MAX_TAPE_WORK) throw new Error("This TZX asks for more than any tape holds, so it cannot be played.");
+  };
 
   /** Where a jump or a call leads. A block the tape does not have ends the tape, and is said. */
   const blockAt = (target: number) => {
@@ -228,7 +251,8 @@ function tzxToTransitions(data: Uint8Array, clockHz: number, warnings?: string[]
     if (++played > MAX_BLOCKS_PLAYED) {
       throw new Error("This TZX's jumps and loops go round without the tape ending, so it cannot be played.");
     }
-    const { id: blockId, body: offset } = blocks[index]!;
+    const offset = blocks[index]!;
+    const blockId = data[offset - 1]!;
     // The block after this one, unless this one says otherwise.
     let next = index + 1;
 
@@ -313,6 +337,11 @@ function tzxToTransitions(data: Uint8Array, clockHz: number, warnings?: string[]
         const dataLen = readU24(data, offset + 5);
         const sampleData = data.slice(offset + 8, offset + 8 + dataLen);
 
+        // Samples of no length put every edge of the recording at one moment, and no time passes to stop a tape that repeats it.
+        if (tStatesPerSample === 0) throw new Error("TZX block 15 (direct recording) gives a sample length of 0.");
+        // Every sample is looked at, and one that does not change makes no edge to be counted.
+        spend(sampleData.length * 8);
+
         const sampleDuration = s(tStatesPerSample);
         let prevBit: boolean = level;
 
@@ -356,12 +385,14 @@ function tzxToTransitions(data: Uint8Array, clockHz: number, warnings?: string[]
         if (sampleRate === 0) throw new Error("TZX block 18 (CSW recording) gives a sample rate of 0.");
         if (compressionType === 2) {
           // Z-RLE: the same pulses in a zlib stream, as a CSW file of version 2 packs them.
+          spend(Z_RLE_UNPACK_WORK);
           const unpacked = inflateTapeData(cswData, "zlib");
           if (!unpacked) {
             throw new Error("TZX block 18 (CSW recording) is packed with Z-RLE that does not unpack, so this tape cannot be played.");
           }
           cswData = unpacked;
         }
+        spend(cswData.length);
 
         // RLE: a pulse's length in samples as one byte, or a zero and four bytes.
         let si = 0;
@@ -404,6 +435,7 @@ function tzxToTransitions(data: Uint8Array, clockHz: number, warnings?: string[]
         const alphabet = (size: number, mostPulses: number): TzxSymbol[] => {
           const each = 1 + 2 * mostPulses;
           if (at + size * each > end) throw tooShort();
+          spend(size * each);
           const symbols: TzxSymbol[] = [];
           for (let n = 0; n < size; n++, at += each) {
             const pulses: number[] = [];
@@ -434,10 +466,12 @@ function tzxToTransitions(data: Uint8Array, clockHz: number, warnings?: string[]
         };
         // A stream can name more symbols than it takes bytes to write: one that
         // repeats 65,535 times, or one of an alphabet of one, which takes no bits.
-        let symbolsPlayed = 0;
-        const count = (more: number) => {
-          symbolsPlayed += more;
-          assertTransitionCount(Math.max(symbolsPlayed, transitions.length));
+        // Each symbol is paid for before it is played, since it may make no edge
+        // and take no time; and the tape's limits are looked at after each, since
+        // one may be 255 pulses long.
+        const play = (symbol: TzxSymbol) => {
+          playSymbol(symbol);
+          assertTapeBudget(transitions.length, tState, clockHz);
         };
 
         if (pilotCount > 0) {
@@ -448,8 +482,8 @@ function tzxToTransitions(data: Uint8Array, clockHz: number, warnings?: string[]
             const symbol = symbols[data[at]!];
             const repeats = readU16(data, at + 1);
             if (!symbol) throw noSuchSymbol();
-            count(repeats);
-            for (let r = 0; r < repeats; r++) playSymbol(symbol);
+            spend(repeats);
+            for (let r = 0; r < repeats; r++) play(symbol);
           }
         }
 
@@ -459,7 +493,7 @@ function tzxToTransitions(data: Uint8Array, clockHz: number, warnings?: string[]
           // packed from the top bit of each byte down, as the bits of the other data blocks are.
           const bits = Math.ceil(Math.log2(dataAlphabet));
           if (at + Math.ceil((bits * dataCount) / 8) > end) throw tooShort();
-          count(dataCount);
+          spend(dataCount);
           for (let n = 0, bitAt = 0; n < dataCount; n++) {
             let number = 0;
             for (let b = 0; b < bits; b++, bitAt++) {
@@ -467,7 +501,7 @@ function tzxToTransitions(data: Uint8Array, clockHz: number, warnings?: string[]
             }
             const symbol = symbols[number];
             if (!symbol) throw noSuchSymbol();
-            playSymbol(symbol);
+            play(symbol);
           }
         }
 
@@ -528,7 +562,7 @@ function tzxToTransitions(data: Uint8Array, clockHz: number, warnings?: string[]
       }
       case 0x27: { // Return from Sequence: on to the call's next sequence, or to the block after the call
         if (!call) break; // A return that no call goes with.
-        const from = blocks[call.from]!.body;
+        const from = blocks[call.from]!;
         if (call.next < readU16(data, from)) {
           next = blockAt(call.from + blocksBy(data, from + 2 + 2 * call.next));
           call.next++;
