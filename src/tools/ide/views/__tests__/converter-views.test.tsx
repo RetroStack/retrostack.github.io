@@ -93,7 +93,8 @@ describe("the tape converter, before a file", () => {
 
   it("lists the formats and encodings it supports", () => {
     render(<TapePage />);
-    expect(screen.getByText(/Supported Input Formats \(9\)/)).toBeInTheDocument();
+    // The nine containers and the TRS-80's own .cas.
+    expect(screen.getByText(/Supported Input Formats \(10\)/)).toBeInTheDocument();
     expect(screen.getByText(/Supported Encodings \(16\)/)).toBeInTheDocument();
   });
 
