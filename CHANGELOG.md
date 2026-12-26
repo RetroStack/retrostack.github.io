@@ -4632,3 +4632,11 @@ Landed early, as the part needed before Phase 2:
   when the machine selects the drive and goes off once the machine
   has left it alone for a couple of seconds. For agents:
   `ide_use_disk` lists each drive's `active`.
+- A DOS can format a disk in the IDE's floppy drives. Both disk
+  controllers answered Write Track, the command a FORMAT lays each
+  track out with, as an error, so a blank disk from New Disk could
+  not be formatted and no disk could be laid out any other way than
+  it came. The command now writes the track into the image: a JV3
+  takes any layout, a DMK keeps the track as written, and a JV1 takes
+  its own ten sectors. An image that cannot hold a layout reports a
+  write fault and is left as it was.

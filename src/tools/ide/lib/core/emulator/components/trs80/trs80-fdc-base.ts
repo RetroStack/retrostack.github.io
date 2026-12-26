@@ -2,6 +2,7 @@ import type { BusComponent } from "@/tools/ide/lib/types/emulator";
 import { parseComponentRange } from "@/tools/ide/lib/core/emulator/components/config-utils";
 import type { DiskImage } from "@/tools/ide/lib/core/emulator/disk/types";
 import { createDiskImage } from "@/tools/ide/lib/core/emulator/disk/detect";
+import { writtenTrack } from "@/tools/ide/lib/core/emulator/disk/track-format";
 
 // Status register bits
 export const STATUS_BUSY = 0x01;
@@ -12,6 +13,7 @@ export const STATUS_CRC_ERROR = 0x08;
 export const STATUS_SEEK_ERROR = 0x10;  // Type I
 export const STATUS_RNF = 0x10;         // Type II/III: record not found
 export const STATUS_HEAD_LOADED = 0x20; // Type I
+export const STATUS_WRITE_FAULT = 0x20; // Type II/III writes: the drive did not take what was written
 export const STATUS_WRITE_PROT = 0x40;
 export const STATUS_NOT_READY = 0x80;
 
@@ -32,6 +34,13 @@ export const CMD_FORCE_INT = 0xd0;
 const SEEK_STEP_CYCLES = 1780;   // ~1ms per step
 const SECTOR_OP_CYCLES = 17800;  // ~10ms for a sector read/write
 
+/** One turn of a 5.25-inch disk, at 300 a minute: how long Write Track waits for a byte before it gives up. */
+export const REVOLUTION_CYCLES = 356_000;
+
+/** Bytes to a track, one turn of the disk: single density at 125 kbit/s, double at 250. */
+const TRACK_BYTES_FM = 3125;
+const TRACK_BYTES_MFM = 6250;
+
 /**
  * How long a drive stays in use after the program last wrote the select
  * latch. The expansion interface holds the selected drive, with its motor
@@ -49,14 +58,15 @@ export const MOTOR_ON_CYCLES = 2 * 1_780_000;
  * has to keep its hands off at 0x08, the four chip registers at 0x0C-0x0F — is the
  * TRS-80 Expansion Interface's memory map, which is also why this lives under trs80/.
  *
- * Implements all shared FDC logic: register access, Type I/II commands, tick timing,
- * disk management API.
+ * Implements all shared FDC logic: register access, Type I/II commands, Write Track,
+ * tick timing, disk management API.
  *
  * Subclasses override:
  *   - decodeDriveSelect(value): drive/side/density selection
  *   - readDriveSelect(): current drive select register value
  *   - get sectorSize: bytes per sector
- *   - executeTypeIII(cmd): Type III command handling
+ *   - get mfm: whether the card is set to double density
+ *   - readAddress(): the Read Address command
  *   - getExtraState(): additional state for getState()
  */
 export abstract class Trs80FdcBase implements BusComponent {
@@ -93,6 +103,10 @@ export abstract class Trs80FdcBase implements BusComponent {
   protected sectorBuffer: Uint8Array | null = null;
   protected sectorBufferIndex = 0;
 
+  /** Write Track: the bytes the program has sent so far, and how much of the track they fill. */
+  private trackStream: number[] | null = null;
+  private trackFilled = 0;
+
   constructor(id: string, config: Record<string, unknown>, defaultStart: number) {
     this.id = id;
     const range = parseComponentRange(config, { start: defaultStart, size: 0x10 });
@@ -110,14 +124,22 @@ export abstract class Trs80FdcBase implements BusComponent {
     return 0;
   }
 
+  /** Whether the card is set to double density (MFM). One that has only single density never is. */
+  protected get mfm(): boolean {
+    return false;
+  }
+
   /** Decode drive select register write (drive number, side, density, etc.). */
   protected abstract decodeDriveSelect(value: number): void;
 
   /** Read the drive select register value. */
   protected abstract readDriveSelect(): number;
 
-  /** Execute Type III commands (Read Address, Read Track, Write Track). */
-  protected abstract executeTypeIII(cmd: number): void;
+  /** Read Address. A card that does not have it answers Record Not Found. */
+  protected readAddress(): void {
+    this.busy = false;
+    this.statusReg |= STATUS_RNF;
+  }
 
   /** Return extra state fields for getState(). */
   protected getExtraState(): Record<string, unknown> {
@@ -200,6 +222,15 @@ export abstract class Trs80FdcBase implements BusComponent {
 
       case 0x0f: // Data register
         this.dataReg = value;
+        if (this.trackStream && this.drq) {
+          this.trackStream.push(value);
+          // F7 is written as the two bytes of a CRC; every other byte as one.
+          this.trackFilled += value === 0xf7 ? 2 : 1;
+          if (this.trackFilled >= (this.mfm ? TRACK_BYTES_MFM : TRACK_BYTES_FM)) this.finishWriteTrack(false);
+          // The disk turns on: the program has a turn of it to send the next.
+          else this.busyCyclesRemaining = REVOLUTION_CYCLES;
+          return true;
+        }
         if (this.sectorBuffer && this.drq) {
           this.sectorBuffer[this.sectorBufferIndex++] = value;
           if (this.sectorBufferIndex >= this.sectorBuffer.length) {
@@ -245,6 +276,7 @@ export abstract class Trs80FdcBase implements BusComponent {
     this.headPosition.fill(0);
     this.sectorBuffer = null;
     this.sectorBufferIndex = 0;
+    this.trackStream = null;
   }
 
   getState(): Record<string, unknown> {
@@ -320,6 +352,8 @@ export abstract class Trs80FdcBase implements BusComponent {
       this.busyCyclesRemaining = 0;
       this.pendingCommand = null;
       this.sectorBuffer = null;
+      // A track half sent is given up: nothing of it is written.
+      this.trackStream = null;
       return;
     }
 
@@ -402,7 +436,7 @@ export abstract class Trs80FdcBase implements BusComponent {
 
     this.busy = true;
     this.drq = false;
-    this.statusReg &= ~(STATUS_LOST_DATA | STATUS_RNF | STATUS_CRC_ERROR | STATUS_WRITE_PROT);
+    this.statusReg &= ~(STATUS_LOST_DATA | STATUS_RNF | STATUS_CRC_ERROR | STATUS_WRITE_PROT | STATUS_WRITE_FAULT);
 
     if (!disk) {
       this.statusReg |= STATUS_RNF;
@@ -426,6 +460,66 @@ export abstract class Trs80FdcBase implements BusComponent {
         this.startReadSector(disk);
       }
     };
+  }
+
+  /** Type III: Read Address, Read Track and Write Track. */
+  private executeTypeIII(cmd: number): void {
+    switch (cmd & 0xf0) {
+      case CMD_WRITE_TRACK:
+        this.startWriteTrack();
+        break;
+      case CMD_READ_ADDR:
+        this.readAddress();
+        break;
+      default:
+        // Read Track is not here yet.
+        this.busy = false;
+        this.statusReg |= STATUS_RNF;
+    }
+  }
+
+  /**
+   * Write Track, which a DOS formats a disk with. As the FD179X data sheet
+   * has it: a byte is asked for at once; the track is written from one index
+   * pulse to the next; a first byte that never comes ends the command with
+   * Lost Data and nothing written, and a later one is written as zeroes.
+   *
+   * Here the bytes are taken as fast as the program sends them, for one
+   * turn's worth, and the program is given a turn of the disk for each.
+   */
+  private startWriteTrack(): void {
+    const disk = this.disks[this.currentDrive];
+    this.statusReg &= ~(STATUS_LOST_DATA | STATUS_RNF | STATUS_CRC_ERROR | STATUS_WRITE_PROT | STATUS_WRITE_FAULT);
+    if (!disk) {
+      this.statusReg |= STATUS_RNF;
+      return;
+    }
+    if (disk.writeProtected) {
+      this.statusReg |= STATUS_WRITE_PROT;
+      return;
+    }
+    this.trackStream = [];
+    this.trackFilled = 0;
+    this.busy = true;
+    this.drq = true;
+    this.busyCyclesRemaining = REVOLUTION_CYCLES;
+    this.pendingCommand = () => this.finishWriteTrack(true);
+  }
+
+  /** The track is on the disk: laid out in the image, or refused by it. */
+  private finishWriteTrack(lostData: boolean): void {
+    const stream = this.trackStream ?? [];
+    const disk = this.disks[this.currentDrive];
+    this.trackStream = null;
+    this.drq = false;
+    this.busy = false;
+    this.busyCyclesRemaining = 0;
+    this.pendingCommand = null;
+    if (lostData) this.statusReg |= STATUS_LOST_DATA;
+    if (stream.length === 0 || !disk) return;
+    const written = writtenTrack(stream, this.mfm, this.mfm ? TRACK_BYTES_MFM : TRACK_BYTES_FM);
+    // An image that cannot hold the layout did not take the write, and says so as a drive does.
+    if (!disk.formatTrack(this.headPosition[this.currentDrive], this.side, written)) this.statusReg |= STATUS_WRITE_FAULT;
   }
 
   private startReadSector(disk: DiskImage): void {

@@ -15,6 +15,8 @@ import path from "node:path";
 import type { WorkerCommand, WorkerEvent } from "@/tools/ide/lib/core/emulator/worker/protocol";
 import { defaultRegistry } from "@/tools/ide/lib/core/emulator/registry";
 import { JV1DiskImage } from "@/tools/ide/lib/core/emulator/components/trs80/disk/jv1";
+import { blankDisk } from "@/tools/ide/lib/blank-disk";
+import { fmFormat } from "@/tools/ide/testing/format-streams";
 
 const MACHINES_DIR = path.join(process.cwd(), "src/tools/ide/lib/machines");
 const trs80 = readFileSync(path.join(MACHINES_DIR, "trs80-model1.json"), "utf8");
@@ -2119,5 +2121,46 @@ describe("the drive a machine has in use", () => {
     // Three seconds of frames with no more said to the drives.
     for (let frame = 0; frame < 180; frame++) runOneFrame();
     expect(inUse()).toEqual([false, false, false, false]);
+  });
+});
+
+/*
+ * The controller answered Write Track with Record Not Found: a DOS could not
+ * format a disk in the machine, a blank one from New Disk included.
+ */
+describe("formatting a disk in the machine", () => {
+  const PROGRAM = 0x4200;
+  const READ_TO = 0x5000;
+  // LD HL,5000H / LD B,00H / LD A,(37EFH) / LD (HL),A / INC HL / DJNZ: 256 bytes off the data register. Then round and round.
+  const READ_256 = [0x21, 0x00, 0x50, 0x06, 0x00, 0x3a, 0xef, 0x37, 0x77, 0x23, 0x10, 0xf9, 0x18, 0xfe];
+  const poke = (address: number, value: number) => send({ type: "debugWriteMemory", address, data: [value] });
+  function run(program: number[]) {
+    send({ type: "writeMemory", address: PROGRAM, data: program });
+    send({ type: "writeRegister", register: "pc", value: PROGRAM });
+    runOneFrame();
+  }
+
+  it("lays a track out on a blank JV3 with Write Track, and a program then reads a sector as it was formatted", () => {
+    send({ type: "loadMachine", configJson: trs80Ei });
+    send({ type: "diskLoad", drive: 0, data: blankDisk("jv3", 35).data.slice().buffer, format: "jv3" });
+    poke(0x37e0, 0x01); // drive 0
+
+    poke(0x37ec, 0xf4); // WRITE TRACK
+    // Sectors numbered from 1, each filled with a byte of its own; then filler, for as long as a track is.
+    for (const byte of [...fmFormat(0, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], { fill: (sector) => 0xb0 + sector }), ...new Array<number>(200).fill(0xff)]) poke(0x37ef, byte);
+
+    poke(0x37ee, 6); // sector 6
+    poke(0x37ec, 0x88); // READ SECTOR
+    run(SELF_LOOP); // the controller finds the sector
+    run(READ_256);
+    events = [];
+    send({ type: "readMemory", address: READ_TO, length: 256, requestId: 3 });
+
+    expect([...new Uint8Array(of("memoryData")[0]!.data)]).toEqual(new Array(256).fill(0xb6));
+    // And the disk taken out of the drive is the formatted one: its first track has sectors 1 to 10.
+    events = [];
+    send({ type: "diskSave", drive: 0, requestId: 4 });
+    const table = new Uint8Array(of("diskData")[0]!.data);
+    expect(Array.from({ length: 10 }, (_, entry) => [table[entry * 3], table[entry * 3 + 1]])).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((sector) => [0, sector]));
   });
 });

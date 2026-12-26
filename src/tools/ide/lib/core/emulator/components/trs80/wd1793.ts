@@ -1,4 +1,4 @@
-import { Trs80FdcBase, STATUS_RNF, CMD_READ_ADDR } from "./trs80-fdc-base";
+import { Trs80FdcBase, STATUS_RNF } from "./trs80-fdc-base";
 import { idCrc } from "@/tools/ide/lib/core/emulator/disk/crc";
 
 /**
@@ -25,6 +25,11 @@ export class WD1793 extends Trs80FdcBase {
 
   constructor(id: string, config: Record<string, unknown>) {
     super(id, config, 0x37e0);
+  }
+
+  /** The density the latch selects is the one a track is written in. */
+  protected override get mfm(): boolean {
+    return this.doubleDensity;
   }
 
   /** The side the latch selects is the side that is read and written. */
@@ -62,28 +67,22 @@ export class WD1793 extends Trs80FdcBase {
     };
   }
 
-  protected executeTypeIII(cmd: number): void {
-    const cmdType = cmd & 0xf0;
-    if (cmdType === CMD_READ_ADDR) {
-      const disk = this.disks[this.currentDrive];
-      if (!disk) {
-        this.statusReg |= STATUS_RNF;
-        this.busy = false;
-        return;
-      }
-      // Build a 6-byte ID field: track, side, sector, length code, CRC1, CRC2
-      const lengthCode = this.doubleDensity ? 1 : 0; // 0=128, 1=256
-      const id = [this.headPosition[this.currentDrive], this.sideSelect, this.sectorReg || 1, lengthCode];
-      // The field ends with its CRC, high byte first. Two zero bytes stood
-      // here, so software that checks what it read saw an error on every one.
-      const crc = idCrc(id, this.doubleDensity);
-      this.sectorBuffer = new Uint8Array([...id, crc >> 8, crc & 0xff]);
-      this.sectorBufferIndex = 0;
-      this.busy = true;
-      this.drq = true;
-    } else {
-      this.busy = false;
+  protected override readAddress(): void {
+    const disk = this.disks[this.currentDrive];
+    if (!disk) {
       this.statusReg |= STATUS_RNF;
+      this.busy = false;
+      return;
     }
+    // Build a 6-byte ID field: track, side, sector, length code, CRC1, CRC2
+    const lengthCode = this.doubleDensity ? 1 : 0; // 0=128, 1=256
+    const id = [this.headPosition[this.currentDrive], this.sideSelect, this.sectorReg || 1, lengthCode];
+    // The field ends with its CRC, high byte first. Two zero bytes stood
+    // here, so software that checks what it read saw an error on every one.
+    const crc = idCrc(id, this.doubleDensity);
+    this.sectorBuffer = new Uint8Array([...id, crc >> 8, crc & 0xff]);
+    this.sectorBufferIndex = 0;
+    this.busy = true;
+    this.drq = true;
   }
 }

@@ -1,4 +1,4 @@
-import { Trs80FdcBase, STATUS_RNF } from "./trs80-fdc-base";
+import { Trs80FdcBase } from "./trs80-fdc-base";
 
 /**
  * WD1771 Floppy Disk Controller (single-density FM).
@@ -29,11 +29,5 @@ export class WD1771 extends Trs80FdcBase {
 
   protected readDriveSelect(): number {
     return 1 << this.currentDrive;
-  }
-
-  protected executeTypeIII(_cmd: number): void {
-    // Read Address, Read Track, Write Track — stub with error
-    this.busy = false;
-    this.statusReg |= STATUS_RNF;
   }
 }
