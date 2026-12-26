@@ -23,7 +23,7 @@ jest.mock("@/tools/character-editor/lib/storage/characterStorage", () => jest.re
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 
-import { screen } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import type { AgentResult } from "@/core/agent/lib/registry";
 import { resultOf, runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { unzipSync } from "fflate";
@@ -242,6 +242,47 @@ runAgentContracts({
       },
     ],
     romexport_get_export: [
+      {
+        // The sheet draws octal and binary codes and the names of control characters, and an agent could ask for
+        // them. The panel had switches for hex, decimal and printable ASCII, and none for these three.
+        name: "reads the labels the sheet's panel switches on: octal, binary and the control characters' names",
+        input: {},
+        arrange: async (ctx) => {
+          await choosing("a")(ctx);
+          expect(await ctx.call("romexport_set_options", { format: "reference-sheet" })).toMatchObject({ ok: true, result: { options: { referenceSheetOptions: { showOctal: false, showBinary: false, showNonPrintableAscii: false } } } });
+          expect(await ctx.call("romexport_set_view", { step: 3 })).toMatchObject({ ok: true });
+          for (const name of ["Octal codes", "Binary codes", "ASCII non-printable (NUL, ESC)"]) {
+            const toggle = await screen.findByRole("switch", { name });
+            expect(toggle).toHaveAttribute("aria-checked", "false");
+            act(() => void fireEvent.click(toggle));
+          }
+        },
+        assert: (outcome) =>
+          expect(outcome).toMatchObject({ ok: true, result: { options: { referenceSheetOptions: { showOctal: true, showBinary: true, showNonPrintableAscii: true, showHex: true } } } }),
+      },
+      {
+        // Both writers honour it and an agent could set it. The panel offered no way to.
+        name: "reads the bytes per line the source panel's list sets, for the language that is chosen",
+        input: {},
+        arrange: async (ctx) => {
+          const choose = async (count: string) => {
+            act(() => void fireEvent.click(screen.getByRole("button", { name: /^Bytes per line/ })));
+            act(() => void fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: count })));
+          };
+          await choosing("a")(ctx);
+          expect(await ctx.call("romexport_set_options", { format: "source-code" })).toMatchObject({ ok: true });
+          expect(await ctx.call("romexport_set_view", { step: 3 })).toMatchObject({ ok: true });
+          await screen.findByRole("button", { name: /^Bytes per line/ });
+          // In the order of their size, not of their spelling.
+          act(() => void fireEvent.click(screen.getByRole("button", { name: /^Bytes per line/ })));
+          expect(within(screen.getByRole("listbox")).getAllByRole("option").map((option) => option.textContent)).toEqual(["4", "8", "16", "32"]);
+          act(() => void fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: "16" })));
+          expect(await ctx.call("romexport_set_options", { sourceCode: { language: "assembly" } })).toMatchObject({ ok: true });
+          await choose("32");
+        },
+        assert: (outcome) =>
+          expect(outcome).toMatchObject({ ok: true, result: { options: { language: "assembly", cHeaderOptions: { bytesPerLine: 16 }, assemblyOptions: { bytesPerLine: 32 } } } }),
+      },
       {
         name: "reads the step, the ROMs, the format with its options and the filename",
         input: {},

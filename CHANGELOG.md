@@ -4292,3 +4292,10 @@ Landed early, as the part needed before Phase 2:
   table gives it, and a code it has no glyph for stays blank and is
   counted. By the font's order remains the default. For agents,
   `charrom_import_psf` takes `mapping`.
+- Two ROM Export panels offer options their exporters already had.
+  The reference sheet draws octal and binary codes and the names of
+  control characters, and both source writers honour a number of
+  bytes per line; an agent could set all four and the panels had no
+  control for any. The sheet's Labels card gains Octal codes, Binary
+  codes and ASCII non-printable switches, and the source code panel a
+  Bytes per Line list (4, 8, 16, 32) that sets the chosen language's.

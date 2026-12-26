@@ -60,6 +60,11 @@ export function SourceCodeOptionsPanel({ wizard }: SourceCodeOptionsPanelProps) 
     updateSourceCodeOptions({ byteOrder });
   };
 
+  // The count for the language that is chosen, and the counts offered: the usual four, and the one
+  // it has when a link or an agent gave another.
+  const bytesPerLine = formatOptions.language === "c-header" ? formatOptions.cHeaderOptions.bytesPerLine : formatOptions.assemblyOptions.bytesPerLine;
+  const bytesPerLineOptions = [...new Set([4, 8, 16, 32, bytesPerLine])].sort((a, b) => a - b).map((count) => ({ value: count, label: String(count) }));
+
   const handleMultiRomOutputChange = (multiRomOutput: MultiRomOutputMode) => {
     updateSourceCodeOptions({ multiRomOutput });
   };
@@ -120,6 +125,24 @@ export function SourceCodeOptionsPanel({ wizard }: SourceCodeOptionsPanelProps) 
         <h3 className="text-sm font-medium text-gray-300 mb-4">
           {formatOptions.language === "c-header" ? "C Header Options" : "Assembly Options"}
         </h3>
+
+        {/* How many bytes a line of the data holds: each language keeps its own. Both writers honoured it; the panel had no way to set it. */}
+        <div className="mb-4">
+          <label className="block text-xs font-medium text-gray-400 mb-1">Bytes per Line</label>
+          <SingleSelectDropdown
+            options={bytesPerLineOptions}
+            value={bytesPerLine}
+            onChange={(count) =>
+              updateSourceCodeOptions(
+                formatOptions.language === "c-header"
+                  ? { cHeaderOptions: { ...formatOptions.cHeaderOptions, bytesPerLine: count } }
+                  : { assemblyOptions: { ...formatOptions.assemblyOptions, bytesPerLine: count } },
+              )
+            }
+            ariaLabel="Bytes per line"
+            preserveOrder
+          />
+        </div>
 
         {formatOptions.language === "c-header" ? (
           <div className="space-y-4">

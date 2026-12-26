@@ -329,6 +329,29 @@ export function ReferenceSheetOptionsPanel({ wizard }: ReferenceSheetOptionsPane
             />
             Decimal codes
           </label>
+          {/* The sheet has always drawn these three; the panel had no switch for them. */}
+          <label className="flex items-center gap-2 text-xs text-gray-400 cursor-pointer">
+            <ToggleSwitch
+              checked={sheetOptions.showOctal}
+              onChange={(checked) =>
+                updateReferenceSheetOptions({
+                  referenceSheetOptions: { ...sheetOptions, showOctal: checked },
+                })
+              }
+            />
+            Octal codes
+          </label>
+          <label className="flex items-center gap-2 text-xs text-gray-400 cursor-pointer">
+            <ToggleSwitch
+              checked={sheetOptions.showBinary}
+              onChange={(checked) =>
+                updateReferenceSheetOptions({
+                  referenceSheetOptions: { ...sheetOptions, showBinary: checked },
+                })
+              }
+            />
+            Binary codes
+          </label>
           <label className="flex items-center gap-2 text-xs text-gray-400 cursor-pointer">
             <ToggleSwitch
               checked={sheetOptions.showAscii}
@@ -339,6 +362,17 @@ export function ReferenceSheetOptionsPanel({ wizard }: ReferenceSheetOptionsPane
               }
             />
             ASCII printable
+          </label>
+          <label className="flex items-center gap-2 text-xs text-gray-400 cursor-pointer">
+            <ToggleSwitch
+              checked={sheetOptions.showNonPrintableAscii}
+              onChange={(checked) =>
+                updateReferenceSheetOptions({
+                  referenceSheetOptions: { ...sheetOptions, showNonPrintableAscii: checked },
+                })
+              }
+            />
+            ASCII non-printable (NUL, ESC)
           </label>
         </div>
       </div>
