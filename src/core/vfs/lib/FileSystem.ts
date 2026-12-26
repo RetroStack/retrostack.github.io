@@ -81,6 +81,12 @@ export interface FileSystemOptions {
   channel?: VfsChannel | null;
   now?: () => number;
   newId?: () => string;
+  /**
+   * False for a store that is gone with the tab: the one a browser with no
+   * IndexedDB is given. True by default, which is also what a test's own
+   * in-memory store says of itself: it stands in for the lasting one.
+   */
+  persistent?: boolean;
 }
 
 const EMPTY_META: VfsMeta = { meta: {}, notes: [] };
@@ -92,6 +98,9 @@ export class FileSystem {
   private readonly now: () => number;
   private readonly newId: () => string;
   private readonly listeners = new Set<VfsChangeListener>();
+
+  /** Whether what is written here outlasts the tab. A page that shows files says so when it does not. */
+  readonly persistent: boolean;
 
   /** Stops hearing the other tabs; set while the filesystem is open on a channel. */
   private stopListening: (() => void) | null = null;
@@ -119,6 +128,7 @@ export class FileSystem {
     this.channel = options.channel ?? null;
     this.now = options.now ?? (() => Date.now());
     this.newId = options.newId ?? (newId);
+    this.persistent = options.persistent ?? true;
   }
 
   // ---------------------------------------------------------------------------

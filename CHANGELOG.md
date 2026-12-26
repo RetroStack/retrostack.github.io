@@ -4299,3 +4299,13 @@ Landed early, as the part needed before Phase 2:
   control for any. The sheet's Labels card gains Octal codes, Binary
   codes and ASCII non-printable switches, and the source code panel a
   Bytes per Line list (4, 8, 16, 32) that sets the chosen language's.
+- A browser with no IndexedDB has a file store for the visit. Every
+  open of the store threw there, so Files and everything saved
+  through it showed an error and nothing else. The store now falls
+  back to memory in that browser alone: it works until the tab closes
+  or reloads, it says of itself that it does not last
+  (`FileSystem.persistent`), and Files says so above its listing. It
+  leaves nothing in localStorage, neither a write journal nor the
+  marker that folders were seeded, so nothing of such a visit leaks
+  into a later one. A store that is there and fails to open still
+  fails: the user's files are in it.

@@ -88,6 +88,81 @@ describe("the shared filesystem instance", () => {
   });
 });
 
+/*
+ * A browser that offers no IndexedDB at all - a private window in some, a
+ * frame denied storage - had no file store: every open threw UNAVAILABLE, and
+ * the character library, the importers and Files showed an error and nothing
+ * else. It now gets a store held in memory, which says of itself that it does
+ * not last, so a page can say so too.
+ */
+describe("the shared filesystem instance without IndexedDB", () => {
+  const real = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
+
+  beforeEach(() => {
+    // As a browser without it presents itself: the global is there and holds nothing.
+    Object.defineProperty(globalThis, "indexedDB", { value: undefined, configurable: true, writable: true });
+    localStorage.clear();
+    jest.resetModules();
+  });
+  afterEach(() => {
+    if (real) Object.defineProperty(globalThis, "indexedDB", real);
+  });
+
+  const load = () => import("@/core/vfs/lib/instance");
+
+  it("opens a store for the visit, seeded as the lasting one is, and says it does not last", async () => {
+    // The lasting store's marker, from a visit when the database was there: this store is new all the same.
+    localStorage.setItem("retrostack-vfs-seeded", "true");
+    const { getFileSystem } = await load();
+
+    const fs = await getFileSystem();
+
+    expect(fs.persistent).toBe(false);
+    expect(fs.stat("/Songs")?.kind).toBe("folder");
+  });
+
+  it("keeps what is written for as long as the page is open, for every caller", async () => {
+    const { getFileSystem } = await load();
+    const fs = await getFileSystem();
+
+    await fs.writeFile("/Songs/tune.txt", { encoding: "text", data: "la" });
+
+    expect(await getFileSystem()).toBe(fs);
+    expect(await (await getFileSystem()).readFile("/Songs/tune.txt")).toMatchObject({ payload: { encoding: "text", data: "la" } });
+  });
+
+  // The write journal is what brings an unfinished write back on the next visit. Left in localStorage, a
+  // write made here would be replayed into the next visit's empty store: one file back from a session that is gone.
+  it("leaves nothing in localStorage, so a later visit starts with nothing from this one", async () => {
+    const { getFileSystem } = await load();
+    const fs = await getFileSystem();
+
+    fs.writeFileSync("/Songs/tune.txt", { encoding: "text", data: "la" });
+    await fs.flush();
+
+    expect(Object.keys(localStorage)).toEqual([]);
+  });
+
+  it("is the lasting store wherever IndexedDB is there", async () => {
+    globalThis.indexedDB = new IDBFactory();
+    const { getFileSystem } = await load();
+
+    expect((await getFileSystem()).persistent).toBe(true);
+  });
+
+  // A store that is there and cannot be opened - another tab holds an upgrade - is not a browser without one.
+  // Falling back would show the user an empty library while their files sit unread.
+  it("does not fall back when the store is there and fails to open", async () => {
+    globalThis.indexedDB = new IDBFactory();
+    const { getFileSystem } = await load();
+    const { IndexedDbBackend } = await import("@/core/vfs/lib/IndexedDbBackend");
+    const { VfsError } = await import("@/core/vfs/lib/errors");
+    jest.spyOn(IndexedDbBackend.prototype, "load").mockRejectedValueOnce(new VfsError("BLOCKED", "Another tab is upgrading the store."));
+
+    await expect(getFileSystem()).rejects.toMatchObject({ code: "BLOCKED" });
+  });
+});
+
 describe("resetFileSystem", () => {
   beforeEach(() => {
     globalThis.indexedDB = new IDBFactory();
@@ -167,6 +242,14 @@ describe("createMemoryFileSystem", () => {
 
     expect(Object.keys(localStorage)).toEqual([]);
     expect(fs.stat("/Songs/intro.txt")?.kind).toBe("file");
+  });
+
+  // A test's store stands in for the lasting one, so a page under test says nothing of storage unless asked to.
+  it("says it lasts, unless the test is of a store that does not", async () => {
+    const { createMemoryFileSystem } = await import("@/core/vfs/lib/instance");
+
+    expect((await createMemoryFileSystem()).persistent).toBe(true);
+    expect((await createMemoryFileSystem({ persistent: false })).persistent).toBe(false);
   });
 
   it("takes a clock, a journal and a backend where a test has its own", async () => {

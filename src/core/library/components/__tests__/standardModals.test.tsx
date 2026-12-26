@@ -136,6 +136,21 @@ describe("StorageFallbackNotice", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/if it becomes available later\. A large file may not fit\.$/);
   });
 
+  // Held in memory, nothing stays on the device: the localStorage sentences would be false of it.
+  it("says that nothing is kept when the items are held in memory", () => {
+    render(<StorageFallbackNotice backend="memory" itemsLabel="character sets" />);
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "This browser is not providing IndexedDB, so character sets are held in memory for this visit only. They are gone when this tab is closed or reloaded: export what you want to keep.",
+    );
+  });
+
+  it("adds the tool's own sentence to the memory notice only when it is given one for it", () => {
+    render(<StorageFallbackNotice backend="memory" itemsLabel="documents" note="A large file may not fit." />);
+
+    expect(screen.getByRole("status")).not.toHaveTextContent("A large file may not fit.");
+  });
+
   it.each(["indexeddb", null, undefined] as const)("says nothing for %s", (backend) => {
     const { container } = render(<StorageFallbackNotice backend={backend} itemsLabel="documents" />);
 

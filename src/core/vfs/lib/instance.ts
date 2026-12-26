@@ -1,7 +1,8 @@
 /**
  * The shared filesystem instance
  *
- * One instance per tab. The index it holds is the read path for every list,
+ * One instance per tab, on IndexedDB, or on memory for the visit in a browser
+ * that has none. The index it holds is the read path for every list,
  * search and dialog, so a second instance would mean two views of the same
  * database drifting apart - and a change made in one would not reach the other
  * through `subscribe`. Other tabs are kept in step over a BroadcastChannel; see
@@ -13,7 +14,7 @@
  * @module core/vfs/lib/instance
  */
 
-import { resetToolStores } from "@/core/lib/storage/database";
+import { isIndexedDBAvailable, resetToolStores } from "@/core/lib/storage/database";
 import { VFS_STORES } from "@/core/lib/storage/keyGenerator";
 import { createMemoryStorage } from "@/core/lib/storage/interfaces";
 import type { VfsBackend } from "@/core/vfs/lib/backend";
@@ -39,9 +40,14 @@ export function getFileSystem(): Promise<FileSystem> {
   if (opening) return opening;
 
   opening = (async () => {
-    const fs = new FileSystem(new IndexedDbBackend(), { channel: createBroadcastVfsChannel() });
+    const lasting = isIndexedDBAvailable();
+    const fs = lasting ? new FileSystem(new IndexedDbBackend(), { channel: createBroadcastVfsChannel() }) : sessionFileSystem();
     await fs.initialize();
-    await seedFolders(fs);
+    // The marker that folders were seeded is the lasting store's. A store for
+    // the visit starts empty every time, so it is seeded every time, and it
+    // leaves no marker: one left here would keep the folders out of the
+    // database on the day this browser offers it.
+    await (lasting ? seedFolders(fs) : seedFolders(fs, createMemoryStorage()));
     instance = fs;
     opening = null;
     return fs;
@@ -54,6 +60,24 @@ export function getFileSystem(): Promise<FileSystem> {
   });
 
   return opening;
+}
+
+/**
+ * The store for a browser that offers no IndexedDB: held in memory, for this
+ * tab, until it closes or reloads.
+ *
+ * Only for a browser without the database. One that has it and cannot open it
+ * - another tab holds an upgrade, the disk is full - still fails, because the
+ * user's files are in there and an empty library in their place would hide
+ * that.
+ *
+ * Its write journal is in memory too. The journal is what brings an
+ * unfinished write back on the next visit; in localStorage it would replay
+ * one into a later visit's empty store. And it has no line to other tabs:
+ * each has a store of its own.
+ */
+function sessionFileSystem(): FileSystem {
+  return new FileSystem(new MemoryBackend(), { journal: new VfsJournal(createMemoryStorage()), persistent: false });
 }
 
 /** The instance if it is already open, without opening one. */
@@ -111,13 +135,17 @@ export async function resetFileSystem(reload: () => void = () => window.location
  * Its write journal is in memory as well, unless a test hands one in: a
  * `FileSystem`'s own default is the browser's localStorage, where a test would
  * leave its writes for the next one to find.
+ *
+ * It says it lasts, as the store it stands in for does. `persistent: false`
+ * makes it the store a browser with no IndexedDB is given.
  */
 export async function createMemoryFileSystem(
-  options: { backend?: VfsBackend; journal?: VfsJournal; now?: () => number } = {},
+  options: { backend?: VfsBackend; journal?: VfsJournal; now?: () => number; persistent?: boolean } = {},
 ): Promise<FileSystem> {
   const fs = new FileSystem(options.backend ?? new MemoryBackend(), {
     journal: options.journal ?? new VfsJournal(createMemoryStorage()),
     ...(options.now && { now: options.now }),
+    ...(options.persistent !== undefined && { persistent: options.persistent }),
   });
   await fs.initialize();
   return fs;

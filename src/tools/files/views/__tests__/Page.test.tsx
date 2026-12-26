@@ -83,6 +83,20 @@ describe("the Files browser", () => {
     expect(listing().getByRole("option", { name: /Songs/ })).toBeInTheDocument();
   });
 
+  // A browser with no IndexedDB is given a store that lasts the visit. Unsaid, the page looks as it always does.
+  it("says that nothing here is kept when the store is held in memory, and says nothing otherwise", async () => {
+    const { unmount } = renderPage(await makeFileSystem());
+    await screen.findByRole("listbox", { name: "Files" });
+    expect(screen.queryByRole("status", { name: "Storage" })).toBeNull();
+    unmount();
+
+    renderPage(await createMemoryFileSystem({ persistent: false }));
+
+    expect(await screen.findByRole("status", { name: "Storage" })).toHaveTextContent(
+      "This browser is not providing IndexedDB, so files are held in memory for this visit only. They are gone when this tab is closed or reloaded: export what you want to keep.",
+    );
+  });
+
   it("navigates into a folder", async () => {
     const fs = await makeFileSystem();
     renderPage(fs);

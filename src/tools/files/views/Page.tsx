@@ -17,6 +17,7 @@ import { deleteNodeQuestion } from "@/tools/files/lib/deleteQuestion";
 import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageLayout } from "@/layout/PageLayout";
+import { StorageFallbackNotice } from "@/core/library/components/StorageFallbackNotice";
 import { Button } from "@/core/components/Button";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
 import { useToast } from "@/core/components/toast/useToast";
@@ -209,6 +210,8 @@ export function Page({ fs: provided }: PageProps = {}) {
         </Button>
       }
     >
+      {/* A browser with no IndexedDB is given a store for the visit: what is saved here is gone with the tab. */}
+      <StorageFallbackNotice backend={fs && !fs.persistent ? "memory" : null} itemsLabel="files" />
       <div className="flex flex-col gap-4">
         <FilesSearchBar
           query={query}

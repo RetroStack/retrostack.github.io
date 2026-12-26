@@ -33,8 +33,17 @@ The localStorage storage chain is half gone. The character editor's
 `LocalStorageCharacterSetStorage` and the `createCharacterSetStorage` factory
 that fell back to it were removed: no page ever called the factory, and no
 shipped build wrote through that class. `core/lib/storage/localStorageEntityStorage.ts`,
-which it was built on, is kept and now has no importer but a test: whether it
-serves the fallback for browsers without IndexedDB is decided with that work.
+which it was built on, is kept and has no importer but a test.
+
+The fallback for a browser without IndexedDB is decided, and it is not that
+module. The file store falls back to memory for the visit
+(`core/vfs/lib/instance.ts`), says so of itself (`FileSystem.persistent`), and
+Files shows `StorageFallbackNotice` in its "memory" wording. Nothing is
+written to localStorage in that state: no write journal and no seeding
+marker. The binary editor and Chiptune
+Studio still fall back to localStorage through stores of their own; they take
+the file store's fallback when their documents move onto it. The schematics
+importer saves into the same store and says nothing of it yet.
 
 **The old stores are no longer dead, and must stay.** The library reads the
 virtual filesystem, but the build deployed before it kept sets in the
