@@ -4276,3 +4276,10 @@ Landed early, as the part needed before Phase 2:
   user's own whatever it was. For agents: `charrom_import_json`
   (`preview` to list, `sets` to choose by place), and
   `charrom_go_to` takes `import-json`.
+- The Character ROM Editor's pixel selection has its actions on the
+  canvas. The strip above the canvas offered Dismiss and nothing
+  else: Copy, Cut, Paste and Delete were keys only, so a selection
+  made by touch could be moved and no more, and filling and inverting
+  a selection were written and offered nowhere. The strip now has
+  Copy, Cut, Paste (once something is copied), Clear, Fill and
+  Invert. Each is one step to undo and leaves the pixels selected.

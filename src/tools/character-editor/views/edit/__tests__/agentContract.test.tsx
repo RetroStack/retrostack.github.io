@@ -59,7 +59,7 @@ jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({ useChar
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import type { AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { resultOf, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { ToolProvider } from "@/core/hooks/useToolContext";
@@ -187,6 +187,44 @@ runAgentContracts({
           expect(screen.queryByText("Delete Character?")).not.toBeInTheDocument();
           expect(resultOf<{ total: number }>(outcome).total).toBe(8);
         },
+      },
+      {
+        // The strip above the canvas had one button, Dismiss: what a selection could be put to was keys only.
+        name: "reads the character after the selection strip has inverted, filled and cleared its pixels, each a step that undo takes back",
+        input: { start: 0, count: 1 },
+        arrange: async ({ call }) => {
+          act(() => {
+            document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "q", bubbles: true, cancelable: true }));
+          });
+          const canvas = screen.getByTestId("editor-canvas").querySelector("canvas")!;
+          canvas.getBoundingClientRect = () => ({ left: 0, top: 0, right: canvas.width, bottom: canvas.height, width: canvas.width, height: canvas.height, x: 0, y: 0, toJSON: () => ({}) });
+          const at = (row: number, col: number) => ({ clientX: 1 + col * 21 + 10, clientY: 1 + row * 21 + 10, button: 0 });
+          fireEvent.mouseDown(canvas, at(0, 0));
+          fireEvent.mouseMove(canvas, at(1, 1));
+          fireEvent.mouseUp(canvas, at(1, 1));
+          const strip = within(screen.getByRole("toolbar", { name: "Selection" }));
+          const rows = async () => resultOf<{ characters: { rows: string[] }[] }>(await call("charrom_read_characters", { start: 0, count: 1 })).characters[0]!.rows.slice(0, 2);
+          const press = (name: string) => act(() => void fireEvent.click(strip.getByRole("button", { name })));
+
+          // The diagonal's first two pixels are in the square: (0,0) and (1,1).
+          press("Invert");
+          expect(await rows()).toEqual([".#......", "#......."]);
+          press("Fill");
+          expect(await rows()).toEqual(["##......", "##......"]);
+          press("Clear");
+          expect(await rows()).toEqual([BLANK, BLANK]);
+          // Cut what is there, and put it back: nothing to paste until then.
+          expect(await call("charrom_move_history", { action: "undo" })).toMatchObject({ ok: true });
+          expect(await rows()).toEqual(["##......", "##......"]);
+          expect(strip.getByRole("button", { name: "Paste" })).toBeDisabled();
+          press("Cut");
+          expect(await rows()).toEqual([BLANK, BLANK]);
+          press("Paste");
+          expect(await rows()).toEqual(["##......", "##......"]);
+          // Five steps were made and one taken back: invert, fill, cut, paste remain. Undo them all.
+          for (let step = 0; step < 4; step++) expect(await call("charrom_move_history", { action: "undo" })).toMatchObject({ ok: true });
+        },
+        assert: (outcome) => expect(resultOf<{ characters: { rows: string[] }[] }>(outcome).characters[0]!.rows).toEqual(DIAGONAL),
       },
       {
         name: "stops a run at the set's end",

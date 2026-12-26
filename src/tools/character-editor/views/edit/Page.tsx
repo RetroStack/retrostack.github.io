@@ -75,6 +75,7 @@ import type { EditAgentState } from "@/tools/character-editor/views/edit/agentSt
 import { PencilIcon } from "@/core/components/icons/DrawingIcons";
 import { ErrorIcon } from "@/core/components/icons/StatusIcons";
 import { EditModals } from "@/tools/character-editor/views/edit/EditModals";
+import { SelectionStrip } from "@/tools/character-editor/views/edit/components/SelectionStrip";
 import { useEditShortcuts } from "@/tools/character-editor/views/edit/useEditShortcuts";
 import { useSetDocument } from "@/tools/character-editor/views/edit/useSetDocument";
 
@@ -838,47 +839,7 @@ export function Page() {
                       )}
 
                       {/* Selection action strip */}
-                      {drawingTools.state.selection && (
-                        <div className="flex items-center gap-2 px-4 py-1.5 bg-retro-navy/90 backdrop-blur-sm border-b border-retro-grid/30 text-xs">
-                          {drawingTools.state.pendingMove &&
-                          (drawingTools.state.pendingMove.offset.row !== 0 ||
-                            drawingTools.state.pendingMove.offset.col !== 0) ? (
-                            <>
-                              <span className="text-gray-400">Moving selection:</span>
-                              <span className="text-retro-cyan">
-                                ({drawingTools.state.pendingMove.offset.col >= 0 ? "+" : ""}
-                                {drawingTools.state.pendingMove.offset.col},
-                                {drawingTools.state.pendingMove.offset.row >= 0 ? "+" : ""}
-                                {drawingTools.state.pendingMove.offset.row})
-                              </span>
-                              <div className="flex-1" />
-                              <button
-                                onClick={drawingTools.cancelMove}
-                                className="px-3 py-1 rounded text-gray-400 hover:text-white hover:bg-gray-700/50 transition-colors touch-target"
-                              >
-                                Cancel
-                              </button>
-                              <button
-                                onClick={drawingTools.commitMove}
-                                className="px-3 py-1 rounded bg-retro-cyan/20 text-retro-cyan hover:bg-retro-cyan/30 transition-colors touch-target"
-                              >
-                                Confirm
-                              </button>
-                            </>
-                          ) : (
-                            <>
-                              <span className="text-gray-400">Selection active</span>
-                              <div className="flex-1" />
-                              <button
-                                onClick={drawingTools.cancelSelection}
-                                className="px-3 py-1 rounded text-gray-400 hover:text-white hover:bg-gray-700/50 transition-colors touch-target"
-                              >
-                                Dismiss
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      )}
+                      <SelectionStrip tools={drawingTools} />
                     </div>
                   )}
                   {/* Invisible div to measure available space for zoom-to-fit */}

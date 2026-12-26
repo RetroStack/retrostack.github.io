@@ -24,9 +24,14 @@ function editorModel(initial?: Character) {
   let character = initial ?? createMockCharacter(SIZE, SIZE, "empty");
   const batches: Array<string | undefined> = [];
   let open = 0;
+  let updates = 0;
   return {
     get character() {
       return character;
+    },
+    /** How many times the character was replaced: each is a step to undo. */
+    get updates() {
+      return updates;
     },
     batches,
     get openBatches() {
@@ -36,6 +41,7 @@ function editorModel(initial?: Character) {
       getCharacter: () => character,
       updateCharacter: (next: Character) => {
         character = next;
+        updates++;
       },
       startBatch: () => {
         open++;
@@ -952,5 +958,86 @@ describe("the Shift key", () => {
     expect(listened(removed)).toEqual(["blur", "keydown", "keyup"]);
     added.mockRestore();
     removed.mockRestore();
+  });
+});
+
+/*
+ * A selection could be copied, cut, pasted and deleted by key, and by nothing
+ * else: the strip above the canvas had one button, Dismiss. Filling and
+ * inverting a selection were written in the drawing library and called by
+ * nothing at all.
+ */
+describe("what can be done to the selected pixels", () => {
+  /** Select the two-by-two square at the top left. */
+  function selectCorner(result: HookResult) {
+    withTool(result, "select");
+    down(result, 0, 0);
+    move(result, 1, 1);
+    up(result);
+  }
+  const corner = (character: Character) => [0, 1].map((row) => [0, 1].map((col) => character.pixels[row]![col]));
+  /** A character with one pixel lit in the corner square, and one outside it. */
+  const marked = () => {
+    const character = createMockCharacter(8, 8, "empty");
+    character.pixels[0]![0] = true;
+    character.pixels[5]![5] = true;
+    return character;
+  };
+
+  it("fills them, and nothing outside them", () => {
+    const { model, result } = setup(marked());
+    selectCorner(result);
+
+    act(() => result.current.fillSelection());
+
+    expect(corner(model.character)).toEqual([[true, true], [true, true]]);
+    expect(countLit(model.character)).toBe(5);
+  });
+
+  it("inverts them, and nothing outside them", () => {
+    const { model, result } = setup(marked());
+    selectCorner(result);
+
+    act(() => result.current.invertSelection());
+
+    expect(corner(model.character)).toEqual([[false, true], [true, true]]);
+    expect(model.character.pixels[5]![5]).toBe(true);
+  });
+
+  // The action was named for clearing the area and let go of the selection instead.
+  it("clears them, and keeps them selected", () => {
+    const { model, result } = setup(marked());
+    selectCorner(result);
+
+    act(() => result.current.clearSelectionArea());
+
+    expect(corner(model.character)).toEqual([[false, false], [false, false]]);
+    expect(model.character.pixels[5]![5]).toBe(true);
+    expect(result.current.hasSelection()).toBe(true);
+  });
+
+  it("makes one change of each, which is one step to undo", () => {
+    const { model, result } = setup(marked());
+    selectCorner(result);
+    const before = model.updates;
+
+    act(() => result.current.fillSelection());
+    act(() => result.current.invertSelection());
+    act(() => result.current.cutSelection());
+
+    expect(model.updates - before).toBe(3);
+  });
+
+  it("does nothing with no pixels selected", () => {
+    const { model, result } = setup(marked());
+    const before = model.updates;
+
+    act(() => {
+      result.current.fillSelection();
+      result.current.invertSelection();
+      result.current.clearSelectionArea();
+    });
+
+    expect(model.updates).toBe(before);
   });
 });

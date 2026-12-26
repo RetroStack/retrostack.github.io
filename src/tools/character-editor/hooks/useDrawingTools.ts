@@ -25,6 +25,8 @@ import {
   pasteSelection,
   clearSelection,
   moveSelection,
+  fillSelectionArea,
+  invertSelection as invertSelectionPixels,
   getSelectionOutlinePixels,
   getSelectionRect,
 } from "@/tools/character-editor/lib/drawing";
@@ -130,8 +132,12 @@ export interface UseDrawingToolsResult {
   supportsDrawModeToggle: (tool?: DrawingTool) => boolean;
 
   // Selection operations
-  /** Clear the current selection */
+  /** Clear the pixels in the selection, which stays: Delete, by another name */
   clearSelectionArea: () => void;
+  /** Light every pixel in the selection */
+  fillSelection: () => void;
+  /** Flip every pixel in the selection */
+  invertSelection: () => void;
   /** Copy selection to clipboard */
   copyToClipboard: () => void;
   /** Cut selection (copy + clear) */
@@ -743,9 +749,18 @@ export function useDrawingTools(options: UseDrawingToolsOptions): UseDrawingTool
     });
   }, [clipboard, selection, getCharacter, updateCharacter]);
 
-  const clearSelectionArea = useCallback(() => {
-    cancelSelection();
-  }, [cancelSelection]);
+  // It let go of the selection, which is what Dismiss does, and cleared nothing.
+  const clearSelectionArea = deleteSelection;
+
+  const fillSelection = useCallback(() => {
+    if (!selection) return;
+    updateCharacter(fillSelectionArea(getCharacter(), selection, true));
+  }, [selection, getCharacter, updateCharacter]);
+
+  const invertSelection = useCallback(() => {
+    if (!selection) return;
+    updateCharacter(invertSelectionPixels(getCharacter(), selection));
+  }, [selection, getCharacter, updateCharacter]);
 
   return {
     state: {
@@ -780,6 +795,8 @@ export function useDrawingTools(options: UseDrawingToolsOptions): UseDrawingTool
     supportsDrawModeToggle,
     // Selection operations
     clearSelectionArea,
+    fillSelection,
+    invertSelection,
     copyToClipboard,
     cutSelection,
     pasteFromClipboard,
