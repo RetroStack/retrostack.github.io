@@ -293,7 +293,7 @@ export class EmulatorSession {
       case "cassetteState": {
         // One set() rather than two — this arrives per frame, and each set is a
         // separate notification pass over every subscriber.
-        useCassetteStore.getState().setTransport(msg.mode, msg.position, msg.length);
+        useCassetteStore.getState().setTransport(msg.mode, msg.position, msg.length, msg.clockHz);
         break;
       }
       case "cassetteData": {

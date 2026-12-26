@@ -47,6 +47,25 @@ export class CassetteTape {
     return result;
   }
 
+  /** Stop a playing tape where it is. It stays in the deck; a recording is ended with stopRecording. */
+  stop(): void {
+    if (this.mode === "playing") this.mode = "idle";
+  }
+
+  /** Play a stopped tape on from where it is. Nothing to play in an empty deck, or at a tape's end. */
+  play(): void {
+    if (this.mode === "idle" && this.cursor < this.transitions.length) this.mode = "playing";
+  }
+
+  /** Wind the tape back to its start and play it from there. Not while recording, and not an empty deck. */
+  rewind(): void {
+    if (this.mode === "recording" || this.transitions.length === 0) return;
+    this.cursor = 0;
+    this.inputLevel = false;
+    this.tStateCounter = 0;
+    this.mode = "playing";
+  }
+
   /** Eject / clear all state */
   eject(): void {
     this.transitions = [];
@@ -59,6 +78,9 @@ export class CassetteTape {
 
   /** Advance playback by tStates, updating the input level */
   tick(tStates: number): void {
+    // A tape that is not moving keeps its place. The clock ran on while the
+    // deck was idle, so a stopped tape would have skipped what it missed.
+    if (this.mode === "idle") return;
     this.tStateCounter += tStates;
 
     if (this.mode !== "playing") return;

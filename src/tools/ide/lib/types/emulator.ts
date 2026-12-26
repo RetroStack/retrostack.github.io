@@ -185,6 +185,10 @@ export interface CassetteCapable {
   loadTransitions?(transitions: unknown[]): void;
   startRecording(): void;
   stopRecording(): Uint8Array;
+  /** Stop a playing tape where it is; it stays in the deck. */
+  stop(): void;
+  /** Wind the tape back to its start and play it from there. */
+  rewind(): void;
   eject(): void;
   mode: "idle" | "playing" | "recording";
   tStateCounter: number;

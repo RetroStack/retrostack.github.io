@@ -81,7 +81,10 @@ export class Trs80IO implements BusComponent {
     if ((port & 0xff) !== 0xff) return false;
 
     const newCassetteOut = (value & 0x01) !== 0;
+    const motorWasOn = this.motorOn;
     this.motorOn = (value & 0x04) !== 0;
+    // The machine asks for tape: one stopped by hand goes on from where it is.
+    if (this.motorOn && !motorWasOn) this.tape.play();
     this.wideMode = (value & 0x08) !== 0;
 
     // Record transitions when recording and motor is on
@@ -148,6 +151,14 @@ export class Trs80IO implements BusComponent {
   /** Load pre-encoded transitions directly (for container formats like TZX, WAV) */
   loadTransitions(transitions: import("@/tools/ide/lib/core/emulator/cassette/cassette-tape").Transition[], deck?: number): void {
     this.tapes[deck ?? this.activeDeck].loadTransitions(transitions);
+  }
+
+  stop(deck?: number): void {
+    this.tapes[deck ?? this.activeDeck].stop();
+  }
+
+  rewind(deck?: number): void {
+    this.tapes[deck ?? this.activeDeck].rewind();
   }
 
   eject(deck?: number): void {

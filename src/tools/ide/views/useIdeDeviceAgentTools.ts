@@ -34,7 +34,7 @@ import { useTerminalStore } from "@/tools/ide/store/terminal-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { expectAnswer, hex, loadedMachine, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
 import { errorMessage } from "@/core/lib/errors";
-import { createBlankDisk, ejectCassette, ejectDisk, loadCassette, loadDisk, diskProblem, readDisk } from "@/tools/ide/lib/media-actions";
+import { createBlankDisk, ejectCassette, ejectDisk, loadCassette, loadDisk, diskProblem, readDisk, rewindCassette, stopCassette } from "@/tools/ide/lib/media-actions";
 import { ejectWafer, holdJoystick, loadWafer, newWafer, printScreen, readWafer } from "@/tools/ide/lib/peripheral-actions";
 import { useWaferStore } from "@/tools/ide/store/wafer-store";
 import { getEnabledPeripherals } from "@/tools/ide/lib/peripherals";
@@ -63,7 +63,22 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
 
 const cassetteNow = () => {
   const c = useCassetteStore.getState();
-  return { mode: c.mode, position: c.position, length: c.length, tape: c.fileName, hasRecording: c.recordedData !== null };
+  // As the deck shows them: time, to a tenth of a second. Not known until the machine has said how fast its clock runs.
+  const seconds = (ticks: number) => (c.clockHz > 0 ? Math.round((ticks / c.clockHz) * 10) / 10 : null);
+  return {
+    mode: c.mode,
+    position: c.position,
+    length: c.length,
+    positionSeconds: seconds(c.length > 0 ? Math.min(c.position, c.length) : c.position),
+    lengthSeconds: seconds(c.length),
+    tape: c.fileName,
+    hasRecording: c.recordedData !== null,
+  };
+};
+
+/** The deck's own reason for not doing what was asked: no machine, or a machine with no deck. */
+const deckRefused = (e: unknown): never => {
+  throw new AgentToolError("conflict", errorMessage(e));
 };
 
 const drivesNow = () => useDiskStore.getState().drives.map((d) => ({ drive: d.drive, disk: d.fileName, loaded: d.loaded, track: d.track }));
@@ -211,8 +226,14 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
           const { name, bytes } = await readFileArgument(file);
           loadCassette(name, bytes);
         } else if (op === "record") useActionsStore.getState().onCassetteRecord?.();
-        else if (op === "stop") useActionsStore.getState().onCassetteStop?.();
-        else ejectCassette();
+        else if (op === "stop") await stopCassette().catch(deckRefused);
+        else if (op === "rewind") {
+          // As the deck's Rewind is offered: for a tape, and not while one is being recorded.
+          const deck = useCassetteStore.getState();
+          if (deck.fileName === null) throw new AgentToolError("conflict", "The deck holds no tape.");
+          if (deck.mode === "recording") throw new AgentToolError("conflict", "The deck is recording. Stop it first.");
+          await rewindCassette().catch(deckRefused);
+        } else ejectCassette();
         return cassetteNow();
       },
 

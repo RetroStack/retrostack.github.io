@@ -4,10 +4,12 @@ import React, { useCallback, useRef } from "react";
 import { useCassetteStore } from "@/tools/ide/store/cassette-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { downloadBytes } from "@/core/lib/downloadFile";
-import { ejectCassette, loadCassette } from "@/tools/ide/lib/media-actions";
+import { ejectCassette, loadCassette, rewindCassette, stopCassette } from "@/tools/ide/lib/media-actions";
+import { formatDuration } from "@/tools/ide/lib/tape-converter/convert";
+import { useToastStore } from "@/tools/ide/store/toast-store";
+import { errorMessage } from "@/core/lib/errors";
 import { readFileBytes, reportFileReadError } from "@/tools/ide/lib/read-file";
 import { CASSETTE_DECK_EXTENSIONS } from "@/tools/ide/lib/tape-converter/constants";
-import { formatFileSize } from "@/core/lib/utils/formatting";
 import { useFileDrop } from "@/core/hooks/useFileDrop";
 
 /** SVG reel with rotation based on position */
@@ -32,10 +34,14 @@ function Reel({ cx, cy, r, rotation }: { cx: number; cy: number; r: number; rota
   );
 }
 
+/** The machine's reason, where it cannot do what a button asks. */
+const say = (what: string) => (e: unknown) => useToastStore.getState().addToast(`${what}: ${errorMessage(e)}`, "error");
+
 export default function CassetteDeckPanel() {
   const mode = useCassetteStore((s) => s.mode);
   const position = useCassetteStore((s) => s.position);
   const length = useCassetteStore((s) => s.length);
+  const clockHz = useCassetteStore((s) => s.clockHz);
   const fileName = useCassetteStore((s) => s.fileName);
   const recordedData = useCassetteStore((s) => s.recordedData);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -63,13 +69,11 @@ export default function CassetteDeckPanel() {
   }, []);
 
   const handleStop = useCallback(() => {
-    useActionsStore.getState().onCassetteStop?.();
-    // If recording was active, download the recorded data
-    const store = useCassetteStore.getState();
-    if (store.mode === "recording") {
-      // Data will arrive asynchronously via cassetteData event
-      // We handle download in an effect-like check below
-    }
+    stopCassette().catch(say("The tape was not stopped"));
+  }, []);
+
+  const handleRewind = useCallback(() => {
+    rewindCassette().catch(say("The tape was not rewound"));
   }, []);
 
   const handleEject = useCallback(() => {
@@ -83,8 +87,13 @@ export default function CassetteDeckPanel() {
     useCassetteStore.getState().setRecordedData(null);
   }, [recordedData]);
 
-  // Reel rotation proportional to position
-  const progress = length > 0 ? position / length : 0;
+  // Reel rotation proportional to position. A tape at its end stands at its end, however far the clock ran past it.
+  const progress = length > 0 ? Math.min(1, position / length) : 0;
+
+  // Where the tape stands and how long it is, as time: both are counted in ticks of the machine's clock.
+  const seconds = (ticks: number) => formatDuration(ticks / clockHz);
+  const timeText =
+    clockHz <= 0 ? null : mode === "recording" ? seconds(position) : length > 0 ? `${seconds(Math.min(position, length))} of ${seconds(length)}` : null;
   const leftRotation = progress * 720;
   const rightRotation = -progress * 720;
 
@@ -127,9 +136,9 @@ export default function CassetteDeckPanel() {
       <div className="text-xs text-text-muted font-mono truncate max-w-full">
         {statusText}
       </div>
-      {length > 0 && (
+      {timeText && (
         <div className="text-[10px] text-text-muted font-mono">
-          {formatFileSize(length)}
+          {timeText}
         </div>
       )}
 
@@ -139,7 +148,7 @@ export default function CassetteDeckPanel() {
           <div className="flex-1 h-1 bg-retro-grid/30 rounded overflow-hidden">
             <div
               className="h-full bg-retro-grid transition-all duration-300"
-              style={{ width: `${Math.min(100, progress * 100)}%` }}
+              style={{ width: `${progress * 100}%` }}
             />
           </div>
           <span className="text-[10px] text-text-muted font-mono whitespace-nowrap">
@@ -165,9 +174,17 @@ export default function CassetteDeckPanel() {
           className={btnClass}
           onClick={handleStop}
           disabled={mode === "idle"}
-          title="Stop playback/recording"
+          title="Stop the tape where it is, or end the recording"
         >
           Stop
+        </button>
+        <button
+          className={btnClass}
+          onClick={handleRewind}
+          disabled={!fileName || mode === "recording"}
+          title="Wind the tape back to its start and play it again"
+        >
+          Rewind
         </button>
         <button className={btnClass} onClick={handleEject} title="Eject tape">
           Eject

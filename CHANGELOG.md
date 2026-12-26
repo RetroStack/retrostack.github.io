@@ -4612,3 +4612,12 @@ Landed early, as the part needed before Phase 2:
   Stringy Floppy panel with Load, New Wafer, Download and Eject. It
   is a simplified drive with two ports of its own, and says so; the
   Exatron unit's ROM does not run on it. For agents: `ide_use_wafer`.
+- The IDE's cassette deck has a Stop that stops, and a Rewind. Stop
+  took the tape out of the machine's deck while the panel went on
+  showing it loaded; it now holds the tape where it is, and a TRS-80
+  takes it on when it next starts the motor. A tape that had played
+  to its end could only be played again by loading its file; Rewind
+  plays it from its start. Where the tape stands and how long it is
+  are shown as time: they were clock ticks, labelled as kilobytes.
+  For agents: `ide_use_cassette` gains `rewind`, and answers in
+  seconds as well.

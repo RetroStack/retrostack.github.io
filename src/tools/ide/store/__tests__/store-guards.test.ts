@@ -68,16 +68,16 @@ describe("cassette store", () => {
     // subscriber.
     const listener = jest.fn();
     const unsub = useCassetteStore.subscribe(listener);
-    useCassetteStore.getState().setTransport("playing", 100, 5000);
+    useCassetteStore.getState().setTransport("playing", 100, 5000, 1780000);
     unsub();
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
   it("skips the pass entirely when nothing moved", () => {
-    useCassetteStore.getState().setTransport("playing", 100, 5000);
+    useCassetteStore.getState().setTransport("playing", 100, 5000, 1780000);
     const listener = jest.fn();
     const unsub = useCassetteStore.subscribe(listener);
-    useCassetteStore.getState().setTransport("playing", 100, 5000);
+    useCassetteStore.getState().setTransport("playing", 100, 5000, 1780000);
     unsub();
     expect(listener).not.toHaveBeenCalled();
   });

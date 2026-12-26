@@ -4,6 +4,8 @@ interface CassetteState {
   mode: "idle" | "playing" | "recording";
   position: number;
   length: number;
+  /** How many ticks of the machine's clock make a second: what position and length are counted in. 0 until the machine has said. */
+  clockHz: number;
   fileName: string | null;
   recordedData: Uint8Array | null;
 
@@ -14,6 +16,7 @@ interface CassetteState {
     mode: "idle" | "playing" | "recording",
     position: number,
     length: number,
+    clockHz: number,
   ) => void;
   setFileName: (name: string | null) => void;
   setRecordedData: (data: Uint8Array | null) => void;
@@ -25,6 +28,7 @@ export const useCassetteStore = create<CassetteState>((set) => ({
   mode: "idle",
   position: 0,
   length: 0,
+  clockHz: 0,
   fileName: null,
   recordedData: null,
 
@@ -33,13 +37,13 @@ export const useCassetteStore = create<CassetteState>((set) => ({
   // values have not moved.
   setPosition: (position, length) =>
     set((s) => (s.position === position && s.length === length ? s : { position, length })),
-  setTransport: (mode, position, length) =>
+  setTransport: (mode, position, length, clockHz) =>
     set((s) =>
-      s.mode === mode && s.position === position && s.length === length
+      s.mode === mode && s.position === position && s.length === length && s.clockHz === clockHz
         ? s
-        : { mode, position, length },
+        : { mode, position, length, clockHz },
     ),
   setFileName: (fileName) => set({ fileName }),
   setRecordedData: (recordedData) => set({ recordedData }),
-  reset: () => set({ mode: "idle", position: 0, length: 0, fileName: null, recordedData: null }),
+  reset: () => set({ mode: "idle", position: 0, length: 0, clockHz: 0, fileName: null, recordedData: null }),
 }));

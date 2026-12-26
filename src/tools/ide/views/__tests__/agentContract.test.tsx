@@ -1277,6 +1277,40 @@ runAgentContracts({
         input: { op: "load", file: { name: "game.cas", base64: base64([0x55, 0x55]) } },
         assert: (outcome) => expect(result(outcome)).toMatchObject({ tape: "game.cas" }),
       },
+      {
+        // Stop took the tape out of the machine's deck, and the answer went on naming it.
+        name: "stops a tape where it is and keeps it in the deck, then rewinds it",
+        input: { op: "stop" },
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1" })).toMatchObject({ ok: true });
+          expect(await call("ide_use_cassette", { op: "load", file: { name: "game.cas", base64: base64(new Array<number>(20).fill(0x55)) } })).toMatchObject({ ok: true });
+        },
+        assert: async (outcome, { call }) => {
+          const stopped = result(outcome);
+          expect(stopped).toMatchObject({ mode: "idle", tape: "game.cas", position: 0, positionSeconds: 0 });
+          // The tape is still there, and its length is told in seconds as well.
+          expect(stopped.length).toBeGreaterThan(0);
+          expect(stopped.lengthSeconds).toBeCloseTo(stopped.length / 1780000, 1);
+
+          expect(result(await call("ide_use_cassette", { op: "rewind" }))).toMatchObject({ mode: "playing", tape: "game.cas", position: 0, length: stopped.length });
+        },
+      },
+      {
+        name: "says the deck holds no tape to rewind",
+        input: { op: "rewind" },
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1" })).toMatchObject({ ok: true });
+        },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("The deck holds no tape.") } }),
+      },
+      {
+        name: "says a machine has no cassette interface to stop",
+        input: { op: "stop" },
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "kim1" })).toMatchObject({ ok: true });
+        },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("This machine has no cassette interface.") } }),
+      },
     ],
 
     ide_use_disk: [

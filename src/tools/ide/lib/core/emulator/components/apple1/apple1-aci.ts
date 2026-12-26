@@ -115,6 +115,15 @@ export class Apple1ACI implements BusComponent {
     this.tape.loadTransitions(transitions);
   }
 
+  // The card has no line to the deck's motor: a stopped tape starts again from its beginning.
+  stop(): void {
+    this.tape.stop();
+  }
+
+  rewind(): void {
+    this.tape.rewind();
+  }
+
   eject(): void {
     this.tape.eject();
   }

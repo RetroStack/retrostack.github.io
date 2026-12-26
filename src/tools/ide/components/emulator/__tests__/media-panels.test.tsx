@@ -2,7 +2,7 @@
  * The cassette deck and the floppy drives, by their buttons and by a file
  * dropped on them: what the machine is told, and what the panel then shows.
  */
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import CassetteDeckPanel from "@/tools/ide/components/emulator/CassetteDeckPanel";
 import FloppyDrivePanel from "@/tools/ide/components/emulator/FloppyDrivePanel";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
@@ -25,11 +25,17 @@ let told: string[];
 
 beforeEach(() => {
   told = [];
-  useCassetteStore.getState().setFileName(null);
+  useCassetteStore.getState().reset();
   useDiskStore.getState().reset();
   useActionsStore.setState({
     onCassetteLoad: (data, name) => told.push(`tape ${name} [${[...data]}]`),
     onCassetteEject: () => told.push("tape out"),
+    // The deck answers Stop and Rewind with what it then holds.
+    request: (command) => {
+      told.push(command.type);
+      const { length } = useCassetteStore.getState();
+      return Promise.resolve({ type: "cassetteState", mode: command.type === "cassetteRewind" ? "playing" : "idle", position: command.type === "cassetteRewind" ? 0 : 400, length, clockHz: 1000 });
+    },
     onDiskLoad: (drive, data, format) => told.push(`disk ${drive} ${data.length} bytes as "${format}"`),
     onDiskEject: (drive) => told.push(`disk out of ${drive}`),
   });
@@ -69,6 +75,96 @@ describe("the cassette deck", () => {
 
     expect(told).toEqual(["tape game.cas [1]", "tape out"]);
     expect(screen.getByText("No tape")).toBeInTheDocument();
+  });
+});
+
+/*
+ * Stop took the tape out of the deck and left its name on show. A tape played
+ * to its end could not be played again. And the tape's length, which is time,
+ * was shown as kilobytes.
+ */
+describe("the cassette deck's transport", () => {
+  const button = (name: string) => screen.getByRole("button", { name });
+  /** A tape in the deck: a thousand ticks of a clock that ticks a thousand times a second. */
+  function tapeInTheDeck(mode: "idle" | "playing" | "recording" = "playing", position = 250) {
+    act(() => {
+      useCassetteStore.getState().setFileName("game.cas");
+      useCassetteStore.getState().setTransport(mode, position, 1000, 1000);
+    });
+  }
+
+  it("holds the tape at Stop: the machine is asked to stop, and the deck still shows the tape", async () => {
+    render(<CassetteDeckPanel />);
+    tapeInTheDeck();
+    expect(screen.getByText("Playing: game.cas")).toBeInTheDocument();
+
+    fireEvent.click(button("Stop"));
+
+    await waitFor(() => expect(screen.getByText("Loaded: game.cas")).toBeInTheDocument());
+    expect(told).toEqual(["cassetteStop"]);
+    expect(useCassetteStore.getState()).toMatchObject({ mode: "idle", position: 400, length: 1000, fileName: "game.cas" });
+    expect(button("Stop")).toBeDisabled();
+  });
+
+  it("rewinds the tape, and plays it from its start", async () => {
+    render(<CassetteDeckPanel />);
+    tapeInTheDeck("idle", 1000);
+
+    fireEvent.click(button("Rewind"));
+
+    await waitFor(() => expect(screen.getByText("Playing: game.cas")).toBeInTheDocument());
+    expect(told).toEqual(["cassetteRewind"]);
+    expect(useCassetteStore.getState()).toMatchObject({ mode: "playing", position: 0 });
+  });
+
+  it("offers Rewind only for a tape, and not while one is being recorded", () => {
+    render(<CassetteDeckPanel />);
+    expect(button("Rewind")).toBeDisabled();
+
+    tapeInTheDeck("playing");
+    expect(button("Rewind")).toBeEnabled();
+
+    tapeInTheDeck("recording");
+    expect(button("Rewind")).toBeDisabled();
+  });
+
+  it("says where the tape stands and how long it is as time: T-states were shown as kilobytes", () => {
+    render(<CassetteDeckPanel />);
+    act(() => {
+      useCassetteStore.getState().setFileName("game.cas");
+      // 65 seconds into a tape of 125, on a machine whose clock runs at 1.78 MHz.
+      useCassetteStore.getState().setTransport("playing", 65 * 1_780_000, 125 * 1_780_000, 1_780_000);
+    });
+
+    expect(screen.getByText("1m 05s of 2m 05s")).toBeInTheDocument();
+    expect(screen.queryByText(/\bKB\b|\bMB\b/)).toBeNull();
+    expect(screen.getByText("52%")).toBeInTheDocument();
+  });
+
+  it("says how long a recording has run", () => {
+    render(<CassetteDeckPanel />);
+    act(() => useCassetteStore.getState().setTransport("recording", 12_300, 0, 1000));
+
+    expect(screen.getByText("Recording...")).toBeInTheDocument();
+    expect(screen.getByText("12.3s")).toBeInTheDocument();
+  });
+
+  it("shows a tape that has played to its end as at its end, however far the clock ran past it", () => {
+    render(<CassetteDeckPanel />);
+    tapeInTheDeck("idle", 1004);
+
+    expect(screen.getByText("1.0s of 1.0s")).toBeInTheDocument();
+    expect(screen.getByText("100%")).toBeInTheDocument();
+  });
+
+  it("says why when the machine cannot stop or rewind", async () => {
+    useActionsStore.setState({ request: () => Promise.resolve({ type: "error", message: "This machine has no cassette interface." }) });
+    render(<CassetteDeckPanel />);
+    tapeInTheDeck();
+
+    fireEvent.click(button("Rewind"));
+
+    await waitFor(() => expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual(["The tape was not rewound: This machine has no cassette interface."]));
   });
 });
 

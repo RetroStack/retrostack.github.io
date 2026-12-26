@@ -16,7 +16,6 @@ interface ActionsState {
   onSaveSource: (() => void) | null;
   onCassetteLoad: ((data: Uint8Array, filename: string) => void) | null;
   onCassetteRecord: (() => void) | null;
-  onCassetteStop: (() => void) | null;
   onCassetteEject: (() => void) | null;
   onDiskLoad: ((drive: number, data: Uint8Array, format: string) => void) | null;
   onDiskEject: ((drive: number) => void) | null;
@@ -45,7 +44,6 @@ const NO_ACTIONS = {
   onSaveSource: null,
   onCassetteLoad: null,
   onCassetteRecord: null,
-  onCassetteStop: null,
   onCassetteEject: null,
   onDiskLoad: null,
   onDiskEject: null,

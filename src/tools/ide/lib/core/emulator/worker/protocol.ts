@@ -59,7 +59,10 @@ export type WorkerCommand =
   | { type: "refreshDebugInfo" }
   | { type: "cassetteLoad"; data: ArrayBuffer; filename?: string }
   | { type: "cassetteRecord" }
-  | { type: "cassetteStop" }
+  /** Stop a playing tape where it is, or end a recording. Answered with what the deck then holds. */
+  | ({ type: "cassetteStop" } & Requested)
+  /** Wind the tape back to its start and play it from there. Answered the same way. */
+  | ({ type: "cassetteRewind" } & Requested)
   | { type: "cassetteEject" }
   | { type: "diskLoad"; drive: number; data: ArrayBuffer; format: string }
   | { type: "diskEject"; drive: number }
@@ -161,7 +164,8 @@ export type WorkerEvent =
   | { type: "memoryMap"; regions: MemoryRegion[] }
   | { type: "throttleChanged"; throttled: boolean }
   | { type: "executionLog"; entries: ExecutionLogEntry[] }
-  | { type: "cassetteState"; mode: "idle" | "playing" | "recording"; position: number; length: number }
+  /** The deck: where the tape stands and how long it is, in ticks of the machine's clock, and how many of those make a second. */
+  | ({ type: "cassetteState"; mode: "idle" | "playing" | "recording"; position: number; length: number; clockHz: number } & Requested)
   | { type: "cassetteData"; data: ArrayBuffer }
   | { type: "diskState"; drives: { drive: number; track: number; loaded: boolean }[] }
   | ({ type: "diskData"; drive: number; data: ArrayBuffer } & Requested)

@@ -1924,3 +1924,126 @@ describe("the Stringy Floppy's wafer", () => {
     expect(of("error").map((error) => [error.requestId, error.message])).toEqual([[14, "The Stringy Floppy is not plugged in."]]);
   });
 });
+
+/*
+ * Stop took the tape out of the deck, while the deck went on showing it
+ * loaded. A tape played to its end stayed there until its file was loaded
+ * again. And the deck said how long a tape was only while it played.
+ */
+describe("the cassette deck's transport", () => {
+  const PROGRAM = 0x4200;
+  // LD A,04H / OUT (FFH),A: the motor on. Then round and round.
+  const MOTOR_ON = [0x3e, 0x04, 0xd3, 0xff, 0x18, 0xfe];
+  // XOR A / OUT (FFH),A / LD A,04H / OUT (FFH),A: the motor off, and on again.
+  const MOTOR_OFF_THEN_ON = [0xaf, 0xd3, 0xff, 0x3e, 0x04, 0xd3, 0xff, 0x18, 0xfe];
+  /** A frame of the Model I, in T-states. */
+  const FRAME = 1780000 / 60;
+
+  function machineWithATape(bytes: number) {
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "cassetteLoad", data: new Uint8Array(bytes).fill(0x55).buffer, filename: "tape.cas" });
+  }
+  function run(program: number[], frames = 1) {
+    send({ type: "writeMemory", address: PROGRAM, data: program });
+    send({ type: "writeRegister", register: "pc", value: PROGRAM });
+    for (let i = 0; i < frames; i++) runOneFrame();
+  }
+  /** What the deck last said of itself. */
+  const deck = () => of("cassetteState").at(-1)!;
+
+  it("says what the deck holds as soon as a tape goes in, and how fast the machine's clock runs", () => {
+    send({ type: "loadMachine", configJson: trs80 });
+    events = [];
+
+    send({ type: "cassetteLoad", data: new Uint8Array(4).fill(0x55).buffer, filename: "tape.cas" });
+
+    // No frame has run: a paused machine's deck showed nothing of the tape.
+    expect(of("cassetteState")).toHaveLength(1);
+    expect(deck()).toMatchObject({ mode: "playing", position: 0, clockHz: 1780000 });
+    expect(deck().length).toBeGreaterThan(FRAME);
+  });
+
+  it("plays a tape to its end, keeps it, and plays it again once it is rewound", () => {
+    machineWithATape(1);
+    const length = deck().length;
+    run(MOTOR_ON, 3 + Math.ceil(length / FRAME));
+
+    // At its end: still in the deck, and as long as it was.
+    expect(deck().mode).toBe("idle");
+    expect(deck().length).toBe(length);
+    expect(deck().position).toBeGreaterThanOrEqual(length);
+
+    events = [];
+    send({ type: "cassetteRewind", requestId: 5 });
+    expect(of("cassetteState")).toHaveLength(1);
+    expect(deck()).toMatchObject({ mode: "playing", position: 0, length, requestId: 5 });
+
+    runOneFrame();
+    expect(deck().position).toBeGreaterThan(0);
+    for (let i = 0; i < 3 + Math.ceil(length / FRAME); i++) runOneFrame();
+    expect(deck().mode).toBe("idle");
+    expect(deck().position).toBeGreaterThanOrEqual(length);
+  });
+
+  it("holds the tape at Stop, and goes on with it when the motor comes on again", () => {
+    machineWithATape(100);
+    const length = deck().length;
+    run(MOTOR_ON, 3);
+    const playing = deck();
+    expect(playing.mode).toBe("playing");
+    expect(playing.position).toBeGreaterThan(2 * FRAME);
+
+    events = [];
+    send({ type: "cassetteStop", requestId: 6 });
+
+    // Stop ejected the tape: the deck was idle, and no tape was in it.
+    expect(deck()).toMatchObject({ mode: "idle", position: playing.position, length, requestId: 6 });
+
+    // The motor runs on, and the tape is held.
+    runOneFrame();
+    expect(deck()).toMatchObject({ mode: "idle", position: playing.position, length });
+
+    run(MOTOR_OFF_THEN_ON);
+    expect(deck().mode).toBe("playing");
+    // The same tape, further on: from its start it would stand at one frame.
+    expect(deck().position).toBeGreaterThan(playing.position);
+    expect(deck().position).toBeLessThan(length);
+  });
+
+  it("still ends a recording at Stop, and hands over what was recorded", () => {
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "cassetteRecord" });
+    expect(deck().mode).toBe("recording");
+    events = [];
+
+    send({ type: "cassetteStop", requestId: 7 });
+
+    expect(of("cassetteData")).toHaveLength(1);
+    expect(deck()).toMatchObject({ mode: "idle", requestId: 7 });
+  });
+
+  it("says the deck is empty once the tape is taken out", () => {
+    machineWithATape(4);
+    events = [];
+
+    send({ type: "cassetteEject" });
+
+    expect(deck()).toMatchObject({ mode: "idle", position: 0, length: 0 });
+  });
+
+  it("tells whoever asks that a machine has no cassette interface, and says nothing unasked", () => {
+    send({ type: "loadMachine", configJson: kim1 });
+    events = [];
+
+    send({ type: "cassetteStop" });
+    send({ type: "cassetteRewind" });
+    expect(events).toEqual([]);
+
+    send({ type: "cassetteStop", requestId: 8 });
+    send({ type: "cassetteRewind", requestId: 9 });
+    expect(of("error").map((error) => [error.requestId, error.message])).toEqual([
+      [8, "This machine has no cassette interface."],
+      [9, "This machine has no cassette interface."],
+    ]);
+  });
+});

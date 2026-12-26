@@ -423,7 +423,6 @@ export function Page() {
       onBuildAndRun: handleBuildAndRun,
       onCassetteLoad: worker.loadCassette,
       onCassetteRecord: () => worker.send({ type: "cassetteRecord" }),
-      onCassetteStop: () => worker.send({ type: "cassetteStop" }),
       onCassetteEject: () => worker.send({ type: "cassetteEject" }),
       onDiskLoad: worker.loadDisk,
       onDiskEject: (drive) => worker.send({ type: "diskEject", drive }),

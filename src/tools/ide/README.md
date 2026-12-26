@@ -342,7 +342,7 @@ A comprehensive cassette tape subsystem with format conversion, encoding/decodin
 
 ### Cassette Deck Panel
 
-The emulator includes a visual cassette deck interface with play, record, and stop controls, tape position indicator, and file loading. Load tape images to play back into the emulated system, or record output to capture data saved by programs.
+The emulator includes a visual cassette deck with Load, Rec, Stop, Rewind and Eject, a tape position indicator, and file loading. Load a tape image to play it into the emulated system, or record to capture what a program saves. A loaded tape plays as the machine runs its motor. Stop holds the tape where it is: a TRS-80 takes it on when it next starts the motor. Rewind plays a tape again from its start, which is how one that has played to its end is played again. Where the tape stands and how long it is are shown as time.
 
 ### Tape Format Converter
 

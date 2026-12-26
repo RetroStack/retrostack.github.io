@@ -899,6 +899,28 @@ function handleRefreshDebugInfo(_cmd: Cmd<"refreshDebugInfo">) {
   sendDebugInfo();
 }
 
+/**
+ * What the deck holds now. Every frame says it, and so does whatever was just
+ * done to the deck: a machine that is not running shows its tape too.
+ */
+function postCassetteState(requestId?: number) {
+  if (!machine || !cachedCassetteIO) return;
+  post({
+    type: "cassetteState",
+    mode: cachedCassetteIO.mode,
+    position: cachedCassetteIO.tStateCounter,
+    // A tape in the deck has its length whether or not it is moving. A recording has none yet.
+    length: cachedCassetteIO.mode === "recording" ? 0 : (cachedCassetteIO.getState().cassetteLength as number),
+    clockHz: machine.config.clockSpeedHz,
+    requestId,
+  });
+}
+
+/** A machine with no deck says so to whoever asked. A command nobody waits on is dropped, as it was. */
+function noCassetteInterface(requestId: number | undefined) {
+  if (requestId !== undefined) post({ type: "error", message: "This machine has no cassette interface.", requestId });
+}
+
 function handleCassetteLoad(cmd: Cmd<"cassetteLoad">) {
   if (!cachedCassetteIO) return;
   const casData = new Uint8Array(cmd.data);
@@ -935,27 +957,38 @@ function handleCassetteLoad(cmd: Cmd<"cassetteLoad">) {
       message: `Could not load "${label}": ${errorMessage(e)}`,
     });
   }
+  postCassetteState();
 }
 
 function handleCassetteRecord(_cmd: Cmd<"cassetteRecord">) {
   if (!cachedCassetteIO) return;
   cachedCassetteIO.startRecording();
+  postCassetteState();
 }
 
-function handleCassetteStop(_cmd: Cmd<"cassetteStop">) {
-  if (!cachedCassetteIO) return;
+function handleCassetteStop(cmd: Cmd<"cassetteStop">) {
+  if (!cachedCassetteIO) return noCassetteInterface(cmd.requestId);
   if (cachedCassetteIO.mode === "recording") {
     const data = cachedCassetteIO.stopRecording();
     const buf = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
     post({ type: "cassetteData", data: buf });
   } else {
-    cachedCassetteIO.eject();
+    // The tape stays in the deck, where it is. It was ejected here, and the deck went on showing it.
+    cachedCassetteIO.stop();
   }
+  postCassetteState(cmd.requestId);
+}
+
+function handleCassetteRewind(cmd: Cmd<"cassetteRewind">) {
+  if (!cachedCassetteIO) return noCassetteInterface(cmd.requestId);
+  cachedCassetteIO.rewind();
+  postCassetteState(cmd.requestId);
 }
 
 function handleCassetteEject(_cmd: Cmd<"cassetteEject">) {
   if (!cachedCassetteIO) return;
   cachedCassetteIO.eject();
+  postCassetteState();
 }
 
 function handleDiskLoad(cmd: Cmd<"diskLoad">) {
@@ -1365,6 +1398,7 @@ const handlers: CommandHandlers = {
   cassetteLoad: handleCassetteLoad,
   cassetteRecord: handleCassetteRecord,
   cassetteStop: handleCassetteStop,
+  cassetteRewind: handleCassetteRewind,
   cassetteEject: handleCassetteEject,
   diskLoad: handleDiskLoad,
   diskEject: handleDiskEject,
@@ -1704,16 +1738,7 @@ function sendFrame() {
   }
 
   // Report cassette state for any machine with a cassette interface
-  if (cachedCassetteIO) {
-    post({
-      type: "cassetteState",
-      mode: cachedCassetteIO.mode,
-      position: cachedCassetteIO.tStateCounter,
-      length: cachedCassetteIO.mode === "playing"
-        ? (cachedCassetteIO.getState().cassetteLength as number)
-        : 0,
-    });
-  }
+  postCassetteState();
 
   // Report disk state for any machine with a floppy controller
   if (cachedDiskIO) {

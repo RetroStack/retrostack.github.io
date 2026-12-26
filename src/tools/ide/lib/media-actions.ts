@@ -24,6 +24,25 @@ export function loadCassette(name: string, bytes: Uint8Array): void {
   useActionsStore.getState().onCassetteLoad?.(bytes, name);
 }
 
+/** Ask the deck to do something, and put what it then holds where its panel reads it. Rejects with the machine's reason. */
+async function askDeck(command: { type: "cassetteStop" } | { type: "cassetteRewind" }): Promise<void> {
+  const request = useActionsStore.getState().request;
+  if (!request) throw new Error("No machine is running.");
+  const answer = await request(command);
+  if (answer.type !== "cassetteState") throw new Error(answer.type === "error" ? answer.message : `The emulator answered ${answer.type}.`);
+  useCassetteStore.getState().setTransport(answer.mode, answer.position, answer.length, answer.clockHz);
+}
+
+/** Stops the tape where it is, and leaves it in the deck. A recording is ended, and what was recorded is handed over. */
+export function stopCassette(): Promise<void> {
+  return askDeck({ type: "cassetteStop" });
+}
+
+/** Winds the tape back to its start and plays it from there. */
+export function rewindCassette(): Promise<void> {
+  return askDeck({ type: "cassetteRewind" });
+}
+
 /** Takes the tape out of the deck. */
 export function ejectCassette(): void {
   useActionsStore.getState().onCassetteEject?.();
