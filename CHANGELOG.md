@@ -4696,3 +4696,8 @@ Landed early, as the part needed before Phase 2:
   TRS-80 tape as a `.cas`, any other tape's bytes as a `.bin`, so
   a WAV recording becomes the `.cas` an emulator loads. For agents:
   `tape_convert_tape` takes `to: "raw"`.
+- The Intel HEX and S-record writers and readers are shared code.
+  They were the Binary ROM Editor's, and the IDE, which builds
+  programs for the same machines, could not use them. They are in
+  `src/core/lib/rom/` now, with the size limit a reader works to
+  given by whoever reads. Nothing changes in the Binary ROM Editor.

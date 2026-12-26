@@ -15,7 +15,7 @@
  * - S8: Start address for S2 records (24-bit)
  * - S9: Start address for S1 records (16-bit, end of file)
  *
- * @module lib/binary-editor/export/sRecord
+ * @module core/lib/rom/sRecordWriter
  */
 
 /**

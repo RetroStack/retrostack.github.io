@@ -15,8 +15,8 @@ import {
   parseImport,
   IMPORT_FORMATS,
 } from "@/tools/binary-editor/lib/import/formats";
-import { IntelHexParseError } from "@/tools/binary-editor/lib/import/intelHex";
-import { SRecordParseError } from "@/tools/binary-editor/lib/import/sRecord";
+import { IntelHexParseError } from "@/core/lib/rom/intelHexParser";
+import { SRecordParseError } from "@/core/lib/rom/sRecordParser";
 
 function makeFile(name: string, content: string): File {
   return new File([content], name);

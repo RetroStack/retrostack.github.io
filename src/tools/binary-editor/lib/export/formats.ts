@@ -7,8 +7,8 @@
  * @module lib/binary-editor/export/formats
  */
 
-import { toIntelHex, type IntelHexOptions } from "./intelHex";
-import { getSRecordExtension, sRecordFormatFor, toSRecord, type SRecordOptions } from "./sRecord";
+import { toIntelHex, type IntelHexOptions } from "@/core/lib/rom/intelHexWriter";
+import { getSRecordExtension, sRecordFormatFor, toSRecord, type SRecordOptions } from "@/core/lib/rom/sRecordWriter";
 import { toCArray, type CArrayOptions } from "./cArray";
 import { getAssemblyExtension, toAssembly, type AssemblyOptions } from "./assembly";
 import { downloadBytes, downloadText } from "@/core/lib/downloadFile";
@@ -189,7 +189,7 @@ export function downloadExport(result: ExportResult): void {
 }
 
 // Re-export types and functions from individual modules
-export { type IntelHexOptions } from "./intelHex";
-export { type SRecordOptions, type SRecordFormat } from "./sRecord";
+export { type IntelHexOptions } from "@/core/lib/rom/intelHexWriter";
+export { type SRecordOptions, type SRecordFormat } from "@/core/lib/rom/sRecordWriter";
 export { type CArrayOptions, type CArrayDataType } from "./cArray";
 export { type AssemblyOptions, type AssemblySyntax, type AssemblyNumberFormat, type AssemblyHexPrefix } from "./assembly";

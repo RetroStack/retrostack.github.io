@@ -18,7 +18,7 @@ import {
   type IntelHexOptions,
   type SRecordOptions,
 } from "@/tools/binary-editor/lib/export/formats";
-import { sRecordFormatFor, sRecordRangeProblem } from "@/tools/binary-editor/lib/export/sRecord";
+import { sRecordFormatFor, sRecordRangeProblem } from "@/core/lib/rom/sRecordWriter";
 import { parseOffset } from "@/tools/binary-editor/lib/utils/conversion";
 import type { RomLoadAddresses } from "@/core/lib/rom/handoff";
 

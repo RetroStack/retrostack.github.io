@@ -4,7 +4,7 @@
  * above; it named "line 0" for what is wrong with the file as a whole; and it
  * wrote a checksum of 05 as "5".
  */
-import { parseSRecord, SRecordParseError } from "../sRecord";
+import { parseSRecord, SRecordParseError } from "../sRecordParser";
 
 /** One byte at address 0, and the end record. */
 const DATA = "S1040000AA51";
@@ -55,5 +55,11 @@ describe("an S-Record file that spans more than the editor opens", () => {
     const far = "S30602000000AA4D";
 
     expect(() => parseSRecord([DATA, far, END].join("\n"))).toThrow("S-Record parse error: Data too large: 33,554,433 bytes is over the 16 MB limit");
+  });
+
+  it("is refused at the limit whoever reads it gives", () => {
+    const far = "S30602000000AA4D";
+
+    expect(() => parseSRecord([DATA, far, END].join("\n"), 0x10000)).toThrow("S-Record parse error: Data too large: 33,554,433 bytes is over the 64 KB limit");
   });
 });

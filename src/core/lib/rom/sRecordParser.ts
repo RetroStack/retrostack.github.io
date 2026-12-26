@@ -16,11 +16,13 @@
  * - S8: End record with 24-bit start address
  * - S9: End record with 16-bit start address
  *
- * @module lib/binary-editor/import/sRecord
+ * @module core/lib/rom/sRecordParser
  */
 
-import { MAX_FILE_SIZE, dataTooLargeMessage } from "@/tools/binary-editor/lib/storage/keys";
-import { byteToHex } from "@/tools/binary-editor/lib/utils/conversion";
+import { MAX_IMAGE_BYTES, dataTooLargeMessage } from "@/core/lib/rom/imageSize";
+
+/** A byte as two hex digits, for a message. */
+const byteToHex = (byte: number) => (byte & 0xff).toString(16).toUpperCase().padStart(2, "0");
 
 /**
  * S-Record parse result
@@ -166,7 +168,7 @@ function parseRecord(
  * @returns Parse result with binary data and metadata
  * @throws SRecordParseError if format is invalid
  */
-export function parseSRecord(content: string): SRecordParseResult {
+export function parseSRecord(content: string, maxBytes: number = MAX_IMAGE_BYTES): SRecordParseResult {
   // Every line is kept, so a record's index is its line in the file. Blank
   // ones are passed over where the records are read: dropped here, they made
   // every line number after them too small.
@@ -235,8 +237,8 @@ export function parseSRecord(content: string): SRecordParseResult {
 
   // Second pass: fill in data
   const size = maxAddress - minAddress + 1;
-  if (size > MAX_FILE_SIZE) {
-    throw new SRecordParseError(dataTooLargeMessage(size));
+  if (size > maxBytes) {
+    throw new SRecordParseError(dataTooLargeMessage(size, maxBytes));
   }
 
   const data = new Uint8Array(size);

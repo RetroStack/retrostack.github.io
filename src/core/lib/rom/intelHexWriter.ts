@@ -12,7 +12,7 @@
  *   - 01: End of File record
  *   - 04: Extended Linear Address (for addresses past 64 KB)
  *
- * @module lib/binary-editor/export/intelHex
+ * @module core/lib/rom/intelHexWriter
  */
 
 /**

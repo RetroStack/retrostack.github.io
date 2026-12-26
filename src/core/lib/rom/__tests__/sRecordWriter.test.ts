@@ -6,8 +6,8 @@
  * implementation's arithmetic proves the two agree with each other, not that
  * either agrees with the format.
  */
-import { getSRecordExtension, SRecordRangeError, sRecordFormatFor, sRecordRangeProblem, toSRecord } from "../sRecord";
-import { parseSRecord } from "@/tools/binary-editor/lib/import/sRecord";
+import { getSRecordExtension, SRecordRangeError, sRecordFormatFor, sRecordRangeProblem, toSRecord } from "../sRecordWriter";
+import { parseSRecord } from "@/core/lib/rom/sRecordParser";
 
 /** Independent checksum: one's complement of the low byte of the sum. */
 function expectedChecksum(payloadHex: string): string {

@@ -9,8 +9,8 @@
  * addresses linearly, which hid the defect in round trips.
  */
 
-import { toIntelHex } from "@/tools/binary-editor/lib/export/intelHex";
-import { parseIntelHex } from "@/tools/binary-editor/lib/import/intelHex";
+import { toIntelHex } from "@/core/lib/rom/intelHexWriter";
+import { parseIntelHex } from "@/core/lib/rom/intelHexParser";
 
 /** Parse the data records of a HEX string: [{ address, length, ela }] */
 function dataRecords(hex: string) {

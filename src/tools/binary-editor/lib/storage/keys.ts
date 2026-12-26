@@ -8,6 +8,7 @@
 
 import { DEFAULT_MAX_SNAPSHOTS } from "@/core/lib/storage/snapshotUtils";
 import { formatFileSize } from "@/core/lib/utils/formatting";
+import { dataTooLargeMessage as imageTooLargeMessage } from "@/core/lib/rom/imageSize";
 import {
   BINARY_EDITOR_STORES,
   createCommonStorageKeys,
@@ -188,5 +189,5 @@ export function handoffTooLargeMessage(): string {
 
 /** What an importer says of a file whose data would come to more than the editor opens. */
 export function dataTooLargeMessage(bytes: number): string {
-  return `Data too large: ${bytes.toLocaleString("en-US")} bytes is over the ${formatFileSize(MAX_FILE_SIZE)} limit`;
+  return imageTooLargeMessage(bytes, MAX_FILE_SIZE);
 }

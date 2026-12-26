@@ -6,7 +6,7 @@
  * opened as its own text, ":10000000..." in ASCII, where the ROM it describes
  * was meant. Only the Import page decoded one.
  */
-import { IntelHexParseError } from "@/tools/binary-editor/lib/import/intelHex";
+import { IntelHexParseError } from "@/core/lib/rom/intelHexParser";
 import { bytesForEditor } from "@/tools/binary-editor/lib/import/openFile";
 
 const text = (content: string) => new TextEncoder().encode(content);

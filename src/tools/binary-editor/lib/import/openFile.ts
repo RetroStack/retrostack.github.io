@@ -12,8 +12,8 @@
  */
 import { detectFormat, detectFormatFromExtension, isTextContent, loadAddressesOf, parseImport } from "@/tools/binary-editor/lib/import/formats";
 import type { RomLoadAddresses } from "@/core/lib/rom/handoff";
-import { IntelHexParseError } from "@/tools/binary-editor/lib/import/intelHex";
-import { SRecordParseError } from "@/tools/binary-editor/lib/import/sRecord";
+import { IntelHexParseError } from "@/core/lib/rom/intelHexParser";
+import { SRecordParseError } from "@/core/lib/rom/sRecordParser";
 
 /** The two formats that are a ROM written out as text. */
 export type RomTextFormat = "intel-hex" | "s-record";

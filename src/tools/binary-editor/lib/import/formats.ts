@@ -14,13 +14,14 @@
  * @module lib/binary-editor/import/formats
  */
 
-import { parseIntelHex, isIntelHex, IntelHexParseError, type IntelHexParseResult } from "./intelHex";
-import { parseSRecord, isSRecord, SRecordParseError, type SRecordParseResult } from "./sRecord";
+import { parseIntelHex, isIntelHex, IntelHexParseError, type IntelHexParseResult } from "@/core/lib/rom/intelHexParser";
+import { parseSRecord, isSRecord, SRecordParseError, type SRecordParseResult } from "@/core/lib/rom/sRecordParser";
 import { parseCArray, isCArray, CArrayParseError, type CArrayParseResult } from "./cArray";
 import { parseAssembly, isAssembly, AssemblyParseError, type AssemblyParseResult } from "./assembly";
 import { parseHexDump, isHexDump, HexDumpParseError, type HexDumpParseResult } from "./hexDump";
 import { errorMessage } from "@/core/lib/errors";
 import type { RomLoadAddresses } from "@/core/lib/rom/handoff";
+import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
 
 /**
  * Supported import format IDs
@@ -245,7 +246,7 @@ export function parseImport(
 
   switch (format) {
     case "intel-hex": {
-      const result: IntelHexParseResult = parseIntelHex(text);
+      const result: IntelHexParseResult = parseIntelHex(text, MAX_FILE_SIZE);
       return {
         data: result.data,
         format: "intel-hex",
@@ -257,7 +258,7 @@ export function parseImport(
     }
 
     case "s-record": {
-      const result: SRecordParseResult = parseSRecord(text);
+      const result: SRecordParseResult = parseSRecord(text, MAX_FILE_SIZE);
       return {
         data: result.data,
         format: "s-record",

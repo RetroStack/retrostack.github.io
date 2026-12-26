@@ -1,4 +1,4 @@
-import { IntelHexParseError, parseIntelHex } from "../intelHex";
+import { IntelHexParseError, parseIntelHex } from "../intelHexParser";
 
 describe("parseIntelHex", () => {
   it("treats an extended linear address of 0x8000 and above as a positive address", () => {
@@ -75,5 +75,14 @@ describe("an Intel HEX file that spans more than the editor opens", () => {
     const hex = [":01000000AA55", ":020000040200F8", ":01000000AA55", ":00000001FF"].join("\n");
 
     expect(() => parseIntelHex(hex)).toThrow("Intel HEX parse error: Data too large: 33,554,433 bytes is over the 16 MB limit");
+  });
+
+  it("is refused at the limit whoever reads it gives: a 64 KB machine takes no more than its memory", () => {
+    // One byte at 0000 and one at 1:0000, the first address past 64 KB.
+    const hex = [":01000000AA55", ":020000040001F9", ":01000000AA55", ":00000001FF"].join("\n");
+
+    expect(() => parseIntelHex(hex, 0x10000)).toThrow("Intel HEX parse error: Data too large: 65,537 bytes is over the 64 KB limit");
+    // The same file within a larger limit.
+    expect(parseIntelHex(hex, 0x20000).data).toHaveLength(0x10001);
   });
 });
