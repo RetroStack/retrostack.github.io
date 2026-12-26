@@ -352,5 +352,7 @@ export interface PreviewData {
     totalSize?: number;
     lineCount?: number;
     fileCount?: number;
+    /** A PDF's pages, of which an image preview is the first. */
+    pageCount?: number;
   };
 }

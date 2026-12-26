@@ -11,7 +11,8 @@
 
 import { unzipSync } from "fflate";
 import type { CharacterSet } from "@/tools/character-editor/lib/types";
-import { buildRomExport, isZippedSplit, romExportProblem, toRomEntries } from "@/tools/character-editor/lib/export/buildRomExport";
+import { buildRomExport, isZippedSplit, romExportProblem, sheetOptionsFor, toRomEntries } from "@/tools/character-editor/lib/export/buildRomExport";
+import { exportToReferenceSheet } from "@/tools/character-editor/lib/export/referenceSheet";
 import { formatByteSize } from "@/tools/character-editor/lib/export/multi";
 import { calculateBlocksByMode } from "@/tools/character-editor/lib/export/multiPreview";
 import { getRomColor, type FormatOptions, type PreviewData, type WizardRomEntry } from "@/tools/character-editor/lib/export/wizardTypes";
@@ -32,11 +33,28 @@ export function hexDumpHead(bytes: Uint8Array, limit = PREVIEW_HEX_BYTES): strin
   return rows.join("\n");
 }
 
+/** How many of a text file's lines the preview shows. */
+export const PREVIEW_TEXT_LINES = 40;
+/** The most characters of a text file the preview shows: JSON may be written on one line. */
+export const PREVIEW_TEXT_CHARACTERS = 8000;
+
+/** The start of a text file: its first lines, how many lines it has, and whether that is all of it. */
+export function textHead(text: string): { head: string; lineCount: number; whole: boolean } {
+  const lines = text.split("\n");
+  // A line break at the end closes the last line; it does not open another.
+  if (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
+  const body = lines.join("\n");
+  const head = lines.slice(0, PREVIEW_TEXT_LINES).join("\n").slice(0, PREVIEW_TEXT_CHARACTERS);
+  return { head, lineCount: lines.length, whole: head.length === body.length };
+}
+
 /**
- * The file Download would save under `filename`, as the last step shows it,
- * or null for a format the step has no preview of.
+ * The file Download would save under `filename`, as the last step shows it.
  *
  * - A binary: its first bytes as a hex dump, with its size.
+ * - Source code and JSON: their first lines, with how many there are.
+ * - A PNG, and a reference sheet saved as one: the picture.
+ * - A PDF: its first page as it is drawn, with how many pages there are.
  * - A zip: its files, a line each, by the names they are saved under.
  *
  * @throws what `buildRomExport` throws: a layout that cannot be built says why.
@@ -46,17 +64,38 @@ export async function buildRomExportPreview(
   loaded: ReadonlyMap<string, CharacterSet>,
   formatOptions: FormatOptions,
   filename: string,
-): Promise<PreviewData | null> {
+): Promise<PreviewData> {
+  // A PDF is not a picture a page can show. Its pages are: each is a sheet,
+  // drawn by the routine that draws a sheet saved as a PNG, so the first is
+  // drawn as a PNG and the PDF itself is not built.
+  if (formatOptions.format === "reference-sheet" && formatOptions.referenceSheetOptions.outputFormat === "pdf") {
+    const characterSets = roms.flatMap((rom) => loaded.get(rom.id) ?? []);
+    const first = characterSets[0];
+    if (!first) throw new Error("No character sets loaded");
+    const page = await exportToReferenceSheet(first.characters, first.config, sheetOptionsFor(first, formatOptions, characterSets.length > 1));
+    return { type: "image", content: page, meta: { pageCount: characterSets.length } };
+  }
+
   const built = await buildRomExport(roms, loaded, formatOptions, filename);
   if (built.filename.endsWith(".zip")) {
     const files = Object.entries(unzipSync(new Uint8Array(await built.blob.arrayBuffer())));
     return { type: "files", content: files.map(([name, data]) => `${name}  ${formatByteSize(data.length)}`).join("\n"), meta: { fileCount: files.length } };
   }
-  if (formatOptions.format === "binary") {
-    const bytes = new Uint8Array(await built.blob.arrayBuffer());
-    return { type: "hex", content: hexDumpHead(bytes), meta: { totalSize: bytes.length } };
+  switch (formatOptions.format) {
+    case "binary": {
+      const bytes = new Uint8Array(await built.blob.arrayBuffer());
+      return { type: "hex", content: hexDumpHead(bytes), meta: { totalSize: bytes.length } };
+    }
+    case "source-code":
+    case "json": {
+      const text = await built.blob.text();
+      const { head, lineCount } = textHead(text);
+      return { type: formatOptions.format === "json" ? "json" : "code", content: head, meta: { lineCount, totalSize: text.length } };
+    }
+    case "png":
+    case "reference-sheet":
+      return { type: "image", content: built.blob };
   }
-  return null;
 }
 
 /** One run of a binary: a ROM, or what a layout puts around it. */

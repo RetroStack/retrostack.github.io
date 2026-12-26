@@ -2,7 +2,7 @@
 
 import { formatCount } from "@/core/lib/utils/formatting";
 import { formatByteSize } from "@/tools/character-editor/lib/export/multi";
-import { PREVIEW_HEX_BYTES } from "@/tools/character-editor/lib/export/romExportPreview";
+import { PREVIEW_HEX_BYTES, PREVIEW_TEXT_CHARACTERS } from "@/tools/character-editor/lib/export/romExportPreview";
 import type { ExportFilePreview as ExportFilePreviewState } from "@/tools/character-editor/views/rom-export/useExportFilePreview";
 
 interface ExportFilePreviewProps {
@@ -13,12 +13,20 @@ interface ExportFilePreviewProps {
 
 const address = (value: number) => value.toString(16).toUpperCase().padStart(4, "0");
 
+/** How much of a text file is shown: all of it, its first lines, or the start of one long line. */
+function textCaption(shown: string, lineCount: number, totalSize: number): string {
+  const shownLines = shown.split("\n").length;
+  if (shown.length >= totalSize || (shownLines === lineCount && shown.length < PREVIEW_TEXT_CHARACTERS)) return `All ${formatCount(lineCount, "line")}`;
+  if (shownLines < lineCount) return `First ${shownLines} of ${formatCount(lineCount, "line")}`;
+  return `The start of ${formatCount(lineCount, "line")} (${formatByteSize(totalSize)})`;
+}
+
 /**
  * What the file holds, on the wizard's last step: made from the file Download
  * saves, so what is shown is what is saved.
  */
 export function ExportFilePreview({ state, filename }: ExportFilePreviewProps) {
-  const { preview, building, error, addresses } = state;
+  const { preview, imageUrl, building, error, addresses } = state;
 
   return (
     <div className="space-y-3">
@@ -51,12 +59,27 @@ export function ExportFilePreview({ state, filename }: ExportFilePreviewProps) {
             );
           })}
         </ul>
-      ) : (
-        <div className="bg-black/30 rounded-lg p-4 text-center">
-          <p className="text-sm text-gray-300">{filename}</p>
-          <p className="text-xs text-gray-400 mt-1">The Preview panel shows the first set&apos;s characters.</p>
+      ) : (preview?.type === "code" || preview?.type === "json") && typeof preview.content === "string" ? (
+        <div>
+          <pre aria-label={`First lines of ${filename}`} className="bg-black/30 rounded-lg p-3 max-h-80 overflow-auto text-[11px] leading-relaxed font-mono text-gray-200 whitespace-pre-wrap break-all">
+            {preview.content}
+          </pre>
+          <p className="text-xs text-gray-400 mt-1">{textCaption(preview.content, preview.meta?.lineCount ?? 0, preview.meta?.totalSize ?? 0)}</p>
         </div>
-      )}
+      ) : preview?.type === "image" && imageUrl ? (
+        <div>
+          <div className="bg-black/30 rounded-lg p-3 max-h-80 overflow-auto">
+            {/* The file's own picture, at any size: the optimizer has nothing to add to a blob address. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={imageUrl} alt={`Preview of ${filename}`} className="max-w-full mx-auto" style={{ imageRendering: "pixelated" }} />
+          </div>
+          {preview.meta?.pageCount !== undefined && (
+            <p className="text-xs text-gray-400 mt-1">
+              {preview.meta.pageCount > 1 ? `Page 1 of ${preview.meta.pageCount}, as it is drawn` : "The page, as it is drawn"}
+            </p>
+          )}
+        </div>
+      ) : null}
 
       {addresses && addresses.length > 0 && (
         <table aria-label="Address map" className="w-full text-xs">

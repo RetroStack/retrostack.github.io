@@ -25,7 +25,8 @@ import {
   exportToCombinedCHeader,
   exportToSourceCodeZip,
 } from "@/tools/character-editor/lib/export/sourceCodeMulti";
-import type { FormatOptions, SourceCodeFormatOptions, WizardRomEntry } from "@/tools/character-editor/lib/export/wizardTypes";
+import type { ReferenceSheetOptions } from "@/tools/character-editor/lib/export/types";
+import type { FormatOptions, ReferenceSheetFormatOptions, SourceCodeFormatOptions, WizardRomEntry } from "@/tools/character-editor/lib/export/wizardTypes";
 
 /** The wizard's ROMs as the multi-ROM layouts take them, each with its own colour. */
 /** The three settings that say how a row of pixels is laid into bytes. */
@@ -147,6 +148,15 @@ export function exportFilename(filename: string, formatOptions: FormatOptions, r
   }
 }
 
+/**
+ * The options one set's sheet is drawn with. It is titled with the set's
+ * name, unless it is the one sheet of an export that was given a title.
+ */
+export function sheetOptionsFor(cs: CharacterSet, formatOptions: ReferenceSheetFormatOptions, multi: boolean): ReferenceSheetOptions {
+  const { referenceSheetOptions } = formatOptions;
+  return { ...referenceSheetOptions, title: (!multi && referenceSheetOptions.title) || cs.metadata.name };
+}
+
 /** The file the wizard's Download saves, and the name it saves it under. */
 export async function buildRomExport(
   roms: readonly WizardRomEntry[],
@@ -204,7 +214,7 @@ export async function buildRomExport(
           : { blob: await exportToReferenceSheetZip(characterSets, formatOptions), filename: name };
       }
       const cs = characterSets[0];
-      const sheetOptions = { ...formatOptions.referenceSheetOptions, title: formatOptions.referenceSheetOptions.title || cs.metadata.name };
+      const sheetOptions = sheetOptionsFor(cs, formatOptions, false);
       return pdf
         ? { blob: await exportToReferenceSheetPdf(cs.characters, cs.config, sheetOptions), filename: name }
         : { blob: await exportToReferenceSheet(cs.characters, cs.config, sheetOptions), filename: name };

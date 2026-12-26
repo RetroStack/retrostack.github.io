@@ -4238,3 +4238,11 @@ Landed early, as the part needed before Phase 2:
     shows the mirrors after the first as one row, and a set with no
     characters shows as the filler its file is. Counting that set's
     mirrors had no end.
+  - Source code and JSON show their first 40 lines, with how many
+    there are; JSON written on one line shows its start.
+  - A PNG, and a reference sheet saved as one, show the picture. A
+    PDF shows its first page as it is drawn, with the page count: a
+    page cannot show the PDF itself, and its pages are drawn by the
+    routine that draws the PNG. The picture's address is released
+    when another preview takes its place and when the step is left.
+  - The zips several ROMs are saved as list their files.

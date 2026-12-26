@@ -186,6 +186,33 @@ describe("the download step", () => {
     expect(screen.queryByRole("table", { name: "Address map" })).toBeNull();
   });
 
+  it("shows source code's lines, and JSON's, as the file has them", async () => {
+    seed("a", "Alpha", 4);
+    await openDownload("ids=a&format=source-code&step=4&fn=alpha.h");
+
+    const code = await screen.findByLabelText("First lines of alpha.h");
+    expect(code.textContent).toContain("#ifndef");
+    expect(screen.getByText(/^All \d+ lines$/)).toBeInTheDocument();
+    expect(screen.queryByRole("table", { name: "Address map" })).toBeNull();
+  });
+
+  it("shows a PNG as its picture, and lets the picture go when the step is left", async () => {
+    const made: string[] = [];
+    URL.createObjectURL = jest.fn(() => `blob:preview-${made.push("")}`);
+    URL.revokeObjectURL = jest.fn();
+    seed("a", "Alpha", 4);
+    await openDownload("ids=a&format=png&step=4&fn=alpha.png");
+    const user = userEvent.setup();
+
+    expect(await screen.findByAltText("Preview of alpha.png")).toHaveAttribute("src", "blob:preview-1");
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: /^back$/i }));
+
+    expect(screen.queryByAltText("Preview of alpha.png")).toBeNull();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:preview-1");
+  });
+
   it("names the file a default reference sheet is saved as, which is a PNG", async () => {
     seed("a", "Alpha", 4);
     await openDownload("ids=a&format=reference-sheet&step=4&fn=alpha.pdf");
