@@ -78,7 +78,7 @@ Fifteen complete machine configurations are provided, each defining the CPU, mem
 | Machine | Description |
 |---------|-------------|
 | **Apple I** | Steve Wozniak's first computer. A minimalist 6502 system with 4 KB RAM, the Woz Monitor ROM, PIA-based keyboard input, and a 40x24 terminal display. Includes Apple Cassette Interface (ACI) for tape storage. |
-| **Commodore 64** | The best-selling home computer of all time. Features a 6510 CPU, 64 KB RAM, VIC-II graphics chip, SID sound chip, dual CIA I/O chips, and BASIC v2 ROM. |
+| **Commodore 64** | The best-selling home computer of all time. Features a 6510 CPU, 64 KB RAM, VIC-II graphics chip, SID sound chip, dual CIA I/O chips, and BASIC v2 ROM. The SID is a simplified one, and it sounds: three voices with the chip's four waveforms and its envelopes, at the master volume. It has no filter, ring modulation or hard sync. |
 
 ### 6800 Systems
 

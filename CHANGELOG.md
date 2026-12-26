@@ -4660,3 +4660,9 @@ Landed early, as the part needed before Phase 2:
   frame. A browser holds sound back until the page has been clicked:
   the status bar says so, and for agents `ide_get_state` reports
   `audio: "needs-user-gesture"`.
+- The IDE's Commodore 64 makes sound. Its SID kept what a program
+  wrote to it and made nothing of it. It has three voices now, each
+  with the chip's sawtooth, triangle, pulse and noise and its
+  envelope, mixed at the master volume, and a program can read the
+  third voice's oscillator and envelope. It is a simplified SID: no
+  filter, no ring modulation or hard sync.

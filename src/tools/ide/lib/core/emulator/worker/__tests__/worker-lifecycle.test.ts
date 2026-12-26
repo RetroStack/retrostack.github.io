@@ -2390,3 +2390,46 @@ describe("the Orchestra-85, plugged into a running machine", () => {
     expect(sound()).toEqual([]);
   });
 });
+
+/*
+ * The C64's SID kept what a program wrote to it and made no sound of it.
+ */
+describe("the C64's SID, in a running machine", () => {
+  const PROGRAM = 0xc000;
+  // LDA #$0F / STA $D418: full volume. LDA #$32 / STA $D400, LDA #$1C / STA $D401: 440 Hz. LDA #$F0 / STA $D406: sustain at the top.
+  // LDA #$21 / STA $D404: a sawtooth, gated. Then JMP to itself.
+  const A_NOTE = [0xa9, 0x0f, 0x8d, 0x18, 0xd4, 0xa9, 0x32, 0x8d, 0x00, 0xd4, 0xa9, 0x1c, 0x8d, 0x01, 0xd4, 0xa9, 0xf0, 0x8d, 0x06, 0xd4, 0xa9, 0x21, 0x8d, 0x04, 0xd4, 0x4c, 0x19, 0xc0];
+  const sound = () => of("peripheralOutput").flatMap((event) => (event.output.kind === "audio" ? [event.output] : []));
+
+  function machineRunning(program: number[]) {
+    send({ type: "loadMachine", configJson: c64 });
+    send({ type: "writeMemory", address: PROGRAM, data: program });
+    send({ type: "writeRegister", register: "pc", value: PROGRAM });
+    events = [];
+  }
+
+  it("hands the page the note a program sets playing: 440 Hz, frame after frame", () => {
+    machineRunning(A_NOTE);
+
+    for (let frame = 0; frame < 12; frame++) runOneFrame();
+
+    const samples = sound().flatMap((frame) => [...frame.left]);
+    // A fifth of a second, less what went before the gate.
+    expect(samples.length).toBeGreaterThan(8000);
+    const crossings = samples.filter((sample, i) => i > 0 && samples[i - 1]! < 0 && sample >= 0).length;
+    const hertz = (crossings * 44100) / samples.length;
+    expect(hertz).toBeGreaterThan(430);
+    expect(hertz).toBeLessThan(450);
+    expect(Math.max(...samples.map(Math.abs))).toBeGreaterThan(0.2);
+  });
+
+  it("hands over nothing from a machine whose program makes no sound", () => {
+    // JMP to itself.
+    machineRunning([0x4c, 0x00, 0xc0]);
+
+    runOneFrame();
+    runOneFrame();
+
+    expect(sound()).toEqual([]);
+  });
+});
