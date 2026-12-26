@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist, createJSONStorage, type StateStorage } from "zustand/middleware";
+import { ideStorage } from "@/tools/ide/lib/storage/adoption";
 import { IDE_STORAGE_KEY_DISPLAY_SETTINGS } from "@/tools/ide/lib/storage/keys";
 import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
 import { STORAGE_OK, storageFailure } from "@/core/lib/storage/storageErrors";
@@ -87,7 +88,7 @@ export const useDisplayStore = create<DisplayState>()(
       // never seen — a rollback after a future change — gets the defaults, not a blind cast.
       migrate: (persisted, version) =>
         version === 0 ? (persisted as Partial<DisplayState>) : ({} as Partial<DisplayState>),
-      storage: createJSONStorage(() => reportingStorage(localStorage)),
+      storage: createJSONStorage(() => reportingStorage(ideStorage())),
       partialize: (state) => ({
         crtEffects: state.crtEffects,
         screenScale: state.screenScale,

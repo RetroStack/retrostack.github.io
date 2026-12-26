@@ -65,7 +65,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   downloads.length = 0;
-  localStorage.setItem("retro-asm-ide:settings", JSON.stringify({ cpu: "i8080", syntaxVariant: "i8080-intel", machineId: "altair8800" }));
+  localStorage.setItem("retrostack-ide-settings", JSON.stringify({ cpu: "i8080", syntaxVariant: "i8080-intel", machineId: "altair8800" }));
 });
 
 /** MVI A,42H · STA 0100H · HLT: six bytes from 0000. */
@@ -272,7 +272,7 @@ runAgentContracts({
           expect(result(outcome)).toMatchObject({ machine: "imsai8080", cpu: "i8080", missingRoms: [] });
           expect(emulator().loadedMachineId).toBe("imsai8080");
           expect(editor().machineId).toBe("imsai8080");
-          expect(localStorage.getItem("retro-asm-ide:source:altair8800")).toContain("; altair program");
+          expect(localStorage.getItem("retrostack-ide-source:altair8800")).toContain("; altair program");
         },
       },
     ],

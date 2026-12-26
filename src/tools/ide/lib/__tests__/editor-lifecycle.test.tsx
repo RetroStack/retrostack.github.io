@@ -17,8 +17,8 @@ import type { SyntaxVariant } from "@/tools/ide/lib/types/assembler";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { encodeShareUrl } from "@/tools/ide/lib/url-share";
 
-const SETTINGS_KEY = "retro-asm-ide:settings";
-const srcKey = (id: string) => `retro-asm-ide:source:${id}`;
+const SETTINGS_KEY = "retrostack-ide-settings";
+const srcKey = (id: string) => `retrostack-ide-source:${id}`;
 
 /** Minimal host for the auto-save effects, standing in for page.tsx. */
 function AutoSaveHost() {
@@ -208,7 +208,7 @@ describe("what a switch or a replacement leaves behind (both buffers)", () => {
   // The flush that guarded a machine switch covered the assembly buffer only,
   // and nothing guarded a replacement at all. Each case below lost or
   // misfiled something without a word.
-  const basicKey = (id: string) => `retro-asm-ide:basic-source:${id}`;
+  const basicKey = (id: string) => `retrostack-ide-basic-source:${id}`;
 
   it("saves the outgoing BASIC program under the outgoing machine's key", () => {
     useEditorStore.getState().hydrate();
@@ -431,7 +431,7 @@ describe("share links", () => {
       // The link's machine was the default one, so nothing counted as arriving
       // anywhere and neither stored program was read. The BASIC buffer showed
       // the welcome text, and the first edit to it replaced the stored program.
-      localStorage.setItem("retro-asm-ide:basic-source:trs80-model1", "10 REM MY STORED BASIC");
+      localStorage.setItem("retrostack-ide-basic-source:trs80-model1", "10 REM MY STORED BASIC");
       window.location.hash = new URL(
         encodeShareUrl({ source: "; SHARED", machineId: "trs80-model1", cpu: "z80", syntax: "z80-zilog" }),
       ).hash;

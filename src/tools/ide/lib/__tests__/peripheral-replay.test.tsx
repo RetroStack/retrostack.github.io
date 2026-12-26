@@ -46,7 +46,7 @@ describe("peripheral selection storage", () => {
   });
 
   it("survives a corrupt store rather than throwing", () => {
-    localStorage.setItem("retro-asm-ide:peripherals", "{not json");
+    localStorage.setItem("retrostack-ide-peripherals", "{not json");
     const quiet = jest.spyOn(console, "warn").mockImplementation(() => {});
     try {
       expect(getEnabledPeripherals(MACHINE)).toEqual(new Set());
@@ -56,7 +56,7 @@ describe("peripheral selection storage", () => {
   });
 
   it("survives a map of the wrong shape, and writes a fresh one on the next save", () => {
-    localStorage.setItem("retro-asm-ide:peripherals", JSON.stringify({ [MACHINE]: "epson-mx80" }));
+    localStorage.setItem("retrostack-ide-peripherals", JSON.stringify({ [MACHINE]: "epson-mx80" }));
     const quiet = jest.spyOn(console, "warn").mockImplementation(() => {});
     try {
       expect(getEnabledPeripherals(MACHINE)).toEqual(new Set());

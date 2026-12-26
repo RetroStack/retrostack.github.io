@@ -9,7 +9,7 @@
 
 import "@/tools/ide/testing/dom-setup";
 
-const KEY = "retro-asm-ide:projects";
+const KEY = "retrostack-ide-projects";
 
 const KEPT = `${KEY}-corrupt`;
 

@@ -181,9 +181,9 @@ test.describe("IDE buffers", () => {
 
     // What auto-save stored for each is its own.
     await expect
-      .poll(() => page.evaluate(() => localStorage.getItem("retro-asm-ide:basic-source:trs80-model1")))
+      .poll(() => page.evaluate(() => localStorage.getItem("retrostack-ide-basic-source:trs80-model1")))
       .toContain("5 REM KEPT");
-    expect(await page.evaluate(() => localStorage.getItem("retro-asm-ide:basic-source:trs80-model1"))).not.toContain(
+    expect(await page.evaluate(() => localStorage.getItem("retrostack-ide-basic-source:trs80-model1"))).not.toContain(
       "ASSEMBLY",
     );
   });

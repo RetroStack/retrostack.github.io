@@ -191,18 +191,18 @@ describe("a toast with a key", () => {
 describe("corrupt stored values", () => {
   it("discards settings whose shape does not match, rather than returning garbage", () => {
     const logged = jest.spyOn(console, "error").mockImplementation(() => undefined);
-    localStorage.setItem("retro-asm-ide:settings", JSON.stringify({ cpu: 42 }));
+    localStorage.setItem("retrostack-ide-settings", JSON.stringify({ cpu: 42 }));
     expect(loadSettings()).toBeNull();
     // Something the user stored is being dropped: an error, where it was a warning under another prefix.
-    expect(logged).toHaveBeenCalledWith("[ide] the value stored at retro-asm-ide:settings is not what was expected there, and was not used");
+    expect(logged).toHaveBeenCalledWith("[ide] the value stored at retrostack-ide-settings is not what was expected there, and was not used");
     logged.mockRestore();
   });
 
   it("discards unparseable JSON", () => {
     const logged = jest.spyOn(console, "error").mockImplementation(() => undefined);
-    localStorage.setItem("retro-asm-ide:saved:broken", "{not json");
+    localStorage.setItem("retrostack-ide-saved:broken", "{not json");
     expect(loadNamedSource("broken")).toBeNull();
-    expect(logged).toHaveBeenCalledWith("[ide] the value stored at retro-asm-ide:saved:broken could not be parsed, and was not used", expect.any(SyntaxError));
+    expect(logged).toHaveBeenCalledWith("[ide] the value stored at retrostack-ide-saved:broken could not be parsed, and was not used", expect.any(SyntaxError));
     logged.mockRestore();
   });
 

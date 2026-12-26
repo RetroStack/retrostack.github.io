@@ -47,7 +47,7 @@ import { useProjectStore } from "@/tools/ide/store/project-store";
 import { IDE_STORAGE_KEY_PROJECTS } from "@/tools/ide/lib/storage/keys";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 
-const SETTINGS_KEY = "retro-asm-ide:settings";
+const SETTINGS_KEY = "retrostack-ide-settings";
 
 /**
  * Every command the page issued, by name: a wrapper's name, or the `type` of what `send`

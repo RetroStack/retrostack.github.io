@@ -14,6 +14,7 @@ import { downloadBytes, downloadText } from "@/core/lib/downloadFile";
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
 import { readStoredList, type StoredList } from "@/core/lib/storage/storedJson";
+import { ideStorage } from "@/tools/ide/lib/storage/adoption";
 import {
   IDE_DB_NAME,
   IDE_STORAGE_KEY_SETTINGS,
@@ -26,7 +27,7 @@ const log = createLogger("ide");
 
 function write(key: string, value: string): StorageResult {
   try {
-    localStorage.setItem(key, value);
+    ideStorage().setItem(key, value);
     return STORAGE_OK;
   } catch (e) {
     return storageFailure(e);
@@ -36,7 +37,7 @@ function write(key: string, value: string): StorageResult {
 /** Store a value as JSON. A value that cannot be written, or cannot be serialised, is a failure, not a throw. */
 export function writeJson(key: string, value: unknown): StorageResult {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    ideStorage().setItem(key, JSON.stringify(value));
     return STORAGE_OK;
   } catch (e) {
     return storageFailure(e);
@@ -45,7 +46,7 @@ export function writeJson(key: string, value: unknown): StorageResult {
 
 function read(key: string): string | null {
   try {
-    return localStorage.getItem(key);
+    return ideStorage().getItem(key);
   } catch {
     return null;
   }
@@ -78,6 +79,12 @@ export function readJsonList<T>(
   validate: (v: unknown) => v is T,
   listIn?: (parsed: unknown) => unknown,
 ): StoredList<T> {
+  try {
+    // What an earlier build stored under its own names is moved first.
+    ideStorage();
+  } catch {
+    // Storage refused: the read below finds nothing, and says so in its own way.
+  }
   return readStoredList(createLocalStorageWrapper(), key, validate, listIn);
 }
 
@@ -176,8 +183,9 @@ export function loadNamedSource(name: string): NamedSource | null {
 export function listSavedSources(): string[] {
   const names: string[] = [];
   try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
+    const storage = ideStorage();
+    for (let i = 0; i < storage.length; i++) {
+      const key = storage.key(i);
       if (key && key.startsWith(SAVED_PREFIX)) {
         names.push(key.slice(SAVED_PREFIX.length));
       }
@@ -190,7 +198,7 @@ export function listSavedSources(): string[] {
 
 export function deleteSavedSource(name: string): StorageResult {
   try {
-    localStorage.removeItem(`${SAVED_PREFIX}${name}`);
+    ideStorage().removeItem(`${SAVED_PREFIX}${name}`);
     return STORAGE_OK;
   } catch (e) {
     return storageFailure(e);

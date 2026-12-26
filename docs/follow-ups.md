@@ -343,14 +343,15 @@ deliberately deferred. Re-verified after the sweep:
   because the logic copy carries a preset dropdown core's has no equivalent for.
   Still open: the IDE and the schematic editor remain desktop-first
   FlexLayout/SVG surfaces.
-- **Storage.** The IDE keeps IndexedDB `retro-asm-ide` and `retro-asm-ide:*`
-  localStorage keys instead of `createStorageKey("ide", …)` and
-  `SHARED_DB_CONFIG`. The names are spelled in one place now,
-  `src/tools/ide/lib/storage/keys.ts`, with their values unchanged; moving
-  them onto the convention still needs a migration that reads the old names
-  once. No `ToolConfig`/`ToolPageWrapper`. (The read-once
-  migration shim for an unprefixed `display-settings` key is gone; the
-  display store now carries a plain zustand version guard.)
+- **Storage.** The IDE's localStorage keys are `retrostack-ide-*` now, built
+  with `createStorageKey("ide", …)` in `src/tools/ide/lib/storage/keys.ts`.
+  A browser that holds the standalone app's `retro-asm-ide:*` keys has them
+  moved, name for name, the first time the IDE's storage is used in a page
+  load (`lib/storage/adoption.ts`); an older build cannot read them back.
+  Still open: the ROMs stay in the IndexedDB database `retro-asm-ide`, outside
+  `SHARED_DB_CONFIG` (a database cannot be renamed, and moving them is a
+  version bump of the shared database for every tool), and the IDE has no
+  `ToolConfig`/`ToolPageWrapper`.
 - **Lint warnings.** `npm run lint` reports 0 errors and 142 warnings (down
   from ~330 at import time): nearly all `no-unused-vars`, none of them an
   import any more, mostly unused parameters and locals in the imported code,

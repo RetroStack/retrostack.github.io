@@ -28,7 +28,7 @@ jest.mock("@/tools/ide/lib/persistence", () => ({
 }));
 
 const MACHINE = "trs80-model1";
-const savedKey = (name: string) => `retro-asm-ide:saved:${name}`;
+const savedKey = (name: string) => `retrostack-ide-saved:${name}`;
 const editor = () => useEditorStore.getState();
 
 /** The editor on the TRS-80 with a program in each buffer, in the mode given. */
@@ -209,7 +209,7 @@ describe("sharing", () => {
 
     openShare({ source: "", machineId: MACHINE, cpu: "z80", syntax: "z80-zilog", mode: "basic", basicSource: "10 REM SHARED" });
 
-    expect(localStorage.getItem(`retro-asm-ide:basic-source:${MACHINE}`)).toBe("10 REM TYPED A MOMENT AGO");
+    expect(localStorage.getItem(`retrostack-ide-basic-source:${MACHINE}`)).toBe("10 REM TYPED A MOMENT AGO");
   });
 });
 

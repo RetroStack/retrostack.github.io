@@ -4,6 +4,7 @@ import type { IJsonModel } from "flexlayout-react";
 import { reportDiscarded, reportStorageFailure } from "@/tools/ide/lib/storage-report";
 import { isRecord } from "@/core/lib/guards";
 import { readJson, readJsonList, writeJson } from "@/tools/ide/lib/persistence";
+import { ideStorage } from "@/tools/ide/lib/storage/adoption";
 import { IDE_LAYOUT_KEY_PATTERN, IDE_STORAGE_KEY_LAYOUT_CONFIGS, ideLayoutStashKey } from "@/tools/ide/lib/storage/keys";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { panelLabel } from "@/tools/ide/components/emulator/panel-registry";
@@ -161,7 +162,7 @@ function writeLayout(model: Model) {
  */
 function createModel(): Model {
   try {
-    const saved = localStorage.getItem(LAYOUT_STORAGE_KEY);
+    const saved = ideStorage().getItem(LAYOUT_STORAGE_KEY);
     if (saved) return Model.fromJson(JSON.parse(saved));
   } catch {
     // Corrupted or incompatible layout — fall back to default
@@ -172,10 +173,11 @@ function createModel(): Model {
 /** An explicit reset is the one place other versions' layouts and the old stamp are dropped. */
 function removeOtherLayoutVersions(): void {
   try {
-    const stale = Object.keys(localStorage).filter(
+    const storage = ideStorage();
+    const stale = Object.keys(storage).filter(
       (k) => k !== LAYOUT_STORAGE_KEY && IDE_LAYOUT_KEY_PATTERN.test(k),
     );
-    for (const k of stale) localStorage.removeItem(k);
+    for (const k of stale) storage.removeItem(k);
   } catch {
     // Nothing stored, nothing to drop.
   }

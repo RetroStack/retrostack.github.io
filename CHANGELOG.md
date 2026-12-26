@@ -4578,3 +4578,10 @@ Landed early, as the part needed before Phase 2:
   browser refused storage as the database was opened, the refusal
   was kept as the connection: every ROM read and write for the rest
   of the visit failed with it, whatever the browser said afterwards.
+- The IDE's stored programs, projects, settings and layouts are kept
+  under the site's names, `retrostack-ide-*`. A browser that holds
+  them under the standalone app's `retro-asm-ide:*` names has each
+  one moved the first time the IDE is used: nothing is copied twice,
+  and nothing this build has already written is replaced. A build
+  from before this change does not read the new names. The ROMs a
+  user supplied stay in the database they are in.

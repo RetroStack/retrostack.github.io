@@ -85,42 +85,42 @@ describe("layout store hydration", () => {
     // The key carries the version, so builds on different versions read and write different
     // keys. Neither discards the other's: two tabs on different builds used to clobber each
     // other's layout on every save, and a rollback lost its own.
-    const other = `retro-asm-ide:layout:v${LAYOUT_VERSION - 1}`;
+    const other = `retrostack-ide-layout:v${LAYOUT_VERSION - 1}`;
     localStorage.setItem(other, JSON.stringify(layoutWithoutMemory()));
-    localStorage.setItem("retro-asm-ide:layout", JSON.stringify(layoutWithoutMemory()));
+    localStorage.setItem("retrostack-ide-layout", JSON.stringify(layoutWithoutMemory()));
 
     hydrateLayoutStore();
 
     expect(useLayoutStore.getState().model.getNodeById(PANEL_IDS.MEMORY)).toBeDefined();
     expect(localStorage.getItem(other)).not.toBeNull();
-    expect(localStorage.getItem("retro-asm-ide:layout")).not.toBeNull();
+    expect(localStorage.getItem("retrostack-ide-layout")).not.toBeNull();
   });
 
   it("writes the layout under a key that carries the version", () => {
     localStorage.clear();
     useLayoutStore.getState().saveLayout();
-    expect(LAYOUT_STORAGE_KEY).toBe(`retro-asm-ide:layout:v${LAYOUT_VERSION}`);
+    expect(LAYOUT_STORAGE_KEY).toBe(`retrostack-ide-layout:v${LAYOUT_VERSION}`);
     expect(localStorage.getItem(LAYOUT_STORAGE_KEY)).not.toBeNull();
   });
 
   it("drops other versions' layouts only on an explicit reset", () => {
-    const other = `retro-asm-ide:layout:v${LAYOUT_VERSION - 1}`;
+    const other = `retrostack-ide-layout:v${LAYOUT_VERSION - 1}`;
     localStorage.setItem(other, "{}");
-    localStorage.setItem("retro-asm-ide:layout-version", "3");
-    localStorage.setItem("retro-asm-ide:layout-configs", "{}");
+    localStorage.setItem("retrostack-ide-layout-version", "3");
+    localStorage.setItem("retrostack-ide-layout-configs", "{}");
 
     useLayoutStore.getState().resetLayout();
 
     expect(localStorage.getItem(other)).toBeNull();
-    expect(localStorage.getItem("retro-asm-ide:layout-version")).toBeNull();
+    expect(localStorage.getItem("retrostack-ide-layout-version")).toBeNull();
     expect(localStorage.getItem(LAYOUT_STORAGE_KEY)).not.toBeNull();
     // Named configurations are not layouts of another version; they stay.
-    expect(localStorage.getItem("retro-asm-ide:layout-configs")).not.toBeNull();
+    expect(localStorage.getItem("retrostack-ide-layout-configs")).not.toBeNull();
   });
 });
 
 describe("saved configurations", () => {
-  const CONFIGS_KEY = "retro-asm-ide:layout-configs";
+  const CONFIGS_KEY = "retrostack-ide-layout-configs";
   const lastError = () => useToastStore.getState().toasts.filter((t) => t.type === "error").at(-1)?.message;
 
   // The store reset restores the initial Model *instance*, which earlier tests mutate in

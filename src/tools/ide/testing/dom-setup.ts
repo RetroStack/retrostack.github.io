@@ -8,6 +8,7 @@
  */
 import { cleanup } from "@testing-library/react";
 import { resetAllStores } from "@/tools/ide/testing/reset-stores";
+import { resetIdeStorageAdoption } from "@/tools/ide/lib/storage/adoption";
 
 // The IDE page navigates through the app router, which no suite here mounts.
 jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/ide"));
@@ -15,10 +16,12 @@ jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/modu
 beforeEach(() => {
   // Order matters: display-store uses zustand's persist middleware, so restoring it
   // writes its key back to localStorage. Reset first, then clear, or every test starts
-  // with a stray "retro-asm-ide:display-settings" entry.
+  // with a stray "retrostack-ide-display-settings" entry.
   resetAllStores();
   localStorage.clear();
   sessionStorage.clear();
+  // Each test is a page load of its own: the old storage names are looked for again.
+  resetIdeStorageAdoption();
 });
 
 afterEach(() => {

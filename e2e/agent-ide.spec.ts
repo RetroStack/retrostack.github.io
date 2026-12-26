@@ -20,8 +20,8 @@ test.beforeEach(async ({ page }, testInfo) => {
   chromiumOnly(testInfo, "WebMCP ships in Chromium");
   await installWebMcp(page);
   await page.addInitScript(() => {
-    if (!localStorage.getItem("retro-asm-ide:settings")) {
-      localStorage.setItem("retro-asm-ide:settings", JSON.stringify({ cpu: "i8080", syntaxVariant: "i8080-intel", machineId: "altair8800" }));
+    if (!localStorage.getItem("retrostack-ide-settings")) {
+      localStorage.setItem("retrostack-ide-settings", JSON.stringify({ cpu: "i8080", syntaxVariant: "i8080-intel", machineId: "altair8800" }));
     }
   });
 });

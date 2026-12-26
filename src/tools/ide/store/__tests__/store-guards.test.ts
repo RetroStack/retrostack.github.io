@@ -89,7 +89,7 @@ describe("display-store persistence", () => {
     jest.resetModules();
     const { useDisplayStore } = await import("@/tools/ide/store/display-store");
     useDisplayStore.getState().setPhosphorType("white");
-    expect(localStorage.getItem("retro-asm-ide:display-settings")).toContain("white");
+    expect(localStorage.getItem("retrostack-ide-display-settings")).toContain("white");
   });
 });
 
@@ -144,7 +144,7 @@ describe("display-store, when the browser will not store the settings", () => {
 });
 
 describe("display-store version migration", () => {
-  const KEY = "retro-asm-ide:display-settings";
+  const KEY = "retrostack-ide-display-settings";
 
   it("passes a version-0 record through, since only the key changed", async () => {
     localStorage.setItem(KEY, JSON.stringify({ state: { phosphorType: "amber" }, version: 0 }));

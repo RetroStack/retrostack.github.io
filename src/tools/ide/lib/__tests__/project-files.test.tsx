@@ -18,7 +18,7 @@ import { resetStorageReports } from "@/tools/ide/lib/storage-report";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 
-const srcKey = (id: string) => `retro-asm-ide:source:${id}`;
+const srcKey = (id: string) => `retrostack-ide-source:${id}`;
 const MACHINE = "trs80-model1";
 
 function AutoSaveHost() {
@@ -88,7 +88,7 @@ describe("editing a project file", () => {
       expect(localStorage.getItem(srcKey(MACHINE))).toBe("; THE MACHINE'S OWN PROGRAM");
       expect(useEditorStore.getState().dirty).toBe(false);
       // It is in storage, not only in memory: a reload reads the projects back.
-      expect(localStorage.getItem("retro-asm-ide:projects")).toContain("; UTILS, EDITED");
+      expect(localStorage.getItem("retrostack-ide-projects")).toContain("; UTILS, EDITED");
     } finally {
       jest.useRealTimers();
     }
