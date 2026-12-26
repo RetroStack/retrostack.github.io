@@ -41,7 +41,8 @@ interface ProjectState {
   activeFileName: string | null;
 
   // Actions
-  createProject: (name: string, machineId: string) => string;
+  /** `mainSource` is what main.asm starts with; without it, the project's name and machine alone. */
+  createProject: (name: string, machineId: string, mainSource?: string) => string;
   /** Add a project whose files already exist — an import — and make it active. */
   importProject: (
     meta: { name: string; machineId: string; mainFile: string; createdAt: number },
@@ -113,7 +114,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     if (!get().hydrated) set({ projects: loadProjects(), hydrated: true });
   },
 
-  createProject: (name, machineId) => {
+  createProject: (name, machineId, mainSource = `; ${name}\n; Machine: ${machineId}\n\n`) => {
     get().hydrate();
     const id = newProjectId();
     // One reading of the clock: a project nobody has touched was not updated after it was made.
@@ -122,7 +123,8 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       id,
       name,
       machineId,
-      files: [{ name: "main.asm", content: `; ${name}\n; Machine: ${machineId}\n\n        .ORG    0x4000\n\nSTART:\n\n` }],
+      // What it starts with is the caller's to say: this store does not know where a machine loads a program.
+      files: [{ name: "main.asm", content: mainSource }],
       mainFile: "main.asm",
       createdAt: now,
       updatedAt: now,

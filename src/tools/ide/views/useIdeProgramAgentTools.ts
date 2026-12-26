@@ -17,7 +17,7 @@ import { getMachineManifest } from "@/tools/ide/lib/machine-manifest";
 import { listSavedSources } from "@/tools/ide/lib/persistence";
 import { getEnabledPeripherals } from "@/tools/ide/lib/peripherals";
 import { speechHeldBack } from "@/tools/ide/lib/speech-activation";
-import { TUTORIALS } from "@/tools/ide/lib/tutorials";
+import { cpuName, TUTORIALS, tutorialCpuName, tutorialFits } from "@/tools/ide/lib/tutorials";
 import { peripheralRegistry } from "@/tools/ide/lib/core/peripheral-registry";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
@@ -290,6 +290,9 @@ export function useIdeProgramAgentTools(state: IdeAgentState): void {
                 id: t.id,
                 title: t.title,
                 cpu: t.cpu,
+                // The machine it is written on, and whether the one in use can load its code.
+                machine: t.machine,
+                fits: tutorialFits(t, editor.cpu),
                 steps: t.steps.map((step, index) => ({ index, title: step.title, text: step.text, hasCode: step.code !== undefined })),
               })),
             };
@@ -309,6 +312,14 @@ export function useIdeProgramAgentTools(state: IdeAgentState): void {
             if (!found) throw new AgentToolError("not-found", `There is no tutorial ${tutorial}; ide_get_reference lists them.`);
             const code = found.steps[step ?? 0]?.code;
             if (code === undefined) throw new AgentToolError("not-found", `Step ${step ?? 0} of ${tutorial} has no code.`);
+            // As the panel's button is: code for another processor does not assemble here.
+            if (!tutorialFits(found, editor.cpu)) {
+              const has = cpuName(editor.cpu);
+              throw new AgentToolError(
+                "conflict",
+                `${tutorial} is written for the ${tutorialCpuName(found)}, and this machine has ${/^[AEIOU]/i.test(has) ? "an" : "a"} ${has}. ide_switch_machine to ${found.machine}, or another machine with that processor, first.`,
+              );
+            }
             openTutorialStep(code);
             latest.current.programs.wrote("assembly", code);
             return { mode: "assembly", tutorial, step: step ?? 0, lines: code.split("\n").length };
@@ -322,7 +333,12 @@ export function useIdeProgramAgentTools(state: IdeAgentState): void {
           latest.current.programs.wrote(mode, chosen.source);
           return { mode, example: example ?? 0, title: chosen.title, lines: chosen.source.split("\n").length };
         },
-        needsConfirm: ({ tutorial }) => !disposable(tutorial !== undefined ? "assembly" : useEditorStore.getState().editorMode),
+        needsConfirm: ({ tutorial }) => {
+          // A tutorial this machine cannot load is refused, and nothing is replaced: there is nothing to ask about.
+          const found = tutorial === undefined ? undefined : TUTORIALS.find((t) => t.id === tutorial);
+          if (found && !tutorialFits(found, useEditorStore.getState().cpu)) return false;
+          return !disposable(tutorial !== undefined ? "assembly" : useEditorStore.getState().editorMode);
+        },
       },
 
     },

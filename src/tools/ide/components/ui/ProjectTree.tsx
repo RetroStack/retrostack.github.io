@@ -7,7 +7,7 @@ import { deleteProjectFileQuestion, deleteProjectQuestion } from "@/tools/ide/li
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
-import { deleteProject, deleteProjectFile, openProjectFile, selectProject } from "@/tools/ide/lib/project-files";
+import { deleteProject, deleteProjectFile, openProjectFile, selectProject, startProject } from "@/tools/ide/lib/project-files";
 import { exportActiveProject, pickProjectArchive } from "@/tools/ide/lib/project-transfer";
 import { isImeComposing } from "@/core/lib/utils/composition";
 
@@ -16,8 +16,7 @@ export default function ProjectTree() {
   const activeProjectId = useProjectStore((s) => s.activeProjectId);
   // The file the editor holds, which is what the tree marks as open.
   const openFile = useEditorStore((s) => s.projectFile);
-  const { createProject, addFile } = useProjectStore();
-  const machineId = useEditorStore((s) => s.machineId);
+  const { addFile } = useProjectStore();
   const [showNewProject, setShowNewProject] = useState(false);
   const [newProjectName, setNewProjectName] = useState("");
 
@@ -25,10 +24,10 @@ export default function ProjectTree() {
 
   const handleCreate = useCallback(() => {
     if (!newProjectName.trim()) return;
-    selectProject(createProject(newProjectName.trim(), machineId));
+    startProject(newProjectName.trim());
     setShowNewProject(false);
     setNewProjectName("");
-  }, [newProjectName, machineId, createProject]);
+  }, [newProjectName]);
 
   const handleOpenFile = useCallback((name: string) => {
     if (activeProject) openProjectFile(activeProject.id, name);

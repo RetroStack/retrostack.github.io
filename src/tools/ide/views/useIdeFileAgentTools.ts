@@ -14,7 +14,7 @@ import { logCsv } from "@/tools/ide/lib/debugger-views";
 import { deleteSavedSource, listSavedSources, loadBasicSource, loadNamedSource, loadSource } from "@/tools/ide/lib/persistence";
 import { builtBinaryFile, noBinaryToDownload, openSavedProgram, openShare, programFileName, programText, saveProgramAs, shareLink } from "@/tools/ide/lib/programs";
 import { exportProjectAsZip } from "@/tools/ide/lib/project-export";
-import { activeProjectWithEdits, deleteProject, deleteProjectFile, openProjectFile, selectProject } from "@/tools/ide/lib/project-files";
+import { activeProjectWithEdits, deleteProject, deleteProjectFile, openProjectFile, selectProject, startProject } from "@/tools/ide/lib/project-files";
 import { importProjectArchive, projectArchiveName } from "@/tools/ide/lib/project-transfer";
 import { captureScreen, NO_SCREEN_TO_CAPTURE } from "@/tools/ide/lib/screenshot";
 import { PANEL_IDS } from "@/tools/ide/lib/default-layout";
@@ -162,7 +162,7 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
           const from = useEditorStore.getState().machineId;
           if (op === "create") {
             if (projects.projects.some((p) => p.name === name)) throw new AgentToolError("conflict", `A project is already called ${quoteName(name)}.`);
-            selectProject(projects.createProject(name, useEditorStore.getState().machineId));
+            startProject(name);
             return { created: name };
           }
           const project = findProject(name);

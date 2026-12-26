@@ -358,18 +358,93 @@ describe("TutorialPanel", () => {
 
   it("loads a step's code into the editor", () => {
     const replaceSource = jest.fn();
-    useEditorStore.setState({ replaceSource });
+    useEditorStore.setState({ replaceSource, cpu: "z80" });
     render(<TutorialPanel />);
-    fireEvent.click(screen.getAllByRole("button")[0]);
+    fireEvent.click(screen.getByRole("button", { name: /Hello World \(Z80\)/ }));
 
-    const load = screen.queryByRole("button", { name: /load|try|insert/i });
-    if (load) {
-      fireEvent.click(load);
-      expect(replaceSource).toHaveBeenCalled();
-    } else {
-      // Not every step ships code; the panel then offers nothing to load.
-      expect(load).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Load into Editor" }));
+
+    expect(replaceSource).toHaveBeenCalledWith(expect.stringContaining("LD      A, 0x42"), { fileName: null });
+  });
+
+  /*
+   * There were two tutorials, both for the Z80, and Load into Editor put
+   * their code into whatever machine was up: on a KIM-1 it failed to
+   * assemble, and nothing said the tutorial was for another processor.
+   */
+  describe("on a machine with another processor", () => {
+    const WHY = "This tutorial is written for the Zilog Z80. Switch to a machine that has one to load its code.";
+
+    function onTheKim1() {
+      const replaceSource = jest.fn();
+      useEditorStore.setState({ replaceSource, cpu: "m6502", machineId: "kim1" });
+      render(<TutorialPanel />);
+      return replaceSource;
     }
+
+    it("does not load a Z80 tutorial's code, and says which processor it is written for", () => {
+      const replaceSource = onTheKim1();
+      fireEvent.click(screen.getByRole("button", { name: /Hello World \(Z80\)/ }));
+
+      const load = screen.getByRole("button", { name: "Load into Editor" });
+      expect(load).toBeDisabled();
+      expect(load).toHaveAttribute("title", WHY);
+      fireEvent.click(load);
+      expect(replaceSource).not.toHaveBeenCalled();
+      // Said where it is read, too, and not only on a button that cannot be pressed.
+      expect(screen.getByText(WHY)).toBeInTheDocument();
+    });
+
+    it("can still be read through, step by step", () => {
+      onTheKim1();
+      fireEvent.click(screen.getByRole("button", { name: /Hello World \(Z80\)/ }));
+
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+      expect(screen.getByRole("heading", { name: "Assemble & Run" })).toBeInTheDocument();
+    });
+
+    it("lists the tutorials for this processor first, and marks the others", () => {
+      onTheKim1();
+
+      const listed = screen.getAllByRole("button").map((button) => button.textContent ?? "");
+      expect(listed[0]).toContain("(6502)");
+      const z80 = listed.find((text) => text.includes("Hello World (Z80)"))!;
+      expect(z80).toContain("Needs a Zilog Z80");
+      expect(listed[0]).not.toContain("Needs");
+    });
+
+    it("loads the tutorial that is for this processor", () => {
+      const replaceSource = onTheKim1();
+      fireEvent.click(screen.getAllByRole("button")[0]!);
+
+      const load = screen.getByRole("button", { name: "Load into Editor" });
+      expect(load).toBeEnabled();
+      fireEvent.click(load);
+
+      expect(replaceSource).toHaveBeenCalledWith(expect.stringContaining("STA $1740"), { fileName: null });
+    });
+  });
+
+  it("says, of each tutorial, the processor and the machine it is written on", () => {
+    useEditorStore.setState({ cpu: "z80" });
+    render(<TutorialPanel />);
+
+    const listed = screen.getAllByRole("button").map((button) => button.textContent ?? "");
+    expect(listed.find((text) => text.includes("(6502)"))).toMatch(/steps — MOS 6502 — KIM-1/);
+    expect(listed.find((text) => text.includes("(8080)"))).toMatch(/steps — Intel 8080 — Altair 8800/);
+    expect(listed.find((text) => text.includes("(6800)"))).toMatch(/steps — Motorola 6800 — Heathkit ET-3400/);
+  });
+
+  it("loads an 8080 tutorial on an 8085 machine, which runs an 8080's code", () => {
+    const replaceSource = jest.fn();
+    useEditorStore.setState({ replaceSource, cpu: "i8085", machineId: "sdk85" });
+    render(<TutorialPanel />);
+    fireEvent.click(screen.getByRole("button", { name: /\(8080\)/ }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Load into Editor" }));
+
+    expect(replaceSource).toHaveBeenCalledWith(expect.stringContaining("OUT 0FFH"), { fileName: null });
   });
 });
 

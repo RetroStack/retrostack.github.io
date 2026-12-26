@@ -500,7 +500,7 @@ A searchable reference for all CPU instructions. Look up any mnemonic to see its
 
 ### Tutorial Panel
 
-Built-in tutorials that guide you through using the IDE, writing your first assembly program, and understanding each machine's architecture.
+Built-in tutorials that guide you through using the IDE and writing your first assembly program: two for the Z80 on a TRS-80, and one each for the 8080 on an Altair 8800, the 6502 on a KIM-1 and the 6800 on a Heathkit ET-3400. Each says the processor and the machine it is written on. A tutorial can be read on any machine; its code is loaded only where the processor in use runs it (an 8085 runs an 8080's, a 6510 a 6502's), and the tutorials for the machine in use are listed first.
 
 ### Toast Notifications
 

@@ -574,6 +574,17 @@ runAgentContracts({
 
     ide_get_reference: [
       {
+        name: "lists the tutorials with the processor and machine each is written on, and whether this machine can load it",
+        input: { kind: "tutorials" },
+        assert: (outcome) => {
+          const listed = result(outcome).tutorials as { id: string; cpu: string; machine: string; fits: boolean }[];
+          // On the Altair, which has an 8080.
+          expect(listed.find((tutorial) => tutorial.id === "lamps-8080")).toMatchObject({ cpu: "i8080", machine: "altair8800", fits: true });
+          expect(listed.find((tutorial) => tutorial.id === "hello-z80")).toMatchObject({ cpu: "z80", machine: "trs80-model1", fits: false });
+          expect(listed.map((tutorial) => tutorial.id)).toEqual(expect.arrayContaining(["count-6502", "count-6800"]));
+        },
+      },
+      {
         name: "lists the machines",
         input: { kind: "machines" },
         assert: (outcome) => {
@@ -623,24 +634,41 @@ runAgentContracts({
       },
       {
         name: "loads a tutorial step over the welcome text without asking",
-        input: { tutorial: "hello-z80", step: 0 },
+        input: { tutorial: "lamps-8080", step: 0 },
         confirm: false,
         assert: (outcome) => {
           expect(outcome.ok).toBe(true);
-          expect(editor().source).toContain("START:  LD      A, 0x42");
+          expect(editor().source).toContain("MVI A,55H");
+        },
+      },
+      {
+        // The Altair has an 8080. A Z80 tutorial's code went into its editor, and did not assemble.
+        name: "does not load a tutorial written for another processor, and says which machine to switch to",
+        input: { tutorial: "hello-z80", step: 0 },
+        confirm: false,
+        arrange: () => editor().setSource("; kept"),
+        assert: (outcome) => {
+          expect(outcome).toEqual({
+            ok: false,
+            error: {
+              code: "conflict",
+              message: "hello-z80 is written for the Zilog Z80, and this machine has an Intel 8080. ide_switch_machine to trs80-model1, or another machine with that processor, first.",
+            },
+          });
+          expect(editor().source).toBe("; kept");
         },
       },
       {
         // A tutorial is assembly. In BASIC mode it went into the buffer the
         // editor was not showing, under the name of the file that had been there.
         name: "shows the assembly buffer a tutorial step went into, under no other file's name",
-        input: { tutorial: "hello-z80", step: 0 },
+        input: { tutorial: "lamps-8080", step: 0 },
         confirm: false,
         arrange: () => useEditorStore.setState({ editorMode: "basic", fileName: "kept" }),
         assert: (outcome) => {
-          expect(result(outcome)).toMatchObject({ mode: "assembly", tutorial: "hello-z80", step: 0 });
+          expect(result(outcome)).toMatchObject({ mode: "assembly", tutorial: "lamps-8080", step: 0 });
           expect(editor()).toMatchObject({ editorMode: "assembly", fileName: null });
-          expect(editor().source).toContain("START:  LD      A, 0x42");
+          expect(editor().source).toContain("MVI A,55H");
         },
       },
     ],
@@ -718,6 +746,9 @@ runAgentContracts({
           // The panel marks main.asm as the open file, and the editor now agrees.
           expect(editor()).toMatchObject({ fileName: "main.asm" });
           expect(editor().source).toContain("; Blinker");
+          // It starts where an Altair loads a program, written as its assembler writes: it began .ORG 0x4000 on every machine.
+          expect(editor().source).toContain("        ORG    0000H\n");
+          expect(editor().source).not.toContain("0x4000");
         },
       },
       {

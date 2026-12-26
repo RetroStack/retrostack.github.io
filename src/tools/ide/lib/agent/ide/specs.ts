@@ -184,7 +184,7 @@ export const ideLoadExample = defineAgentTool({
   name: "ide_load_example",
   title: "Load an example",
   description:
-    "Load an example or a tutorial step into the editor. ide_get_reference lists both. Asks first over a program the agent did not write.",
+    "Load an example or a tutorial step into the editor. ide_get_reference lists both. Asks first over a program the agent did not write. A tutorial loads only on a machine whose processor runs its code: ide_get_reference says which fit.",
   inputSchema: s.object({
     example: s.integer({ minimum: 0, description: "Index of the machine's example for the editor's mode" }),
     tutorial: s.string({ description: "A tutorial's id, with step" }),

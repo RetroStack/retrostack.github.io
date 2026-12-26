@@ -4794,3 +4794,15 @@ Landed early, as the part needed before Phase 2:
   slot the page had not listed turns out to hold one: the page
   listed a machine's slots before its kept states were back, and a
   state from an earlier visit could be written over unasked.
+- The IDE's tutorials follow the processor in use. There were two,
+  both for the Z80, and Load into Editor put their code into any
+  machine, where on a 6502, a 6800 or an 8080 it did not assemble.
+  A tutorial says its processor and machine, its code loads only
+  where the processor runs it, and the ones for the machine in use
+  come first. Three are new, each ending on its machine's own
+  example: the 8080 on the Altair, the 6502 on the KIM-1 and the
+  6800 on the ET-3400. For agents: `ide_get_reference` says which
+  tutorials fit, and `ide_load_example` refuses one that does not.
+- A new IDE project starts where its machine loads a program,
+  written as that machine's assembler writes it. It began
+  `.ORG 0x4000` on every machine, which is a TRS-80's.

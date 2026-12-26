@@ -10,6 +10,10 @@
  */
 
 import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
+import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
+import { getCpu, hasCpu } from "@/tools/ide/lib/cpu/registry";
+import { parseNum } from "@/tools/ide/lib/parse-num";
+import { projectStartSource } from "@/tools/ide/lib/project-start";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useProjectStore, type Project } from "@/tools/ide/store/project-store";
 
@@ -46,6 +50,21 @@ export function selectProject(projectId: string): void {
   const project = projects.projects.find((p) => p.id === projectId);
   const first = project?.files.some((f) => f.name === project.mainFile) ? project.mainFile : project?.files[0]?.name;
   if (first !== undefined) openProjectFile(projectId, first);
+}
+
+/**
+ * Start a project for the machine in use, and open it. Its first file begins
+ * where that machine loads a program, as that machine's assembler writes it.
+ */
+export function startProject(name: string): string {
+  const editor = useEditorStore.getState();
+  registerAllCpus();
+  const cpu = hasCpu(editor.cpu) ? getCpu(editor.cpu) : null;
+  const profile = cpu?.syntaxProfiles.find((candidate) => candidate.variant === editor.syntaxVariant) ?? cpu?.defaultSyntax;
+  const source = profile ? projectStartSource(name, editor.machineId, parseNum(editor.loadAddress), profile) : undefined;
+  const id = useProjectStore.getState().createProject(name, editor.machineId, source);
+  selectProject(id);
+  return id;
 }
 
 /** Delete a file. If the editor holds it, the editor goes back to the machine's own program. */

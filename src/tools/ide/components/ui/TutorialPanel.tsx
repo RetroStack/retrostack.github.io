@@ -2,14 +2,20 @@
 
 import { useState } from "react";
 import { openTutorialStep } from "@/tools/ide/lib/programs";
-import { TUTORIALS } from "@/tools/ide/lib/tutorials";
+import { TUTORIALS, tutorialCpuName, tutorialFits, tutorialNeeds } from "@/tools/ide/lib/tutorials";
+import { useEditorStore } from "@/tools/ide/store/editor-store";
 
 export default function TutorialPanel() {
   const [selectedTutorial, setSelectedTutorial] = useState<string | null>(null);
   const [currentStep, setCurrentStep] = useState(0);
+  // A tutorial's code is written for a processor. On another it does not assemble.
+  const cpu = useEditorStore((s) => s.cpu);
 
   const tutorial = TUTORIALS.find((t) => t.id === selectedTutorial);
   const step = tutorial?.steps[currentStep];
+  const fits = tutorial ? tutorialFits(tutorial, cpu) : true;
+  // The ones this machine can load come first; the rest can still be read.
+  const listed = [...TUTORIALS.filter((t) => tutorialFits(t, cpu)), ...TUTORIALS.filter((t) => !tutorialFits(t, cpu))];
 
   if (!tutorial) {
     return (
@@ -18,14 +24,17 @@ export default function TutorialPanel() {
           Tutorials
         </div>
         <div className="flex-1 overflow-y-auto p-3 space-y-2">
-          {TUTORIALS.map((t) => (
+          {listed.map((t) => (
             <button
               key={t.id}
               onClick={() => { setSelectedTutorial(t.id); setCurrentStep(0); }}
               className="w-full text-left p-3 rounded border border-retro-grid/50 bg-retro-dark hover:bg-retro-grid/30 transition-colors"
             >
               <div className="text-sm text-text-primary font-medium">{t.title}</div>
-              <div className="text-[10px] text-text-muted mt-1">{t.steps.length} steps — {t.cpu.toUpperCase()}</div>
+              <div className="text-[10px] text-text-muted mt-1">
+                {t.steps.length} steps — {tutorialCpuName(t)} — {t.machineName}
+              </div>
+              {!tutorialFits(t, cpu) && <div className="text-[10px] text-retro-amber-text mt-1">Needs a {tutorialCpuName(t)}</div>}
             </button>
           ))}
         </div>
@@ -64,10 +73,14 @@ export default function TutorialPanel() {
                 </pre>
                 <button
                   onClick={() => openTutorialStep(step.code!)}
-                  className="mt-1 px-2 py-0.5 text-[10px] bg-retro-cyan/30 text-white rounded hover:bg-retro-cyan/20"
+                  disabled={!fits}
+                  title={fits ? undefined : tutorialNeeds(tutorial)}
+                  className="mt-1 px-2 py-0.5 text-[10px] bg-retro-cyan/30 text-white rounded hover:bg-retro-cyan/20 disabled:opacity-40 disabled:hover:bg-retro-cyan/30"
                 >
                   Load into Editor
                 </button>
+                {/* Said where it is read, too: a disabled button's tooltip is not seen on a touch screen. */}
+                {!fits && <p className="mt-1 text-[10px] text-retro-amber-text">{tutorialNeeds(tutorial)}</p>}
               </div>
             )}
           </div>
