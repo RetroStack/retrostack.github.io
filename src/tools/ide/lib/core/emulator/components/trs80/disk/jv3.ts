@@ -14,7 +14,7 @@
  *
  * Sector data follows the header, in entry order.
  */
-import type { DiskImage, StoredSector } from "@/tools/ide/lib/core/emulator/disk/types";
+import type { DiskImage, StoredSector, WrittenTrack } from "@/tools/ide/lib/core/emulator/disk/types";
 
 const JV3_HEADER_ENTRIES = 2901;
 const JV3_HEADER_SIZE = JV3_HEADER_ENTRIES * 3 + 1; // 8704 bytes
@@ -35,17 +35,52 @@ interface SectorEntry {
   offset: number; // byte offset into data (after header)
 }
 
+/** One place in the table, in use or free, with the data it describes. */
+interface Place {
+  free: boolean;
+  /** The entry's three bytes while it is in use. */
+  track: number;
+  sector: number;
+  flags: number;
+  size: number;
+  data: Uint8Array;
+}
+
+/**
+ * The data mark's two bits of a used entry's flags. Single density keeps all
+ * four of the 1771's marks; double density has a normal mark and a deleted
+ * one, which is all a 179x can tell apart.
+ */
+function markFlags(mark: number, doubleDensity: boolean): number {
+  if (doubleDensity) return mark === 0xf8 || mark === 0xf9 ? 0x20 : 0x00;
+  return { 0xfb: 0x00, 0xfa: 0x20, 0xf9: 0x40, 0xf8: 0x60 }[mark] ?? 0x00;
+}
+
 export class JV3DiskImage implements DiskImage {
   private data: Uint8Array;
   private sectorIndex = new Map<string, SectorEntry>();
   private stored: StoredSector[] = [];
-  readonly tracks: number;
-  readonly sectorsPerTrack: number;
+  /** The table's places up to the last one in use, in the file's order. */
+  private places: Omit<Place, "data">[] = [];
+  /** Where the data the table describes would end, free places and all: a second table follows there, in a file long enough to hold one. */
+  private blockEnd = JV3_HEADER_SIZE;
+  tracks = 0;
+  sectorsPerTrack = 0;
   readonly writeProtected: boolean;
 
   constructor(data: Uint8Array) {
     this.data = new Uint8Array(data);
     this.writeProtected = data[JV3_HEADER_SIZE - 1] === 0x00;
+    this.index();
+  }
+
+  /** Read the table: which sectors the file holds, and where. */
+  private index(): void {
+    const data = this.data;
+    this.sectorIndex.clear();
+    this.stored = [];
+    const places: Omit<Place, "data">[] = [];
+    let lastInUse = -1;
 
     let maxTrack = 0;
     let maxSector = 0;
@@ -63,11 +98,14 @@ export class JV3DiskImage implements DiskImage {
         // Free entries still consume space based on their size code — using the free
         // table, which is the reverse of the used one.
         const size = SECTOR_SIZES_FREE[flags & 0x03];
+        places.push({ free: true, track, sector, flags, size });
         dataOffset += size;
         continue;
       }
 
       const size = SECTOR_SIZES_USED[flags & 0x03];
+      places.push({ free: false, track, sector, flags, size });
+      lastInUse = i;
       const side = (flags >> 4) & 1;
       // Bit 7 is density; bits 6-5 the data mark, 00 for the normal FBH.
       this.stored.push({ track, side, sector, size, doubleDensity: (flags & 0x80) !== 0, specialMark: (flags & 0x60) !== 0 });
@@ -87,8 +125,58 @@ export class JV3DiskImage implements DiskImage {
       dataOffset += size;
     }
 
+    this.places = places.slice(0, lastInUse + 1);
+    this.blockEnd = dataOffset;
     this.tracks = maxTrack + 1;
     this.sectorsPerTrack = maxSector + 1;
+  }
+
+  /**
+   * The track's own sectors are freed, each keeping its size and its place.
+   * A new sector takes a free place of its size where there is one, and the
+   * end otherwise; what is free after the last sector in use is cut off. (As
+   * Tim Mann's dskspec.html sets out for a JV3.)
+   *
+   * A sector is known by the track its ID names, so one that names another
+   * track than the head is on cannot be kept; nor can more sectors than the
+   * table has places. A file with a second table is left alone.
+   */
+  formatTrack(track: number, side: number, written: WrittenTrack): boolean {
+    if (written.sectors.some((sector) => sector.track !== track)) return false;
+    if (this.data.length >= this.blockEnd + JV3_HEADER_SIZE) return false;
+
+    let offset = JV3_HEADER_SIZE;
+    const places: Place[] = this.places.map((place) => {
+      // A file cut short holds less than its table says: what is missing reads as zeroes.
+      const data = new Uint8Array(place.size);
+      data.set(this.data.subarray(offset, offset + place.size));
+      offset += place.size;
+      const freed = !place.free && place.track === track && ((place.flags >> 4) & 1) === side;
+      return { ...place, free: place.free || freed, data };
+    });
+    for (const sector of written.sectors) {
+      const flags = SECTOR_SIZES_USED.indexOf(sector.size) | (side ? 0x10 : 0) | markFlags(sector.mark, written.doubleDensity) | (written.doubleDensity ? 0x80 : 0);
+      const place: Place = { free: false, track: sector.track, sector: sector.sector, flags, size: sector.size, data: sector.data };
+      const at = places.findIndex((candidate) => candidate.free && candidate.size === sector.size);
+      if (at >= 0) places[at] = place;
+      else places.push(place);
+    }
+    while (places.length > 0 && places[places.length - 1]!.free) places.pop();
+    if (places.length > JV3_HEADER_ENTRIES) return false;
+
+    const out = new Uint8Array(JV3_HEADER_SIZE + places.reduce((total, place) => total + place.size, 0));
+    // A place past the last in use is a free one of 256 bytes, as a new disk's are.
+    for (let i = 0; i < JV3_HEADER_ENTRIES; i++) out.set([0xff, 0xff, 0xff], i * 3);
+    out[JV3_HEADER_SIZE - 1] = this.data[JV3_HEADER_SIZE - 1]!;
+    offset = JV3_HEADER_SIZE;
+    places.forEach((place, i) => {
+      out.set(place.free ? [0xff, 0xff, 0xfc | SECTOR_SIZES_FREE.indexOf(place.size)] : [place.track, place.sector, place.flags], i * 3);
+      out.set(place.data, offset);
+      offset += place.size;
+    });
+    this.data = out;
+    this.index();
+    return true;
   }
 
   readSector(track: number, sector: number, side = 0): Uint8Array | null {

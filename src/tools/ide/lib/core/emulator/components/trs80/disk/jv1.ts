@@ -9,7 +9,7 @@
  *
  * Sector offset = (track * 10 + sector) * 256
  */
-import type { DiskImage, StoredSector } from "@/tools/ide/lib/core/emulator/disk/types";
+import type { DiskImage, StoredSector, WrittenTrack } from "@/tools/ide/lib/core/emulator/disk/types";
 
 export class JV1DiskImage implements DiskImage {
   private data: Uint8Array;
@@ -34,6 +34,26 @@ export class JV1DiskImage implements DiskImage {
     if (side !== 0 || track >= this.tracks || sector >= this.sectorsPerTrack) return false;
     const offset = (track * this.sectorsPerTrack + sector) * this.bytesPerSector;
     this.data.set(sectorData.subarray(0, this.bytesPerSector), offset);
+    return true;
+  }
+
+  /**
+   * The format is its layout: ten single-density sectors of 256 bytes,
+   * numbered 0 to 9, on one side, for as many tracks as the file is long.
+   * A track laid out that way takes the data it was given; any other has
+   * nowhere to be kept.
+   */
+  formatTrack(track: number, side: number, written: WrittenTrack): boolean {
+    const numbers = written.sectors.map((sector) => sector.sector).sort((a, b) => a - b);
+    const fits =
+      side === 0 &&
+      track < this.tracks &&
+      !written.doubleDensity &&
+      numbers.length === this.sectorsPerTrack &&
+      numbers.every((number, index) => number === index) &&
+      written.sectors.every((sector) => sector.track === track && sector.size === this.bytesPerSector);
+    if (!fits) return false;
+    for (const sector of written.sectors) this.writeSector(track, sector.sector, sector.data);
     return true;
   }
 

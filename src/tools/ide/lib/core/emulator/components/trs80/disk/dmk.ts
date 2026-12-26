@@ -25,7 +25,7 @@
  * a time, a doubled track gave FEH for a track number and data with every
  * byte repeated.
  */
-import type { DiskImage, StoredSector } from "@/tools/ide/lib/core/emulator/disk/types";
+import type { DiskImage, StoredSector, WrittenTrack } from "@/tools/ide/lib/core/emulator/disk/types";
 import { dataCrc } from "@/tools/ide/lib/core/emulator/disk/crc";
 
 const DMK_HEADER_SIZE = 16;
@@ -46,10 +46,12 @@ export class DMKDiskImage implements DiskImage {
   private sectorIndex = new Map<string, ParsedSector>();
   private stored: StoredSector[] = [];
   readonly tracks: number;
-  readonly sectorsPerTrack: number;
+  sectorsPerTrack = 0;
   readonly writeProtected: boolean;
   private trackLength: number;
   private sides: number;
+  /** The header says single-density bytes are there once: they are held twice otherwise. */
+  private bytesOnce: boolean;
 
   constructor(data: Uint8Array) {
     this.data = new Uint8Array(data);
@@ -63,7 +65,16 @@ export class DMKDiskImage implements DiskImage {
     // read as double-sided — which doubles the per-track stride and makes every track
     // after track 0 read from the wrong offset.
     this.sides = (data[4] & 0x10) ? 1 : 2;
-    const bytesOnce = (data[4] & 0xc0) !== 0;
+    this.bytesOnce = (data[4] & 0xc0) !== 0;
+    this.index();
+  }
+
+  /** Read each track's table: which sectors the file holds, and where. */
+  private index(): void {
+    const data = this.data;
+    const bytesOnce = this.bytesOnce;
+    this.sectorIndex.clear();
+    this.stored = [];
 
     let maxSector = 0;
 
@@ -159,6 +170,34 @@ export class DMKDiskImage implements DiskImage {
       this.put(entry, entry.size, crc >> 8);
       this.put(entry, entry.size + 1, crc & 0xff);
     }
+    return true;
+  }
+
+  /**
+   * The format keeps a track as it was written: the bytes, then found again
+   * through a table of where the ID marks are. A single-density track's
+   * bytes go in twice each, unless the header says they are there once.
+   *
+   * False for a track or a side the file does not have, and for a track
+   * longer than the file gives each one.
+   */
+  formatTrack(track: number, side: number, written: WrittenTrack): boolean {
+    const step = written.doubleDensity || this.bytesOnce ? 1 : 2;
+    if (track >= this.tracks || side >= this.sides || 128 + written.raw.length * step > this.trackLength) return false;
+    const start = DMK_HEADER_SIZE + (track * this.sides + side) * this.trackLength;
+    if (start + this.trackLength > this.data.length) return false;
+
+    this.data.fill(0, start, start + this.trackLength);
+    // Each pointer counts from the table's own start; bit 15 says double density. The table has 64.
+    written.idMarks.slice(0, 64).forEach((at, i) => {
+      const pointer = (128 + at * step) | (written.doubleDensity ? 0x8000 : 0);
+      this.data[start + i * 2] = pointer & 0xff;
+      this.data[start + i * 2 + 1] = pointer >> 8;
+    });
+    written.raw.forEach((byte, i) => {
+      for (let copy = 0; copy < step; copy++) this.data[start + 128 + i * step + copy] = byte;
+    });
+    this.index();
     return true;
   }
 

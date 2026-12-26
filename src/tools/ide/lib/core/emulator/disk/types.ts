@@ -10,6 +10,12 @@ export interface DiskImage {
   readSector(track: number, sector: number, side?: number): Uint8Array | null;
   /** False where the side given has no such sector: nothing is written. */
   writeSector(track: number, sector: number, data: Uint8Array, side?: number): boolean;
+  /**
+   * Lay a track out afresh, as the controller's Write Track does: the
+   * sectors written replace whatever the track on that side held. False
+   * where the image cannot hold the layout, and then nothing is changed.
+   */
+  formatTrack(track: number, side: number, written: WrittenTrack): boolean;
   toBytes(): Uint8Array;
   /**
    * Every sector the file holds. That can be more than `readSector` reaches:
@@ -30,4 +36,29 @@ export interface StoredSector {
   doubleDensity: boolean;
   /** Its data mark is not the normal FBH: deleted data, or one of the 1771's two others. */
   specialMark: boolean;
+}
+
+/** A sector as Write Track laid it down. */
+export interface WrittenSector {
+  /** The four bytes of its ID, as written. They need not say where the head is. */
+  track: number;
+  head: number;
+  sector: number;
+  sizeCode: number;
+  /** Bytes of data: 128, 256, 512 or 1024. */
+  size: number;
+  /** Its data mark: FBH, or F8H to FAH. */
+  mark: number;
+  data: Uint8Array;
+}
+
+/** One turn of the disk as Write Track laid it down. */
+export interface WrittenTrack {
+  doubleDensity: boolean;
+  /** The track's bytes as they lie on the disk, with the marks and CRCs the controller wrote. */
+  raw: Uint8Array;
+  /** Where in `raw` each ID mark (FEH) is. */
+  idMarks: number[];
+  /** The sectors that are whole: an ID, a data mark, the data and its CRC. */
+  sectors: WrittenSector[];
 }
