@@ -4517,3 +4517,13 @@ Landed early, as the part needed before Phase 2:
   plain click still switches between light and dark, and the tooltip
   names the mode in use. The button's icon follows the system now, and
   the header's button and the mobile menu's hear each other's choice.
+- Saving over a file that was clicked saves over that file. The save
+  dialog fills in the name of a clicked file, which is how one is
+  chosen to be written over, and then added the type's default
+  extension to it: "kernal.rom" clicked and saved as a Binary ROM
+  became "kernal.rom.bin", a new file beside the one that was meant.
+  The clicked name is kept where the type takes its extension, and the
+  dialog takes the clicked file's type with its name where the tool
+  writes that type. The shared Open, Save and Save As bar offers in
+  Save As only the types its tool writes, where it offered every type
+  in the registry.

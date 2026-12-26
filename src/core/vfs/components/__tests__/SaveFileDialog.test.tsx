@@ -129,6 +129,78 @@ describe("SaveFileDialog", () => {
     );
   });
 
+  /*
+   * A type takes several extensions and writes one by default. Clicking a
+   * file is how one is chosen to be written over, and the default was added
+   * to its name all the same: "kernal.rom" clicked and saved as a Binary ROM
+   * became "kernal.rom.bin", a new file beside the one that was meant.
+   */
+  describe("a file clicked to be written over", () => {
+    async function withRoms() {
+      const fs = await makeFileSystem();
+      await fs.writeFile("/Songs/kernal.rom", { encoding: "bytes", data: new Uint8Array(4) }, { typeId: "machine-rom" });
+      return fs;
+    }
+
+    it("keeps its name when the type takes its extension, so the save is over it", async () => {
+      const fs = await withRoms();
+      const onSave = jest.fn();
+      render(dialog(fs, { onSave, typeId: "binary-rom", typeIds: ["binary-rom"] }));
+
+      await userEvent.click(screen.getByRole("option", { name: /kernal\.rom/ }));
+
+      // A Binary ROM may be a .rom: the name is the clicked file's.
+      expect(screen.getByLabelText("File type")).toHaveTextContent("Binary ROM");
+      await userEvent.click(screen.getByRole("button", { name: "Replace" }));
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ path: "/Songs/kernal.rom", name: "kernal.rom", typeId: "binary-rom", overwrites: true }));
+    });
+
+    it("gets the type's own extension once the name is typed over, as any typed name does", async () => {
+      const fs = await withRoms();
+      render(dialog(fs, { typeId: "binary-rom", typeIds: ["binary-rom"] }));
+      await userEvent.click(screen.getByRole("option", { name: /kernal\.rom/ }));
+
+      await userEvent.clear(screen.getByLabelText("File name"));
+      await userEvent.type(screen.getByLabelText("File name"), "basic.rom");
+
+      // A tool may write its own extension whatever was typed; only the clicked file's name is known to be a file's.
+      expect(screen.getByText("Saves to /Songs/basic.rom.bin")).toBeInTheDocument();
+    });
+
+    it("gets the type's own extension when the type does not take the file's", async () => {
+      const fs = await withRoms();
+      render(dialog(fs, { typeId: "song", typeIds: ["song"] }));
+
+      await userEvent.click(screen.getByRole("option", { name: /kernal\.rom/ }));
+
+      expect(screen.getByText("Saves to /Songs/kernal.rom.rsong.json")).toBeInTheDocument();
+    });
+
+    it("is refused by name for a tool that never replaces, where it was saved beside under a second extension", async () => {
+      const fs = await withRoms();
+      render(dialog(fs, { typeId: "machine-rom", typeIds: ["machine-rom"], allowReplace: false }));
+
+      await userEvent.click(screen.getByRole("option", { name: /kernal\.rom/ }));
+
+      expect(screen.getByText("A file of that name is already here. Choose another name.")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    });
+
+    it("takes the file's type along with its name, when the tool writes that type", async () => {
+      const fs = await withRoms();
+      const onSave = jest.fn();
+      render(dialog(fs, { onSave, typeId: "binary-rom", typeIds: ["binary-rom", "machine-rom"] }));
+
+      await userEvent.click(screen.getByRole("option", { name: /kernal\.rom/ }));
+
+      expect(screen.getByLabelText("File name")).toHaveValue("kernal.rom");
+      expect(screen.getByLabelText("File type")).toHaveTextContent("Machine ROM");
+      await userEvent.click(screen.getByRole("button", { name: "Replace" }));
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ path: "/Songs/kernal.rom", typeId: "machine-rom", overwrites: true }));
+    });
+
+  });
+
   describe("when something is already there", () => {
     it("warns and offers to replace rather than refusing", async () => {
       const fs = await makeFileSystem();

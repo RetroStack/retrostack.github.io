@@ -185,4 +185,40 @@ describe("DocumentFileBar", () => {
 
     expect(screen.getByRole("option", { name: /stray\.chr/ })).toBeInTheDocument();
   });
+
+  /*
+   * Save As offered every type in the registry: a song could be saved as a
+   * Machine ROM, and the store takes any type with any contents. The dialog
+   * has a way to be told what a tool writes, and the bar never used it.
+   */
+  /** The types the open selector lists. Its list is the one with the search field; the dialog's files are a list too. */
+  const typesOffered = () =>
+    within(screen.getByPlaceholderText("Search...").closest('[role="listbox"]') as HTMLElement)
+      .getAllByRole("option")
+      .map((option) => option.textContent);
+
+  it("offers in Save As only the type this tool writes", async () => {
+    const fs = await makeFileSystem();
+    const document = await documentFor(fs);
+    render(bar(document.current, fs));
+
+    await userEvent.click(screen.getByRole("button", { name: "Save As" }));
+    await userEvent.click(screen.getByLabelText("File type"));
+
+    expect(typesOffered()).toContain("Song");
+    expect(typesOffered()).not.toContain("Machine ROM");
+    expect(typesOffered()).not.toContain("Character ROM");
+  });
+
+  it("offers more for a tool that writes more than one", async () => {
+    const fs = await makeFileSystem();
+    const document = await documentFor(fs);
+    render(bar(document.current, fs, { saveTypeIds: [TYPE, "machine-rom"] }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Save As" }));
+    await userEvent.click(screen.getByLabelText("File type"));
+
+    expect(typesOffered()).toEqual(expect.arrayContaining(["Song", "Machine ROM"]));
+    expect(typesOffered()).not.toContain("Character ROM");
+  });
 });

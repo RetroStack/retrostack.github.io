@@ -28,6 +28,8 @@ export interface DocumentFileBarProps {
   typeId: string;
   /** Broaden what Open offers, for a tool that reads more than it writes. */
   openTypeIds?: readonly string[];
+  /** The types Save As offers, for a tool that writes more than one. `typeId` alone unless given. */
+  saveTypeIds?: readonly string[];
   /** Called with the file the user picked. The tool loads it. */
   onOpen: (node: VfsNode) => void;
   /** Called when a save is wanted; the tool hands back the payload. */
@@ -42,6 +44,7 @@ export function DocumentFileBar({
   document,
   typeId,
   openTypeIds,
+  saveTypeIds,
   onOpen,
   onSave,
   untitledName = "Untitled",
@@ -106,6 +109,8 @@ export function DocumentFileBar({
         initialName={stripExtension(name, resolveExtension(name))}
         initialPath={document.suggestedFolder}
         typeId={typeId}
+        // What this tool writes. Unnarrowed, the selector offered every type in the registry, and the store takes any.
+        typeIds={saveTypeIds ?? [typeId]}
         fs={fs}
       />
     </div>

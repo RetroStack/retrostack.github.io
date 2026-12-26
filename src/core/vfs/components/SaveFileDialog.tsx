@@ -35,7 +35,7 @@ import { useVfsSpace } from "@/core/vfs/hooks/useVfsSpace";
 import { useFileSystem } from "@/core/vfs/hooks/useFileSystem";
 import { getFileType } from "@/core/vfs/lib/fileTypes";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
-import { joinPath, nameProblem, withExtension } from "@/core/vfs/lib/path";
+import { joinPath, matchExtension, nameProblem, withExtension } from "@/core/vfs/lib/path";
 import type { VfsNode } from "@/core/vfs/lib/types";
 
 export interface SaveFileTarget {
@@ -107,20 +107,32 @@ function SaveFileDialogBody({
 
   const [name, setName] = useState(initialName);
   const [chosenType, setChosenType] = useState(typeId);
+  /** The name of the file last clicked: while the field still holds it, the save is meant for that file. */
+  const [clickedName, setClickedName] = useState<string | null>(null);
 
   const selectFile = useCallback(
     (node: VfsNode | null) => {
       browser.select(node);
       // Clicking a file is how a user says "that one" - overwriting is a normal
       // thing to want, and retyping the name to do it is not.
-      if (node?.kind === "file") setName(node.name);
+      if (node?.kind !== "file") return;
+      setName(node.name);
+      setClickedName(node.name);
+      // "That one" is that file as that type, where the tool writes it: a
+      // save over it under another type would leave its name and change what it is.
+      if (getFileType(node.typeId) && (!typeIds || typeIds.includes(node.typeId))) setChosenType(node.typeId);
     },
-    [browser],
+    [browser, typeIds],
   );
 
-  const extension = getFileType(chosenType)?.primaryExtension ?? "";
+  const type = getFileType(chosenType);
   const trimmed = name.trim();
-  const finalName = trimmed && extension ? withExtension(trimmed, extension) : trimmed;
+  // A type takes several extensions and writes one by default. A clicked
+  // file's name that ends in one the type takes is left as it is: "kernal.rom"
+  // clicked and saved as a Binary ROM became "kernal.rom.bin", a new file
+  // beside the one that was meant. A typed name gets the default as before.
+  const isClickedFile = trimmed === clickedName && type !== null && matchExtension(trimmed, type.extensions) !== "";
+  const finalName = trimmed && type && !isClickedFile ? withExtension(trimmed, type.primaryExtension) : trimmed;
   const path = finalName ? joinPath(browser.path, finalName) : "";
 
   const existing = useMemo(() => {
