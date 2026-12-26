@@ -516,7 +516,9 @@ left it.
   overview mini-map, an arrangement-level loop region, copy/paste/duplicate, the
   velocity lane toggle, and metronome/count-in/tap tempo. The snapshots UI,
   which was on this list, is built: the toolbar's Snapshots opens the shared
-  snapshots dialog over `lib/storage/snapshots.ts`.
+  snapshots dialog over `lib/storage/snapshots.ts`. A note's velocity is set,
+  though not on a lane: the pattern toolbar's Velocity box sets it for the
+  selected notes, and the roll draws a softer note fainter.
 - **The tracker hex grid was dropped on purpose.** The plan's blend is DAW
   outside, tracker instruments inside; the hex effect column is the part that
   makes trackers unapproachable and it is not coming back.

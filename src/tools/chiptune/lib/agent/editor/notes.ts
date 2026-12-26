@@ -16,7 +16,7 @@ import { notes as notesFromText } from "@/tools/chiptune/lib/content/dsl";
 import { cellKey, DRUM_LANES, DRUM_NOTE_ROWS, drumGridCells, laneById, stepCount, stepToRow } from "@/tools/chiptune/lib/drumGrid";
 import { addDrumHit } from "@/tools/chiptune/lib/model/editorActions";
 import { createNote } from "@/tools/chiptune/lib/model/defaults";
-import { addNote, removeNote, removeNotes, updateNote, updatePattern, upsertInstrument, type SongEdit } from "@/tools/chiptune/lib/model/reducers";
+import { addNote, removeNote, removeNotes, setNotesVelocity, updateNote, updatePattern, upsertInstrument, type SongEdit } from "@/tools/chiptune/lib/model/reducers";
 import { clampMidi } from "@/tools/chiptune/lib/theory/pitch";
 import type { ChipKind, Note, Pattern, Song } from "@/tools/chiptune/lib/types";
 import { errorMessage } from "@/core/lib/errors";
@@ -114,9 +114,9 @@ export function writeNotes(
 }
 
 export interface NoteEdits {
-  add?: { startRow: number; pitch: string; lengthRows?: number; instrumentId?: string }[];
-  /** A move changes startRow or pitch; a resize changes lengthRows. */
-  update?: { id: string; startRow?: number; pitch?: string; lengthRows?: number }[];
+  add?: { startRow: number; pitch: string; lengthRows?: number; instrumentId?: string; velocity?: number }[];
+  /** A move changes startRow or pitch; a resize changes lengthRows; velocity is how hard the note is played. */
+  update?: { id: string; startRow?: number; pitch?: string; lengthRows?: number; velocity?: number }[];
   remove?: string[];
 }
 
@@ -154,19 +154,31 @@ export function editNotes(
 
   const ids = [...removed];
   if (ids.length > 0) apply(ids.length === 1 ? removeNote(working, patternId, ids[0]) : removeNotes(working, patternId, ids));
-  for (const { id, pitch, startRow, lengthRows } of updates) {
+  for (const { id, pitch, startRow, lengthRows, velocity } of updates) {
     const moved = pitch !== undefined || startRow !== undefined;
+    // The velocity alone is the toolbar's Velocity box, and is named as that is.
+    if (velocity !== undefined && !moved && lengthRows === undefined) {
+      apply(setNotesVelocity(working, patternId, [id], velocity));
+      continue;
+    }
     const changes: Partial<Note> = {
       ...(startRow !== undefined ? { startRow } : {}),
       ...(pitch !== undefined ? { pitch } : {}),
       ...(lengthRows !== undefined ? { lengthRows } : {}),
+      ...(velocity !== undefined ? { velocity } : {}),
     };
     apply(updateNote(working, patternId, id, changes, moved ? "Moved note" : "Resized note"));
   }
   const added: string[] = [];
   for (const note of adds) {
     working = withInstrument(working, patternId, note.instrumentId);
-    const created = createNote({ startRow: note.startRow, pitch: note.pitch, lengthRows: note.lengthRows ?? defaults.lengthRows, instrumentId: note.instrumentId });
+    const created = createNote({
+      startRow: note.startRow,
+      pitch: note.pitch,
+      lengthRows: note.lengthRows ?? defaults.lengthRows,
+      instrumentId: note.instrumentId,
+      ...(note.velocity !== undefined ? { velocity: note.velocity } : {}),
+    });
     apply(addNote(working, patternId, created));
     added.push(created.id);
   }

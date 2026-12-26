@@ -42,6 +42,7 @@ import {
 } from "@/tools/chiptune/lib/model/defaults";
 import { defaultInstrumentFor } from "@/tools/chiptune/lib/audio/instruments/presets";
 import { midiToName } from "@/tools/chiptune/lib/theory/pitch";
+import { formatVelocity } from "@/tools/chiptune/lib/model/velocity";
 import { newId } from "@/core/lib/id";
 
 /** A song plus a description of what changed. */
@@ -281,6 +282,19 @@ export function updateNote(song: Song, patternId: PatternId, noteId: string, cha
       notes: current.notes.map((note) => (note.id === noteId && merged ? merged : note)),
     })),
     label ?? (merged ? `Moved note to ${midiToName(merged.pitch)}` : "Changed note"),
+  );
+}
+
+/** How hard the given notes are played, from nothing to full: one step, however many notes. */
+export function setNotesVelocity(song: Song, patternId: PatternId, noteIds: readonly string[], velocity: number): SongEdit {
+  const ids = new Set(noteIds);
+  const clamped = Math.max(0, Math.min(1, velocity));
+  return edit(
+    replacePattern(song, patternId, (current) => ({
+      ...current,
+      notes: current.notes.map((note) => (ids.has(note.id) ? { ...note, velocity: clamped } : note)),
+    })),
+    `Set velocity to ${formatVelocity(clamped)}`,
   );
 }
 

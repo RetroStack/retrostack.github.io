@@ -120,6 +120,10 @@ export page names each one it must leave out and why.
   the shared dialog (`core/components/SnapshotsModal`). Restore goes through `restoreSong`,
   so Undo has what it replaced; ten are kept for a song, a built-in has none, and deleting
   a song in the library deletes its snapshots.
+- **A note has a velocity.** The pattern's toolbar sets how hard the selected notes are
+  played (`setNotesVelocity`, one step for any number of notes), the roll fills a softer
+  note fainter (`velocityAlpha`), and a screen reader is told a velocity that is not full.
+  The drivers scale an AY's level and a SID's sustain by it, as they always did.
 - **The library edits a song's details.** A card's Edit Metadata sets the song's name,
   description, author and tags, which the library's search reads and its filters use. The
   dialog and `chiptune_update_song` hold an edit with `lib/library/songDetails.ts`. The

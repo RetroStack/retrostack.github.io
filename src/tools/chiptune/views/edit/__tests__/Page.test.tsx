@@ -628,6 +628,72 @@ describe("a pattern left behind by its clip", () => {
   });
 });
 
+/** The studio on a song, with the agent's tools to act on it and to read it back by. */
+async function studio(song: Song) {
+  const registry = new AgentRegistry({ confirm: async () => true });
+  storageRef.current = createStorageDouble([toStored(song)]);
+  navigation.searchParams = new URLSearchParams(`id=${song.metadata.id}`);
+  render(
+    <AgentContext.Provider value={{ registry, pathname: "/tools/chiptune-studio/edit" }}>
+      <Page />
+    </AgentContext.Provider>,
+  );
+  await screen.findByText(song.metadata.name);
+  await toolsReady(registry);
+  const call = async <T,>(name: string, input: object = {}): Promise<T> => {
+    let outcome: { ok: boolean; result?: unknown } = { ok: false };
+    await act(async () => {
+      outcome = await registry.call(name, input, { caller: "browser" });
+    });
+    expect(outcome).toMatchObject({ ok: true });
+    return outcome.result as T;
+  };
+  return { call };
+}
+
+/*
+ * A note's velocity scales its level on the chip, and a drawn note's was
+ * always full: the model had the number and no control set it.
+ */
+describe("a note's velocity", () => {
+  jest.setTimeout(30_000);
+
+  async function withNotesSelected(noteIds: string[]) {
+    const song = audibleSong();
+    const { call } = await studio(song);
+    await call("chiptune_set_view", { clipId: song.tracks[0].clips[0].id, noteIds });
+    const velocities = async () => (await call<{ notes: { id: string; velocity: number }[] }>("chiptune_get_pattern")).notes.map((note) => [note.id, note.velocity]);
+    return { velocities };
+  }
+
+  it("is set for the selected notes from the pattern's toolbar, as one step that Undo takes back", async () => {
+    const { velocities } = await withNotesSelected(["n1", "n3"]);
+    const box = screen.getByLabelText("Velocity in percent");
+    expect(box).toHaveValue(100);
+
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: "50" } });
+    fireEvent.blur(box);
+
+    expect(await velocities()).toEqual([
+      ["n1", 0.5],
+      ["n2", 1],
+      ["n3", 0.5],
+      ["n4", 1],
+    ]);
+    expect(screen.getByLabelText("Velocity in percent")).toHaveValue(50);
+
+    fireEvent.keyDown(document, { key: "z", ctrlKey: true });
+    expect((await velocities()).map(([, velocity]) => velocity)).toEqual([1, 1, 1, 1]);
+  });
+
+  it("has nothing to set until a note is selected", async () => {
+    await withNotesSelected([]);
+
+    expect(screen.getByLabelText("Velocity in percent")).toBeDisabled();
+  });
+});
+
 describe("a track's menu on the page", () => {
   jest.setTimeout(30_000);
 

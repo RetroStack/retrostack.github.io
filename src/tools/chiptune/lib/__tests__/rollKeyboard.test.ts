@@ -232,6 +232,10 @@ describe("describeNote", () => {
     expect(describeNote(note("x", 0, 60, 1), TEMPO)).toBe("C-4, bar 1 beat 1, 1 row");
   });
 
+  it("says how hard a note is played, where that is not full", () => {
+    expect(describeNote({ ...note("x", 0, 60, 4), velocity: 0.5 }, TEMPO)).toBe("C-4, bar 1 beat 1, 1 beat, velocity 50%");
+  });
+
   it("does not read a whole number as a decimal", () => {
     expect(describeNote(note("x", 0, 60, 12), TEMPO)).toContain("3 beats");
   });

@@ -10,6 +10,8 @@
 export interface RecordedCall {
   method: string;
   args: unknown[];
+  /** The fill style at the time of the call. */
+  fill: string;
 }
 
 export interface FakeCanvasContext {
@@ -76,7 +78,7 @@ export function installFakeCanvas(): FakeCanvasContext & { reset: () => void } {
 
   for (const method of METHODS) {
     context[method] = (...args: unknown[]) => {
-      calls.push({ method, args });
+      calls.push({ method, args, fill: String(context.fillStyle) });
       // A gradient is used as a fillStyle and a measurement is read back, so
       // both have to be object-shaped rather than undefined.
       if (method === "createLinearGradient") return { addColorStop: () => {} };

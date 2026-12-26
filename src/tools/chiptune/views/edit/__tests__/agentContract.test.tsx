@@ -266,6 +266,31 @@ runAgentContracts({
         },
       },
       {
+        // A note's velocity scales its level on the chip, and nothing an agent wrote could be other than full.
+        name: "adds a note at half velocity, which reads back as that",
+        input: { patternId: "p1", add: [{ startRow: 8, pitch: "G-4", velocity: 0.5 }] },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({ ok: true });
+          const pattern = resultOf<{ notes: { id: string; startRow: number; velocity: number }[] }>(await call("chiptune_get_pattern", { patternId: "p1" }));
+          expect(pattern.notes.map((note) => [note.startRow === 8, note.velocity])).toEqual([
+            [false, 1],
+            [false, 1],
+            [true, 0.5],
+          ]);
+        },
+      },
+      {
+        name: "sets a note's velocity alone, where it is, and names the step for the history",
+        input: { patternId: "p1", update: [{ id: "n1", velocity: 0.25 }] },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({ ok: true, result: { change: "Set velocity to 25%" } });
+          const before = { n1: [0, "C-4"], n2: [4, "E-4"] };
+          const pattern = resultOf<{ notes: { id: string; startRow: number; pitch: string; velocity: number }[] }>(await call("chiptune_get_pattern", { patternId: "p1" }));
+          expect(Object.fromEntries(pattern.notes.map((note) => [note.id, [note.startRow, note.pitch]]))).toEqual(before);
+          expect(pattern.notes.map((note) => note.velocity)).toEqual([0.25, 1]);
+        },
+      },
+      {
         name: "says which note it cannot find, and changes nothing",
         input: { patternId: "p1", add: [{ startRow: 2, pitch: "D-4" }], remove: ["gone"] },
         assert: async (result, { call }) => {

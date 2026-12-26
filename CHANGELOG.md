@@ -4906,3 +4906,9 @@ Landed early, as the part needed before Phase 2:
   Metadata sets its name, description, author and tags; the
   search reads all of them and the filters use two, and nothing
   could set them. For agents: `chiptune_update_song`.
+- A chiptune note's velocity can be set. The pattern's toolbar
+  has a Velocity box for the selected notes, and the piano roll
+  draws a softer note fainter. A note's velocity scaled its level
+  on the chip all along, and a drawn note's was always full. For
+  agents: `chiptune_edit_notes` takes `velocity` on add and
+  update.

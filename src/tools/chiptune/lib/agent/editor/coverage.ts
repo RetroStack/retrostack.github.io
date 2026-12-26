@@ -61,6 +61,7 @@ const REDUCERS: AgentCoverageMap<keyof typeof Reducers, EditorToolName> = {
   removeClip: { tool: "chiptune_edit_clip", op: "remove" },
   addNote: { tool: "chiptune_edit_notes", op: "add" },
   updateNote: { tool: "chiptune_edit_notes", op: "update" },
+  setNotesVelocity: { tool: "chiptune_edit_notes", op: "update velocity" },
   removeNote: { tool: "chiptune_edit_notes", op: "remove" },
   removeNotes: { tool: "chiptune_edit_notes", op: "remove" },
   setTempo: { tool: "chiptune_set_song", op: "bpm" },
@@ -202,6 +203,7 @@ const PANELS = {
     onLengthRowsChange: { tool: "chiptune_edit_pattern", op: "lengthRows" },
     onKeyHeightIndexChange: { tool: "chiptune_set_view", op: "keyHeight" },
     onSnapToKeyChange: { tool: "chiptune_set_view", op: "inKey" },
+    onVelocityChange: { tool: "chiptune_edit_notes", op: "update velocity" },
   } satisfies AgentCoverageMap<Handlers<PatternToolbarProps>, EditorToolName>,
   drumGrid: {
     onAddNote: { tool: "chiptune_set_drums" },

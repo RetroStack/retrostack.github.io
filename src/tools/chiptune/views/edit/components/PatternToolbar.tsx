@@ -3,6 +3,7 @@
 import { ToolbarButton } from "@/core/editor/components/ToolbarButton";
 import { PencilIcon, EraserIcon, SelectionIcon } from "@/core/components/icons/DrawingIcons";
 import { DrumIcon, MusicNoteIcon } from "@/core/components/icons/MusicIcons";
+import { NumberField } from "@/core/components/NumberField";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ZoomControls } from "@/core/components/ZoomControls";
 import { KEY_HEIGHTS } from "@/tools/chiptune/lib/pianoRollGeometry";
@@ -26,6 +27,10 @@ export interface PatternToolbarProps {
   onSnapToKeyChange: (enabled: boolean) => void;
   /** What "in key" currently means — a chord name, or the song's key. */
   harmonyLabel: string | null;
+  /** The velocity of the selected notes, or null where none is selected. */
+  selectionVelocity: { velocity: number; mixed: boolean } | null;
+  /** Set how hard the selected notes are played, from 0 to 1. */
+  onVelocityChange: (velocity: number) => void;
   readOnly: boolean;
 }
 
@@ -50,6 +55,8 @@ export function PatternToolbar({
   snapToKey,
   onSnapToKeyChange,
   harmonyLabel,
+  selectionVelocity,
+  onVelocityChange,
   readOnly,
 }: PatternToolbarProps) {
   const isDrums = pattern.editorMode === "drums";
@@ -168,6 +175,21 @@ export function PatternToolbar({
       >
         In key{harmonyLabel ? ` · ${harmonyLabel}` : ""}
       </button>
+
+      {/* How hard the selected notes are played: their level on the chip. */}
+      <label className="flex items-center gap-1 text-[10px] text-gray-400" title="How hard the selected notes are played">
+        Velocity
+        <NumberField
+          min={0}
+          max={100}
+          value={Math.round((selectionVelocity?.velocity ?? 1) * 100)}
+          onCommit={(percent) => onVelocityChange(percent / 100)}
+          disabled={readOnly || selectionVelocity === null}
+          aria-label="Velocity in percent"
+          className="w-14 px-2 py-1 bg-retro-dark border border-retro-grid/50 rounded font-mono text-xs text-white focus:outline-none focus:border-retro-cyan disabled:opacity-40"
+        />
+        %{selectionVelocity?.mixed && <span className="text-retro-amber-text">mixed</span>}
+      </label>
         </>
       )}
 

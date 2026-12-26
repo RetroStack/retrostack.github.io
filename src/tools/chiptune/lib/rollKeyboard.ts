@@ -27,6 +27,7 @@
 
 import { HIGHEST_PITCH, LOWEST_PITCH } from "@/tools/chiptune/lib/pianoRollGeometry";
 import { barBeatOf } from "@/tools/chiptune/lib/model/position";
+import { formatVelocity } from "@/tools/chiptune/lib/model/velocity";
 import { midiToName } from "@/tools/chiptune/lib/theory/pitch";
 import type { Note, SongTempo } from "@/tools/chiptune/lib/types";
 
@@ -163,7 +164,9 @@ export function describeNote(note: Note, tempo: SongTempo): string {
   const length =
     beats >= 1 ? `${trimNumber(beats)} beat${beats === 1 ? "" : "s"}` : `${note.lengthRows} row${note.lengthRows === 1 ? "" : "s"}`;
 
-  return `${midiToName(note.pitch)}, bar ${bar} beat ${beat}, ${length}`;
+  // How hard it is played, where that is not full: the roll shows it as a fainter note.
+  const velocity = note.velocity < 1 ? `, velocity ${formatVelocity(note.velocity)}` : "";
+  return `${midiToName(note.pitch)}, bar ${bar} beat ${beat}, ${length}${velocity}`;
 }
 
 /** What the live region says after an action, or an empty string to stay quiet. */

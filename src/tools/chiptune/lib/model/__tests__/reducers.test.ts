@@ -19,6 +19,7 @@ import {
   setLengthBars,
   setLimiter,
   setMasterVolume,
+  setNotesVelocity,
   setPatternLength,
   setSwing,
   setTempo,
@@ -228,6 +229,29 @@ describe("note reducers", () => {
     const { song, patternId } = addPattern(createSong());
     return { song, patternId };
   }
+
+  // A note's velocity scales its level on the chip, and a drawn note's was always full: nothing set it.
+  it("sets the velocity of the notes it is given, as one step, and says so", () => {
+    const { song, patternId } = songWithPattern();
+    const drawn = ["a", "b", "c"].reduce((current, id) => addNote(current, patternId, createNote({ id, pitch: 60 })).song, song);
+
+    const made = setNotesVelocity(drawn, patternId, ["a", "c"], 0.5);
+
+    expect(made.song.patterns[patternId].notes.map((note) => [note.id, note.velocity])).toEqual([
+      ["a", 0.5],
+      ["b", 1],
+      ["c", 0.5],
+    ]);
+    expect(made.label).toBe("Set velocity to 50%");
+  });
+
+  it("holds a velocity between nothing and full", () => {
+    const { song, patternId } = songWithPattern();
+    const drawn = addNote(song, patternId, createNote({ id: "a", pitch: 60 })).song;
+
+    expect(setNotesVelocity(drawn, patternId, ["a"], 1.4)).toMatchObject({ label: "Set velocity to 100%", song: { patterns: { [patternId]: { notes: [{ velocity: 1 }] } } } });
+    expect(setNotesVelocity(drawn, patternId, ["a"], -1).song.patterns[patternId].notes[0].velocity).toBe(0);
+  });
 
   it("adds a note and names it in the label", () => {
     const { song, patternId } = songWithPattern();

@@ -11,6 +11,7 @@ import {
   rollHeight,
   rollWidth,
   rowToX,
+  velocityAlpha,
   type PianoRollScale,
 } from "@/tools/chiptune/lib/pianoRollGeometry";
 import type { HarmonySpan } from "@/tools/chiptune/lib/model/chordTrack";
@@ -107,7 +108,8 @@ export function PianoRollCanvas({
       const voice = voiceOf(note);
       const color = voice < 0 ? DROPPED_COLOR : VOICE_COLORS[voice % VOICE_COLORS.length];
 
-      ctx.fillStyle = `${color}${voice < 0 ? "44" : "cc"}`;
+      // A softer note is fainter, so how hard each is played shows without selecting it.
+      ctx.fillStyle = `${color}${voice < 0 ? "44" : velocityAlpha(note.velocity)}`;
       ctx.fillRect(rect.x, rect.y + 1, rect.width, Math.max(1, rect.height - 2));
 
       if (voice < 0) {

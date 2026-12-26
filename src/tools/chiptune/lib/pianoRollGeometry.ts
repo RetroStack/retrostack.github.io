@@ -115,6 +115,20 @@ export interface NoteRect {
 }
 
 /** A note's rectangle, with a floor so a one-row note is still visible and hittable. */
+/** The alpha of the faintest note, at no velocity, and of a note at full velocity. */
+const FAINTEST_ALPHA = 0x4d;
+const FULL_ALPHA = 0xcc;
+
+/**
+ * How solid a note is filled, as the two hex digits after its colour: a note
+ * at full velocity as every note was, a softer one fainter, and none so faint
+ * that it is not seen.
+ */
+export function velocityAlpha(velocity: number): string {
+  const held = Math.max(0, Math.min(1, velocity));
+  return Math.round(FAINTEST_ALPHA + (FULL_ALPHA - FAINTEST_ALPHA) * held).toString(16).padStart(2, "0");
+}
+
 export function noteRect(note: Note, scale: PianoRollScale): NoteRect {
   return {
     x: rowToX(note.startRow, scale),

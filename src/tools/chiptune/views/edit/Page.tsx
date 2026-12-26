@@ -21,6 +21,7 @@ import { AudioDebugHud } from "@/tools/chiptune/views/edit/components/AudioDebug
 import { useChiptuneShortcuts } from "@/tools/chiptune/hooks/useChiptuneShortcuts";
 import { usePlayback } from "@/tools/chiptune/hooks/usePlayback";
 import { deleteTrackMessage } from "@/tools/chiptune/lib/model/trackName";
+import { selectionVelocity } from "@/tools/chiptune/lib/model/velocity";
 import { useSoundingNow } from "@/tools/chiptune/hooks/useSoundingNow";
 import { useSongSnapshots } from "@/tools/chiptune/hooks/useSongSnapshots";
 import { useSongEditor } from "@/tools/chiptune/hooks/useSongEditor";
@@ -47,6 +48,7 @@ import {
   removeTrack,
   restoreSong,
   removePattern,
+  setNotesVelocity,
 } from "@/tools/chiptune/lib/model/reducers";
 import {
   addClipWithNewPattern,
@@ -1075,6 +1077,8 @@ export function Page() {
               snapToKey={snapToKey}
               onSnapToKeyChange={setSnapToKey}
               harmonyLabel={harmonyLabel}
+              selectionVelocity={selectionVelocity(selectedPattern.notes, selectedNoteIds)}
+              onVelocityChange={(velocity) => edit((current) => setNotesVelocity(current, selectedPattern.id, [...selectedNoteIds], velocity))}
               readOnly={isReadOnly}
             />
             {selectedPattern.editorMode === "drums" ? (

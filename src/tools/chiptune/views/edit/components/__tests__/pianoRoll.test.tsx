@@ -11,7 +11,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { PianoKeys } from "../PianoKeys";
 import { PianoRoll } from "../PianoRoll";
-import { PianoRollCanvas } from "../PianoRollCanvas";
+import { PianoRollCanvas, VOICE_COLORS } from "../PianoRollCanvas";
 import { PianoRollNoteList } from "../PianoRollNoteList";
 import { PianoRollSurface } from "../PianoRollSurface";
 import {
@@ -393,6 +393,15 @@ describe("PianoRollCanvas", () => {
     const rects = canvas.rects();
     expect(rects.length).toBeGreaterThan(2);
     expect(canvas.calls[0].method).toBe("clearRect");
+  });
+
+  it("fills a softer note fainter than one at full velocity", () => {
+    const notes = [makeNote({ id: "loud", startRow: 0, lengthRows: 4, pitch: 60, velocity: 1 }), makeNote({ id: "soft", startRow: 8, lengthRows: 4, pitch: 64, velocity: 0.25 })];
+    draw({ pattern: makePattern({ id: "p1", lengthRows: 32, notes }) });
+
+    const fills = canvas.calls.filter((call) => call.method === "fillRect").map((call) => call.fill);
+    expect(fills).toContain(`${VOICE_COLORS[0]}cc`);
+    expect(fills).toContain(`${VOICE_COLORS[0]}6d`);
   });
 
   it("draws a note that was dropped differently from one that plays", () => {

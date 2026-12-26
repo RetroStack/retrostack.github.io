@@ -522,10 +522,12 @@ describe("PatternToolbar", () => {
       onLengthRowsChange: jest.fn(),
       onKeyHeightIndexChange: jest.fn(),
       onSnapToKeyChange: jest.fn(),
+      onVelocityChange: jest.fn(),
     };
-    render(
+    const toolbar = (more: typeof overrides) => (
       <PatternToolbar
         pattern={makePattern({ id: "p1", lengthRows: 32 })}
+        selectionVelocity={null}
         tool="draw"
         noteLength={4}
         rowsPerBeat={4}
@@ -534,10 +536,11 @@ describe("PatternToolbar", () => {
         harmonyLabel={null}
         readOnly={false}
         {...handlers}
-        {...overrides}
-      />,
+        {...more}
+      />
     );
-    return handlers;
+    const view = render(toolbar(overrides));
+    return { ...handlers, rerender: (next: typeof overrides) => view.rerender(toolbar(next)) };
   }
 
   it("switches tool", () => {
@@ -546,6 +549,54 @@ describe("PatternToolbar", () => {
     fireEvent.click(screen.getByRole("button", { name: /erase/i }));
 
     expect(onToolChange).toHaveBeenCalledWith("erase");
+  });
+
+  // A drawn note was always at full velocity: the model scaled its level by it, and no control set it.
+  describe("the selected notes' velocity", () => {
+    const box = () => screen.getByLabelText("Velocity in percent");
+    const type = (value: string) => {
+      fireEvent.focus(box());
+      fireEvent.change(box(), { target: { value } });
+      fireEvent.blur(box());
+    };
+
+    it("is shown in percent, and set for them", () => {
+      const { onVelocityChange } = mount({ selectionVelocity: { velocity: 0.5, mixed: false } });
+
+      expect(box()).toHaveValue(50);
+      type("80");
+
+      expect(onVelocityChange.mock.calls).toEqual([[0.8]]);
+    });
+
+    it("says so where the notes differ, and shows the loudest", () => {
+      mount({ selectionVelocity: { velocity: 1, mixed: true } });
+
+      expect(box()).toHaveValue(100);
+      expect(screen.getByText("mixed")).toBeInTheDocument();
+    });
+
+    it("is held between nothing and full", () => {
+      const { onVelocityChange } = mount({ selectionVelocity: { velocity: 0.5, mixed: false } });
+
+      type("250");
+
+      expect(onVelocityChange.mock.calls).toEqual([[1]]);
+    });
+
+    it("has nothing to set until a note is selected, or on a read-only song", () => {
+      const { rerender } = mount({ selectionVelocity: null });
+      expect(box()).toBeDisabled();
+
+      rerender({ selectionVelocity: { velocity: 0.5, mixed: false }, readOnly: true });
+      expect(box()).toBeDisabled();
+    });
+
+    it("is not offered on the drum grid, which selects no notes", () => {
+      mount({ pattern: makePattern({ id: "p1", lengthRows: 16, editorMode: "drums" }), selectionVelocity: null });
+
+      expect(screen.queryByLabelText("Velocity in percent")).toBeNull();
+    });
   });
 
   it("turns snap-to-key on, naming what in-key currently means", () => {

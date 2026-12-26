@@ -10,6 +10,7 @@ import {
   rollWidth,
   rowToX,
   rollScrollTop,
+  velocityAlpha,
   xToRow,
   yToPitch,
   type PianoRollScale,
@@ -224,5 +225,22 @@ describe("rollScrollTop", () => {
       expect(top).toBeGreaterThanOrEqual(0);
       expect(top).toBeLessThanOrEqual(240 - VIEWPORT);
     }
+  });
+});
+
+// Every note was drawn alike, so a quiet note and a loud one could not be told apart.
+describe("velocityAlpha", () => {
+  it("leaves a note at full velocity as solid as every note was", () => {
+    expect(velocityAlpha(1)).toBe("cc");
+  });
+
+  it("draws a softer note fainter, and none so faint that it is not seen", () => {
+    expect(velocityAlpha(0.5)).toBe("8d");
+    expect(velocityAlpha(0)).toBe("4d");
+  });
+
+  it("holds a velocity outside nothing and full to them", () => {
+    expect(velocityAlpha(-3)).toBe("4d");
+    expect(velocityAlpha(9)).toBe("cc");
   });
 });
