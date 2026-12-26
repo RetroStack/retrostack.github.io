@@ -15,10 +15,10 @@ import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import type { UseVfsBrowserResult } from "@/core/vfs/hooks/useVfsBrowser";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
-import { getFileType, openActionFor, UNKNOWN_TYPE_LABEL } from "@/core/vfs/lib/fileTypes";
+import { getFileType, openActionFor, UNKNOWN_TYPE_ID, UNKNOWN_TYPE_LABEL } from "@/core/vfs/lib/fileTypes";
 import { basenameOf, parentOf } from "@/core/vfs/lib/path";
 import type { VfsNode } from "@/core/vfs/lib/types";
-import { FILES_REASONS, type FilesActions } from "@/tools/files/lib/actions";
+import { FILES_REASONS, typeMismatch, type FilesActions } from "@/tools/files/lib/actions";
 import { FILES_SPECS, MAX_LISTED } from "@/tools/files/lib/agent/specs";
 import { useLatest } from "@/core/hooks/useLatest";
 
@@ -150,6 +150,17 @@ export function useFilesAgentTools(state: FilesAgentState): void {
         }
         if (pinned !== undefined && pinned !== node.isPinned) node = await actions.setPinned(node, pinned);
         return describeNode(node);
+      },
+      files_set_type: async ({ path, type: asked }) => {
+        const node = file(path);
+        const type = asked === "none" ? UNKNOWN_TYPE_ID : asked;
+        if (node.readOnly) throw new AgentToolError("conflict", FILES_REASONS.typeBuiltIn);
+        if (node.locked) throw new AgentToolError("conflict", `${node.name} is locked; unlock it first with files_set_flags.`);
+        if (node.typeId === type) return { ...describeNode(node), unchanged: true };
+        const { fs, actions } = open();
+        const mismatch = typeMismatch(node.name, (await fs.readFile(node.path)).payload.encoding, type);
+        if (mismatch) throw new AgentToolError("invalid-input", mismatch);
+        return describeNode(await actions.changeType(node, type));
       },
       files_open_item: ({ path }) => {
         const node = file(path);

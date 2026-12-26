@@ -46,6 +46,7 @@ describe("FileDetails", () => {
       onOpen: jest.fn(),
       onDownload: jest.fn(),
       onRename: jest.fn(),
+      onChangeType: jest.fn(),
       onDelete: jest.fn(),
       onToggleLock: jest.fn(),
       onTogglePin: jest.fn(),

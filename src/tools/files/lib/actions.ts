@@ -13,7 +13,8 @@ import { triggerDownload } from "@/core/lib/download";
 import { payloadToBlob } from "@/core/vfs/lib/blob";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { joinPath } from "@/core/vfs/lib/path";
-import type { VfsNode } from "@/core/vfs/lib/types";
+import type { VfsEncoding, VfsNode } from "@/core/vfs/lib/types";
+import { getFileType, UNKNOWN_TYPE_ID, UNKNOWN_TYPE_LABEL, VFS_FILE_TYPES, type VfsFileType } from "@/core/vfs/lib/fileTypes";
 
 /**
  * Why Files will not do something to an item: the details pane's buttons say
@@ -29,7 +30,32 @@ export const FILES_REASONS = {
   renameBuiltIn: "Built-in files cannot be renamed.",
   deleteBuiltIn: "Built-in files cannot be deleted.",
   deleteLocked: "Unlock it first.",
+  typeFolder: "Only files have a type.",
+  typeBuiltIn: "Built-in files keep the type they came with.",
+  typeLocked: "Unlock it first.",
 } as const;
+
+const HOLDS: Record<VfsEncoding, string> = { bytes: "bytes", text: "text", json: "JSON" };
+
+/** The types a file holding `encoding` can be given: those that hold the same kind of data. */
+export function typeChoicesFor(encoding: VfsEncoding): VfsFileType[] {
+  return VFS_FILE_TYPES.filter((type) => type.encoding === encoding);
+}
+
+/**
+ * Why a file holding `encoding` cannot be called `typeId`, or null when it
+ * can. The bytes do not change with what they are called: a ROM typed as a
+ * song would be handed to a tool that reads JSON.
+ */
+export function typeMismatch(name: string, encoding: VfsEncoding, typeId: string): string | null {
+  // No type at all is a state any file may be in: no tool claims it.
+  if (typeId === UNKNOWN_TYPE_ID) return null;
+  const type = getFileType(typeId);
+  if (!type) return `There is no file type "${typeId}".`;
+  if (type.encoding === encoding) return null;
+  const fits = typeChoicesFor(encoding).map((choice) => choice.label);
+  return `${name} holds ${HOLDS[encoding]}, and the ${type.label} type holds ${HOLDS[type.encoding]}. The types that fit: ${fits.join(", ")}.`;
+}
 
 export type FilesActions = ReturnType<typeof createFilesActions>;
 
@@ -62,6 +88,15 @@ export function createFilesActions(fs: FileSystem, notify: (message: string) => 
     async setPinned(node: VfsNode, pinned: boolean): Promise<VfsNode> {
       const changed = await fs.setUserMeta(node.path, { isPinned: pinned });
       notify(pinned ? "Pinned" : "Unpinned");
+      return changed;
+    },
+    /** Give a file another type. The caller has checked that it fits (`typeMismatch`); it is refused here all the same. */
+    async changeType(node: VfsNode, typeId: string): Promise<VfsNode> {
+      const { payload } = await fs.readFile(node.path);
+      const mismatch = typeMismatch(node.name, payload.encoding, typeId);
+      if (mismatch) throw new Error(mismatch);
+      const changed = await fs.setTypeId(node.path, typeId);
+      notify(`Type changed to ${getFileType(typeId)?.label ?? UNKNOWN_TYPE_LABEL}`);
       return changed;
     },
   };

@@ -112,6 +112,18 @@ export const filesSetFlags = defineAgentTool({
   untrustedOutput: true,
 });
 
+export const filesSetType = defineAgentTool({
+  name: "files_set_type",
+  title: "Change a file's type",
+  description: `Say what a file is, as Change Type does; the type decides which tool opens it. Only a type that holds the same kind of data fits: bytes, text or JSON. Built-in and locked files keep theirs. Types: ${TYPES}`,
+  inputSchema: s.object(
+    { path: path("The file"), type: s.enumOf([...TYPE_IDS, "none"], { description: "The type to give it; none for no type, which no tool opens" }) },
+    { required: ["path", "type"] },
+  ),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
 export const filesOpenItem = defineAgentTool({
   name: "files_open_item",
   title: "Open a file in its tool",
@@ -149,6 +161,7 @@ export const FILES_SPECS = [
   filesRenameItem,
   filesDeleteItem,
   filesSetFlags,
+  filesSetType,
   filesOpenItem,
   filesDownloadFile,
   filesGetSpace,

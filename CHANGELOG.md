@@ -4375,3 +4375,9 @@ Landed early, as the part needed before Phase 2:
   was refused. For agents, `charrom_save_set_as` takes `folder`,
   `charrom_open_set` opens another set from the editor, and
   `charrom_save_set` names the way out for a locked or deleted file.
+- Files can change a file's type. The type decides which tool opens a
+  file, and the details pane said what it was with no way to say it
+  was another, so a ROM saved by one editor could not be handed to
+  the other. Change Type offers the types that hold the same kind of
+  data (bytes, text or JSON), and no type at all; a built-in or
+  locked file keeps its own. For agents: `files_set_type`.

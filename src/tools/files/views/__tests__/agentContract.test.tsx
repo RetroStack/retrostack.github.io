@@ -192,6 +192,69 @@ runAgentContracts({
         },
       },
     ],
+    /*
+     * A file is what its type says it is: the type decides which tool opens
+     * it. The file store could change a type and nothing asked it to, so a
+     * ROM saved by one editor could never be handed to the other.
+     */
+    files_set_type: [
+      {
+        name: "changes what a file is, and so which tool opens it",
+        input: { path: "/Character ROMs/pet.chr", type: "binary-rom" },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toMatchObject({ ok: true, result: { path: "/Character ROMs/pet.chr", type: "Binary ROM" } });
+          expect(fs.stat("/Character ROMs/pet.chr")?.typeId).toBe("binary-rom");
+          expect(data<{ opensIn: string }>(await ctx.call("files_get_item", { path: "/Character ROMs/pet.chr" })).opensIn).toContain("/tools/binary-rom-editor");
+        },
+      },
+      {
+        // The bytes do not change with the name they go by: a ROM called a song would be read as JSON and fail.
+        name: "refuses a type that holds another kind of data, and names the ones that fit",
+        input: { path: "/Character ROMs/pet.chr", type: "song" },
+        assert: (outcome) => {
+          expect(outcome).toEqual({
+            ok: false,
+            error: { code: "invalid-input", message: "pet.chr holds bytes, and the Song type holds JSON. The types that fit: Character ROM, Binary ROM, Machine ROM." },
+          });
+          expect(fs.stat("/Character ROMs/pet.chr")?.typeId).toBe("character-rom");
+        },
+      },
+      {
+        name: "gives a file no tool claimed the type it should have had",
+        input: { path: "/Songs/notes.txt", type: "assembly" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { type: "Assembly source" } }),
+      },
+      {
+        // No type is a type a file may have: no tool then claims it.
+        name: "takes a file's type away, so that no tool opens it",
+        input: { path: "/Songs/intro.rsong.json", type: "none" },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toMatchObject({ ok: true, result: { type: "Unrecognized" } });
+          expect(data<{ opensIn: string | null }>(await ctx.call("files_get_item", { path: "/Songs/intro.rsong.json" })).opensIn).toBeNull();
+        },
+      },
+      {
+        name: "has nothing to change for a folder",
+        input: { path: "/Songs", type: "song" },
+        assert: (outcome) => expect(outcome).toEqual({ ok: false, error: { code: "conflict", message: "/Songs is a folder, not a file." } }),
+      },
+      {
+        name: "refuses a locked file until it is unlocked",
+        input: { path: "/Character ROMs/pet.chr", type: "binary-rom" },
+        arrange: async () => {
+          await fs.setLocked("/Character ROMs/pet.chr", true);
+        },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: false, error: { code: "conflict", message: "pet.chr is locked; unlock it first with files_set_flags." } });
+          expect(fs.stat("/Character ROMs/pet.chr")?.typeId).toBe("character-rom");
+        },
+      },
+      {
+        name: "says so when the file is that type already, and changes nothing",
+        input: { path: "/Songs/intro.rsong.json", type: "song" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { type: "Song", unchanged: true } }),
+      },
+    ],
     files_set_flags: [
       {
         name: "locks and pins a file, as Lock and Pin do",

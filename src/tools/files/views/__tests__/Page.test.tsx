@@ -251,6 +251,64 @@ describe("the Files browser", () => {
       expect(screen.getByRole("button", { name: "Create" })).toBeDisabled();
     });
 
+    /*
+     * The details pane said what kind of file was selected and offered no way
+     * to say it was another.
+     */
+    describe("changing a file's type", () => {
+      const changeType = () => details().getByRole("button", { name: "Change Type" });
+
+      it("offers the types that hold the same kind of data, starting from the file's own", async () => {
+        const fs = await makeFileSystem();
+        renderPage(fs);
+        await userEvent.dblClick(await listing().findByRole("option", { name: /Character ROMs/ }));
+        await userEvent.click(await listing().findByRole("option", { name: /pet\.chr/ }));
+
+        await userEvent.click(changeType());
+
+        const dialog = within(await screen.findByRole("dialog", { name: "Change Type" }));
+        expect(dialog.getByText("pet.chr")).toBeInTheDocument();
+        await userEvent.click(dialog.getByRole("button", { name: "Type" }));
+        // The three that hold bytes, and no type at all, which any file may have.
+        expect(within(dialog.getByRole("listbox")).getAllByRole("option").map((option) => option.textContent)).toEqual(["Character ROM", "Binary ROM", "Machine ROM", "Unrecognized"]);
+      });
+
+      it("changes the type once confirmed, says so, and the pane then opens it in the other tool", async () => {
+        const fs = await makeFileSystem();
+        renderPage(fs);
+        await userEvent.dblClick(await listing().findByRole("option", { name: /Character ROMs/ }));
+        await userEvent.click(await listing().findByRole("option", { name: /pet\.chr/ }));
+        await userEvent.click(changeType());
+        const dialog = within(await screen.findByRole("dialog", { name: "Change Type" }));
+        // The file's own type changes nothing: there is nothing to confirm yet.
+        expect(dialog.getByRole("button", { name: "Change" })).toBeDisabled();
+
+        await userEvent.click(dialog.getByRole("button", { name: "Type" }));
+        await userEvent.click(within(dialog.getByRole("listbox")).getByRole("option", { name: "Binary ROM" }));
+        await userEvent.click(dialog.getByRole("button", { name: "Change" }));
+
+        await waitFor(() => expect(fs.stat("/Character ROMs/pet.chr")?.typeId).toBe("binary-rom"));
+        expect(await screen.findByText("Type changed to Binary ROM")).toBeInTheDocument();
+        expect(screen.queryByRole("dialog", { name: "Change Type" })).toBeNull();
+        expect(details().getByText("Binary ROM")).toBeInTheDocument();
+      });
+
+      it("is not offered for a folder, a built-in file or a locked one, each with its reason", async () => {
+        const fs = await makeFileSystem();
+        await fs.setLocked("/Character ROMs/pet.chr", true);
+        renderPage(fs);
+
+        await userEvent.click(await listing().findByRole("option", { name: /Songs/ }));
+        expect(changeType()).toBeDisabled();
+        expect(changeType()).toHaveAttribute("title", "Only files have a type.");
+
+        await userEvent.dblClick(listing().getByRole("option", { name: /Character ROMs/ }));
+        await userEvent.click(await listing().findByRole("option", { name: /pet\.chr/ }));
+        expect(changeType()).toBeDisabled();
+        expect(changeType()).toHaveAttribute("title", "Unlock it first.");
+      });
+    });
+
     it("renames the selected file", async () => {
       const fs = await makeFileSystem();
       renderPage(fs);

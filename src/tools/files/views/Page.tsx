@@ -17,6 +17,7 @@ import { deleteNodeQuestion } from "@/tools/files/lib/deleteQuestion";
 import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageLayout } from "@/layout/PageLayout";
+import { ChangeTypeModal, type ChangeTypeModalProps } from "@/tools/files/views/components/ChangeTypeModal";
 import { StorageFallbackNotice } from "@/core/library/components/StorageFallbackNotice";
 import { Button } from "@/core/components/Button";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
@@ -30,7 +31,7 @@ import { useVfsSpace } from "@/core/vfs/hooks/useVfsSpace";
 import { openActionFor } from "@/core/vfs/lib/fileTypes";
 import { failureText } from "@/tools/files/lib/failures";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
-import { createFilesActions, FILES_REASONS } from "@/tools/files/lib/actions";
+import { createFilesActions, FILES_REASONS, typeChoicesFor } from "@/tools/files/lib/actions";
 import { useFilesAgentTools } from "@/tools/files/views/useFilesAgentTools";
 import type { VfsNode } from "@/core/vfs/lib/types";
 import { FileDetails } from "@/tools/files/views/components/FileDetails";
@@ -58,6 +59,7 @@ export function Page({ fs: provided }: PageProps = {}) {
   const [typeId, setTypeId] = useState<string | null>(null);
   const [nameModal, setNameModal] = useState<NameModalMode>(null);
   const [pendingDelete, setPendingDelete] = useState<VfsNode | null>(null);
+  const [typeTarget, setTypeTarget] = useState<ChangeTypeModalProps["target"]>(null);
 
   const isSearching = query.trim().length > 0 || typeId !== null;
   /*
@@ -159,6 +161,31 @@ export function Page({ fs: provided }: PageProps = {}) {
       showToast(failureText(cause, "That could not be deleted.", `delete "${target.path}"`), "error");
     }
   }, [actions, pendingDelete, browser, showToast]);
+
+  // Change Type: the types offered are those that hold what the file holds, which is read from the file.
+  const askForType = useCallback(async () => {
+    if (!fs || selected?.kind !== "file") return;
+    try {
+      const { payload } = await fs.readFile(selected.path);
+      setTypeTarget({ node: selected, typeIds: typeChoicesFor(payload.encoding).map((type) => type.id) });
+    } catch (cause) {
+      showToast(failureText(cause, "That file could not be read.", `read "${selected.path}"`), "error");
+    }
+  }, [fs, selected, showToast]);
+
+  const submitType = useCallback(
+    async (typeId: string) => {
+      const target = typeTarget?.node;
+      if (!actions || !target) return;
+      setTypeTarget(null);
+      try {
+        await actions.changeType(target, typeId);
+      } catch (cause) {
+        showToast(failureText(cause, "That type could not be set.", `change the type of "${target.path}"`), "error");
+      }
+    },
+    [actions, typeTarget, showToast],
+  );
 
   const setFlag = useCallback(
     async (change: "lock" | "pin") => {
@@ -262,6 +289,7 @@ export function Page({ fs: provided }: PageProps = {}) {
               onOpen={openInTool}
               onDownload={download}
               onRename={() => setNameModal("rename")}
+              onChangeType={askForType}
               onDelete={() => setPendingDelete(selected)}
               onToggleLock={() => setFlag("lock")}
               onTogglePin={() => setFlag("pin")}
@@ -281,6 +309,8 @@ export function Page({ fs: provided }: PageProps = {}) {
         onSubmit={submitName}
         onClose={() => setNameModal(null)}
       />
+
+      <ChangeTypeModal target={typeTarget} onSubmit={submitType} onClose={() => setTypeTarget(null)} />
 
       <ConfirmDialog
         isOpen={pendingDelete !== null}

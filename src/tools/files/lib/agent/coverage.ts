@@ -23,6 +23,7 @@ const ACTIONS: AgentCoverageMap<keyof FilesActions, ToolName> = {
   remove: { tool: "files_delete_item" },
   setLocked: { tool: "files_set_flags", op: "locked" },
   setPinned: { tool: "files_set_flags", op: "pinned" },
+  changeType: { tool: "files_set_type" },
 };
 
 const FEATURES: AgentCoverageMap<FilesFeature, ToolName> = {
