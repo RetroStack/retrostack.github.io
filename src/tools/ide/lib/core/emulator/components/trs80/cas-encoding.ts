@@ -65,7 +65,7 @@ const SYNC = 0xa5;
 const LEADER_BYTES = 255;
 
 /** Whether the bytes open with a leader and the sync byte, as a .cas file does. */
-function hasOwnLeader(data: Uint8Array): boolean {
+export function hasOwnLeader(data: Uint8Array): boolean {
   let zeros = 0;
   while (zeros < data.length && data[zeros] === 0x00) zeros++;
   return zeros > 0 && data[zeros] === SYNC;
@@ -197,8 +197,11 @@ export function transitionsToCasFile(
   baudRate: number,
 ): Uint8Array {
   const data = transitionsToCas(transitions, clockHz, baudRate);
-  if (data.length === 0) return data;
+  return data.length === 0 ? data : casFile(data);
+}
 
+/** A tape's data as a .cas file: the whole leader and the sync byte before it. */
+export function casFile(data: Uint8Array): Uint8Array {
   const file = new Uint8Array(LEADER_BYTES + 1 + data.length);
   file[LEADER_BYTES] = SYNC;
   file.set(data, LEADER_BYTES + 1);

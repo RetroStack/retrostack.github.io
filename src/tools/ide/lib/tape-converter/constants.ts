@@ -28,6 +28,7 @@ export const FORMAT_TO_ENCODING: Record<string, string> = {
   "tap-commodore": "c64",
   "cas-atari":     "atari",
   "cas-msx":       "msx-1200",
+  "cas-trs80":     "trs80-cas",
   "uef":           "bbc-micro",
   // csw, wav, ddp — user must select
 };
@@ -57,6 +58,7 @@ export const INPUT_FORMATS: readonly { format: string; extensions: string; syste
   { format: "TAP (Commodore)", extensions: ".tap", systems: "C64, VIC-20, C16, Plus/4" },
   { format: "CAS (Atari/FUJI)", extensions: ".cas", systems: "Atari 400/800/XL/XE" },
   { format: "CAS (MSX/SVI)", extensions: ".cas, .svi", systems: "MSX, MSX2, SVI-318/328" },
+  { format: "CAS (TRS-80)", extensions: ".cas", systems: "TRS-80 Model I, III and 4" },
   { format: "UEF", extensions: ".uef", systems: "BBC Micro, Acorn Electron" },
   { format: "CSW", extensions: ".csw", systems: "Cross-platform" },
   { format: "WAV", extensions: ".wav", systems: "Any (PCM audio)" },
@@ -67,4 +69,5 @@ export const INPUT_FORMATS: readonly { format: string; extensions: string; syste
 export const OUTPUT_FORMATS = {
   wav: "44.1 kHz, 16-bit PCM",
   csw: "RLE-compressed transitions",
+  raw: "The decoded bytes: a .cas with its leader for a TRS-80 tape, a .bin for any other",
 } as const;

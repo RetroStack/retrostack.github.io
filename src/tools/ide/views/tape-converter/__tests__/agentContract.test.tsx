@@ -36,6 +36,8 @@ function wav(encoding: string, bytes: Uint8Array): string {
  * included; text is what they are now, to hold the listers to that.
  */
 const PAYLOAD = new Uint8Array(Buffer.from("HELLO, TAPE 1982"));
+/** What follows the sync byte on a Level II SYSTEM tape: a header naming TEST, a block, and where to start. */
+const TRS80_DATA = new Uint8Array([0x55, 0x54, 0x45, 0x53, 0x54, 0x20, 0x20, 0x3c, 0x02, 0x00, 0x70, 0xc9, 0x00, 0x39, 0x78, 0x00, 0x70]);
 /** BBC BASIC: 10 PRINT "HI" (a line of ten bytes), then the end of the program. */
 const BBC_PROGRAM = new Uint8Array([0x0d, 0x00, 0x0a, 0x0a, 0xf1, ...Buffer.from(' "HI"'), 0x0d, 0xff]);
 
@@ -90,6 +92,15 @@ runAgentContracts({
         },
       },
       {
+        // It was "Unrecognized file format": the codec was there, and no reader for the file.
+        name: "opens a TRS-80 .cas, and decodes it at once",
+        input: { file: { name: "game.cas", base64: Buffer.from([...new Array<number>(255).fill(0x00), 0xa5, ...TRS80_DATA]).toString("base64") } },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { format: { id: "cas-trs80", name: "CAS (TRS-80)" }, encoding: "trs80-cas", decodedBytes: TRS80_DATA.length, tabs: ["waveform", "hex"] } });
+          expect(screen.getByText("CAS (TRS-80)")).toBeInTheDocument();
+        },
+      },
+      {
         name: "says why a file is not a tape, as the page does",
         input: { file: { name: "notes.tap", text: "not a tape" } },
         assert: (outcome) => {
@@ -121,10 +132,12 @@ runAgentContracts({
         input: {},
         assert: (outcome) => {
           const { inputs, encodings, clocks, outputs } = resultOf(outcome) as Record<string, { id?: string }[]>;
-          expect(inputs).toHaveLength(9);
+          // The nine containers, and the TRS-80's own .cas.
+          expect(inputs).toHaveLength(10);
+          expect(inputs).toContainEqual({ format: "CAS (TRS-80)", extensions: ".cas", systems: "TRS-80 Model I, III and 4" });
           expect(encodings.map((encoding) => encoding.id)).toEqual(encodingAdapters.map((adapter) => adapter.id));
           expect(clocks.length).toBeGreaterThan(0);
-          expect(outputs.map((output) => output.id)).toEqual(["wav", "csw"]);
+          expect(outputs.map((output) => output.id)).toEqual(["wav", "csw", "raw"]);
         },
       },
     ],
@@ -220,6 +233,44 @@ runAgentContracts({
         input: { to: "wav", encoding: "c64" },
         arrange: openKcs,
         assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+      {
+        // The converter wrote WAV and CSW: what a tape decoded to could be read a page at a time and not had as a file.
+        name: "gives a recording of a TRS-80 tape as the .cas an emulator loads",
+        input: { to: "raw" },
+        arrange: async ({ call }) => {
+          await call("tape_open_file", { file: { name: "game.wav", base64: wav("trs80-cas", TRS80_DATA) } });
+          await call("tape_set_encoding", { encoding: "trs80-cas" });
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { name: "game.cas", downloaded: false } });
+          const bytes = [...Buffer.from(resultOf(outcome).base64 as string, "base64")];
+          // The leader, the sync byte, and the data.
+          expect(bytes).toEqual([...new Array<number>(255).fill(0x00), 0xa5, ...TRS80_DATA]);
+          expect(useTapeConverterStore.getState().conversionCache.get("raw-trs80-cas")).toEqual({ filename: "game.cas", size: bytes.length });
+        },
+      },
+      {
+        name: "gives any other tape's decoded bytes as they are, and saves them when asked",
+        input: { to: "raw", download: true },
+        arrange: decodeKcs,
+        assert: async (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { name: "data.bin", downloaded: true } });
+          expect(downloads.map((download) => download.name)).toEqual(["data.bin"]);
+          expect([...new Uint8Array(await downloads[0]!.blob.arrayBuffer())]).toEqual([...PAYLOAD]);
+        },
+      },
+      {
+        name: "refuses the decoded bytes before anything is decoded",
+        input: { to: "raw" },
+        arrange: openKcs,
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("tape_set_encoding") } }),
+      },
+      {
+        name: "refuses an encoding with the decoded bytes, which are not re-encoded",
+        input: { to: "raw", encoding: "c64" },
+        arrange: decodeKcs,
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
       },
     ],
     tape_convert_all: [

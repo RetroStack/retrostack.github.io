@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 import type { ConversionResult } from "@/tools/ide/lib/tape-converter/types";
 import {
+  decodedFile,
   detectAndParse,
   transitionsToWav,
   transitionsToCsw,
@@ -75,7 +76,8 @@ export type ConversionInputs = Pick<
 /**
  * Render the bytes for a conversion key: `direct-<wav|csw>` re-samples the source
  * transitions; `re-<adapterId>-<wav|csw>` re-encodes the decoded bytes with another system's
- * encoding. Pure, synchronous and free of side effects.
+ * encoding; `raw-<adapterId>` is the decoded bytes themselves. Pure, synchronous and free
+ * of side effects.
  */
 export function buildConversion(
   state: ConversionInputs,
@@ -102,6 +104,15 @@ export function buildConversion(
       bytes: render(reResult.transitions, reResult.clockHz, format),
       filename: `${baseName}_${targetId}.${format}`,
     };
+  }
+
+  // `raw-<encoding>`: what the tape decoded to with that encoding, as a file.
+  const raw = key.match(/^raw-(.+)$/);
+  if (raw) {
+    // Bytes, and not an empty array of them, which is what a tape that decoded to nothing has.
+    if (!state.decodedBytes?.length) return { error: "No decoded data to save" };
+    const file = decodedFile(state.decodedBytes, raw[1]!);
+    return { bytes: file.bytes, filename: `${baseName}.${file.extension}` };
   }
 
   return { error: `Unknown conversion: ${key}` };

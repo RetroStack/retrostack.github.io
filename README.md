@@ -42,7 +42,7 @@ Live at [retrostack.github.io](https://retrostack.github.io).
 
 - **Disassembler** - Disassemble `.bin`/`.rom`/`.com`/`.prg` files for retro CPUs with syntax-aware export
 
-- **Tape Converter** - Convert between nine cassette container formats and fourteen encodings, with BASIC detokenizing and waveform preview
+- **Tape Converter** - Convert between ten cassette file formats and fourteen encodings, with BASIC detokenizing, waveform preview and the decoded bytes as a file
 
 - **Disk Converter** - Convert between floppy disk image formats (DMK, JV1, JV3, DSK)
 

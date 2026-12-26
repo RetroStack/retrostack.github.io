@@ -348,7 +348,7 @@ The emulator includes a visual cassette deck with Load, Rec, Stop, Rewind and Ej
 
 A standalone tool (at `/tools/tape-converter`) for converting between different retrocomputer cassette tape file formats.
 
-### Container Formats (9)
+### Container Formats (10)
 
 These are file formats that store tape data on disk:
 
@@ -359,6 +359,7 @@ These are file formats that store tape data on disk:
 | **TAP (Commodore)** | The Commodore 64/VIC-20 tape format, storing raw pulse durations. Different from Spectrum TAP despite sharing the extension. |
 | **CAS (Atari)** | The Atari 8-bit cassette format, supporting both standard FSK encoding and high-speed PWM turbo loading schemes. |
 | **CAS (MSX)** | The MSX cassette format with in-stream leader detection for MSX, SVI-318, and SVI-328 computers. |
+| **CAS (TRS-80)** | The TRS-80's own tape file: a leader of zero bytes, the sync byte A5, and the data, at Level II's 500 baud. Known by its leader and sync byte, since Atari and MSX tapes are `.cas` files too. Read by the converter; the emulator's deck gives the same file to the machine as it is. |
 | **UEF** | The BBC Micro and Acorn Electron tape format. Chunk-based with optional gzip compression. |
 | **DDP** | The Coleco Adam digital data pack format, using 256 x 1024-byte blocks for the Adam's proprietary tape drive. |
 | **CSW** | Compressed Square Wave — a cross-platform format that stores tape signals as RLE-encoded transitions. Compact representation of any tape signal. |
@@ -384,6 +385,8 @@ These are the modulation schemes used by different computers to store digital da
 | **TI-99/4A** | — | FSK at 690/1379 Hz with error-correction doubling — every byte is written twice for reliability. |
 | **COSMAC VIP/ELF** | — | FSK at 800/2000 Hz after four seconds of 0s, each byte with a start bit and a parity bit, for the RCA COSMAC-based hobby computers. |
 | **TRS-80 CAS** | 500 | FSK at 735/1470 Hz, the encoding used by the TRS-80's built-in cassette system. Handled directly by the TRS-80 I/O emulation. |
+
+What a tape decodes to can be saved as well as converted: the Hex Dump tab's Download writes a TRS-80 tape as a `.cas`, with its leader and sync byte, and any other tape's bytes as a `.bin`. A WAV recording of a TRS-80 tape becomes the `.cas` an emulator loads.
 
 ---
 

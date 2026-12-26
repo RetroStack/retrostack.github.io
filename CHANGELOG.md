@@ -4689,3 +4689,10 @@ Landed early, as the part needed before Phase 2:
   brings up the on-screen keyboard and types what it sends on the
   machine. Agents already type with `ide_type_keys`, which now
   presses each key through the same code.
+- The Tape Converter reads the TRS-80's own `.cas` and writes what
+  a tape decodes to. A TRS-80 `.cas` was "unrecognized", though the
+  converter had its codec; it is known now by its leader and sync
+  byte and decoded at once. The Hex Dump tab has a Download: a
+  TRS-80 tape as a `.cas`, any other tape's bytes as a `.bin`, so
+  a WAV recording becomes the `.cas` an emulator loads. For agents:
+  `tape_convert_tape` takes `to: "raw"`.

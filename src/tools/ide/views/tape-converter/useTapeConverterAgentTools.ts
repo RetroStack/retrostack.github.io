@@ -51,10 +51,11 @@ function tapeInfo() {
   };
 }
 
-/** A conversion's key, `direct-wav` or `re-<encoding>-csw`, as what it makes. */
+/** A conversion's key, `direct-wav`, `re-<encoding>-csw` or `raw-<encoding>`, as what it makes. */
 function describe(key: string) {
   const re = key.match(/^re-(.+)-(wav|csw)$/);
-  return re ? { to: re[2], encoding: re[1] } : { to: key.replace("direct-", ""), encoding: null };
+  if (re) return { to: re[2], encoding: re[1] };
+  return { to: key.startsWith("raw-") ? "raw" : key.replace("direct-", ""), encoding: null };
 }
 
 /** Every conversion made, with its size, or why it failed: what the buttons' labels and titles show. */
@@ -113,10 +114,12 @@ export function useTapeConverterAgentTools(): void {
     tape_convert_tape: async ({ to, encoding, download }) => {
       const state = store();
       if (!state._transitions) noTape();
-      if (encoding && !state.decodedBytes?.length) {
-        throw new AgentToolError("conflict", "Nothing is decoded to re-encode; choose the source encoding with tape_set_encoding first.");
+      if (to === "raw" && encoding) throw new AgentToolError("invalid-input", "raw is the decoded data as it is; leave encoding out, or convert to wav or csw to re-encode it.");
+      if ((encoding || to === "raw") && !state.decodedBytes?.length) {
+        throw new AgentToolError("conflict", `Nothing is decoded to ${to === "raw" ? "save" : "re-encode"}; choose the source encoding with tape_set_encoding first.`);
       }
-      const key = encoding ? `re-${encoding}-${to}` : `direct-${to}`;
+      // As the Hex Dump tab's Download does for the decoded data, and the conversion buttons for the rest.
+      const key = to === "raw" ? `raw-${state.sourceEncodingId}` : encoding ? `re-${encoding}-${to}` : `direct-${to}`;
       // As the buttons do: convert, recording the size or the failure, then build the file.
       state.runConversion(key);
       const failed = store().conversionErrors.get(key);

@@ -82,10 +82,12 @@ export const tapeConvertTape = defineAgentTool({
   name: "tape_convert_tape",
   title: "Convert the tape",
   description:
-    "Convert the open tape to WAV or CSW, as it is or re-encoded for another system, as the buttons do. Returns the file up to 64 KB; download: true saves it.",
+    "Convert the open tape to WAV or CSW, as it is or re-encoded for another system, as the buttons do. to: raw gives what the tape decoded to as a file, as the Hex Dump tab's Download does. Returns the file up to 64 KB; download: true saves it.",
   inputSchema: s.object(
     {
-      to: s.enumOf(["wav", "csw"], { description: "wav: 44.1 kHz 16-bit PCM; csw: RLE-compressed transitions" }),
+      to: s.enumOf(["wav", "csw", "raw"], {
+        description: "wav: 44.1 kHz 16-bit PCM; csw: RLE-compressed transitions; raw: the decoded bytes, a TRS-80 tape as a .cas with its leader and any other as a .bin",
+      }),
       encoding: s.enumOf(ENCODING_IDS, { description: "Re-encode the decoded data in this encoding; leave out to keep the tape's own timing" }),
       download: downloadArgument,
     },

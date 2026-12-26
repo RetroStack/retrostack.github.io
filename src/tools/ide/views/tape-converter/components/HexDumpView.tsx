@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { BYTES_PER_ROW, hexDumpRows, hexOffset } from "@/tools/ide/lib/tape-converter/hex-dump";
+import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
 
 const MAX_VISIBLE_ROWS = 32;
 
@@ -10,6 +11,18 @@ export default function HexDumpView({ data }: { data: Uint8Array }) {
   const [page, setPage] = useState(0);
   const rowsPerPage = MAX_VISIBLE_ROWS;
   const totalPages = Math.ceil(totalRows / rowsPerPage);
+
+  // What is shown here can be saved: a TRS-80 tape as the .cas an emulator loads, any other as the bytes.
+  const encodingId = useTapeConverterStore((s) => s.sourceEncodingId);
+  const rawKey = `raw-${encodingId}`;
+  const rawError = useTapeConverterStore((s) => s.conversionErrors.get(rawKey));
+  const isTrs80 = encodingId === "trs80-cas";
+  const handleDownload = () => {
+    const { runConversion, downloadResult } = useTapeConverterStore.getState();
+    // Noted with the other conversions, then saved.
+    runConversion(rawKey);
+    downloadResult(rawKey);
+  };
 
   const rows = useMemo(() => {
     const startRow = page * rowsPerPage;
@@ -20,8 +33,19 @@ export default function HexDumpView({ data }: { data: Uint8Array }) {
     <div>
       {/* Header */}
       <div className="flex items-center justify-between mb-2">
-        <span className="text-xs text-text-muted">
+        <span className="flex items-center gap-3 text-xs text-text-muted">
           {data.length.toLocaleString()} bytes
+          {encodingId && (
+            <button
+              onClick={handleDownload}
+              disabled={data.length === 0}
+              title={isTrs80 ? "Save the decoded tape as a TRS-80 .cas file, with its leader and sync byte" : "Save the decoded bytes as a .bin file"}
+              className="px-2 py-0.5 rounded border border-retro-grid/50 font-mono text-text-secondary disabled:opacity-30 hover:bg-retro-purple/30"
+            >
+              {isTrs80 ? "Download CAS" : "Download Bytes"}
+            </button>
+          )}
+          {rawError && <span className="text-status-error">{rawError}</span>}
         </span>
         {totalPages > 1 && (
           <div className="flex items-center gap-2 text-xs">

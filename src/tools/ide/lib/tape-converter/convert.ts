@@ -9,6 +9,8 @@ import { cassetteFormatRegistry } from "@/tools/ide/lib/core/emulator/cassette/c
 import { registerAllCassetteFormats } from "@/tools/ide/lib/core/emulator/cassette/formats";
 import { wavFormat } from "@/tools/ide/lib/core/emulator/cassette/formats/wav";
 import { cswFormat } from "@/tools/ide/lib/core/emulator/cassette/formats/csw";
+import { casFile } from "@/tools/ide/lib/core/emulator/components/trs80/cas-encoding";
+import { casTrs80Format } from "./cas-trs80-format";
 import { encodingAdapters, getEncodingAdapter } from "./encoding-adapters";
 import { DEFAULT_PARSE_CLOCK, FORMAT_TO_ENCODING, REFERENCE_CLOCKS } from "./constants";
 
@@ -34,7 +36,9 @@ export function detectAndParse(data: Uint8Array, filename: string): {
   // `strict`: a file the user has just dropped in, not a tape they have chosen
   // to mount. An extension-only match has to prove itself, or any file named
   // `.tap` came back as "TAP (Commodore), 127 transitions" and converted.
-  const format = cassetteFormatRegistry.detect(data, filename, { strict: true });
+  // The TRS-80's own .cas is the converter's to read, and is tried last: the other
+  // tapes named .cas say what they are in their first bytes.
+  const format = cassetteFormatRegistry.detect(data, filename, { strict: true }) ?? (casTrs80Format.detect(data) ? casTrs80Format : undefined);
   if (!format) {
     // With what it does read, by each format's short name: CAS, TZX, WAV.
     const reads = [...new Set(cassetteFormatRegistry.getAll().map((known) => known.name.split(" ")[0]))].sort();
@@ -93,6 +97,15 @@ export function decodeWithEncoding(
   } catch (e) {
     return { error: `Decode failed with ${adapter.name}: ${errorMessage(e)}` };
   }
+}
+
+/**
+ * What a tape decoded to, as a file: a TRS-80 tape as the .cas an emulator
+ * loads, with the leader and sync byte the decoder took off; any other as
+ * the bytes themselves.
+ */
+export function decodedFile(bytes: Uint8Array, encodingId: string): { bytes: Uint8Array; extension: "cas" | "bin" } {
+  return encodingId === "trs80-cas" ? { bytes: casFile(bytes), extension: "cas" } : { bytes, extension: "bin" };
 }
 
 /** Re-encode raw bytes for a target system → transitions at target clock */
