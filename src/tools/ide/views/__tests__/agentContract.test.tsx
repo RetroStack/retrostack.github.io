@@ -11,6 +11,7 @@ import { useCassetteStore } from "@/tools/ide/store/cassette-store";
 import { createEmulatorAudio, replaceEmulatorAudio, type SinkAudioContext } from "@/tools/ide/lib/emulator-audio";
 import { loadInProcessWorker } from "@/tools/ide/testing/in-process-emulator";
 import { IDE_SPECS } from "@/tools/ide/lib/agent/ide/specs";
+import * as persistence from "@/tools/ide/lib/persistence";
 import { listSavedSources, loadNamedSource, loadRom, saveNamedSource, saveSource } from "@/tools/ide/lib/persistence";
 import { exportProjectAsZip } from "@/tools/ide/lib/project-export";
 import { romUserKey } from "@/tools/ide/lib/rom-loader";
@@ -74,6 +75,13 @@ beforeEach(() => {
 
 // A case that stands in for a page nobody has clicked puts the browser's own record back.
 afterEach(() => Reflect.deleteProperty(navigator, "userActivation"));
+
+/** What a case stood in for the browser's store with, put back after it. */
+let restoreStore: () => void = () => undefined;
+afterEach(() => {
+  restoreStore();
+  restoreStore = () => undefined;
+});
 
 /** MVI A,42H · STA 0100H · HLT: six bytes from 0000. */
 const PROGRAM = ["    ORG 0000H", "START:", "    MVI A,42H", "    STA 0100H", "    HLT", ""].join("\n");
@@ -1774,6 +1782,51 @@ runAgentContracts({
         },
         assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { saved: "fresh" } }),
       },
+      {
+        /*
+         * A machine's kept states are handed back a moment after it loads.
+         * The page listed its slots before that, so a slot that held a state
+         * from an earlier visit read as empty: the state was written over,
+         * here and in the browser, and the user was not asked.
+         */
+        name: "asks while the machine's kept states are still being read: any slot may hold one",
+        input: { slot: "kept-from-a-visit" },
+        confirm: false,
+        arrange: async ({ call }) => {
+          // The browser's store, slow to answer.
+          const keys = jest.spyOn(persistence, "listRomKeys").mockReturnValue(new Promise(() => undefined));
+          restoreStore = () => keys.mockRestore();
+          expect(await call("ide_switch_machine", { machine: "imsai8080" })).toMatchObject({ ok: true });
+          // The machine is up, and what it kept is not back yet.
+          expect(emulator().stateSlots).toBeNull();
+        },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "declined" } }),
+      },
+      {
+        // The page's list can be behind the machine's. A slot it has not heard of may hold a state all the same.
+        name: "does not write over a state the page had not listed: it refuses, and the next call asks",
+        input: { slot: "unlisted" },
+        confirm: false,
+        arrange: async ({ call }) => {
+          await waitFor(() => expect(emulator().stateSlots).not.toBeNull());
+          steppedOnce();
+          await call("ide_save_state", { slot: "unlisted" });
+          await call("ide_set_register", { register: "A", value: 0 });
+          // As the list stood before the machine's states were handed back.
+          act(() => useEmulatorStore.setState({ stateSlots: [] }));
+        },
+        assert: async (outcome, { call }) => {
+          expect(outcome).toEqual({
+            ok: false,
+            error: { code: "conflict", message: 'The state "unlisted" was not listed when this call was checked, and is there now. Call again, and the user is asked first.' },
+          });
+          // The page knows of it now, so the same call is asked about.
+          expect(emulator().stateSlots).toContain("unlisted");
+          // And the state is as it was saved.
+          await call("ide_load_state", { slot: "unlisted" });
+          expect(emulator().cpuState.a).toBe(0x42);
+        },
+      },
     ],
 
     ide_delete_state: [
@@ -1791,6 +1844,24 @@ runAgentContracts({
           expect(emulator().stateSlots).toContain("to-keep");
           expect(emulator().stateSlots).not.toContain("to-delete");
           expect(await call("ide_load_state", { slot: "to-delete" })).toMatchObject({ ok: false });
+        },
+      },
+      {
+        name: "does not delete a state the page had not listed: it refuses, and the next call asks",
+        input: { slot: "unlisted-too" },
+        confirm: false,
+        arrange: async ({ call }) => {
+          await waitFor(() => expect(emulator().stateSlots).not.toBeNull());
+          await call("ide_save_state", { slot: "unlisted-too" });
+          act(() => useEmulatorStore.setState({ stateSlots: [] }));
+        },
+        assert: async (outcome, { call }) => {
+          expect(outcome).toEqual({
+            ok: false,
+            error: { code: "conflict", message: 'The state "unlisted-too" was not listed when this call was checked, and is there now. Call again, and the user is asked first.' },
+          });
+          expect(emulator().stateSlots).toContain("unlisted-too");
+          expect(await call("ide_load_state", { slot: "unlisted-too" })).toMatchObject({ ok: true });
         },
       },
       {

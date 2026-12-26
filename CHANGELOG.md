@@ -4789,3 +4789,8 @@ Landed early, as the part needed before Phase 2:
   the machine's states and asks before it deletes one. A slot,
   once used, stayed until twenty newer ones pushed it out. For
   agents: `ide_delete_state`.
+- An agent's save or delete of a state is asked about while the
+  machine's kept states are still being read, and refused where a
+  slot the page had not listed turns out to hold one: the page
+  listed a machine's slots before its kept states were back, and a
+  state from an earlier visit could be written over unasked.

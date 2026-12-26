@@ -7,7 +7,7 @@
  */
 
 import { quoteName } from "@/core/agent/lib/confirmText";
-import { useEffect } from "react";
+import { useRef } from "react";
 import { useAgentLeaveGuard } from "@/core/agent/hooks/useAgentLeaveGuard";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { fileOutput, pageText, readFileArgument } from "@/core/agent/lib/files";
@@ -92,27 +92,45 @@ const drivesNow = () => useDiskStore.getState().drives.map((d) => ({ drive: d.dr
 export function useIdeDeviceAgentTools(state: IdeAgentState): void {
   const hydrated = useEditorStore((s) => s.hydrated);
   const unsaved = useEditorStore((s) => s.dirty || s.basicDirty);
-  const loadedId = useEmulatorStore((s) => s.loadedMachineId);
   const latest = useLatest(state);
+  /**
+   * A state call that was let through without the question, because the page
+   * listed no state in its slot: the tool, and the slot. The page's list can
+   * be behind the machine's, so the call looks again before it writes.
+   */
+  const letThrough = useRef<string | null>(null);
+
+  /** Whether to ask about a slot: it holds a state, or the machine's slots are not known yet and any of them may. */
+  const mayHoldState = (tool: string, slot: string): boolean => {
+    const slots = useEmulatorStore.getState().stateSlots;
+    const ask = slots === null || slots.includes(slot);
+    letThrough.current = ask ? null : `${tool}:${slot}`;
+    return ask;
+  };
+
+  /**
+   * The machine's slots as the worker has them now. A call that was let
+   * through unasked for a slot that turns out to hold a state is refused: the
+   * page is told of the slot, so the same call is asked about next time.
+   */
+  const slotsNow = async (tool: string, slot: string): Promise<string[]> => {
+    const listed = expectAnswer(await latest.current.worker.request({ type: "listStates" }), "stateList");
+    const unasked = letThrough.current === `${tool}:${slot}`;
+    letThrough.current = null;
+    if (unasked && listed.slots.includes(slot)) {
+      useEmulatorStore.getState().setStateSlots(listed.slots);
+      throw new AgentToolError("conflict", `The state "${slot}" was not listed when this call was checked, and is there now. Call again, and the user is asked first.`);
+    }
+    return listed.slots;
+  };
 
   // Navigating away unmounts the page inside the autosave's debounce.
   useAgentLeaveGuard(unsaved, LEAVE_WARNING);
 
-  // Saving over a slot asks first, so learn the loaded machine's slots once it is up.
-  useEffect(() => {
-    if (!loadedId) return;
-    let live = true;
-    latest.current.worker
-      .request({ type: "listStates" })
-      .then((answer) => {
-        if (live && answer.type === "stateList") useEmulatorStore.getState().setStateSlots(answer.slots);
-      })
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-    // The ref is the same one for the life of the component; listed because the lint cannot know that of a hook's.
-  }, [loadedId, latest]);
+  // The machine's slots are the session's to learn: it lists them once the
+  // states kept from earlier visits are back in the machine. They were listed
+  // here as soon as the machine was up, before that, and a slot that held a
+  // kept state read as empty.
 
   useAgentTools(
     IDE_DEVICE_SPECS,
@@ -305,31 +323,25 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
       ide_save_state: {
         run: async ({ slot }) => {
           loadedMachine(latest.current);
+          await slotsNow("save", slot);
           // As Save State does, so the BASIC output logs it.
           expectAnswer(await latest.current.worker.request({ type: "saveState", slotName: slot }, { apply: true }), "stateSaved");
           return { saved: slot };
         },
-        // Until the worker has listed the slots, any slot may hold a state.
-        needsConfirm: ({ slot }) => {
-          const slots = useEmulatorStore.getState().stateSlots;
-          return slots === null || slots.includes(slot);
-        },
+        // Until the machine's slots are known, any slot may hold a state.
+        needsConfirm: ({ slot }) => mayHoldState("save", slot),
       },
 
       ide_delete_state: {
         run: async ({ slot }) => {
           loadedMachine(latest.current);
-          const listed = expectAnswer(await latest.current.worker.request({ type: "listStates" }), "stateList");
-          if (!listed.slots.includes(slot)) throw new AgentToolError("not-found", `There is no saved state "${slot}"; ide_get_reference with kind states lists them.`);
+          if (!(await slotsNow("delete", slot)).includes(slot)) throw new AgentToolError("not-found", `There is no saved state "${slot}"; ide_get_reference with kind states lists them.`);
           // As Delete State does, so the page says it and the browser lets go of it.
           expectAnswer(await latest.current.worker.request({ type: "deleteState", slotName: slot }, { apply: true }), "stateDeleted");
           return { deleted: slot };
         },
-        // Asked only of a slot that may hold a state: until the slots are listed, any may.
-        needsConfirm: ({ slot }) => {
-          const slots = useEmulatorStore.getState().stateSlots;
-          return slots === null || slots.includes(slot);
-        },
+        // Asked only of a slot that may hold a state: until the slots are known, any may.
+        needsConfirm: ({ slot }) => mayHoldState("delete", slot),
       },
 
       ide_load_state: async ({ slot }) => {
