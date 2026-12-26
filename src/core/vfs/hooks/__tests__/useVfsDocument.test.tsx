@@ -119,6 +119,40 @@ describe("useVfsDocument", () => {
       expect(result.current.path).toBe("/Music/intro.rsong.json");
     });
 
+    /*
+     * A tool with a store of its own has read the file already: the character
+     * editor loads a set through its library. `open` would read it a second
+     * time to learn what the tool knows.
+     */
+    it("adopts a file the tool read itself, by id, without reading it again", async () => {
+      const fs = await makeFileSystem();
+      const id = fs.stat("/Songs/intro.rsong.json")!.id;
+      const read = jest.spyOn(fs, "readFileById");
+      const { result } = open(fs);
+
+      act(() => result.current.adopt(id));
+
+      expect(read).not.toHaveBeenCalled();
+      expect(result.current.path).toBe("/Songs/intro.rsong.json");
+      expect(result.current.needsSaveAs).toBe(false);
+      expect(result.current.suggestedFolder).toBe("/Songs");
+      // And it is followed as an opened file is: a lock put on it elsewhere shows here.
+      await act(async () => {
+        await fs.setLocked("/Songs/intro.rsong.json", true);
+      });
+      expect(result.current.needsSaveAs).toBe(true);
+    });
+
+    it("lets go of an adopted file when handed nothing", async () => {
+      const fs = await makeFileSystem();
+      const { result } = open(fs);
+      act(() => result.current.adopt(fs.stat("/Songs/intro.rsong.json")!.id));
+
+      act(() => result.current.adopt(null));
+
+      expect(result.current.node).toBeNull();
+    });
+
     it("turns into Save As when the file is locked elsewhere", async () => {
       const fs = await makeFileSystem();
       const { result } = open(fs);

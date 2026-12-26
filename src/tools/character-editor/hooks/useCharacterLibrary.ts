@@ -25,7 +25,7 @@ import {
   CharacterSetMetadata,
 } from "@/tools/character-editor/lib/types";
 import { characterStorage } from "@/tools/character-editor/lib/storage/characterStorage";
-import type { ICharacterSetStorage, ISnapshotStorage } from "@/tools/character-editor/lib/storage/interfaces";
+import type { CharacterSetSaveWhere, ICharacterSetStorage, ISnapshotStorage } from "@/tools/character-editor/lib/storage/interfaces";
 import { indexedDBSnapshotStorage } from "@/tools/character-editor/lib/storage/snapshots";
 import {
   deserializeCharacterSet,
@@ -73,7 +73,7 @@ export interface UseCharacterLibraryResult {
    */
   getById: (id: string, options?: { rethrow?: boolean }) => Promise<CharacterSet | null>;
   /** Save a character set */
-  save: (characterSet: CharacterSet) => Promise<string>;
+  save: (characterSet: CharacterSet, where?: CharacterSetSaveWhere) => Promise<string>;
   /** Save as a new character set with new name */
   saveAs: (characterSet: CharacterSet, newName: string) => Promise<string>;
   /** Rename a character set */
@@ -173,10 +173,10 @@ export function useCharacterLibrary(
 
   // Save character set
   const save = useCallback(
-    async (characterSet: CharacterSet): Promise<string> => {
+    async (characterSet: CharacterSet, where?: CharacterSetSaveWhere): Promise<string> => {
       try {
         const serialized = serializeCharacterSet(characterSet);
-        const id = await storage.save(serialized);
+        const id = await storage.save(serialized, where);
         await refresh();
         return id;
       } catch (e) {

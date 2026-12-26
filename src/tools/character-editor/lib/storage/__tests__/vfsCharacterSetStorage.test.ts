@@ -59,6 +59,63 @@ describe("VfsCharacterSetStorage", () => {
     expect([lasting.backend, visit.backend]).toEqual(["indexeddb", "memory"]);
   });
 
+  /*
+   * A set was always saved into the tool's own folder. Save As now asks where,
+   * as every file dialog does, so a new set can be told its folder.
+   */
+  describe("a new set saved into a folder of the user's choosing", () => {
+    it("is written there, under its name, and is listed with the library's other sets", async () => {
+      const { storage, fs } = await makeStorage();
+      await fs.ensureFolder("/Character ROMs/Projects");
+
+      const id = await storage.save(set({ name: "Mine" }), { folder: "/Character ROMs/Projects" });
+
+      expect(fs.statById(id)?.path).toBe("/Character ROMs/Projects/Mine.chr");
+      expect((await storage.getAll()).map((entry) => entry.metadata.name)).toEqual(["Mine"]);
+      expect((await storage.getById(id))?.metadata).toMatchObject({ name: "Mine", manufacturer: "Commodore" });
+    });
+
+    it("never replaces a set already there, and leaves that set as it was", async () => {
+      const { storage, fs } = await makeStorage();
+      await fs.ensureFolder("/Elsewhere");
+      const first = await storage.save(set({ name: "Mine", system: "First" }), { folder: "/Elsewhere" });
+
+      await expect(storage.save(set({ name: "mine", system: "Second" }), { folder: "/Elsewhere" })).rejects.toThrow('A character set named "mine" already exists.');
+
+      expect((await storage.getById(first))?.metadata.system).toBe("First");
+    });
+
+    it("may share its name with a set in another folder", async () => {
+      const { storage, fs } = await makeStorage();
+      await fs.ensureFolder("/Elsewhere");
+      await storage.save(set({ name: "Mine" }));
+
+      const id = await storage.save(set({ name: "Mine" }), { folder: "/Elsewhere" });
+
+      expect(fs.statById(id)?.path).toBe("/Elsewhere/Mine.chr");
+      expect((await storage.getAll()).length).toBe(2);
+    });
+
+    it("stays where it is when saved again: the folder is asked of a new set alone", async () => {
+      const { storage, fs } = await makeStorage();
+      await fs.ensureFolder("/Elsewhere");
+      const id = await storage.save(set({ name: "Mine" }), { folder: "/Elsewhere" });
+      const saved = (await storage.getById(id))!;
+
+      await storage.save({ ...saved, metadata: { ...saved.metadata, system: "Changed" } }, { folder: "/Character ROMs" });
+
+      expect(fs.statById(id)?.path).toBe("/Elsewhere/Mine.chr");
+    });
+
+    it("refuses a folder that is not there, and writes nothing", async () => {
+      const { storage, fs } = await makeStorage();
+
+      await expect(storage.save(set({ name: "Mine" }), { folder: "/Nowhere" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+
+      expect(fs.stat("/Nowhere")).toBeNull();
+    });
+  });
+
   it("opens itself, because callers do not all call initialize", async () => {
     // The binary editor's character-ROM listing calls `getAll` and never calls
     // `initialize`. A storage that only threw showed the user an empty list.

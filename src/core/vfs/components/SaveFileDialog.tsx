@@ -8,7 +8,8 @@
  *
  * The dialog refuses rather than warns in two cases: a name that is not a legal
  * filename, and a target that is read-only or locked. It warns rather than
- * refuses on an ordinary overwrite, which is a normal thing to want.
+ * refuses on an ordinary overwrite, which is a normal thing to want - unless
+ * the tool says its Save As never replaces (`allowReplace={false}`).
  *
  * Where it opens is `resolveInitialFolder`'s decision, not this component's -
  * that rule is pure and tested on its own.
@@ -59,6 +60,11 @@ export interface SaveFileDialogProps {
   typeId: string;
   /** Narrow the type selector to what this tool writes. */
   typeIds?: readonly string[];
+  /**
+   * False for a tool whose Save As always makes a new file: a name already
+   * taken in the folder is then refused, and there is no Replace to offer.
+   */
+  allowReplace?: boolean;
   title?: string;
   fs?: FileSystem;
 }
@@ -86,6 +92,7 @@ function SaveFileDialogBody({
   initialPath,
   typeId,
   typeIds,
+  allowReplace = true,
   title = "Save File",
   fs,
 }: Omit<SaveFileDialogProps, "isOpen">) {
@@ -128,7 +135,7 @@ function SaveFileDialogBody({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filesystem, path, browser.nodes]);
 
-  const problem = describeProblem(trimmed, finalName, existing);
+  const problem = describeProblem(trimmed, finalName, existing, allowReplace);
 
   const confirm = useCallback(() => {
     if (problem?.blocking || !path) return;
@@ -212,8 +219,8 @@ function SaveFileDialogBody({
         <ModalActions
           onCancel={onClose}
           onConfirm={confirm}
-          confirmLabel={existing ? "Replace" : "Save"}
-          confirmVariant={existing ? "pink" : "cyan"}
+          confirmLabel={existing && allowReplace ? "Replace" : "Save"}
+          confirmVariant={existing && allowReplace ? "pink" : "cyan"}
           confirmDisabled={!path || Boolean(problem?.blocking)}
         />
       </ModalFooter>
@@ -231,6 +238,7 @@ function describeProblem(
   trimmed: string,
   finalName: string,
   existing: VfsNode | null,
+  allowReplace: boolean,
 ): SaveProblem | null {
   if (!trimmed) return null;
   const invalid = nameProblem(finalName);
@@ -249,5 +257,6 @@ function describeProblem(
       blocking: true,
     };
   }
+  if (!allowReplace) return { message: "A file of that name is already here. Choose another name.", blocking: true };
   return { message: "A file of that name is already here and will be replaced.", blocking: false };
 }

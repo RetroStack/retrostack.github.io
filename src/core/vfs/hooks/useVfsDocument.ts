@@ -71,6 +71,12 @@ export interface UseVfsDocumentResult {
 
   /** Read a file in. The caller loads the payload into its own state. */
   open: (pathOrId: string) => Promise<VfsFile | null>;
+  /**
+   * Take a file the tool has read itself as the open one, by id, or let go of
+   * it with null. For a tool with a store of its own: `open` would read the
+   * file a second time to learn what the tool already holds.
+   */
+  adopt: (id: string | null) => void;
   /** Forget the open file. For New. */
   close: () => void;
   /** Mark the document as differing from what is stored. */
@@ -167,6 +173,11 @@ export function useVfsDocument({
     setError(null);
   }, []);
 
+  const adopt = useCallback((id: string | null) => {
+    setNodeId(id);
+    setError(null);
+  }, []);
+
   // Counts the edits. A save clears the dirty flag only if none arrived while
   // it was writing: one that did is not in what was written, and clearing the
   // flag over it called the document saved and silenced the leave guards.
@@ -252,6 +263,7 @@ export function useVfsDocument({
     needsSaveAs,
     suggestedFolder,
     open,
+    adopt,
     close,
     markDirty,
     save,

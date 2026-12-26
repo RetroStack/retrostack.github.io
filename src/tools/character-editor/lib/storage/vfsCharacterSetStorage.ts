@@ -41,7 +41,7 @@ import {
 } from "@/tools/character-editor/lib/storage/legacyAdoption";
 import type { VfsNode } from "@/core/vfs/lib/types";
 import { createMemoryStorage, type IKeyValueStorage } from "@/core/lib/storage/interfaces";
-import type { ICharacterSetStorage } from "@/tools/character-editor/lib/storage/interfaces";
+import type { CharacterSetSaveWhere, ICharacterSetStorage } from "@/tools/character-editor/lib/storage/interfaces";
 import {
   CHARACTER_SET_TOOL_ID,
   CHARACTER_SET_TYPE_ID,
@@ -232,7 +232,7 @@ export class VfsCharacterSetStorage implements ICharacterSetStorage {
    * through Save is a `rename`, so the node - and anything holding its id -
    * survives it.
    */
-  async save(entity: SerializedCharacterSet): Promise<string> {
+  async save(entity: SerializedCharacterSet, where: CharacterSetSaveWhere = {}): Promise<string> {
     const fs = await this.ready();
     const existing = entity.metadata.id ? fs.statById(entity.metadata.id) : null;
     const wanted = fileNameFor(entity.metadata.name);
@@ -253,14 +253,16 @@ export class VfsCharacterSetStorage implements ICharacterSetStorage {
       // `createOnly`: a set new to the library never replaces one already
       // there. Names fold case, and a share link chooses its own, so without
       // it saving "pet" would silently overwrite the user's "PET".
+      // The tool's own folder is made if it is not there. One the user chose
+      // is theirs: gone since the dialog showed it, the save is refused.
       const written = await fs.writeFile(
-        joinPath(CHARACTER_SETS_FOLDER, wanted),
+        joinPath(where.folder ?? CHARACTER_SETS_FOLDER, wanted),
         payloadFor(entity),
         {
           createOnly: true,
           typeId: CHARACTER_SET_TYPE_ID,
           toolId: CHARACTER_SET_TOOL_ID,
-          createParents: true,
+          createParents: where.folder === undefined,
           facets: facetsFor(entity),
           meta: metaFor(entity),
         },

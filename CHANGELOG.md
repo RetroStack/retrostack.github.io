@@ -4353,3 +4353,12 @@ Landed early, as the part needed before Phase 2:
   `romexport_set_options` takes `format: "psf"` or `"bdf"` with `psf`
   and `bdf` options, and `romexport_export_roms` returns a BDF font
   as text.
+- Groundwork for opening and saving character sets through the file
+  dialogs. A character set can be saved into a folder of the user's
+  choosing (`save(set, { folder })`): a new set only, never over one
+  already there, and one already stored stays where it is. The save
+  dialog can be told its tool never replaces (`allowReplace={false}`),
+  and then refuses a taken name instead of offering Replace. The
+  document hook can adopt a file its tool has read itself
+  (`useVfsDocument().adopt(id)`) without reading it again. The
+  editor's Open and Save As follow.

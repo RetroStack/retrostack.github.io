@@ -14,6 +14,12 @@ import type {
 import type { SnapshotBase, ISnapshotStorageBase } from "@/core/lib/storage/snapshotInterfaces";
 import type { IEntityStorageExtended } from "@/core/lib/storage/entityStorageInterface";
 
+/** Where a character set that is new to the library is saved. */
+export interface CharacterSetSaveWhere {
+  /** The path of an existing folder in Files. The tool's own folder when left out. */
+  folder?: string;
+}
+
 /**
  * Character set storage interface (IndexedDB abstraction)
  *
@@ -25,6 +31,13 @@ import type { IEntityStorageExtended } from "@/core/lib/storage/entityStorageInt
 export interface ICharacterSetStorage extends IEntityStorageExtended<SerializedCharacterSet> {
   /** Which backend holds the data once initialised; absent for in-memory doubles */
   readonly backend?: "indexeddb" | "localstorage" | "memory";
+
+  /**
+   * Insert or update. `where.folder` is the folder a set new to the library is
+   * written into, where Save As asked for one; a set already stored stays
+   * where it is. A store without folders takes no notice of it.
+   */
+  save(entity: SerializedCharacterSet, where?: CharacterSetSaveWhere): Promise<string>;
 
   // Inherited from IEntityStorageExtended:
   // - initialize(): Promise<void>

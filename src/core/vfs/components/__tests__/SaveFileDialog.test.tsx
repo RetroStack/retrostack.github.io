@@ -142,6 +142,26 @@ describe("SaveFileDialog", () => {
       expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ overwrites: true }));
     });
 
+    // A tool whose Save As always makes a new file - a character set never replaces another - has no Replace to offer.
+    it("refuses the name, and offers no Replace, for a tool that never replaces", async () => {
+      const fs = await makeFileSystem();
+      const onSave = jest.fn();
+      render(dialog(fs, { onSave, allowReplace: false }));
+
+      await userEvent.type(screen.getByLabelText("File name"), "intro");
+
+      expect(screen.getByText("A file of that name is already here. Choose another name.")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Replace" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+      await userEvent.type(screen.getByLabelText("File name"), "{Enter}");
+      expect(onSave).not.toHaveBeenCalled();
+
+      // Another name in the same folder is free.
+      await userEvent.type(screen.getByLabelText("File name"), " 2");
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ path: "/Songs/intro 2.rsong.json", overwrites: false }));
+    });
+
     it("fills the name in from a file the user clicked, which is how you overwrite one", async () => {
       const fs = await makeFileSystem();
       render(dialog(fs));
