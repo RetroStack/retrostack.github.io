@@ -12,6 +12,7 @@ import KeyboardShortcutsModal from "@/tools/ide/components/ui/KeyboardShortcutsM
 import ToastContainer from "@/tools/ide/components/ui/ToastContainer";
 import DockableLayout from "@/tools/ide/components/layout/DockableLayout";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
+import { useProjectStore } from "@/tools/ide/store/project-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { isHelpKeyTarget, isMachineKey } from "@/tools/ide/lib/shortcuts";
 import { useDebuggerStore, setWriteMemory, setRefreshMemory, setReadMemory } from "@/tools/ide/store/debugger-store";
@@ -73,6 +74,7 @@ export function Page() {
   // the flag flips in the same commit, so nothing is skipped on the first pass.
   useEffect(() => {
     useEditorStore.getState().hydrate();
+    useProjectStore.getState().hydrate();
     // Only a link to a BASIC program, read from the address bar, has put the
     // editor in BASIC mode by now: nothing else is in that mode on arrival.
     if (useEditorStore.getState().editorMode === "basic") showOpenedProgram();

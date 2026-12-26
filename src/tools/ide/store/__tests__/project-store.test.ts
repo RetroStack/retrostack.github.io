@@ -1,6 +1,10 @@
 /**
- * The project store reads localStorage when its module is evaluated, so a corrupt record
- * used to throw before any component could render. Each case re-imports the module.
+ * The project store, and what it reads from storage.
+ *
+ * It read localStorage when its module was evaluated, where the editor and
+ * the layout are read when the page asks. It is read by `hydrate` now. Each
+ * case re-imports the module, for a store that has read nothing and a toast
+ * list of its own.
  */
 
 import "@/tools/ide/testing/dom-setup";
@@ -16,11 +20,19 @@ beforeEach(() => {
 });
 afterEach(() => errors.mockRestore());
 
-async function freshStore() {
+/** The store as the module makes it: nothing read yet. */
+async function unreadStore() {
   jest.resetModules();
+  return (await import("@/tools/ide/store/project-store")).useProjectStore;
+}
+
+/** The store as the page has it once it has started. */
+async function freshStore() {
+  const store = await unreadStore();
   const quiet = jest.spyOn(console, "warn").mockImplementation(() => {});
   try {
-    return (await import("@/tools/ide/store/project-store")).useProjectStore;
+    store.getState().hydrate();
+    return store;
   } finally {
     quiet.mockRestore();
   }
@@ -44,6 +56,58 @@ const VALID = {
   createdAt: 1,
   updatedAt: 2,
 };
+
+describe("reading the stored projects", () => {
+  const stored = () => (JSON.parse(localStorage.getItem(KEY) ?? "[]") as { id: string; name: string }[]).map((project) => project.name);
+
+  it("is not done when the module is evaluated", async () => {
+    localStorage.setItem(KEY, JSON.stringify([VALID]));
+
+    expect((await unreadStore()).getState()).toMatchObject({ projects: [], hydrated: false });
+  });
+
+  it("is done once: what another tab stores afterwards is not read over what this one holds", async () => {
+    localStorage.setItem(KEY, JSON.stringify([VALID]));
+    const store = await freshStore();
+    localStorage.setItem(KEY, JSON.stringify([]));
+
+    store.getState().hydrate();
+
+    expect(store.getState().projects).toEqual([VALID]);
+  });
+
+  /*
+   * Every action that writes the list writes all of it. One that ran before
+   * the stored projects were read would have written the list without them.
+   */
+  it.each<[string, (store: Awaited<ReturnType<typeof unreadStore>>) => void, string[]]>([
+    ["a new project", (store) => void store.getState().createProject("New", "kim1"), ["Demo", "New"]],
+    ["an imported project", (store) => void store.getState().importProject({ name: "In", machineId: "kim1", mainFile: "main.asm", createdAt: 1 }, []), ["Demo", "In"]],
+    ["a file added", (store) => store.getState().addFile("p1", "utils.asm"), ["Demo"]],
+    ["a file deleted", (store) => store.getState().deleteFile("p1", "nope.asm"), ["Demo"]],
+    ["a file renamed", (store) => store.getState().renameFile("p1", "main.asm", "start.asm"), ["Demo"]],
+    ["a file's text", (store) => void store.getState().updateFileContent("p1", "main.asm", "HALT"), ["Demo"]],
+    ["a project deleted", (store) => store.getState().deleteProject("another"), ["Demo"]],
+    ["a save of the list", (store) => store.getState().persist(), ["Demo"]],
+  ])("comes first for %s, which is written with the stored projects and not over them", async (_what, act, names) => {
+    localStorage.setItem(KEY, JSON.stringify([VALID]));
+    const store = await unreadStore();
+
+    act(store);
+
+    expect(stored()).toEqual(names);
+    expect(store.getState().hydrated).toBe(true);
+  });
+
+  it("comes first for a question about a project too", async () => {
+    localStorage.setItem(KEY, JSON.stringify([VALID]));
+    const store = await unreadStore();
+
+    expect(store.getState().getFileContent("p1", "main.asm")).toBe("NOP");
+    store.getState().setActiveProject("p1");
+    expect(store.getState().getActiveProject()?.name).toBe("Demo");
+  });
+});
 
 describe("project storage", () => {
   it("loads a well-formed project list", async () => {

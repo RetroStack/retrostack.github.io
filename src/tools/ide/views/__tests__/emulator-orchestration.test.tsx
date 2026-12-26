@@ -43,6 +43,8 @@ import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useMachineOptionsStore } from "@/tools/ide/store/machine-options-store";
+import { useProjectStore } from "@/tools/ide/store/project-store";
+import { IDE_STORAGE_KEY_PROJECTS } from "@/tools/ide/lib/storage/keys";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 
 const SETTINGS_KEY = "retro-asm-ide:settings";
@@ -143,6 +145,17 @@ describe("machine boot", () => {
     const loads = workerCalls.filter((c) => c.name === "loadMachine");
     expect(loads).toHaveLength(1);
     expect(JSON.parse(loads[0].args[0] as string).id).toBe("c64");
+  });
+});
+
+describe("the stored projects", () => {
+  it("are read as the page starts", async () => {
+    const project = { id: "p1", name: "Demo", machineId: "trs80-model1", files: [{ name: "main.asm", content: "NOP" }], mainFile: "main.asm", createdAt: 1, updatedAt: 2 };
+    localStorage.setItem(IDE_STORAGE_KEY_PROJECTS, JSON.stringify([project]));
+
+    await renderPage();
+
+    expect(useProjectStore.getState().projects).toEqual([project]);
   });
 });
 

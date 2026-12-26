@@ -24,8 +24,17 @@ export interface Project {
 }
 
 interface ProjectState {
-  /** All saved projects */
+  /** All saved projects. None until `hydrate` has read them. */
   projects: Project[];
+  /** Whether the stored projects have been read. */
+  hydrated: boolean;
+  /**
+   * Read the stored projects, once. The page asks as it starts, as it does
+   * for the editor and the layout. Every action here asks first as well: one
+   * that writes the list writes all of it, and would otherwise write it
+   * without the projects that had not been read yet.
+   */
+  hydrate: () => void;
   /** Currently active project (null = single-file mode) */
   activeProjectId: string | null;
   /** Currently open file within the project */
@@ -73,7 +82,7 @@ export function isProject(v: unknown): v is Project {
 }
 
 /**
- * Runs when the module is evaluated, so a corrupt record must never throw.
+ * Runs as the page starts, so a corrupt record must never throw.
  *
  * Read project by project: checked as one list, a single damaged project made
  * all of them "no projects", and the next save wrote that over the lot.
@@ -95,11 +104,17 @@ function saveProjects(projects: Project[]) {
 const newProjectId = () => newId();
 
 export const useProjectStore = create<ProjectState>((set, get) => ({
-  projects: loadProjects(),
+  projects: [],
+  hydrated: false,
   activeProjectId: null,
   activeFileName: null,
 
+  hydrate: () => {
+    if (!get().hydrated) set({ projects: loadProjects(), hydrated: true });
+  },
+
   createProject: (name, machineId) => {
+    get().hydrate();
     const id = newProjectId();
     // One reading of the clock: a project nobody has touched was not updated after it was made.
     const now = Date.now();
@@ -123,6 +138,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   // Built directly: createProject pre-seeds main.asm and addFile refuses an existing
   // name, so routing an import through them would silently drop the archive's main file.
   importProject: (meta, files) => {
+    get().hydrate();
     const id = newProjectId();
     const project: Project = {
       id,
@@ -142,6 +158,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   deleteProject: (id) => {
+    get().hydrate();
     set((s) => {
       const projects = s.projects.filter((p) => p.id !== id);
       saveProjects(projects);
@@ -154,6 +171,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   setActiveProject: (id) => {
+    get().hydrate();
     const project = get().projects.find((p) => p.id === id);
     set({
       activeProjectId: id,
@@ -164,6 +182,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   setActiveFile: (name) => set({ activeFileName: name }),
 
   addFile: (projectId, name, content = "") => {
+    get().hydrate();
     set((s) => {
       const projects = s.projects.map((p) => {
         if (p.id !== projectId) return p;
@@ -176,6 +195,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   deleteFile: (projectId, name) => {
+    get().hydrate();
     set((s) => {
       const projects = s.projects.map((p) => {
         if (p.id !== projectId) return p;
@@ -187,6 +207,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   renameFile: (projectId, oldName, newName) => {
+    get().hydrate();
     set((s) => {
       const projects = s.projects.map((p) => {
         if (p.id !== projectId) return p;
@@ -206,6 +227,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   updateFileContent: (projectId, name, content) => {
+    get().hydrate();
     const projects = get().projects.map((p) => {
       if (p.id !== projectId) return p;
       return {
@@ -221,14 +243,19 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   getActiveProject: () => {
+    get().hydrate();
     const { projects, activeProjectId } = get();
     return projects.find((p) => p.id === activeProjectId) ?? null;
   },
 
   getFileContent: (projectId, name) => {
+    get().hydrate();
     const project = get().projects.find((p) => p.id === projectId);
     return project?.files.find((f) => f.name === name)?.content ?? null;
   },
 
-  persist: () => saveProjects(get().projects),
+  persist: () => {
+    get().hydrate();
+    saveProjects(get().projects);
+  },
 }));
