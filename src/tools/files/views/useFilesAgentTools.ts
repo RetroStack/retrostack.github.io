@@ -11,6 +11,7 @@
 import { deleteNodeQuestion } from "@/tools/files/lib/deleteQuestion";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { fileOutput, readFileArgument, textOutput } from "@/core/agent/lib/files";
+import { EVERYTHING_ARCHIVE_NAME, zipOfFolder } from "@/core/vfs/lib/archive";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import type { UseVfsBrowserResult } from "@/core/vfs/hooks/useVfsBrowser";
@@ -208,6 +209,20 @@ export function useFilesAgentTools(state: FilesAgentState): void {
         if (payload.encoding === "bytes") return fileOutput(payload.data, { name: node.name });
         const text = payload.encoding === "text" ? payload.data : JSON.stringify(payload.data, null, 2);
         return textOutput(text, { name: node.name, offset, limit });
+      },
+      files_download_all: async ({ folder, download }) => {
+        const { fs, actions } = open();
+        const target = folder === undefined ? null : item(folder);
+        if (target && target.kind !== "folder") throw new AgentToolError("conflict", `${folder} is a file, not a folder; files_download_file gives a file.`);
+        const { bytes, files } = await zipOfFolder(fs, target?.path);
+        const name = target ? `${target.name}.zip` : EVERYTHING_ARCHIVE_NAME;
+        // Saved the way the page saves it, so the page says so as it does for its own button.
+        if (download) {
+          if (target) await actions.download(target);
+          else await actions.downloadAll();
+          return { name, size: bytes.length, files, downloaded: true };
+        }
+        return { ...(await fileOutput(bytes, { name, type: "application/zip" })), files };
       },
       files_get_space: async () => open().fs.space(),
     },

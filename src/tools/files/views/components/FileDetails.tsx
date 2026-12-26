@@ -85,7 +85,7 @@ export function FileDetails({
           {openAction?.label ?? "Open"}
         </Button>
         {openAction?.note && <p className="text-xs text-gray-400">{openAction.note}</p>}
-        <Button variant="violet" onClick={onDownload} disabled={!isFile} title={isFile ? undefined : FILES_REASONS.downloadFolder}>
+        <Button variant="violet" onClick={onDownload} title={isFile ? undefined : "Everything in this folder, as one .zip"}>
           Download
         </Button>
         <Button variant="violet" onClick={onTogglePin}>

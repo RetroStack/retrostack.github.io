@@ -4458,3 +4458,12 @@ Landed early, as the part needed before Phase 2:
   They were held back while they wore the chrome of the apps they came
   from; they have the site's since, and the page still showed three
   tools of five.
+- Files gives out everything at once. It downloaded one file at a
+  time and no folder, while the dialog that offers to reset a damaged
+  store says to download what is needed first. Download Everything
+  saves every file in Files as one .zip that keeps the folders, each
+  file written as its own download writes it; a folder's Download
+  saves that folder the same way. The reset dialog offers the same
+  download where the reset is the file store's, which deletes the
+  files; a tool's own reset leaves them, and makes no such offer. For
+  agents: `files_download_all`.

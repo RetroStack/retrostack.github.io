@@ -10,6 +10,8 @@
 
 import { ITEM_MESSAGES } from "@/core/library/lib/messages";
 import { triggerDownload } from "@/core/lib/download";
+import { formatCount } from "@/core/lib/utils/formatting";
+import { archiveBlob, downloadEverything, EVERYTHING_ARCHIVE_NAME, zipOfFolder } from "@/core/vfs/lib/archive";
 import { payloadToBlob } from "@/core/vfs/lib/blob";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { freeFileName, joinPath, parentOf, stripExtension } from "@/core/vfs/lib/path";
@@ -25,7 +27,6 @@ import { getFileType, resolveExtension, UNKNOWN_TYPE_ID, UNKNOWN_TYPE_LABEL, VFS
  */
 export const FILES_REASONS = {
   noOpener: "No tool in the app opens this kind of file.",
-  downloadFolder: "Only files can be downloaded.",
   lockFolder: "Only files can be locked.",
   lockBuiltIn: "Built-in files are already protected.",
   renameBuiltIn: "Built-in files cannot be renamed.",
@@ -133,10 +134,23 @@ export type FilesActions = ReturnType<typeof createFilesActions>;
 
 export function createFilesActions(fs: FileSystem, notify: (message: string) => void) {
   return {
+    /** A file as it is; a folder as an archive of everything in it, named for the folder. */
     async download(node: VfsNode): Promise<void> {
+      if (node.kind === "folder") {
+        const name = `${node.name}.zip`;
+        triggerDownload(archiveBlob((await zipOfFolder(fs, node.path)).bytes), name);
+        notify(ITEM_MESSAGES.downloaded(name));
+        return;
+      }
       const file = await fs.readFile(node.path);
       triggerDownload(payloadToBlob(file.payload), node.name);
       notify(ITEM_MESSAGES.downloaded(node.name));
+    },
+    /** Everything in Files as one archive: what there is to take away before a reset. Resolves with how many files it held. */
+    async downloadAll(): Promise<number> {
+      const files = await downloadEverything(async () => fs);
+      notify(`Downloaded ${formatCount(files, "file")} as "${EVERYTHING_ARCHIVE_NAME}"`);
+      return files;
     },
     async createFolder(parentPath: string, name: string): Promise<VfsNode> {
       const folder = await fs.createFolder(joinPath(parentPath, name));

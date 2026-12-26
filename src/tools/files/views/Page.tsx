@@ -132,13 +132,22 @@ export function Page({ fs: provided }: PageProps = {}) {
   );
 
   const download = useCallback(async () => {
-    if (!actions || selected?.kind !== "file") return;
+    if (!actions || !selected) return;
     try {
       await actions.download(selected);
     } catch (cause) {
-      showToast(failureText(cause, "That file could not be read.", `download "${selected.path}"`), "error");
+      showToast(failureText(cause, selected.kind === "file" ? "That file could not be read." : "That folder could not be read.", `download "${selected.path}"`), "error");
     }
   }, [actions, selected, showToast]);
+
+  const downloadAll = useCallback(async () => {
+    if (!actions) return;
+    try {
+      await actions.downloadAll();
+    } catch (cause) {
+      showToast(failureText(cause, "The files could not be read.", "download everything in Files"), "error");
+    }
+  }, [actions, showToast]);
 
   const submitName = useCallback(
     async (name: string) => {
@@ -260,6 +269,9 @@ export function Page({ fs: provided }: PageProps = {}) {
       containerSize="wide"
       headerActions={
         <div className="flex flex-wrap gap-2">
+          <Button variant="ghost" onClick={downloadAll} disabled={!ready} title="Every file in Files, in its folders, as one .zip">
+            Download Everything
+          </Button>
           <Button variant="violet" onClick={() => setUploading(true)} disabled={!ready}>
             Upload
           </Button>

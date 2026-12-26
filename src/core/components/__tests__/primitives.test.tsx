@@ -19,6 +19,7 @@ import { ToolPageWrapper } from "../ToolPageWrapper";
 import type { ToolConfig } from "@/core/lib/toolConfig/types";
 import type { OnboardingStep } from "@/core/hooks/useOnboarding";
 import { resetFileSystem } from "@/core/vfs/lib/instance";
+import { downloadEverything } from "@/core/vfs/lib/archive";
 
 const mockStale = { state: { isStale: false } as { isStale: boolean; message?: string } };
 jest.mock("@/core/lib/storage/staleTab", () => ({
@@ -28,6 +29,10 @@ jest.mock("@/core/lib/storage/staleTab", () => ({
 jest.mock("@/core/vfs/lib/instance", () => ({
   ...jest.requireActual("@/core/vfs/lib/instance"),
   resetFileSystem: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock("@/core/vfs/lib/archive", () => ({
+  ...jest.requireActual("@/core/vfs/lib/archive"),
+  downloadEverything: jest.fn().mockResolvedValue(3),
 }));
 
 describe("Card", () => {
@@ -579,5 +584,25 @@ describe("ToolPageWrapper", () => {
 
     await waitFor(() => expect(resetFileSystem).toHaveBeenCalledTimes(1));
     expect(resetDatabase).not.toHaveBeenCalled();
+  });
+
+  // The file store's reset deletes the files; a tool's own deletes snapshots and recovery copies, and leaves them.
+  it("offers everything in Files as one download before the file store's reset, and not before a tool's own", async () => {
+    const fromFiles = render(
+      <ToolPageWrapper config={configWith(true, jest.fn(), "files")}>
+        <div>the tool</div>
+      </ToolPageWrapper>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Download Everything in Files" }));
+    await waitFor(() => expect(downloadEverything).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole("status")).toHaveTextContent('Downloaded 3 files as "retrostack-files.zip".');
+    fromFiles.unmount();
+
+    render(
+      <ToolPageWrapper config={configWith(true, jest.fn(), "database")}>
+        <div>the tool</div>
+      </ToolPageWrapper>,
+    );
+    expect(screen.queryByRole("button", { name: "Download Everything in Files" })).toBeNull();
   });
 });

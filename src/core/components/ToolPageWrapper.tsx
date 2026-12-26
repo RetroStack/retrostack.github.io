@@ -35,6 +35,7 @@ import { DatabaseCorruptionDialog } from "@/core/components/dialogs/DatabaseCorr
 import { ReloadBanner } from "@/core/components/ReloadBanner";
 import { staleTab, type StaleTabState } from "@/core/lib/storage/staleTab";
 import { FILE_SYSTEM_RESET_EFFECTS, resetFileSystem } from "@/core/vfs/lib/instance";
+import { downloadEverything } from "@/core/vfs/lib/archive";
 
 export interface ToolPageWrapperProps {
   /** Tool configuration */
@@ -69,6 +70,8 @@ function ToolPageContent({ children }: { children: ReactNode }) {
         errorMessage={errorMessage}
         onReset={handleReset}
         resetEffects={fromFiles ? FILE_SYSTEM_RESET_EFFECTS : config.resetEffects}
+        // The file store's reset deletes the files. A tool's own deletes snapshots and recovery copies, and leaves them.
+        onDownloadFiles={fromFiles ? downloadEverything : undefined}
       />
     </>
   );

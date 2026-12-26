@@ -27,6 +27,21 @@ export function mimeTypeFor(payload: VfsPayload): string {
 }
 
 /**
+ * A payload as the bytes its download holds: what an archive writes for the
+ * file, so that it reads the same in the archive as downloaded alone.
+ */
+export function payloadToBytes(payload: VfsPayload): Uint8Array {
+  switch (payload.encoding) {
+    case "text":
+      return new TextEncoder().encode(payload.data);
+    case "json":
+      return new TextEncoder().encode(JSON.stringify(payload.data, null, JSON_INDENT));
+    default:
+      return payload.data;
+  }
+}
+
+/**
  * A payload as a Blob.
  *
  * Bytes are copied into a fresh `Uint8Array` rather than passed through: a

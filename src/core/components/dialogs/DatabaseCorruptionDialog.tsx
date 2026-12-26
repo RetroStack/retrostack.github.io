@@ -15,7 +15,11 @@
 import { createLogger } from "@/core/lib/log";
 import { useState } from "react";
 import Link from "next/link";
+import { Button } from "@/core/components/Button";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
+import { errorMessage as reasonOf } from "@/core/lib/errors";
+import { formatCount } from "@/core/lib/utils/formatting";
+import { EVERYTHING_ARCHIVE_NAME } from "@/core/vfs/lib/archive";
 
 const log = createLogger("storage");
 
@@ -28,6 +32,12 @@ export interface DatabaseCorruptionDialogProps {
   onReset: () => Promise<void>;
   /** What the reset deletes, one line each, from the tool's configuration. */
   resetEffects: readonly string[];
+  /**
+   * Saves everything in Files as one archive and resolves with how many files
+   * that was. Given for a reset that deletes the files; the dialog then offers
+   * it, since "download what you need first" is a lot to do one file at a time.
+   */
+  onDownloadFiles?: () => Promise<number>;
   /** Injected so tests can observe it; production reloads the page. */
   onReload?: () => void;
 }
@@ -39,10 +49,23 @@ export function DatabaseCorruptionDialog({
   errorMessage,
   onReset,
   resetEffects,
+  onDownloadFiles,
   onReload = () => window.location.reload(),
 }: DatabaseCorruptionDialogProps) {
   const [isResetting, setIsResetting] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
+  const [download, setDownload] = useState<{ state: "idle" | "busy" } | { state: "done"; files: number } | { state: "failed"; reason: string }>({ state: "idle" });
+
+  const handleDownload = async () => {
+    if (!onDownloadFiles || download.state === "busy") return;
+    setDownload({ state: "busy" });
+    try {
+      setDownload({ state: "done", files: await onDownloadFiles() });
+    } catch (error) {
+      log.error("everything in Files could not be downloaded from the corruption dialog:", error);
+      setDownload({ state: "failed", reason: reasonOf(error, "the file store did not open.") });
+    }
+  };
 
   const handleReset = async () => {
     setIsResetting(true);
@@ -89,6 +112,23 @@ export function DatabaseCorruptionDialog({
             </Link>{" "}
             first.
           </p>
+          {onDownloadFiles && (
+            <div className="space-y-2">
+              <Button variant="cyan" size="sm" onClick={handleDownload} disabled={download.state === "busy"}>
+                {download.state === "busy" ? "Downloading..." : "Download Everything in Files"}
+              </Button>
+              {download.state === "done" && (
+                <p role="status" className="text-status-ok">
+                  Downloaded {formatCount(download.files, "file")} as &quot;{EVERYTHING_ARCHIVE_NAME}&quot;.
+                </p>
+              )}
+              {download.state === "failed" && (
+                <p role="alert" className="text-status-error">
+                  The files could not be read, so nothing was downloaded: {download.reason}
+                </p>
+              )}
+            </div>
+          )}
           <p className="text-xs text-gray-400">
             If the database is too damaged to repair in place, all RetroStack data stored in this browser is removed instead.
           </p>

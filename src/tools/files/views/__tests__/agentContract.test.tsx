@@ -10,6 +10,7 @@ import { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { FILES_SPECS } from "@/tools/files/lib/agent/specs";
 import { downloads, navigation } from "@/core/lib/__tests__/moduleMocks";
 import { createMemoryFileSystem } from "@/core/vfs/lib/instance";
+import { unzipSync } from "fflate";
 const { push } = navigation;
 
 jest.setTimeout(30_000);
@@ -508,6 +509,55 @@ runAgentContracts({
         assert: (outcome) => {
           expect(outcome).toEqual({ ok: true, result: { name: "pet.chr", size: 4, downloaded: true } });
           expect(downloads.map((download) => download.name)).toEqual(["pet.chr"]);
+        },
+      },
+    ],
+    /*
+     * Files gave out one file at a time and no folder at all, and the dialog
+     * that offers to reset a damaged store says to download what is needed
+     * first.
+     */
+    files_download_all: [
+      {
+        name: "gives everything in Files as one archive, each file under its folder with its own bytes",
+        input: {},
+        assert: (outcome) => {
+          const file = data<{ name: string; files: number; base64: string; downloaded: boolean }>(outcome);
+          expect(file).toMatchObject({ name: "retrostack-files.zip", files: 3, downloaded: false });
+          const entries = unzipSync(Uint8Array.from(atob(file.base64), (char) => char.charCodeAt(0)));
+          expect(Object.keys(entries).filter((name) => !name.endsWith("/")).sort()).toEqual(["Character ROMs/pet.chr", "Songs/intro.rsong.json", "Songs/notes.txt"]);
+          expect([...entries["Character ROMs/pet.chr"]!]).toEqual([1, 2, 3, 4]);
+          expect(new TextDecoder().decode(entries["Songs/notes.txt"]!)).toBe("Remember the bridge.");
+        },
+      },
+      {
+        name: "gives one folder as an archive under the folder's name, as Download does for a folder",
+        input: { folder: "/Songs" },
+        assert: (outcome) => {
+          const file = data<{ name: string; files: number; base64: string }>(outcome);
+          expect(file).toMatchObject({ name: "Songs.zip", files: 2 });
+          const entries = unzipSync(Uint8Array.from(atob(file.base64), (char) => char.charCodeAt(0)));
+          expect(Object.keys(entries).filter((name) => !name.endsWith("/")).sort()).toEqual(["Songs/intro.rsong.json", "Songs/notes.txt"]);
+        },
+      },
+      {
+        name: "saves the archive through the browser's download when asked, as Download Everything does",
+        input: { download: true },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { name: "retrostack-files.zip", files: 3, downloaded: true } });
+          expect(data<Record<string, unknown>>(outcome)).not.toHaveProperty("base64");
+          expect(downloads.map((download) => download.name)).toEqual(["retrostack-files.zip"]);
+        },
+      },
+      {
+        name: "says so for a folder that is not there, and for a file given as the folder",
+        input: { folder: "/Nowhere" },
+        assert: async (outcome, { call }) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "not-found" } });
+          expect(await call("files_download_all", { folder: "/Songs/notes.txt" })).toEqual({
+            ok: false,
+            error: { code: "conflict", message: "/Songs/notes.txt is a file, not a folder; files_download_file gives a file." },
+          });
         },
       },
     ],

@@ -39,6 +39,56 @@ describe("DatabaseCorruptionDialog", () => {
     expect(onReset).not.toHaveBeenCalled();
   });
 
+  /*
+   * A reset of the file store deletes every file, and the dialog said to
+   * download what is needed first: from a page that gave out one file at a
+   * time.
+   */
+  describe("before a reset that deletes the files", () => {
+    it("offers everything in Files as one download, and says what was saved", async () => {
+      const onDownloadFiles = jest.fn().mockResolvedValue(12);
+      const onReset = jest.fn();
+      render(<DatabaseCorruptionDialog isOpen onReset={onReset} resetEffects={EFFECTS} onDownloadFiles={onDownloadFiles} />);
+
+      await userEvent.click(screen.getByRole("button", { name: "Download Everything in Files" }));
+
+      expect(onDownloadFiles).toHaveBeenCalledTimes(1);
+      expect(await screen.findByRole("status")).toHaveTextContent('Downloaded 12 files as "retrostack-files.zip".');
+      // Saving them is not resetting: that is still the user's to choose.
+      expect(onReset).not.toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: "Reset Database" })).toBeEnabled();
+    });
+
+    it("says so when the files cannot be read, which is when a download cannot save them", async () => {
+      const onDownloadFiles = jest.fn().mockRejectedValue(new Error("The database could not be opened."));
+      render(<DatabaseCorruptionDialog isOpen onReset={jest.fn()} resetEffects={EFFECTS} onDownloadFiles={onDownloadFiles} />);
+
+      await userEvent.click(screen.getByRole("button", { name: "Download Everything in Files" }));
+
+      expect(await screen.findByText("The files could not be read, so nothing was downloaded: The database could not be opened.")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Download Everything in Files" })).toBeEnabled();
+    });
+
+    it("shows that it is working, and cannot be started twice", async () => {
+      let finish!: (files: number) => void;
+      const onDownloadFiles = jest.fn(() => new Promise<number>((resolve) => (finish = resolve)));
+      render(<DatabaseCorruptionDialog isOpen onReset={jest.fn()} resetEffects={EFFECTS} onDownloadFiles={onDownloadFiles} />);
+
+      await userEvent.click(screen.getByRole("button", { name: "Download Everything in Files" }));
+
+      expect(screen.getByRole("button", { name: "Downloading..." })).toBeDisabled();
+      finish(1);
+      expect(await screen.findByRole("status")).toHaveTextContent('Downloaded 1 file as "retrostack-files.zip".');
+      expect(onDownloadFiles).toHaveBeenCalledTimes(1);
+    });
+
+    it("makes no such offer for a reset that leaves the files alone", () => {
+      render(<DatabaseCorruptionDialog isOpen onReset={jest.fn()} resetEffects={EFFECTS} />);
+
+      expect(screen.queryByRole("button", { name: "Download Everything in Files" })).toBeNull();
+    });
+  });
+
   it("neither resets nor reloads on Escape or a click outside", async () => {
     const onReset = jest.fn();
     const onReload = jest.fn();

@@ -5,6 +5,7 @@ import { ToastProvider } from "@/core/components/toast/ToastProvider";
 import { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { navigation } from "@/core/lib/__tests__/moduleMocks";
 import { createMemoryFileSystem } from "@/core/vfs/lib/instance";
+import { unzipSync } from "fflate";
 const { push } = navigation;
 
 /**
@@ -488,6 +489,39 @@ describe("the Files browser", () => {
       expect(name).toBe("pet.chr");
       expect(blob.type).toBe("application/octet-stream");
       expect(blob.size).toBe(4);
+    });
+
+    /*
+     * A folder's Download was a dead button, and there was no way to take the
+     * whole library away in one go.
+     */
+    it("downloads a folder as an archive of what it holds, named for the folder", async () => {
+      const fs = await makeFileSystem();
+      renderPage(fs);
+      await userEvent.click(await listing().findByRole("option", { name: /Songs/ }));
+
+      await userEvent.click(details().getByRole("button", { name: "Download" }));
+
+      await waitFor(() => expect(triggerDownload).toHaveBeenCalled());
+      const [blob, name] = triggerDownload.mock.calls[0];
+      expect(name).toBe("Songs.zip");
+      expect(Object.keys(unzipSync(new Uint8Array(await blob.arrayBuffer()))).filter((entry) => !entry.endsWith("/"))).toEqual(["Songs/intro.rsong.json"]);
+      expect(await screen.findByText('Downloaded "Songs.zip"')).toBeInTheDocument();
+    });
+
+    it("downloads everything in Files as one archive, and says how much that was", async () => {
+      const fs = await makeFileSystem();
+      renderPage(fs);
+
+      await userEvent.click(await screen.findByRole("button", { name: "Download Everything" }));
+
+      await waitFor(() => expect(triggerDownload).toHaveBeenCalled());
+      const [blob, name] = triggerDownload.mock.calls[0];
+      expect(name).toBe("retrostack-files.zip");
+      const entries = unzipSync(new Uint8Array(await blob.arrayBuffer()));
+      expect(Object.keys(entries).filter((entry) => !entry.endsWith("/")).sort()).toEqual(["Character ROMs/pet.chr", "Songs/intro.rsong.json"]);
+      expect([...entries["Character ROMs/pet.chr"]!]).toEqual([1, 2, 3, 4]);
+      expect(await screen.findByText('Downloaded 2 files as "retrostack-files.zip"')).toBeInTheDocument();
     });
 
     it("locks a file, and the listing says so", async () => {

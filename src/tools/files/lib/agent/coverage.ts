@@ -17,7 +17,8 @@ type ToolName = SurfaceToolName<typeof AGENT_SURFACES>;
 type FilesFeature = "browse-folder" | "folder-tree" | "select" | "search" | "type-filter" | "details" | "open" | "storage-meter" | "retry-storage";
 
 const ACTIONS: AgentCoverageMap<keyof FilesActions, ToolName> = {
-  download: { tool: "files_download_file", op: "download" },
+  download: { tool: "files_download_file", op: "download; a folder with files_download_all" },
+  downloadAll: { tool: "files_download_all" },
   createFolder: { tool: "files_create_folder" },
   rename: { tool: "files_rename_item" },
   remove: { tool: "files_delete_item" },

@@ -111,11 +111,11 @@ describe("FileDetails", () => {
     expect(FILES_REASONS.noOpener).toBe("No tool in the app opens this kind of file.");
   });
 
-  it("cannot open or download a folder", () => {
+  it("cannot open a folder in a tool, and can download it", () => {
     mount({ node: node({ kind: "folder", typeId: "" }) });
 
     expect(screen.getByRole("button", { name: "Open" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Download" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Download" })).toBeEnabled();
   });
 
   it("downloads, pins and unpins", () => {
@@ -144,11 +144,13 @@ describe("FileDetails", () => {
     expect(screen.getByRole("button", { name: "Unlock" })).toBeInTheDocument();
   });
 
-  it("says why a folder can be neither downloaded nor locked, where the two buttons were dead with no word", () => {
-    mount({ node: node({ kind: "folder", name: "Songs", path: "/Songs", typeId: "" }) });
+  // The two buttons were dead with no word. A folder downloads now, as an archive; it still has no lock.
+  it("downloads a folder, saying what it will get, and says why a folder cannot be locked", () => {
+    const { onDownload } = mount({ node: node({ kind: "folder", name: "Songs", path: "/Songs", typeId: "" }) });
 
-    expect(screen.getByRole("button", { name: "Download" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Download" })).toHaveAttribute("title", "Only files can be downloaded.");
+    expect(screen.getByRole("button", { name: "Download" })).toHaveAttribute("title", "Everything in this folder, as one .zip");
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+    expect(onDownload).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "Lock" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Lock" })).toHaveAttribute("title", "Only files can be locked.");
   });

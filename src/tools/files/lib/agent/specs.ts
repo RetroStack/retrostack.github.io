@@ -183,6 +183,16 @@ export const filesDownloadFile = defineAgentTool({
   untrustedOutput: true,
 });
 
+export const filesDownloadAll = defineAgentTool({
+  name: "files_download_all",
+  title: "Download everything as one archive",
+  description:
+    "Get every file in Files as one .zip that keeps the folders, as Download Everything does. With folder, that folder's files only, as a folder's Download does. Each file is written as its own download writes it. Returned inline up to 64 KB; larger, or to save it, pass download.",
+  inputSchema: s.object({ folder: path("Only this folder, as an archive named for it"), download: downloadArgument }),
+  effect: "export",
+  untrustedOutput: true,
+});
+
 export const filesGetSpace = defineAgentTool({
   name: "files_get_space",
   title: "Read the storage used",
@@ -207,6 +217,7 @@ export const FILES_SPECS = [
   filesSetType,
   filesOpenItem,
   filesDownloadFile,
+  filesDownloadAll,
   filesGetSpace,
 ] as const;
 
