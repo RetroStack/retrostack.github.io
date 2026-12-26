@@ -428,6 +428,10 @@ Each machine uses the keyboard input method appropriate to its original hardware
 | **Hex Keypad** | Used by trainer computers (SDK-85, MPF-1, KIM-1, ET-3400). A 16-key hexadecimal keypad (0-9, A-F) plus function keys, mapped through a keyboard controller chip. |
 | **Front Panel** | Used by the Altair 8800 and IMSAI 8080. Input is entered by toggling physical switches for address and data bits, then pressing control switches to deposit values, examine memory, or start/stop execution. |
 
+### Typing on a Touch Screen
+
+A phone or a tablet has no keys for the page to hear. Where the screen is touched and the machine takes typing, the emulator's controls show a **Keyboard** button: it brings up the on-screen keyboard, and what is typed there is typed on the machine, a key at a time, held long enough for the machine to scan it. Enter and Backspace are the machine's own. The button waits for the machine to run, since a machine that is not running reads no keys. A machine worked from its front panel takes no typed text and is not offered one.
+
 ### Keyboard Map Panel
 
 A visual overlay showing the keyboard layout with active key highlights. Shows which host keys map to which machine keys, making it easy to find special characters and control keys on unfamiliar keyboard layouts.

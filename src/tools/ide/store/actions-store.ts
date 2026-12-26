@@ -14,6 +14,11 @@ interface ActionsState {
   onBuildAndRun: (() => void) | null;
   /** Ask for a name and save the program, as the toolbar's Save does: the toolbar registers it. */
   onSaveSource: (() => void) | null;
+  /**
+   * Type text on the machine's keyboard, a character at a time, as the on-screen keyboard of a touch screen sends it.
+   * Null where the machine has no keyboard that takes text.
+   */
+  onTypeText: ((text: string) => void) | null;
   onCassetteRecord: (() => void) | null;
   onCassetteEject: (() => void) | null;
   onDiskLoad: ((drive: number, data: Uint8Array, format: string) => void) | null;
@@ -41,6 +46,7 @@ const NO_ACTIONS = {
   onPowerToggle: null,
   onBuildAndRun: null,
   onSaveSource: null,
+  onTypeText: null,
   onCassetteRecord: null,
   onCassetteEject: null,
   onDiskLoad: null,

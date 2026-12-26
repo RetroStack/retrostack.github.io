@@ -36,6 +36,7 @@ import { charRomForChoice, loadCharRomBank, type CharRomBank } from "@/tools/ide
 import { useMachineOptionsStore } from "@/tools/ide/store/machine-options-store";
 import { getEnabledPeripherals } from "@/tools/ide/lib/peripherals";
 import { useGamepadJoystick } from "@/tools/ide/lib/use-gamepad-joystick";
+import { useMachineTyping } from "@/tools/ide/lib/use-machine-typing";
 import { AgentPrograms, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
 import { useIdeDebugAgentTools } from "@/tools/ide/views/useIdeDebugAgentTools";
 import { useIdeDeviceAgentTools } from "@/tools/ide/views/useIdeDeviceAgentTools";
@@ -531,6 +532,9 @@ export function Page() {
     () => (machineConfig?.keyboard ? createKeyboardHandler(machineConfig.keyboard) : null),
     [machineConfig],
   );
+
+  // A touch screen has no keys for the window to hear: the emulator's Keyboard control types through this.
+  useMachineTyping(machineConfig?.keyboard, keyboardHandler, worker);
 
   // Presses only reach the machine while it runs…
   useEffect(() => {

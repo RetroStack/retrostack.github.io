@@ -40,6 +40,7 @@ import { useWaferStore } from "@/tools/ide/store/wafer-store";
 import { getEnabledPeripherals } from "@/tools/ide/lib/peripherals";
 import { useJoystickStore } from "@/tools/ide/store/joystick-store";
 import { useLatest } from "@/core/hooks/useLatest";
+import { typeCharacter } from "@/tools/ide/lib/type-keys";
 
 /** What an agent is asked before leaving with edits the autosave has not written yet. */
 const LEAVE_WARNING = {
@@ -47,9 +48,6 @@ const LEAVE_WARNING = {
   message: "The last edits to the program are not saved yet and will be lost.",
   confirmLabel: "Leave",
 };
-
-/** Browser key names for the characters a typed text carries that are not keys themselves. */
-const KEY_NAMES: Record<string, string> = { "\n": "Enter", "\r": "Enter", "\b": "Backspace", "\t": "Tab", "\x1b": "Escape" };
 
 function sleep(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -216,13 +214,9 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
         for (const char of text ?? "") {
           const handler = latest.current.keyboardHandler;
           if (!handler) break;
-          // As the page forwards a key the user presses, held long enough for the machine to scan it.
-          const event = { key: KEY_NAMES[char] ?? char, preventDefault() {} } as KeyboardEvent;
-          if (handler.handleKeyDown(event, latest.current.worker)) typed++;
+          // As the page's own Keyboard control types: the key held long enough for the machine to scan it.
+          if (await typeCharacter(handler, latest.current.worker, char, () => sleep(hold, ctx.signal))) typed++;
           else skipped.push(char);
-          await sleep(hold, ctx.signal);
-          handler.handleKeyUp(event, latest.current.worker);
-          await sleep(hold, ctx.signal);
         }
         return { typed, skipped: [...new Set(skipped)] };
       },

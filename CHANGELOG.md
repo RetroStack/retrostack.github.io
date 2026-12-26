@@ -4682,3 +4682,10 @@ Landed early, as the part needed before Phase 2:
   agents, `ide_use_cassette` with `load` waits for the machine,
   answers `invalid-input` for a tape it cannot read, and returns
   `warnings`.
+- The IDE's machines can be typed on from a phone or a tablet. Their
+  keys were the keys pressed on a keyboard, and a touch screen has
+  none: a TRS-80's READY prompt could not be answered. On a touch
+  screen the emulator's controls show a Keyboard button, which
+  brings up the on-screen keyboard and types what it sends on the
+  machine. Agents already type with `ide_type_keys`, which now
+  presses each key through the same code.
