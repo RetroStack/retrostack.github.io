@@ -266,6 +266,16 @@ describe("INCLUDE, in a project", () => {
     expect(segments[0].map((segment) => segment.address)).toEqual([0x5000]);
   });
 
+  it("reads each file once in a build, however often it is included", () => {
+    project('.ORG 0x4000\n  INCLUDE "utils.asm"\n  INCLUDE "utils.asm"\n  INCLUDE "utils.asm"\n', { "utils.asm": "  NOP\n" });
+    const reads = jest.spyOn(useProjectStore.getState(), "getFileContent");
+
+    expect(built()).toEqual({ ok: true, bytes: [0x00, 0x00, 0x00] });
+
+    expect(reads.mock.calls.map((call) => call[1])).toEqual(["utils.asm"]);
+    reads.mockRestore();
+  });
+
   it("names a file the project does not have, on the line that asked for it", () => {
     project('.ORG 0x4000\n  INCLUDE "nope.asm"\n  RET\n');
 

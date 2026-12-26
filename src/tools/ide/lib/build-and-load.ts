@@ -129,10 +129,17 @@ export function buildAndLoad(target: BuildTarget, resetFirst: boolean, { quiet =
     const expandedSource = expandMacros(source, vars);
     // INCLUDE reads from the project the open file belongs to, with the build's
     // variables in what it reads. Outside a project there is nowhere to read from.
+    // A file is read once in a build, however often it is included.
     const { projectFile } = editorState;
-    const included = (name: string) => {
-      const text = useProjectStore.getState().getFileContent(projectFile!.projectId, name);
-      return text === null ? null : expandMacros(text, vars);
+    const read = new Map<string, string | null>();
+    const included = (name: string): string | null => {
+      let text = read.get(name);
+      if (text === undefined) {
+        const stored = useProjectStore.getState().getFileContent(projectFile!.projectId, name);
+        text = stored === null ? null : expandMacros(stored, vars);
+        read.set(name, text);
+      }
+      return text;
     };
     const assembled = assemble(expandedSource, syntaxVariant, projectFile ? { fileResolver: included } : undefined);
     const effectiveAddress = resolveLoadAddress(editorState.loadAddress, assembled.origin) ?? assembled.origin;

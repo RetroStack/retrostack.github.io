@@ -4561,3 +4561,7 @@ Landed early, as the part needed before Phase 2:
   opened while the IDE was on a TRS-80 stayed there, and was assembled
   as Z80. Opening one of its files switches to its machine. For
   agents, `ide_manage_project` waits for that machine and names it.
+  What INCLUDE may bring in is bounded for the whole program, at a
+  thousand files, 200,000 lines and four million characters: files
+  that each include the next a few times multiplied at every level,
+  and only the depth was limited.

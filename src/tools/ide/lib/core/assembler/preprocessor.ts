@@ -180,6 +180,11 @@ interface MacroDef {
   body: string[];
 }
 
+/** What a program's INCLUDEs may bring in between them. A program for a 64K machine is nowhere near any of it. */
+const MAX_INCLUDED_FILES = 1_000;
+const MAX_INCLUDED_LINES = 200_000;
+const MAX_INCLUDED_CHARACTERS = 4_000_000;
+
 /**
  * Preprocess assembly source: expand INCLUDEs, macros, and conditionals.
  */
@@ -207,6 +212,18 @@ export function preprocess(
   // can also be one a macro's own lines made.
   const includeStack = new Set<string>();
   const includePhase: PhaseResult = { lines: [], srcIndex: [] };
+  /**
+   * What the INCLUDEs have brought in so far, in the whole program. A file
+   * included several times is read each time, so files that each include the
+   * next a few times multiply at every level: the depth alone bounds nothing.
+   */
+  const brought = { files: 0, lines: 0, characters: 0 };
+  /** Set by the INCLUDE that brought in too much. Nothing is read or kept after it. */
+  let overrun = false;
+  const overran = (what: string, line: number, from: string) => {
+    overrun = true;
+    errors.push({ message: `INCLUDE ${what}${from}`, line, severity: "error" });
+  };
   const reading = conditionScope(symbols);
   /** The IFs open at the line being read: whether each one's branch, and its ELSE, is assembled. */
   const branches: { then: boolean; otherwise: boolean; inElse: boolean }[] = [];
@@ -227,9 +244,17 @@ export function preprocess(
     if (tooDeep) errors.push({ message: "INCLUDE nesting too deep (max 10)", line: (ownerIndex ?? 0) + 1, severity: "error" });
     const from = inFile === null ? "" : ` (included from ${inFile})`;
 
-    for (let i = 0; i < lines.length; i++) {
+    for (let i = 0; i < lines.length && !overrun; i++) {
       const origin = ownerIndex ?? i;
       const keep = (text: string) => {
+        if (overrun) return;
+        // The program's own lines are the user's to write as many of as they like.
+        if (ownerIndex !== null) {
+          brought.lines++;
+          brought.characters += text.length;
+          if (brought.lines > MAX_INCLUDED_LINES) return overran("brings in more than 200,000 lines.", origin + 1, from);
+          if (brought.characters > MAX_INCLUDED_CHARACTERS) return overran("brings in more than 4,000,000 characters.", origin + 1, from);
+        }
         includePhase.lines.push(text);
         includePhase.srcIndex.push(origin);
       };
@@ -240,6 +265,11 @@ export function preprocess(
           errors.push({ message: `Circular INCLUDE: ${filename}${from}`, line: origin + 1, severity: "error" });
           return;
         }
+        if (brought.files === MAX_INCLUDED_FILES) {
+          overran("reads more than 1,000 files. A file included several times is read each time.", origin + 1, from);
+          return;
+        }
+        brought.files++;
         const content = fileResolver!(filename);
         if (content === null) {
           errors.push({ message: `File not found: ${filename}${from}`, line: origin + 1, severity: "error" });

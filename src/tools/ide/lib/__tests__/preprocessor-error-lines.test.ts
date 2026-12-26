@@ -88,6 +88,60 @@ describe("an error inside an included file", () => {
   });
 });
 
+/*
+ * A file included several times is read each time, and ten levels of files
+ * are followed. Files that each include the next a few times multiply: a
+ * project of a dozen short files, from an archive someone was sent, was a
+ * build of millions of lines that never came back. What INCLUDE may bring in
+ * is bounded as a whole, not only in depth.
+ */
+describe("INCLUDEs that multiply", () => {
+  it("stop at a thousand files read, with one error", () => {
+    // Seven files, each including the next three times: 3,279 files read if nothing stops it.
+    let read = 0;
+    const tree: Options = {
+      fileResolver: (name) => {
+        read++;
+        const level = Number(name.replace(/\D/g, ""));
+        return level === 7 ? "  NOP\n" : `  INCLUDE "${level + 1}.asm"\n`.repeat(3);
+      },
+    };
+
+    const { said, bytes } = build(["  NOP", '  INCLUDE "1.asm"'], tree);
+
+    expect(said).toHaveLength(1);
+    expect(said[0]).toMatch(/^error 2: INCLUDE reads more than 1,000 files\. A file included several times is read each time\. \(included from \d\.asm\)$/);
+    expect(read).toBe(1000);
+    expect(bytes).toEqual([]);
+  });
+
+  it("stop at two hundred thousand lines brought in", () => {
+    // 500 lines, 500 times over.
+    const big: Options = { fileResolver: () => "  NOP\n".repeat(499) + "  NOP" };
+
+    const { said, bytes } = build(Array.from({ length: 500 }, () => '  INCLUDE "big.asm"'), big);
+
+    // Four hundred of them are the two hundred thousand: the next one's first line is over.
+    expect(said).toEqual(["error 401: INCLUDE brings in more than 200,000 lines. (included from big.asm)"]);
+    expect(bytes).toEqual([]);
+  });
+
+  it("stop at four million characters brought in, however few the lines", () => {
+    const long: Options = { fileResolver: () => `; ${"a".repeat(1_000_000)}` };
+
+    const { said } = build(Array.from({ length: 5 }, () => '  INCLUDE "long.asm"'), long);
+
+    expect(said).toEqual(["error 4: INCLUDE brings in more than 4,000,000 characters. (included from long.asm)"]);
+  });
+
+  it("leave alone a program that includes one file many times within the bounds", () => {
+    const { said, bytes } = build(Array.from({ length: 200 }, () => '  INCLUDE "one.asm"'), { fileResolver: () => "  NOP\n" });
+
+    expect(said).toEqual([]);
+    expect(bytes).toHaveLength(200);
+  });
+});
+
 describe("a directive the preprocessor left for the assembler", () => {
   it("says what the directive needs, where it said only that it was not resolved", () => {
     // With a label before it, an IF is not the preprocessor's.
