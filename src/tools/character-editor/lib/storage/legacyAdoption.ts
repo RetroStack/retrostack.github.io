@@ -27,6 +27,7 @@
 
 import { createLogger } from "@/core/lib/log";
 import { openSharedDatabase } from "@/core/lib/storage/database";
+import { createExclusiveRunner } from "@/core/lib/storage/exclusive";
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import { createLocalStorageWrapper, type IKeyValueStorage } from "@/core/lib/storage/interfaces";
 import type { SerializedCharacterSet } from "@/core/lib/rom/types";
@@ -73,20 +74,8 @@ interface AdoptionRecord {
   adopted: Record<string, string>;
 }
 
-const LOCK_NAME = "retrostack-character-editor-vfs-adoption";
-
-/** Runs in this page queue behind one another: two mounts of the library must not adopt side by side. */
-let inPage: Promise<unknown> = Promise.resolve();
-
-function oneAtATime<T>(run: () => Promise<T>): Promise<T> {
-  const acrossTabs = (): Promise<T> =>
-    typeof navigator !== "undefined" && navigator.locks
-      ? (navigator.locks.request(LOCK_NAME, run) as Promise<T>)
-      : run();
-  const result = inPage.then(acrossTabs);
-  inPage = result.catch(() => {});
-  return result;
-}
+/** Two mounts of the library, or two tabs, must not adopt side by side. */
+const oneAtATime = createExclusiveRunner("retrostack-character-editor-vfs-adoption");
 
 function readRecord(kvStorage: IKeyValueStorage): AdoptionRecord {
   try {

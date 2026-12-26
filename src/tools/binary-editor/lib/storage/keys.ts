@@ -112,6 +112,13 @@ export const BINARY_EDITOR_STORAGE_KEY_SORT_DIRECTION = commonKeys.sortDirection
 export const BINARY_EDITOR_STORAGE_KEY_PAGE_SIZE = commonKeys.pageSize;
 
 /**
+ * Which documents saved by an earlier release have been brought into the file
+ * store. See `legacyAdoption.ts`. Not among the keys below, and never cleared
+ * by a reset: without it a document deleted since would be brought back.
+ */
+export const BINARY_EDITOR_STORAGE_KEY_VFS_ADOPTION = createStorageKey(TOOL_NAME, "vfs-adoption");
+
+/**
  * All localStorage keys used by the binary editor
  * Useful for clearing all editor data
  */
