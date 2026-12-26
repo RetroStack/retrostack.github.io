@@ -4912,3 +4912,8 @@ Landed early, as the part needed before Phase 2:
   on the chip all along, and a drawn note's was always full. For
   agents: `chiptune_edit_notes` takes `velocity` on add and
   update.
+- A chiptune note's slide plays. A song's note could carry a slide
+  to the next note, and nothing read it: it played as a held note.
+  It now glides over its length into the note that follows on its
+  voice, in playback and in every export that comes from the
+  chip's registers.

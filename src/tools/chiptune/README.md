@@ -120,6 +120,13 @@ export page names each one it must leave out and why.
   the shared dialog (`core/components/SnapshotsModal`). Restore goes through `restoreSong`,
   so Undo has what it replaced; ten are kept for a song, a built-in has none, and deleting
   a song in the library deletes its snapshots.
+- **A slide glides into the next note on its voice.** A note with `slideToNextSemitones`
+  glides evenly over its whole length and is at the following note's pitch as that note
+  starts. The sequencer points the slide at the note that follows on the voice as
+  allocated (`resolveSlides`), so a slide still lands after that note is moved; the stored
+  interval is used where nothing follows. The drivers add it to the pitch per tick, as a
+  function of the tick alone, so chunked and whole renders agree. A MIDI file does not
+  carry it.
 - **A note has a velocity.** The pattern's toolbar sets how hard the selected notes are
   played (`setNotesVelocity`, one step for any number of notes), the roll fills a softer
   note fainter (`velocityAlpha`), and a screen reader is told a velocity that is not full.

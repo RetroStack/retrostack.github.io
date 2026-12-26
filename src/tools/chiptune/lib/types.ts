@@ -200,7 +200,11 @@ export interface Note {
   velocity: number;
   /** Pin this note to a specific chip voice. Power users only; normally derived. */
   voiceLock?: 0 | 1 | 2;
-  /** Portamento to the following note, in semitones. */
+  /**
+   * A slide: the note glides, over its length, into the note that follows on
+   * its voice. The number is the interval to that note when the slide was
+   * made, in semitones, and what the note glides by where none follows.
+   */
   slideToNextSemitones?: number;
 }
 

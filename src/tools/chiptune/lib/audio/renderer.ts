@@ -491,6 +491,10 @@ export class SongRenderer {
         instrument: voice.note.instrument,
         tick: Math.max(0, tick - voice.startTick),
         releaseTick: voice.releaseTick,
+        // Over the whole note, so that it is at the next note's pitch as that note starts.
+        ...(voice.note.slideSemitones !== undefined
+          ? { slide: { semitones: voice.note.slideSemitones, ticks: Math.round(this.tickOfRow(voice.note.endRow)) - voice.startTick } }
+          : {}),
       };
     });
   }

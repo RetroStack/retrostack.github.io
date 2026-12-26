@@ -3,7 +3,7 @@
  *
  * Runs once per **engine tick** — the video frame rate, 50 Hz on a PAL machine —
  * which is exactly how chip music has always been driven. Macros step one entry
- * per tick, vibrato is evaluated per tick, and pitch slides accumulate per tick.
+ * per tick, vibrato is evaluated per tick, and a note's slide moves its pitch per tick.
  * Everything between ticks is the chip running on its own.
  *
  * The drivers also report what the hardware cannot do. Both chips have shared
@@ -40,6 +40,11 @@ export interface VoiceNote {
   tick: number;
   /** Ticks since the note was gated off, or null while it is still held. */
   releaseTick: number | null;
+  /**
+   * A glide over the note: how far the pitch has moved, in semitones, once
+   * `ticks` of the note have passed. It stays there for what is left of it.
+   */
+  slide?: { semitones: number; ticks: number };
 }
 
 /**
@@ -96,12 +101,18 @@ function vibratoCents(instrument: Instrument, tick: number, frameRate: number): 
   return depthCents * Math.sin(2 * Math.PI * rateHz * seconds);
 }
 
-/** Effective pitch after arpeggio, the pitch macro and vibrato. */
+/** How far a note's slide has moved its pitch by a tick, in semitones: evenly, and no further than the slide goes. */
+function slideSemitones(note: VoiceNote): number {
+  if (!note.slide) return 0;
+  return note.slide.semitones * Math.min(1, note.tick / Math.max(1, note.slide.ticks));
+}
+
+/** Effective pitch after the note's slide, arpeggio, the pitch macro and vibrato. */
 function effectivePitch(note: VoiceNote, frameRate: number): number {
   const arpeggio = macroValueAt(note.instrument.arpeggio, note.tick, note.releaseTick);
   const bendCents = macroValueAt(note.instrument.pitch, note.tick, note.releaseTick);
   const vibrato = vibratoCents(note.instrument, note.tick, frameRate);
-  return note.pitch + arpeggio + (bendCents + vibrato) / 100;
+  return note.pitch + slideSemitones(note) + arpeggio + (bendCents + vibrato) / 100;
 }
 
 /**

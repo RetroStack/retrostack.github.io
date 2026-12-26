@@ -125,6 +125,63 @@ describe("AyDriver — pitch", () => {
   });
 });
 
+/*
+ * The header of the replayer says "pitch slides accumulate per tick", and a
+ * note in a song can carry one. No driver moved a pitch for it.
+ */
+describe("a slide in a driver's pitch", () => {
+  const still = { arpeggio: constantMacro(0), pitch: constantMacro(0), vibrato: { depthCents: 0, rateHz: 0, delayTicks: 0 } };
+  const ayPeriod = (pitch: number) => Math.round(AY_CONFIG.clockHz / (16 * midiToFrequency(pitch)));
+
+  it("moves an AY voice's pitch tick by tick, to arrive when the note's ticks are up", () => {
+    const { chip, driver } = makeAy();
+    const instrument = ayInstrument(still);
+    const periodAt = (tick: number) => {
+      driver.applyFrame([note(instrument, { pitch: 60, tick, slide: { semitones: 12, ticks: 8 } })], FRAME_RATE);
+      return chip.read(0) | (chip.read(1) << 8);
+    };
+
+    const periods = Array.from({ length: 9 }, (_, tick) => periodAt(tick));
+
+    expect(periods[0]).toBe(ayPeriod(60));
+    for (let tick = 1; tick <= 8; tick++) expect(periods[tick]).toBeLessThan(periods[tick - 1]);
+    // Half way there in half the time: the glide is even, in semitones.
+    expect(periods[4]).toBe(ayPeriod(66));
+    expect(periods[8]).toBe(ayPeriod(72));
+  });
+
+  it("stays where it arrived, for as long as the note is still heard", () => {
+    const { chip, driver } = makeAy();
+
+    driver.applyFrame([note(ayInstrument(still), { pitch: 60, tick: 30, releaseTick: 5, slide: { semitones: 12, ticks: 8 } })], FRAME_RATE);
+
+    expect(chip.read(0) | (chip.read(1) << 8)).toBe(ayPeriod(72));
+  });
+
+  it("moves a SID voice's frequency the same way", () => {
+    const { chip, driver } = makeSid();
+    const instrument = sidInstrument(still);
+    const register = (pitch: number) => Math.round((midiToFrequency(pitch) * 2 ** 24) / SID_CONFIG.clockHz);
+    const frequencyAt = (tick: number) => {
+      driver.applyFrame([note(instrument, { pitch: 60, tick, slide: { semitones: -12, ticks: 10 } })], FRAME_RATE);
+      return chip.read(0) | (chip.read(1) << 8);
+    };
+
+    expect(frequencyAt(0)).toBe(register(60));
+    expect(frequencyAt(5)).toBe(register(54));
+    expect(frequencyAt(10)).toBe(register(48));
+  });
+
+  it("adds to what the instrument does to the pitch, not in place of it", () => {
+    const { chip, driver } = makeAy();
+    const instrument = ayInstrument({ ...still, arpeggio: constantMacro(12) });
+
+    driver.applyFrame([note(instrument, { pitch: 60, tick: 8, slide: { semitones: 7, ticks: 8 } })], FRAME_RATE);
+
+    expect(chip.read(0) | (chip.read(1) << 8)).toBe(ayPeriod(79));
+  });
+});
+
 describe("AyDriver — mixer and volume", () => {
   it("enables tone only for a tone instrument", () => {
     const { chip, driver } = makeAy();

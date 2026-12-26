@@ -30,6 +30,12 @@ export interface SequencedNote {
   /** The pattern note this came from, for jumping to it from the Issues panel. */
   sourceNoteId: string;
   clipId: string;
+  /**
+   * How far the note glides by its end, in semitones, where it has a slide:
+   * into the note that follows on its voice, or by the interval the song
+   * stores with the slide where none follows.
+   */
+  slideSemitones?: number;
 }
 
 export interface SequencedTrack {
@@ -120,6 +126,8 @@ function expandClip(song: Song, track: Track, scheduled: ScheduledClip, locks: M
         instrument: resolveInstrument(song, track, note),
         sourceNoteId: note.id,
         clipId: scheduled.clipId,
+        // As stored, until the track's voices are known: see `sequenceTrack`.
+        ...(note.slideToNextSemitones ? { slideSemitones: note.slideToNextSemitones } : {}),
       });
     }
   }
@@ -169,7 +177,29 @@ export function sequenceTrack(song: Song, track: Track, songEndRow: number, budg
   }
 
   notes.sort((a, b) => a.startRow - b.startRow || a.voice - b.voice);
+  resolveSlides(notes);
   return { trackId: track.id, notes, droppedNoteIds };
+}
+
+/**
+ * Point each slide at what it glides into: the note that follows on its
+ * voice, wherever that note is now. The interval stored with a slide is where
+ * that note was when the slide was made, and what the note glides by where
+ * nothing follows. A slide to its own pitch is no slide.
+ *
+ * Takes a track's notes in the order they start, and changes them in place.
+ */
+function resolveSlides(notes: SequencedNote[]): void {
+  const following = new Map<VoiceIndex, SequencedNote>();
+  for (let index = notes.length - 1; index >= 0; index--) {
+    const note = notes[index];
+    if (note.slideSemitones !== undefined) {
+      const target = following.get(note.voice)?.pitch ?? clampMidi(note.pitch + note.slideSemitones);
+      if (target === note.pitch) delete note.slideSemitones;
+      else note.slideSemitones = target - note.pitch;
+    }
+    following.set(note.voice, note);
+  }
 }
 
 /** Flatten every track in a song. */
