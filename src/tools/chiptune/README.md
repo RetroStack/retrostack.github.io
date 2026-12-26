@@ -120,6 +120,12 @@ export page names each one it must leave out and why.
   the shared dialog (`core/components/SnapshotsModal`). Restore goes through `restoreSong`,
   so Undo has what it replaced; ten are kept for a song, a built-in has none, and deleting
   a song in the library deletes its snapshots.
+- **Chip Settings is the track's own.** A track's menu opens Chip Settings: an AY's
+  variant, stereo and clock, or a SID's model, filter curve, clock, the one filter's cutoff,
+  resonance and bands, and the chip's volume. A change goes through `setChipConfig`, which
+  holds it with `validate.ts`'s `readChipConfig`: one place says what a chip's settings may
+  be, for a song that is opened and for one that is edited. A changed chip rebuilds its
+  runtime in the renderer, and a note that is tried out plays through the track's settings.
 - **Song Settings is the song's own.** The toolbar's Song Settings holds what a song has
   beside its tracks: its name, its key (which the chord lane's suggestions and Snap to Key
   follow), its length in bars and the master limiter. Each is an edit as it is made, through

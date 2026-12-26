@@ -26,6 +26,8 @@ export interface TrackRailProps {
   onMove?: (trackId: TrackId, toIndex: number) => void;
   /** Delete was chosen: the page asks before anything goes. */
   onDelete?: (trackId: TrackId) => void;
+  /** Chip Settings was chosen: the page shows the track's. */
+  onChipSettings?: (trackId: TrackId) => void;
   /**
    * Rendered in the header row that lines up with the chord lane.
    *
@@ -84,6 +86,7 @@ export function TrackRail({
   onRename,
   onMove,
   onDelete,
+  onChipSettings,
   chordHeaderSlot,
   disabled = false,
 }: TrackRailProps) {
@@ -117,6 +120,7 @@ export function TrackRail({
   /** What a track's menu offers, from what the page lets the rail do. */
   const menuFor = (track: Track, index: number): OverflowMenuItemOrSeparator[] => [
     ...(onRename ? [{ id: "rename", label: "Rename", onClick: () => startRenaming(track) }] : []),
+    ...(onChipSettings ? [{ id: "chip", label: "Chip Settings", onClick: () => onChipSettings(track.id) }] : []),
     ...(onMove
       ? [
           { id: "move-up", label: "Move Up", disabled: index === 0, onClick: () => onMove(track.id, index - 1) },

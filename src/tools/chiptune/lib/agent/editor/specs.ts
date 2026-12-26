@@ -169,7 +169,7 @@ export const chiptuneEditTrack = defineAgentTool({
   name: "chiptune_edit_track",
   title: "Edit a track",
   description:
-    "Add an AY or SID track, or change, name, move or delete one, as the rail and the mixer do. update takes a level, pan, mute, solo and name. remove takes the track's clips with it, and undo brings them back.",
+    "Add an AY or SID track, or change, name, move or delete one, as the rail and the mixer do. update takes a level, pan, mute, solo, name and chipConfig, the chip's own settings. remove takes the track's clips with it, and undo brings them back.",
   inputSchema: s.object(
     {
       op: s.enumOf(["add", "update", "remove", "move"]),
@@ -181,6 +181,27 @@ export const chiptuneEditTrack = defineAgentTool({
       pan: s.number({ minimum: -1, maximum: 1, description: "-1 is left, 1 is right" }),
       muted: s.boolean(),
       soloed: s.boolean(),
+      chipConfig: s.object(
+        {
+          clockHz: s.integer({ minimum: 100000, maximum: 8000000, description: "Either chip" }),
+          variant: s.enumOf(["ay-3-8910", "ym2149"], { description: "AY" }),
+          stereoMode: s.enumOf(["mono", "abc", "acb"], { description: "AY" }),
+          model: s.enumOf(["6581", "8580"], { description: "SID" }),
+          filterCharacter: s.enumOf(["6581-average", "6581-bright", "8580-linear"], { description: "SID: the filter's cutoff curve" }),
+          filter: s.object(
+            {
+              cutoff: s.integer({ minimum: 0, maximum: 2047 }),
+              resonance: s.integer({ minimum: 0, maximum: 15 }),
+              lowpass: s.boolean(),
+              bandpass: s.boolean(),
+              highpass: s.boolean(),
+            },
+            { description: "SID: the chip's one filter, shared by every instrument routed through it" },
+          ),
+          volume: s.integer({ minimum: 0, maximum: 15, description: "SID: the chip's master volume" }),
+        },
+        { description: "For update: the settings to change of the track's chip, as its Chip Settings do; the rest are kept" },
+      ),
     },
     { required: ["op"] },
   ),

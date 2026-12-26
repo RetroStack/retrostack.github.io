@@ -97,7 +97,7 @@ function readKey(value: unknown): SongKey | null {
 }
 
 /** Read a chip configuration, filling anything missing from the chip's defaults. */
-function readChipConfig(value: unknown, chip: ChipKind): ChipConfig {
+export function readChipConfig(value: unknown, chip: ChipKind): ChipConfig {
   const fallback = defaultChipConfig(chip);
   if (!isRecord(value) || value.kind !== chip) return fallback;
 

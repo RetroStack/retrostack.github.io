@@ -56,11 +56,14 @@ jest.mock("@/tools/chiptune/lib/storage/storage", () => ({
  * these cases check is which notes, sound and chip a tool chose.
  */
 const mockAuditioned: { pitch: number | number[]; instrumentId: string; chip: string | undefined }[] = [];
+/** The chip settings each of them was played through. */
+const mockAuditionedThrough: unknown[] = [];
 jest.mock("@/tools/chiptune/lib/playback/audition", () => ({
   ...jest.requireActual("@/tools/chiptune/lib/playback/audition"),
   AuditionPlayer: class {
     play(pitch: number | number[], instrument: { id: string }, chipConfig?: { kind: string }) {
       mockAuditioned.push({ pitch, instrumentId: instrument.id, chip: chipConfig?.kind });
+      mockAuditionedThrough.push(chipConfig);
     }
     stop() {}
   },
@@ -143,6 +146,7 @@ beforeEach(() => {
   push.mockClear();
   jest.mocked(triggerDownload).mockClear();
   mockAuditioned.length = 0;
+  mockAuditionedThrough.length = 0;
   window.localStorage.clear();
 });
 
@@ -406,12 +410,55 @@ runAgentContracts({
         },
       },
       {
+        // A track kept the chip settings it was made with: nothing edited them.
+        name: "sets a SID track's model and filter, as its Chip Settings do, and undo takes it back",
+        input: { op: "update", trackId: "t-sid", chipConfig: { model: "8580", filter: { cutoff: 800, highpass: true } } },
+        assert: async (result, { call }) => {
+          const chip = { kind: "sid", model: "8580", clockHz: 985248, filterCharacter: "6581-average", filter: { cutoff: 800, resonance: 0, lowpass: true, bandpass: false, highpass: true }, volume: 15 };
+          expect(result).toMatchObject({ ok: true, result: { trackId: "t-sid", change: "Changed chip settings", chipConfig: chip } });
+          const tracks = async () => resultOf<{ tracks: { id: string; chipConfig: { model: string; filter: { cutoff: number } } }[] }>(await call("chiptune_get_song")).tracks;
+          expect((await tracks()).find((track) => track.id === "t-sid")?.chipConfig).toEqual(chip);
+          await call("chiptune_history", { action: "undo" });
+          expect((await tracks()).find((track) => track.id === "t-sid")?.chipConfig).toMatchObject({ model: "6581", filter: { cutoff: 1024 } });
+        },
+      },
+      {
+        name: "sets an AY track's variant, stereo and clock",
+        input: { op: "update", trackId: "t-ay", chipConfig: { variant: "ym2149", stereoMode: "acb", clockHz: 2000000 } },
+        assert: (result) =>
+          expect(result).toMatchObject({ ok: true, result: { chipConfig: { kind: "ay", variant: "ym2149", stereoMode: "acb", clockHz: 2000000 } } }),
+      },
+      {
+        name: "refuses a SID setting on an AY track, and changes nothing of it",
+        input: { op: "update", trackId: "t-ay", muted: true, chipConfig: { model: "8580", clockHz: 1000000 } },
+        assert: async (result, { call }) => {
+          expect(result).toEqual({ ok: false, error: { code: "invalid-input", message: '"Lead" is an AY track, which has no model. An AY takes variant, stereoMode and clockHz.' } });
+          const song = resultOf<{ tracks: { id: string; muted: boolean; chipConfig: { clockHz: number } }[] }>(await call("chiptune_get_song"));
+          expect(song.tracks.find((track) => track.id === "t-ay")).toMatchObject({ muted: false, chipConfig: { clockHz: 1773400 } });
+        },
+      },
+      {
+        name: "refuses chip settings with nothing in them",
+        input: { op: "update", trackId: "t-sid", chipConfig: { filter: {} } },
+        assert: (result) => expect(result).toEqual({ ok: false, error: { code: "invalid-input", message: "Nothing to change: give at least one setting." } }),
+      },
+      {
         name: "mutes, levels and pans a track, as the rail and the mixer do",
         input: { op: "update", trackId: "t-ay", muted: true, volume: 0.5, pan: -0.5 },
         assert: (result) =>
           expect(result).toEqual({
             ok: true,
-            result: { trackId: "t-ay", name: "Lead", change: "Muted track; Changed track level; Changed track pan", volume: 0.5, pan: -0.5, muted: true, soloed: false },
+            result: {
+              trackId: "t-ay",
+              name: "Lead",
+              change: "Muted track; Changed track level; Changed track pan",
+              volume: 0.5,
+              pan: -0.5,
+              muted: true,
+              soloed: false,
+              // The chip's settings, which this call left as they were.
+              chipConfig: { kind: "ay", variant: "ay-3-8910", clockHz: 1773400, stereoMode: "abc" },
+            },
           }),
       },
       {
@@ -1041,6 +1088,20 @@ runAgentContracts({
           await waitFor(() => expect(mockAuditioned).toHaveLength(1));
           expect(mockAuditioned[0]).toMatchObject({ instrumentId: "lead", chip: "ay" });
           expect(mockAuditioned[0].pitch).toHaveLength(3);
+        },
+      },
+      {
+        // A note that is tried out is heard through the chip as the track has it set, not as it was made.
+        name: "plays through the track's chip as its Chip Settings now have it",
+        input: { pitches: ["C-4"] },
+        arrange: async ({ call }) => {
+          await call("chiptune_set_view", { clipId: "c1" });
+          await call("chiptune_edit_track", { op: "update", trackId: "t-ay", chipConfig: { variant: "ym2149", clockHz: 2000000 } });
+          mockAuditionedThrough.length = 0;
+        },
+        assert: async (result) => {
+          expect(result).toMatchObject({ ok: true });
+          await waitFor(() => expect(mockAuditionedThrough).toEqual([{ kind: "ay", variant: "ym2149", clockHz: 2000000, stereoMode: "abc" }]));
         },
       },
       {

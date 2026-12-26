@@ -132,6 +132,13 @@ test("names, moves and deletes a track, as the rail's menu does", async ({ page 
   expect(await callAgentTool(page, "chiptune_edit_track", { op: "update", trackId, name: "Percussion" })).toMatchObject({ ok: true, result: { name: "Percussion" } });
   await expect(page.getByTestId("track-rail").getByText("Percussion")).toBeVisible();
 
+  // The chip's own settings, as the track's Chip Settings set them: the rail's badge is the chip's model.
+  expect(await callAgentTool(page, "chiptune_edit_track", { op: "update", trackId, chipConfig: { model: "8580", filter: { cutoff: 800 } } })).toMatchObject({
+    ok: true,
+    result: { chipConfig: { model: "8580", filter: { cutoff: 800 } } },
+  });
+  await expect(page.getByTestId("track-rail").getByText("8580")).toBeVisible();
+
   expect(await callAgentTool(page, "chiptune_edit_track", { op: "move", trackId, toIndex: 0 })).toMatchObject({ ok: true, result: { index: 0 } });
   await expect(page.getByTestId("track-rail").getByTestId("track-name").first()).toHaveText("Percussion");
 

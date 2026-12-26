@@ -47,7 +47,8 @@ import { DEFAULT_VISIBLE_PITCHES, HIGHEST_PITCH, KEY_HEIGHTS, LOWEST_PITCH } fro
 import { QUALITY_LABELS } from "@/tools/chiptune/lib/playback/quality";
 import { nextChordSlot } from "@/tools/chiptune/lib/model/chordTrack";
 import { resolveDefaultInstrument, type InstrumentChoice } from "@/tools/chiptune/lib/model/defaultInstrument";
-import { addClipWithNewPattern, choosePreset, duplicateClipPattern, duplicatePattern, setTrackFlag } from "@/tools/chiptune/lib/model/editorActions";
+import { chipSettingsOfOtherChip, hasChipSettings } from "@/tools/chiptune/lib/model/chipConfig";
+import { addClipWithNewPattern, choosePreset, duplicateClipPattern, duplicatePattern, setChipConfig, setTrackFlag } from "@/tools/chiptune/lib/model/editorActions";
 import { rowsPerBarOf } from "@/tools/chiptune/lib/model/position";
 import {
   addChord,
@@ -444,7 +445,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
         );
         return { clipId: clip.id, change: made.label, clip: made.song.tracks.find((entry) => entry.id === track.id)?.clips.find((entry) => entry.id === clip.id) };
       },
-      chiptune_edit_track: ({ op, chip, trackId, volume, pan, muted, soloed, name, toIndex }) => {
+      chiptune_edit_track: ({ op, chip, trackId, volume, pan, muted, soloed, name, toIndex, chipConfig }) => {
         if (op === "add") {
           if (!chip) throw new AgentToolError("invalid-input", "Give chip, ay or sid, for the new track.");
           const made = apply((current) => addTrack(current, chip));
@@ -471,10 +472,19 @@ export function useEditorAgentTools(state: EditorAgentState): void {
         }
         const named = name === undefined ? undefined : trackNameFrom(name);
         if (named === null) throw new AgentToolError("invalid-input", "Give a name with something in it.");
+        const notThisChips = chipConfig ? chipSettingsOfOtherChip(track.chip, chipConfig) : [];
+        if (notThisChips.length > 0) {
+          const [is, takes] =
+            track.chip === "ay"
+              ? ["an AY", "An AY takes variant, stereoMode and clockHz."]
+              : ["a SID", "A SID takes model, filterCharacter, filter, volume and clockHz."];
+          throw new AgentToolError("invalid-input", `${quoteName(track.name)} is ${is} track, which has no ${notThisChips.join(" or ")}. ${takes}`);
+        }
         const made = apply((current) =>
           steps(current, (step) => {
             let next = current;
             if (named !== undefined && named !== track.name) next = step(updateTrack(next, track.id, { name: named }, "Renamed track"));
+            if (chipConfig && hasChipSettings(chipConfig)) next = step(setChipConfig(next, track.id, chipConfig));
             if (muted !== undefined) next = step(setTrackFlag(next, track.id, "muted", muted));
             if (soloed !== undefined) next = step(setTrackFlag(next, track.id, "soloed", soloed));
             if (volume !== undefined) next = step(updateTrack(next, track.id, { volume }, "Changed track level"));
@@ -482,7 +492,16 @@ export function useEditorAgentTools(state: EditorAgentState): void {
           }),
         );
         const changed = made.song.tracks.find((entry) => entry.id === track.id);
-        return { trackId: track.id, name: changed?.name, change: made.label, volume: changed?.volume, pan: changed?.pan, muted: changed?.muted, soloed: changed?.soloed };
+        return {
+          trackId: track.id,
+          name: changed?.name,
+          change: made.label,
+          volume: changed?.volume,
+          pan: changed?.pan,
+          muted: changed?.muted,
+          soloed: changed?.soloed,
+          chipConfig: changed?.chipConfig,
+        };
       },
       chiptune_list_snapshots: async (_input, ctx) => {
         await loadedSnapshots(ctx);

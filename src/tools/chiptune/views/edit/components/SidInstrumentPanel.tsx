@@ -204,7 +204,8 @@ export function SidInstrumentPanel({ instrument, onChange, readOnly = false }: S
         {instrument.routeThroughFilter && (
           <SharedWarning>
             The SID has one filter for the whole chip. Its cutoff, resonance and mode belong to the track, not to this
-            instrument — every voice routed into it shares the same setting.
+            instrument — every voice routed into it shares the same setting. Set them in Chip Settings, in the
+            track&apos;s menu.
           </SharedWarning>
         )}
       </Section>

@@ -51,6 +51,7 @@ import {
 import {
   addClipWithNewPattern,
   duplicateClipPattern,
+  setChipConfig,
   addDrumHit,
   choosePreset,
   toggleTrackFlag,
@@ -75,6 +76,7 @@ import { Scope } from "@/tools/chiptune/views/edit/components/Scope";
 import { ShareModal } from "@/tools/chiptune/views/edit/modals/ShareModal";
 import { SongSnapshotsModal } from "@/tools/chiptune/views/edit/modals/SongSnapshotsModal";
 import { SongSettingsModal } from "@/tools/chiptune/views/edit/modals/SongSettingsModal";
+import { ChipSettingsModal } from "@/tools/chiptune/views/edit/modals/ChipSettingsModal";
 import { encodeSongFile, SONG_FILE_EXTENSION, SONG_FILE_MIME } from "@/tools/chiptune/lib/export/songFile";
 import { toFileName } from "@/tools/chiptune/lib/export/renderJob";
 import { downloadText } from "@/core/lib/downloadFile";
@@ -212,6 +214,8 @@ export function Page() {
   const [shareOpen, setShareOpen] = useState(false);
   const [snapshotsOpen, setSnapshotsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  /** The track whose Chip Settings are shown. */
+  const [chipSettingsFor, setChipSettingsFor] = useState<TrackId | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("clip");
 
@@ -323,6 +327,7 @@ export function Page() {
   const forgetTrack = useCallback(
     (trackId: TrackId) => {
       setSelectedTrackId((selected) => (selected === trackId ? null : selected));
+      setChipSettingsFor((shown) => (shown === trackId ? null : shown));
       if (clipLocation?.track.id === trackId) setSelectedClipId(null);
     },
     [clipLocation],
@@ -830,6 +835,7 @@ export function Page() {
             onRename={handleRenameTrack}
             onMove={handleMoveTrack}
             onDelete={setTrackToDelete}
+            onChipSettings={setChipSettingsFor}
             chordHeaderSlot={
               <ChordRailHeader
                 readOnly={isReadOnly}
@@ -1155,6 +1161,13 @@ export function Page() {
         onKeyChange={(key) => edit((current) => setKey(current, key))}
         onLengthBarsChange={(bars) => edit((current) => setLengthBars(current, bars))}
         onLimiterChange={(on) => edit((current) => setLimiter(current, on))}
+      />
+
+      <ChipSettingsModal
+        isOpen={chipSettingsFor !== null}
+        onClose={() => setChipSettingsFor(null)}
+        track={song.tracks.find((track) => track.id === chipSettingsFor) ?? null}
+        onChange={(changes) => chipSettingsFor && edit((current) => setChipConfig(current, chipSettingsFor, changes))}
       />
 
       <SongSnapshotsModal

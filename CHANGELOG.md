@@ -4892,3 +4892,10 @@ Landed early, as the part needed before Phase 2:
   Issues said to delete and nothing could, has a Delete on its row
   there. For agents: `chiptune_edit_pattern` takes a `name` and
   the ops `duplicate` and `remove`.
+- A chiptune track has Chip Settings, in its menu: an AY's
+  variant, stereo and clock, and a SID's model, filter curve,
+  clock, filter cutoff, resonance and bands, and volume. They
+  drive the sound and nothing set them, though the instrument
+  panel says the filter belongs to the track. A slider's drag is
+  one step for Undo. For agents: `chiptune_edit_track` takes
+  `chipConfig`.

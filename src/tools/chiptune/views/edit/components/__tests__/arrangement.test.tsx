@@ -428,6 +428,18 @@ describe("TrackRail", () => {
       expect(screen.getAllByRole("menuitem").map((entry) => entry.textContent)).toEqual(["Rename", "Move Up", "Move Down", "Delete"]);
     });
 
+    // A track's chip had settings and no way to them.
+    it("offers Chip Settings after Rename, which asks for the track's", () => {
+      const onChipSettings = jest.fn();
+      mount({ ...edits(), onChipSettings });
+      openMenu("Bass");
+
+      expect(screen.getAllByRole("menuitem").map((entry) => entry.textContent)).toEqual(["Rename", "Chip Settings", "Move Up", "Move Down", "Delete"]);
+      fireEvent.click(item("Chip Settings"));
+
+      expect(onChipSettings.mock.calls).toEqual([[tracks.find((track) => track.name === "Bass")!.id]]);
+    });
+
     it("cannot move the first track up, or the last one down", () => {
       mount(edits());
 

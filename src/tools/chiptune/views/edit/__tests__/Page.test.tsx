@@ -334,6 +334,7 @@ describe("the studio", () => {
       </AgentContext.Provider>,
     );
     await screen.findByText(song.metadata.name);
+    await toolsReady(registry);
 
     enterTempo("150");
     let result: unknown;
@@ -656,7 +657,16 @@ describe("a track's menu on the page", () => {
         expect(await registry.call(name, input, { caller: "browser" })).toMatchObject({ ok: true });
       });
     };
-    return { call };
+    /** A track's chip settings, as the song has them now. */
+    const chipOf = async (trackId: string) => {
+      let tracks: { id: string; chipConfig: unknown }[] = [];
+      await act(async () => {
+        const outcome = await registry.call("chiptune_get_song", {}, { caller: "browser" });
+        tracks = (outcome as unknown as { result: { tracks: typeof tracks } }).result.tracks;
+      });
+      return tracks.find((track) => track.id === trackId)?.chipConfig;
+    };
+    return { call, chipOf };
   }
   const rail = () => within(screen.getByTestId("track-rail"));
   const names = () => rail().getAllByTestId("track-name").map((entry) => entry.textContent);
@@ -665,6 +675,54 @@ describe("a track's menu on the page", () => {
     fireEvent.click(await rail().findByRole("menuitem", { name: entry }));
   };
   const undo = () => fireEvent.keyDown(document, { key: "z", ctrlKey: true });
+
+  /*
+   * The SID's filter belongs to the track, the instrument panel says, and the
+   * track had nowhere to set it: a track kept the chip settings it was made with.
+   */
+  it("sets a SID track's filter cutoff from Chip Settings: a drag is one step, which Undo takes back", async () => {
+    const { chipOf } = await duet();
+    expect(await chipOf("t-sid")).toMatchObject({ filter: { cutoff: 1400 } });
+
+    await choose("Drums", "Chip Settings");
+    const dialog = await screen.findByRole("dialog", { name: "Chip Settings" });
+    const cutoff = within(dialog).getByLabelText("Cutoff");
+    fireEvent.pointerDown(cutoff);
+    fireEvent.change(cutoff, { target: { value: "900" } });
+    fireEvent.change(cutoff, { target: { value: "600" } });
+    fireEvent.pointerUp(window);
+
+    expect(await chipOf("t-sid")).toMatchObject({ model: "6581", filter: { cutoff: 600, resonance: 5, lowpass: true } });
+    // The other track's chip is as it was.
+    expect(await chipOf("t-ay")).toMatchObject({ kind: "ay", variant: "ay-3-8910" });
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Chip Settings" })).toBeNull());
+    undo();
+    expect(await chipOf("t-sid")).toMatchObject({ filter: { cutoff: 1400 } });
+  });
+
+  it("sets an AY track's chip from Chip Settings, and the rail's badge follows", async () => {
+    const { chipOf } = await duet();
+    await choose("Lead", "Chip Settings");
+    const dialog = await screen.findByRole("dialog", { name: "Chip Settings" });
+
+    fireEvent.click(within(dialog).getByLabelText("Chip"));
+    fireEvent.click(screen.getByRole("option", { name: "YM2149" }));
+
+    expect(await chipOf("t-ay")).toMatchObject({ kind: "ay", variant: "ym2149" });
+    expect(rail().getByText("YM2149")).toBeInTheDocument();
+  });
+
+  it("closes Chip Settings when its track is deleted from under it", async () => {
+    const { call } = await duet();
+    await choose("Drums", "Chip Settings");
+    await screen.findByRole("dialog", { name: "Chip Settings" });
+
+    await call("chiptune_edit_track", { op: "remove", trackId: "t-sid" });
+
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Chip Settings" })).toBeNull());
+  });
 
   it("deletes a track once the question is answered, says so, and Undo brings it back", async () => {
     await duet();
@@ -771,6 +829,7 @@ describe("what follows the open clip when another track is selected", () => {
       </AgentContext.Provider>,
     );
     await screen.findByText("Duet");
+    await toolsReady(registry);
     const call = async (name: string, input: object) => {
       let outcome: { ok: boolean; result?: unknown } = { ok: false };
       await act(async () => {
@@ -832,6 +891,7 @@ describe("a built-in song", () => {
       </AgentContext.Provider>,
     );
     await screen.findByText(song.metadata.name);
+    await toolsReady(registry);
     const call = async (name: string, input: object) => {
       let outcome: { ok: boolean; result?: unknown } = { ok: false };
       await act(async () => {

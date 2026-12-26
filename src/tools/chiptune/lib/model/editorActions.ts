@@ -9,6 +9,7 @@
  */
 
 import { findPreset } from "@/tools/chiptune/lib/audio/instruments/presets";
+import { chipConfigWith, type ChipConfigChanges } from "@/tools/chiptune/lib/model/chipConfig";
 import { createNote } from "@/tools/chiptune/lib/model/defaults";
 import { addClip, addNote, addPattern, updateClip, updateTrack, upsertInstrument, type SongEdit } from "@/tools/chiptune/lib/model/reducers";
 import type { Instrument, PatternId, Song, TrackId } from "@/tools/chiptune/lib/types";
@@ -65,6 +66,16 @@ export function duplicateClipPattern(song: Song, trackId: TrackId, clipId: strin
   if (!copied || copied.patternId === null) return { song, label: "Duplicated pattern", patternId: null };
   const placed = updateClip(copied.song, trackId, clipId, { patternId: copied.patternId });
   return { song: placed.song, label: copied.label, patternId: copied.patternId };
+}
+
+/**
+ * Change a track's chip settings, held to what the chip can take. The track's
+ * Chip Settings and the agent's tool both make this.
+ */
+export function setChipConfig(song: Song, trackId: TrackId, changes: ChipConfigChanges): SongEdit {
+  const track = song.tracks.find((entry) => entry.id === trackId);
+  if (!track) return { song, label: "Changed chip settings" };
+  return updateTrack(song, trackId, { chipConfig: chipConfigWith(track.chipConfig, changes) }, "Changed chip settings");
 }
 
 export type TrackFlag = "muted" | "soloed";

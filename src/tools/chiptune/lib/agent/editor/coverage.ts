@@ -82,6 +82,7 @@ const COMPOUND_EDITS: AgentCoverageMap<keyof typeof EditorActions, EditorToolNam
   addClipWithNewPattern: { tool: "chiptune_edit_clip", op: "add" },
   duplicatePattern: { tool: "chiptune_edit_pattern", op: "duplicate" },
   duplicateClipPattern: { tool: "chiptune_edit_pattern", op: "duplicate with clipId" },
+  setChipConfig: { tool: "chiptune_edit_track", op: "update chipConfig" },
   setTrackFlag: { tool: "chiptune_edit_track", op: "update muted/soloed" },
   toggleTrackFlag: { tool: "chiptune_edit_track", op: "update muted/soloed" },
   choosePreset: { tool: "chiptune_choose_preset" },
@@ -170,6 +171,7 @@ const PANELS = {
     onRename: { tool: "chiptune_edit_track", op: "update name" },
     onMove: { tool: "chiptune_edit_track", op: "move" },
     onDelete: { tool: "chiptune_edit_track", op: "remove" },
+    onChipSettings: { tool: "chiptune_edit_track", op: "update chipConfig" },
   } satisfies AgentCoverageMap<Handlers<TrackRailProps>, EditorToolName>,
   clipInspector: {
     onLoopModeChange: { tool: "chiptune_edit_clip", op: "loopMode" },
