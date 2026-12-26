@@ -49,6 +49,16 @@ describe("VfsCharacterSetStorage", () => {
     expect(fs.stat(CHARACTER_SETS_FOLDER)?.kind).toBe("folder");
   });
 
+  // It said "indexeddb" whatever it was on, so the library's notice could never show.
+  it("says where the sets are held: in the database, or in memory for a store that lasts the visit", async () => {
+    const lasting = new VfsCharacterSetStorage(await createMemoryFileSystem());
+    const visit = new VfsCharacterSetStorage(await createMemoryFileSystem({ persistent: false }));
+    await lasting.initialize();
+    await visit.initialize();
+
+    expect([lasting.backend, visit.backend]).toEqual(["indexeddb", "memory"]);
+  });
+
   it("opens itself, because callers do not all call initialize", async () => {
     // The binary editor's character-ROM listing calls `getAll` and never calls
     // `initialize`. A storage that only threw showed the user an empty list.

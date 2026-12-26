@@ -19,8 +19,15 @@ jest.mock("@/core/components/toast/useToast", () => ({ useToast: () => toast }))
 const watchers = new Set<() => void>();
 const store = {
   sets: [] as SerializedCharacterSet[],
+  /** Where the library says its sets are held. */
+  backend: "indexeddb" as "indexeddb" | "memory",
   update(id: string, change: Partial<SerializedCharacterSet["metadata"]>) {
     store.sets = store.sets.map((set) => (set.metadata.id === id ? { ...set, metadata: { ...set.metadata, ...change } } : set));
+  },
+  /** Let the page see a change made from outside it. */
+  changed() {
+    store.sets = [...store.sets];
+    for (const watcher of watchers) watcher();
   },
   /** Lock a set as Files would, and let the page see it. */
   lock(id: string) {
@@ -40,7 +47,7 @@ jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
     ),
     loading: false,
     error: null,
-    storageBackend: "indexeddb",
+    storageBackend: store.backend,
     refresh: jest.fn(),
     getById: async (id: string) => {
       const set = store.sets.find((entry) => entry.metadata.id === id);
@@ -89,6 +96,7 @@ beforeEach(() => {
     set("pet", "PET", { manufacturer: "Commodore", updatedAt: 2 }, 16),
     set("stock", "Stock", { isBuiltIn: true, updatedAt: 1 }),
   ];
+  store.backend = "indexeddb";
   toasts.length = 0;
   push.mockReset();
   saveAs.mockClear();
@@ -121,6 +129,7 @@ runAgentContracts({
             result: {
               total: 3,
               matched: 3,
+              storage: "indexeddb",
               sets: [
                 { id: "pet", name: "PET", width: 8, height: 16, manufacturer: "Commodore", pinned: false },
                 { id: "stock", builtIn: true },
@@ -128,6 +137,16 @@ runAgentContracts({
               ],
             },
           }),
+      },
+      {
+        // The page says so above its grid; an agent that saves a set there should know as much.
+        name: "says the library is held in memory where the browser has no database",
+        input: { limit: 1 },
+        arrange: () => {
+          store.backend = "memory";
+          act(() => store.changed());
+        },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { total: 3, storage: "memory" } }),
       },
       {
         name: "filters as the filter bar does, without changing the page, and reports the values to filter on",

@@ -57,7 +57,8 @@ const libraryQuery = {
 export const charromListSets = defineAgentTool({
   name: "charrom_list_sets",
   title: "List the character sets",
-  description: "List the library's character sets, filtered and sorted like the library page. Returns each one's id and details.",
+  description:
+    "List the library's character sets, filtered and sorted like the library page. Returns each one's id and details. On the library page it also says where the sets are held: storage is memory in a browser with no IndexedDB, where they are gone when the tab closes or reloads.",
   inputSchema: s.object({
     ...libraryQuery,
     filterValues: s.boolean({ description: "Also return the values each filter can take" }),

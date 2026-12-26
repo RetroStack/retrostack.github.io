@@ -96,13 +96,21 @@ export interface ListInput extends QueryInput {
 export function listSets(
   all: SerializedCharacterSet[],
   input: ListInput,
-  page: { filters: LibraryFilterState; sortField: SortField; sortDirection: "asc" | "desc"; sizes: { width: number; height: number }[] },
+  page: {
+    filters: LibraryFilterState;
+    sortField: SortField;
+    sortDirection: "asc" | "desc";
+    sizes: { width: number; height: number }[];
+    /** Where the library holds its sets, as the library page reports it. */
+    storage?: "indexeddb" | "localstorage" | "memory" | null;
+  },
 ) {
   const query = applyQuery(page.filters, input);
   const matched = filterAndSortCharacterSets(all, query, (input.sort as SortField | undefined) ?? page.sortField, input.direction ?? page.sortDirection);
   const { items, ...counts } = listPage(all, matched, input, describeSet);
   return {
     ...counts,
+    ...(page.storage && { storage: page.storage }),
     sets: items,
     ...(input.filterValues && {
       filterValues: {

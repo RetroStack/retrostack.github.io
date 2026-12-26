@@ -40,6 +40,7 @@ import {
   type LegacyAdoptionOptions,
 } from "@/tools/character-editor/lib/storage/legacyAdoption";
 import type { VfsNode } from "@/core/vfs/lib/types";
+import { createMemoryStorage, type IKeyValueStorage } from "@/core/lib/storage/interfaces";
 import type { ICharacterSetStorage } from "@/tools/character-editor/lib/storage/interfaces";
 import {
   CHARACTER_SET_TOOL_ID,
@@ -57,10 +58,24 @@ import { seedCharacterSets } from "@/tools/character-editor/lib/storage/seedChar
 const log = createLogger("character-editor");
 
 export class VfsCharacterSetStorage implements ICharacterSetStorage {
-  readonly backend = "indexeddb" as const;
-
   private fs: FileSystem | null = null;
   private opening: Promise<FileSystem> | null = null;
+
+  /**
+   * The record of what was adopted, for a file store that lasts only the
+   * visit. The copies are gone with the tab, so nothing that outlasts it may
+   * say they were made: the next visit would skip the user's sets for good.
+   * Kept for as long as this storage is, so one visit adopts once.
+   */
+  private readonly visitRecord = createMemoryStorage();
+
+  /**
+   * Where the sets are held: the database, or memory for the visit in a
+   * browser that has none. The library says so above its grid.
+   */
+  get backend(): "indexeddb" | "memory" {
+    return (this.fs ?? this.provided)?.persistent === false ? "memory" : "indexeddb";
+  }
 
   /**
    * @param provided Injected in tests; production opens the shared filesystem.
@@ -113,6 +128,11 @@ export class VfsCharacterSetStorage implements ICharacterSetStorage {
     return this.opening;
   }
 
+  /** Where the adoption is recorded: in the browser, or with a store that lasts the visit, in memory beside it. */
+  private adoptionRecord(fs: FileSystem): IKeyValueStorage | undefined {
+    return fs.persistent ? this.legacy?.kvStorage : this.visitRecord;
+  }
+
   /**
    * Bundled and external sets, reconciled by version, then any sets an earlier
    * release saved outside the filesystem. Safe on every load.
@@ -121,11 +141,13 @@ export class VfsCharacterSetStorage implements ICharacterSetStorage {
    * one that gets a counter, and the bundled set keeps its path.
    */
   async seedProvidedContent(): Promise<void> {
-    await seedCharacterSets(await this.ready());
+    const fs = await this.ready();
+    await seedCharacterSets(fs);
     if (!this.legacy) return;
     try {
       await adoptLegacyCharacterSets({
         ...this.legacy,
+        kvStorage: this.adoptionRecord(fs),
         save: (set) => this.save(set),
         nameExists: (name) => this.nameExists(name),
       });
@@ -157,7 +179,7 @@ export class VfsCharacterSetStorage implements ICharacterSetStorage {
     const bundled = (await this.nodes()).find((node) => node.builtinKey === id);
     if (bundled) return bundled.id;
 
-    const adopted = this.legacy ? adoptedIdFor(id, this.legacy.kvStorage) : null;
+    const adopted = this.legacy ? adoptedIdFor(id, this.adoptionRecord(fs)) : null;
     return adopted !== null && fs.statById(adopted) ? adopted : null;
   }
 

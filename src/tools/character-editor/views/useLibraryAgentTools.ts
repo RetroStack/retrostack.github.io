@@ -58,7 +58,13 @@ export function useLibraryAgentTools(state: CharacterLibraryAgentState): void {
     {
       charrom_list_sets: (input) => {
         const { filters, sortPagination, library } = latest.current;
-        return listSets(sets(), input, { filters, sortField: sortPagination.sortField, sortDirection: sortPagination.sortDirection, sizes: library.availableSizes });
+        return listSets(sets(), input, {
+          filters,
+          sortField: sortPagination.sortField,
+          sortDirection: sortPagination.sortDirection,
+          sizes: library.availableSizes,
+          storage: library.storageBackend,
+        });
       },
       charrom_set_library_view: (input, ctx) => {
         sets();

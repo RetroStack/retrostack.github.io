@@ -24,7 +24,7 @@ import type { IEntityStorageExtended } from "@/core/lib/storage/entityStorageInt
  */
 export interface ICharacterSetStorage extends IEntityStorageExtended<SerializedCharacterSet> {
   /** Which backend holds the data once initialised; absent for in-memory doubles */
-  readonly backend?: "indexeddb" | "localstorage";
+  readonly backend?: "indexeddb" | "localstorage" | "memory";
 
   // Inherited from IEntityStorageExtended:
   // - initialize(): Promise<void>

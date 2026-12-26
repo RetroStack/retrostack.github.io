@@ -87,6 +87,25 @@ describe("listing the library", () => {
     expect(screen.getAllByText(/character rom editor/i).length).toBeGreaterThan(0);
   });
 
+  // A browser with no IndexedDB holds the sets in memory. Unsaid, the library looks as it always does.
+  it("says that the sets are not kept when they are held in memory for the visit", async () => {
+    Object.defineProperty(libraryStorage.current, "backend", { value: "memory" });
+
+    await open();
+
+    expect(screen.getByRole("status", { name: "Storage" })).toHaveTextContent(
+      "This browser is not providing IndexedDB, so character sets are held in memory for this visit only. They are gone when this tab is closed or reloaded: export what you want to keep.",
+    );
+  });
+
+  it("says nothing of storage where the sets are in the database", async () => {
+    Object.defineProperty(libraryStorage.current, "backend", { value: "indexeddb" });
+
+    await open();
+
+    expect(screen.queryByRole("status", { name: "Storage" })).toBeNull();
+  });
+
   it("says so when the library is empty", async () => {
     resetLibraryStorage();
     await open();

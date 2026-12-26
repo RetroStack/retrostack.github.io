@@ -216,6 +216,83 @@ describe("adopting character sets saved by an earlier release", () => {
     expect(await names(storage)).toEqual(["From localStorage"]);
   });
 
+  /*
+   * A browser with no IndexedDB has a file store for the visit. The old build
+   * kept its sets in localStorage in such a browser, so these are exactly the
+   * sets that are adopted into it, and the copies are gone when the tab closes.
+   * A record of the adoption left in localStorage would say they had been
+   * brought across for good: the next visit would skip them, and the user's
+   * sets would never be shown again.
+   */
+  describe("into a store that lasts only the visit", () => {
+    const stored = [legacySet("ls-1", "From localStorage"), legacySet("ls-2", "Another")];
+    const visit = async () => openLibrary(kvStorage, await createMemoryFileSystem({ persistent: false }));
+
+    beforeEach(() => {
+      kvStorage.setItem(CHARACTER_EDITOR_STORAGE_KEY_FALLBACK, JSON.stringify(stored));
+      kvStorage.setItem(CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE, JSON.stringify({ characterSetId: "ls-1", entityId: "ls-1", isDirty: true }));
+    });
+
+    it("brings the sets across on every visit, and records nowhere that it did", async () => {
+      const first = await visit();
+      await first.storage.seedProvidedContent();
+      expect(await names(first.storage)).toEqual(["Another", "From localStorage"]);
+      expect(kvStorage.getItem(CHARACTER_EDITOR_STORAGE_KEY_VFS_ADOPTION)).toBeNull();
+
+      const second = await visit();
+      await second.storage.seedProvidedContent();
+      expect(await names(second.storage)).toEqual(["Another", "From localStorage"]);
+    });
+
+    it("brings them across once in a visit, however often the library loads", async () => {
+      const { storage } = await visit();
+
+      await storage.seedProvidedContent();
+      await storage.seedProvidedContent();
+
+      expect(await names(storage)).toEqual(["Another", "From localStorage"]);
+    });
+
+    it("does not bring back within the visit a set the user deleted in it", async () => {
+      const { storage } = await visit();
+      await storage.seedProvidedContent();
+      const gone = (await storage.getAll()).find((set) => set.metadata.name === "Another")!;
+
+      await storage.delete(gone.metadata.id);
+      await storage.seedProvidedContent();
+
+      expect(await names(storage)).toEqual(["From localStorage"]);
+    });
+
+    it("still opens a set by the id the earlier release gave it", async () => {
+      const { storage } = await visit();
+      await storage.seedProvidedContent();
+
+      expect((await storage.getById("ls-1"))?.metadata.name).toBe("From localStorage");
+    });
+
+    // The id a set is given here is this visit's alone. Pointed at it, the unsaved session would be lost
+    // to every later visit; left as it is, it is still there on the day the database is.
+    it("leaves an unsaved session keyed as the earlier release left it", async () => {
+      const { storage } = await visit();
+
+      await storage.seedProvidedContent();
+
+      expect(JSON.parse(kvStorage.getItem(CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE)!)).toEqual({ characterSetId: "ls-1", entityId: "ls-1", isDirty: true });
+    });
+
+    it("adopts them for good on the visit that has the database", async () => {
+      const first = await visit();
+      await first.storage.seedProvidedContent();
+
+      const lasting = await openLibrary(kvStorage);
+      await lasting.storage.seedProvidedContent();
+
+      expect(await names(lasting.storage)).toEqual(["Another", "From localStorage"]);
+      expect(JSON.parse(kvStorage.getItem(CHARACTER_EDITOR_STORAGE_KEY_VFS_ADOPTION)!)).toMatchObject({ complete: true });
+    });
+  });
+
   it("leaves the old records where they were", async () => {
     await seedLegacyDatabase(9, [legacySet("old-1", "My PET")]);
     kvStorage.setItem(CHARACTER_EDITOR_STORAGE_KEY_FALLBACK, JSON.stringify([legacySet("ls-1", "From localStorage")]));

@@ -70,7 +70,7 @@ const LIBRARY_FEATURES: AgentCoverageMap<LibraryFeature, ToolName> = {
   "card-pin": { tool: "charrom_update_set", op: "pinned" },
   "card-delete": { tool: "charrom_delete_sets" },
   "empty-results-clear": { tool: "charrom_set_library_view", op: "clearFilters" },
-  "storage-notice": { excluded: "The notice that this browser keeps sets in localStorage describes the browser, not something to do." },
+  "storage-notice": { tool: "charrom_list_sets", op: "storage" },
   tour: { excluded: "The tour describes the page's own controls; agents read the tool descriptions instead." },
 };
 

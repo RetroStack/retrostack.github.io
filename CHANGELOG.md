@@ -4309,3 +4309,13 @@ Landed early, as the part needed before Phase 2:
   marker that folders were seeded, so nothing of such a visit leaks
   into a later one. A store that is there and fails to open still
   fails: the user's files are in it.
+- The character library works in a browser with no IndexedDB, and
+  says what that costs. It showed an error there and no sets, the
+  bundled ones included, and its storage notice could never show:
+  the storage said "indexeddb" whatever it was on. It now lists the
+  bundled sets on the store for the visit, with the notice above the
+  grid that they are held in memory and gone with the tab. Sets the
+  earlier release kept in localStorage in such a browser are brought
+  across on every visit, and no record is left that they were: the
+  copies do not last, and a record would hide them from every later
+  visit. For agents, `charrom_list_sets` reports `storage`.

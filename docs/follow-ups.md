@@ -38,9 +38,13 @@ which it was built on, is kept and has no importer but a test.
 The fallback for a browser without IndexedDB is decided, and it is not that
 module. The file store falls back to memory for the visit
 (`core/vfs/lib/instance.ts`), says so of itself (`FileSystem.persistent`), and
-Files shows `StorageFallbackNotice` in its "memory" wording. Nothing is
-written to localStorage in that state: no write journal and no seeding
-marker. The binary editor and Chiptune
+the character library and Files show `StorageFallbackNotice` in its "memory"
+wording; `charrom_list_sets` reports it as `storage`. Nothing is written to
+localStorage in that state: no write journal, no seeding marker, and no
+record of the sets adopted from the earlier release, which are brought across
+again on every such visit. The character editor's snapshots are still kept in
+IndexedDB alone: that browser lists none, and saving one says "Snapshots not
+available. Please refresh the page.", which a refresh does not mend. The binary editor and Chiptune
 Studio still fall back to localStorage through stores of their own; they take
 the file store's fallback when their documents move onto it. The schematics
 importer saves into the same store and says nothing of it yet.
