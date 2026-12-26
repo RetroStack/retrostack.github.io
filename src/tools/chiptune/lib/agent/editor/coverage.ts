@@ -279,7 +279,7 @@ type PageFeature =
   | "sounding-keys"
   | "scope-signal"
   | "scope-mode-and-colour"
-  | "quality-label"
+  | "quality-tier"
   | "audio-debug-panel"
   | "chords-that-fit"
   | "note-list-keyboard"
@@ -299,7 +299,7 @@ const FEATURES: AgentCoverageMap<PageFeature, EditorToolName> = {
   "sounding-keys": { tool: "chiptune_get_playback", op: "keys" },
   "scope-signal": { tool: "chiptune_get_playback", op: "scope" },
   "scope-mode-and-colour": { excluded: "The scope's own display preferences; chiptune_get_playback reads the signal it draws" },
-  "quality-label": { tool: "chiptune_get_playback", op: "quality" },
+  "quality-tier": { tool: "chiptune_set_view", op: "quality; chiptune_get_playback reads it" },
   "audio-debug-panel": { tool: "chiptune_get_playback", op: "stats" },
   "chords-that-fit": { tool: "chiptune_get_song", op: "chordsThatFit" },
   "note-list-keyboard": { tool: "chiptune_edit_notes", op: "the note list's moves, resizes, adds and deletes" },

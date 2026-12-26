@@ -186,6 +186,26 @@ describe("SingleSelectDropdown", () => {
     );
   });
 
+  // What a choice means, for a list whose labels are one word each.
+  it("gives an option its hint as a tooltip, and none to an option without one", async () => {
+    const user = userEvent.setup();
+    render(
+      <SingleSelectDropdown
+        options={[
+          { value: "fast", label: "Fast", hint: "Lightest on the CPU." },
+          { value: "slow", label: "Slow" },
+        ]}
+        value="fast"
+        onChange={jest.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole("button"));
+
+    expect(screen.getByRole("option", { name: "Fast" })).toHaveAttribute("title", "Lightest on the CPU.");
+    expect(screen.getByRole("option", { name: "Slow" })).not.toHaveAttribute("title");
+  });
+
   it("shows empty state when no options provided", async () => {
     const user = userEvent.setup();
 

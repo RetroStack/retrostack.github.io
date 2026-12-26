@@ -175,6 +175,8 @@ export interface EditorAgentState {
     harmonyLabel: string | null;
     inspectorTab: InspectorTab;
     setInspectorTab(tab: InspectorTab): void;
+    /** Choose the playback quality, as the status bar's Quality does. */
+    setQuality(tier: QualityTier): void;
   };
   recovery: { available: boolean; recover(): void; discard(): void };
 }
@@ -818,7 +820,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
           ...(silent ? { whySilent: { trackId: silent, clipId: clip ?? null, answer: explainSilence(current, silent, clip) } } : {}),
         };
       },
-      chiptune_set_view: ({ trackId, clipId, patternId, noteIds, zoom, snap, tool, noteLength, keyHeight, topPitch, inKey, inspector }) => {
+      chiptune_set_view: ({ trackId, clipId, patternId, noteIds, zoom, snap, tool, noteLength, keyHeight, topPitch, inKey, inspector, quality }) => {
         const current = song();
         const { view } = latest.current;
         if (trackId !== undefined) trackOf(trackId);
@@ -852,6 +854,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
         if (noteLength !== undefined) view.setDefaultNoteLength(noteLength);
         if (inKey !== undefined) view.setSnapToKey(inKey);
         if (inspector !== undefined) view.setInspectorTab(inspector);
+        if (quality !== undefined) view.setQuality(quality);
         return {
           zoom: ZOOM_LEVELS[zoomIndex],
           snap: snap ?? view.snapDivision,
@@ -861,6 +864,8 @@ export function useEditorAgentTools(state: EditorAgentState): void {
           topPitch: midiToName(top),
           inKey: inKey ?? view.snapToKey,
           inspector: inspector ?? view.inspectorTab,
+          // As chiptune_get_playback names it.
+          quality: QUALITY_LABELS[quality ?? latest.current.quality],
         };
       },
       chiptune_recover: {

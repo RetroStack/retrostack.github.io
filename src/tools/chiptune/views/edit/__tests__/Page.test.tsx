@@ -26,6 +26,7 @@ import { Page } from "@/tools/chiptune/views/edit/Page";
 import { audibleSong, ayTrack, sidTrack } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
 import { makeClip, makeNote, makePattern, makeSong } from "@/tools/chiptune/lib/model/__tests__/fixtures";
 import { findPreset } from "@/tools/chiptune/lib/audio/instruments/presets";
+import { CHIPTUNE_STORAGE_KEY_QUALITY } from "@/tools/chiptune/lib/storage/keys";
 import { createStorageDouble, toStored } from "@/tools/chiptune/views/__tests__/storageDouble";
 import type { Instrument, Song } from "@/tools/chiptune/lib/types";
 import type { ISongSnapshotStorage } from "@/tools/chiptune/lib/storage/interfaces";
@@ -650,6 +651,38 @@ async function studio(song: Song) {
   };
   return { call };
 }
+
+/*
+ * The status bar named the playback quality and could not change it. The
+ * tiers, what each means and the write of the preference were all there, and
+ * dropping a tier is the first thing to try where playback stutters.
+ */
+describe("the playback quality", () => {
+  const quality = () => screen.getByLabelText("Playback quality");
+
+  it("is the tier this browser remembers, or Accurate where it remembers none", async () => {
+    window.localStorage.setItem(CHIPTUNE_STORAGE_KEY_QUALITY, "maximum");
+    await open();
+
+    expect(quality()).toHaveTextContent("Maximum");
+  });
+
+  it("is chosen in the status bar, each tier with what it means, and remembered", async () => {
+    await open();
+    expect(quality()).toHaveTextContent("Accurate");
+
+    fireEvent.click(quality());
+    // Lightest first, as the tiers are, not by the alphabet.
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Fast", "Accurate", "Maximum"]);
+    expect(screen.getByRole("option", { name: "Fast" })).toHaveAttribute("title", "Lightest on the CPU. Some aliasing on high, fast parts.");
+    fireEvent.click(screen.getByRole("option", { name: "Fast" }));
+
+    expect(quality()).toHaveTextContent("Fast");
+    expect(window.localStorage.getItem(CHIPTUNE_STORAGE_KEY_QUALITY)).toBe("fast");
+    // A setting of this browser, not of the song: the song has nothing to save.
+    expect(screen.queryByTitle("Unsaved changes")).toBeNull();
+  });
+});
 
 /*
  * A note's velocity scales its level on the chip, and a drawn note's was

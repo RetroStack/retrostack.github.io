@@ -26,7 +26,8 @@ import { selectionSlide } from "@/tools/chiptune/lib/model/slides";
 import { useSoundingNow } from "@/tools/chiptune/hooks/useSoundingNow";
 import { useSongSnapshots } from "@/tools/chiptune/hooks/useSongSnapshots";
 import { useSongEditor } from "@/tools/chiptune/hooks/useSongEditor";
-import { readQualityPreference, QUALITY_LABELS } from "@/tools/chiptune/lib/playback/quality";
+import { QUALITY_DESCRIPTIONS, QUALITY_LABELS, QUALITY_TIERS, readQualityPreference, writeQualityPreference } from "@/tools/chiptune/lib/playback/quality";
+import type { QualityTier } from "@/core/lib/audio/dsp";
 import {
   addChord,
   addTrack,
@@ -147,7 +148,7 @@ export function Page() {
 
   const songId = searchParams.get("id");
   const editor = useSongEditor({ songId });
-  const quality = useMemo(() => readQualityPreference(), []);
+  const [quality, setQuality] = useState<QualityTier>(() => readQualityPreference());
   /*
    * The tempo a built-in is being listened at.
    *
@@ -167,6 +168,22 @@ export function Page() {
   // Playback that stops by itself says why, once: the engine keeps the reason, and the transport shows it until the next play.
   const sayPlaybackFailed = useCallback((message: string) => toast.error(message), [toast]);
   const playback = usePlayback(heardSong, { quality, onFailure: sayPlaybackFailed });
+
+  /**
+   * The playback quality is this browser's, not the song's: remembered here,
+   * and no edit. An engine is built for one tier, so the one in use ends and
+   * the next Play builds another, from where the song was.
+   */
+  const { resetEngine } = playback;
+  const handleQualityChange = useCallback(
+    (tier: QualityTier) => {
+      if (tier === quality) return;
+      writeQualityPreference(tier);
+      setQuality(tier);
+      resetEngine();
+    },
+    [quality, resetEngine],
+  );
 
   const { song, isDirty, isReadOnly, save, edit } = editor;
 
@@ -728,6 +745,7 @@ export function Page() {
       harmonyLabel,
       inspectorTab,
       setInspectorTab,
+      setQuality: handleQualityChange,
     },
     recovery: { available: editor.autoSave.hasRecoveryData, recover: handleRecover, discard: editor.autoSave.discard },
   });
@@ -999,7 +1017,18 @@ export function Page() {
                 onZoomChange={(requested) => setZoomIndex((index) => stepZoomIndex(index, requested))}
                 onZoomToFit={() => setZoomIndex(zoomIndexToFit())}
               />
-              {QUALITY_LABELS[quality]}
+              {/* A span, not a label — see the note in the export page. */}
+              <span className="flex items-center gap-1" title={QUALITY_DESCRIPTIONS[quality]}>
+                Quality
+                <SingleSelectDropdown
+                  ariaLabel="Playback quality"
+                  options={QUALITY_TIERS.map((tier) => ({ value: tier, label: QUALITY_LABELS[tier], hint: QUALITY_DESCRIPTIONS[tier] }))}
+                  value={quality}
+                  onChange={handleQualityChange}
+                  preserveOrder
+                  className="min-w-[7rem]"
+                />
+              </span>
             </span>
           ),
         }}

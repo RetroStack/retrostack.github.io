@@ -22,6 +22,8 @@ import { CHORD_ORDER } from "@/tools/chiptune/lib/theory/chords";
 import type { ChordQuality } from "@/tools/chiptune/lib/types";
 import { TRACK_NAME_MAX_LENGTH } from "@/tools/chiptune/lib/model/trackName";
 import { SONG_NAME_MAX_LENGTH } from "@/tools/chiptune/lib/model/songName";
+import { QUALITY_TIERS } from "@/tools/chiptune/lib/playback/quality";
+import type { QualityTier } from "@/core/lib/audio/dsp";
 import { MAX_LENGTH_BARS } from "@/tools/chiptune/lib/model/defaults";
 import { SCALE_ORDER } from "@/tools/chiptune/lib/theory/scales";
 import type { ScaleId } from "@/tools/chiptune/lib/types";
@@ -402,7 +404,7 @@ export const chiptuneSetView = defineAgentTool({
   name: "chiptune_set_view",
   title: "Change the view",
   description:
-    "Select a track, clip or notes, or change how the editor shows them. Covers zoom, snap, the roll's tool, note length, key height, pitch window, In key and the inspector tab.",
+    "Select a track, clip or notes, or change how the editor shows them. Covers zoom, snap, the roll's tool, note length, key height, pitch window, In key, the inspector tab and the playback quality.",
   inputSchema: s.object({
     trackId: s.string({ minLength: 1, description: "Select a track, as clicking it in the rail does" }),
     clipId: s.string({ minLength: 1, description: "Open a clip in the pattern editor" }),
@@ -416,6 +418,9 @@ export const chiptuneSetView = defineAgentTool({
     topPitch: s.string({ minLength: 1, description: "The highest pitch the roll shows, as scrolling sets it" }),
     inKey: s.boolean({ description: "Keep drawn notes to the chord or key, as the toolbar's In key does" }),
     inspector: s.enumOf(INSPECTOR_TAB_IDS),
+    quality: s.enumOf(QUALITY_TIERS as [QualityTier, ...QualityTier[]], {
+      description: "The playback quality this browser remembers; fast is lightest. A change stops playback, and the next play uses it",
+    }),
   }),
   effect: "view",
   untrustedOutput: true,

@@ -472,3 +472,92 @@ describe("auditioning before the first play", () => {
     expect(fakes.worker.commands.filter((command) => command.type === "load")).toHaveLength(loadsAfterPause);
   }, AUDITION_TIMEOUT_MS);
 });
+
+/*
+ * The quality tier was read once and could not be changed: the tiers, their
+ * descriptions and the write of the preference were there, with no caller.
+ * An engine is built for one tier, worker and filters, so a change of tier
+ * ends it and the next Play builds another.
+ */
+describe("a change of quality tier", () => {
+  /** Engines over the fakes, each remembered with the tier it was asked for. */
+  function tiered() {
+    const built: { tier: string; context: FakeAudioContext; worker: FakeWorker }[] = [];
+    const createEngine = (tier: "fast" | "accurate" | "maximum") => {
+      const context = new FakeAudioContext();
+      const worker = new FakeWorker();
+      const post = worker.postMessage.bind(worker);
+      worker.postMessage = (message: unknown) => {
+        post(message);
+        queueMicrotask(() => worker.flush());
+      };
+      built.push({ tier, context, worker });
+      // Rendered at the cheapest tier whatever was asked for: what is checked is which tier the hook asked for.
+      return new AudioEngine({ createContext: () => context, createWorker: () => worker, chunkSeconds: 0.1, queueDepth: 2, quality: "fast" });
+    };
+    const view = (song: Song) =>
+      renderHook(({ quality }: { quality: "fast" | "accurate" | "maximum" }) => usePlayback(song, { createEngine, quality }), {
+        initialProps: { quality: "accurate" },
+      });
+    return { built, view };
+  }
+  const playing = async (result: { current: ReturnType<typeof usePlayback> }) => {
+    await act(async () => {
+      await result.current.play();
+    });
+    await waitFor(() => expect(result.current.isPlaying).toBe(true));
+  };
+
+  it("ends the engine built for the old tier, and the next play builds one for the new", async () => {
+    const { built, view } = tiered();
+    const { result, rerender } = view(audibleSong());
+    await playing(result);
+    expect(built.map((engine) => engine.tier)).toEqual(["accurate"]);
+
+    act(() => result.current.resetEngine());
+    rerender({ quality: "fast" });
+
+    // Stopped, with nothing left rendering and no audio device held.
+    expect(built[0].worker.terminated).toBe(true);
+    expect(built[0].context.state).toBe("closed");
+    expect(result.current.isPlaying).toBe(false);
+    expect(result.current.isReady).toBe(false);
+    expect(result.current.analyser).toBeNull();
+    // Nothing is built until there is a gesture to build it in.
+    expect(built).toHaveLength(1);
+
+    await playing(result);
+    expect(built.map((engine) => engine.tier)).toEqual(["accurate", "fast"]);
+    // The new engine was handed the song: it is not taken for loaded because the old one was.
+    expect(built[1].worker.commands.some((command) => command.type === "load")).toBe(true);
+  }, AUDITION_TIMEOUT_MS);
+
+  it("keeps the place, so the next play goes on from where the song was", async () => {
+    const { built, view } = tiered();
+    const song = audibleSong({ loopMode: "untilNext", lengthBars: 4 });
+    const { result, rerender } = view(song);
+    await playing(result);
+    act(() => result.current.pause());
+    act(() => result.current.seekRow(24));
+
+    act(() => result.current.resetEngine());
+    rerender({ quality: "fast" });
+
+    // The playhead stands where it stood.
+    expect(result.current.frameToRow(result.current.getPositionFrame())).toBeCloseTo(24, 1);
+
+    await playing(result);
+    const frame = Math.round(rowsToSeconds(24, song.tempo) * built[1].context.sampleRate);
+    expect(built[1].worker.commands.filter((command) => command.type === "seek")).toEqual([expect.objectContaining({ frame })]);
+  }, AUDITION_TIMEOUT_MS);
+
+  it("does nothing where no engine has been built", () => {
+    const { built, view } = tiered();
+    const { result } = view(audibleSong());
+
+    act(() => result.current.resetEngine());
+
+    expect(built).toHaveLength(0);
+    expect(result.current.getPositionFrame()).toBe(0);
+  });
+});

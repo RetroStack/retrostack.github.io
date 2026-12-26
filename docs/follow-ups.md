@@ -492,8 +492,9 @@ left it.
 - **The AudioWorklet upgrade path.** The buffer queue was chosen so that
   playback and export run one build of one source. If `?debug=audio` ever shows
   underruns in the field, the levers in order are: raise `CHUNK_SECONDS`, drop
-  a quality tier, then bundle the DSP to `public/audio/` at `prebuild` and move
-  it into a worklet — which costs the single-build invariant.
+  a quality tier (which a user can now do, from the status bar's Quality), then
+  bundle the DSP to `public/audio/` at `prebuild` and move it into a worklet —
+  which costs the single-build invariant.
 
 ### Formats
 

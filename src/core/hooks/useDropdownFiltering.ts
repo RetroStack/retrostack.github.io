@@ -20,6 +20,8 @@ export interface DropdownOption<T extends string | number> {
    * than hiding them because it tells the user the CPU exists.
    */
   disabled?: boolean;
+  /** What choosing it means, shown as the option's tooltip: for a list whose labels are a word each. */
+  hint?: string;
 }
 
 export interface UseDropdownFilteringOptions<T extends string | number> {

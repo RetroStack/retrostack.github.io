@@ -17,8 +17,9 @@ import { createRenderWorker } from "@/tools/chiptune/worker/renderWorkerFactory"
 const log = createLogger("chiptune");
 
 export interface UsePlaybackOptions {
-  /** Built lazily on the first play, which is where the user gesture is. */
-  createEngine?: () => AudioEngine;
+  /** Built lazily on the first play, which is where the user gesture is, for the tier asked for by then. */
+  createEngine?: (quality: QualityTier) => AudioEngine;
+  /** The tier an engine is built for. After a change of it, `resetEngine` ends the engine built for the old one. */
   quality?: QualityTier;
   /** Told once each time playback fails, with the words `lastError` then holds: for a toast. */
   onFailure?: (message: string) => void;
@@ -65,6 +66,14 @@ export interface UsePlaybackResult {
   seekRow: (row: number) => void;
   setLoop: (enabled: boolean) => void;
   setMasterVolume: (volume: number) => void;
+  /**
+   * End the engine, keeping the place.
+   *
+   * An engine is built for one quality tier, worker and filters. After a
+   * change of tier this stops playback and lets the old engine go; the next
+   * Play builds one for the new tier and starts from where the song was.
+   */
+  resetEngine: () => void;
 
   /**
    * Play a single note now.
@@ -137,12 +146,13 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
   const ensureEngine = useCallback((): AudioEngine => {
     if (engineRef.current) return engineRef.current;
 
+    const tier = quality ?? readQualityPreference();
     const engine =
-      createEngine?.() ??
+      createEngine?.(tier) ??
       new AudioEngine({
         createContext: () => new AudioContext() as unknown as EngineAudioContext,
         createWorker: () => createRenderWorker() as unknown as EngineWorker,
-        quality: quality ?? readQualityPreference(),
+        quality: tier,
       });
 
     engine.subscribe(setSnapshot);
@@ -156,18 +166,19 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
     return engine;
   }, [createEngine, quality]);
 
+  /** End the engine and what stands on it: its worker, its audio device and the audition player. */
+  const disposeEngine = useCallback(() => {
+    auditionRef.current?.stop();
+    auditionRef.current = null;
+    engineRef.current?.dispose();
+    engineRef.current = null;
+    // The next engine is a new one and has been handed nothing.
+    loadedRef.current = false;
+  }, []);
+
   // Tear down on unmount: an orphaned worker keeps rendering, and an orphaned
   // context keeps an audio device open.
-  useEffect(() => {
-    return () => {
-      auditionRef.current?.stop();
-      auditionRef.current = null;
-      engineRef.current?.dispose();
-      engineRef.current = null;
-      // The next engine is a new one and has been handed nothing.
-      loadedRef.current = false;
-    };
-  }, []);
+  useEffect(() => disposeEngine, [disposeEngine]);
 
   // Push edits into a running engine. Nothing happens before the first play,
   // which is what keeps this from creating a context outside a gesture.
@@ -270,6 +281,19 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
     [pendingRow, rowToFrame],
   );
 
+  const resetEngine = useCallback(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    // Where the song was, in rows: the next engine may count frames at another rate.
+    const row = loadedRef.current ? frameToRow(engine.positionFrame) : pendingRow;
+    disposeEngine();
+    // A disposed engine says nothing more, so what it last said is taken back here.
+    setSnapshot(null);
+    setWarnings([]);
+    setAnalyser(null);
+    setPendingRow(row !== null && row > 0 ? row : null);
+  }, [disposeEngine, frameToRow, pendingRow]);
+
   return {
     isPlaying: snapshot?.state === "playing",
     isReady: snapshot !== null && snapshot.state !== "idle",
@@ -292,6 +316,7 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
     seekRow,
     setLoop,
     setMasterVolume,
+    resetEngine,
     audition,
   };
 }

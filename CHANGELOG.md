@@ -4922,3 +4922,9 @@ Landed early, as the part needed before Phase 2:
   a slide as a line across its note, and a screen reader is told
   of it. A slide came from a file or not at all. For agents:
   `chiptune_edit_notes` takes `slide` on add and update.
+- Chiptune Studio's playback quality can be chosen. The status bar
+  named the tier and could not change it. Its Quality box now
+  offers Fast, Accurate and Maximum, each with what it means, and
+  the browser remembers the choice. A change stops playback, and
+  the next Play goes on from the same place. For agents:
+  `chiptune_set_view` takes `quality`.

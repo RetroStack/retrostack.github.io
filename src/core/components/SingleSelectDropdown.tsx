@@ -161,6 +161,7 @@ export function SingleSelectDropdown<T extends string | number>({
                   role="option"
                   aria-selected={isSelected}
                   aria-disabled={isDisabled || undefined}
+                  title={option.hint}
                 >
                   {/* Checkmark for selected item */}
                   <span className="w-4 h-4 flex items-center justify-center">

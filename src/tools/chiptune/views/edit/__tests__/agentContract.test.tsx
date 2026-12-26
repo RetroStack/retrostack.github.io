@@ -20,6 +20,9 @@ import { createStorageDouble, toStored } from "@/tools/chiptune/views/__tests__/
 import { navigation } from "@/core/lib/__tests__/moduleMocks";
 const { push } = navigation;
 
+/** Every render worker the page made, in order: one for each engine it built. */
+const mockWorkers: { terminated: boolean }[] = [];
+
 /**
  * Playback runs for real over the playback suite's fakes: a render worker
  * that runs the real renderer in-process, answering on a microtask as a real
@@ -30,6 +33,7 @@ jest.mock("@/tools/chiptune/worker/renderWorkerFactory", () => {
   return {
     createRenderWorker: () => {
       const worker = new FakeWorker();
+      mockWorkers.push(worker);
       const post = worker.postMessage.bind(worker);
       worker.postMessage = (message: unknown) => {
         post(message);
@@ -147,6 +151,7 @@ beforeEach(() => {
   jest.mocked(triggerDownload).mockClear();
   mockAuditioned.length = 0;
   mockAuditionedThrough.length = 0;
+  mockWorkers.length = 0;
   window.localStorage.clear();
 });
 
@@ -1246,6 +1251,34 @@ runAgentContracts({
       },
     ],
     chiptune_set_view: [
+      {
+        // The tier was read once as the page opened, and nothing could change it.
+        name: "sets the playback quality, as the status bar does: remembered, and the engine built for the old tier ends",
+        input: { quality: "accurate" },
+        arrange: async ({ call }) => {
+          await call("chiptune_transport", { action: "play" });
+        },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({ ok: true, result: { quality: "Accurate" } });
+          expect(window.localStorage.getItem(CHIPTUNE_STORAGE_KEY_QUALITY)).toBe("accurate");
+          expect(screen.getByLabelText("Playback quality")).toHaveTextContent("Accurate");
+          // An engine is built for one tier. The one that was playing is gone, and nothing is built until the next Play.
+          expect(mockWorkers.map((worker) => worker.terminated)).toEqual([true]);
+          expect(await call("chiptune_get_playback")).toMatchObject({ result: { playing: false, started: false, quality: "Accurate" } });
+        },
+      },
+      {
+        name: "leaves a playing song alone where the quality asked for is the one it has",
+        input: { quality: "fast" },
+        arrange: async ({ call }) => {
+          await call("chiptune_transport", { action: "play" });
+        },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({ ok: true, result: { quality: "Fast" } });
+          expect(mockWorkers.map((worker) => worker.terminated)).toEqual([false]);
+          expect(await call("chiptune_get_playback")).toMatchObject({ result: { playing: true } });
+        },
+      },
       {
         name: "opens a clip and sets the roll's tool, note length and zoom",
         input: { clipId: "c1", tool: "erase", noteLength: 8, zoom: "in" },

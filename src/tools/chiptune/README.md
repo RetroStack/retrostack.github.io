@@ -48,7 +48,9 @@ rendered against a song that has since been edited is dropped rather than played
 **Quality tiers.** `fast` (4× output rate, half-band cascade), `accurate` (chip rate,
 two-stage polyphase FIR — the playback default) and `maximum` (longer taps, always used
 for export). `?debug=audio` reports per-chunk render time, queue depth and underruns on
-the machine actually running it.
+the machine actually running it. The status bar's Quality chooses the playback tier,
+which this browser remembers. An engine is built for one tier, so a change ends it
+(`usePlayback.resetEngine`); the next Play builds another and starts where the song was.
 
 **Seeking is not sample-faithful.** Chips are reset and the event layer replayed. Macros
 land where they would have, since they are read by tick. A SID voice's level is in its
