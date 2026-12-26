@@ -36,6 +36,9 @@ export const replaceSavedSourceQuestion = (name: string) =>
 export const replaceLayoutQuestion = (name: string) =>
   replacing(`the layout ${quoteName(name)}`, "The layout saved under this name is written over.");
 
+export const deleteStateQuestion = (slot: string) =>
+  deleting(`the state ${quoteName(slot)}`, "The saved machine state is deleted for good.");
+
 export const replaceStateQuestion = (slot: string) =>
   replacing(`the state ${quoteName(slot)}`, "The machine state saved in this slot is written over.");
 

@@ -134,6 +134,44 @@ describe("a saved state", () => {
   });
 });
 
+describe("a saved state that is deleted", () => {
+  it("is gone from the list and from the browser, and said once the worker has done it", async () => {
+    save("keep");
+    save("drop");
+    await waitFor(async () => expect(await kept()).toEqual(["drop", "keep"]));
+    await waitFor(() => expect(slots()).toEqual(["drop", "keep"]));
+
+    session.send({ type: "deleteState", slotName: "drop" });
+
+    expect(slots()).toEqual(["keep"]);
+    expect(toasts("success")).toEqual(['Deleted the state "drop".']);
+    await waitFor(async () => expect(await kept()).toEqual(["keep"]));
+  });
+
+  it("stays gone after a reload", async () => {
+    save("keep");
+    save("drop");
+    await waitFor(async () => expect(await kept()).toEqual(["drop", "keep"]));
+    session.send({ type: "deleteState", slotName: "drop" });
+    await waitFor(async () => expect(await kept()).toEqual(["keep"]));
+
+    await reload();
+
+    await waitFor(() => expect(slots()).toEqual(["keep"]));
+  });
+
+  it("says there is none where the slot holds no state, and deletes nothing", async () => {
+    save("keep");
+    await waitFor(() => expect(slots()).toEqual(["keep"]));
+
+    session.send({ type: "deleteState", slotName: "never-saved" });
+
+    expect(toasts("error")).toEqual(['There is no saved state "never-saved".']);
+    expect(toasts("success")).toEqual([]);
+    expect(slots()).toEqual(["keep"]);
+  });
+});
+
 describe("a state the worker lets go to make room", () => {
   it("is let go of in the browser too, and said", async () => {
     for (let index = 0; index <= MAX_SAVED_STATES; index++) save(`slot-${String(index).padStart(2, "0")}`);

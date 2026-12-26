@@ -625,6 +625,56 @@ describe("a machine's states, kept by the page", () => {
   });
 });
 
+/*
+ * A state could be saved and loaded, and never deleted: a slot, once used,
+ * was there until twenty newer ones pushed it out.
+ */
+describe("deleting a saved state", () => {
+  beforeEach(() => {
+    send({ type: "loadMachine", configJson: trs80 });
+    events = [];
+  });
+  const slots = () => {
+    events = [];
+    send({ type: "listStates" });
+    return of("stateList")[0]!.slots;
+  };
+
+  it("takes the slot away: it is not listed, and there is nothing in it to load", () => {
+    send({ type: "saveState", slotName: "to-delete" });
+    send({ type: "saveState", slotName: "to-keep" });
+    events = [];
+
+    send({ type: "deleteState", slotName: "to-delete", requestId: 5 });
+
+    expect(of("stateDeleted")).toEqual([{ type: "stateDeleted", slotName: "to-delete", requestId: 5 }]);
+    expect(slots()).toContain("to-keep");
+    expect(slots()).not.toContain("to-delete");
+    events = [];
+    send({ type: "loadState", slotName: "to-delete" });
+    expect(of("stateError")).toEqual([{ type: "stateError", message: 'There is no saved state "to-delete".' }]);
+  });
+
+  it("says there is no such state where the slot holds none, under the asker's id", () => {
+    send({ type: "deleteState", slotName: "never-saved", requestId: 6 });
+
+    expect(of("stateDeleted")).toEqual([]);
+    expect(of("stateError")).toEqual([{ type: "stateError", message: 'There is no saved state "never-saved".', requestId: 6 }]);
+  });
+
+  it("leaves another machine's slot of the same name alone", () => {
+    send({ type: "saveState", slotName: "shared-name" });
+    send({ type: "loadMachine", configJson: c64 });
+    send({ type: "saveState", slotName: "shared-name" });
+
+    send({ type: "deleteState", slotName: "shared-name" });
+
+    expect(slots()).not.toContain("shared-name");
+    send({ type: "loadMachine", configJson: trs80 });
+    expect(slots()).toContain("shared-name");
+  });
+});
+
 describe("savestates are namespaced per machine", () => {
   it("saves and restores within one machine", () => {
     send({ type: "loadMachine", configJson: trs80 });

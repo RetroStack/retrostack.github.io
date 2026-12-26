@@ -122,6 +122,7 @@ export type WorkerCommand =
   | ({ type: "saveState"; slotName: string } & Requested)
   | ({ type: "loadState"; slotName: string } & Requested)
   | ({ type: "listStates" } & Requested)
+  | ({ type: "deleteState"; slotName: string } & Requested)
   // The loaded machine's states as the page kept them from an earlier visit. Answered with the machine's slots.
   | ({ type: "restoreStates"; states: { slotName: string; state: StateSnapshot }[] } & Requested);
 
@@ -215,6 +216,7 @@ export type WorkerEvent =
   // With the state itself, for the page to keep, and the state that was let go to make room for it, if one was.
   | ({ type: "stateSaved"; slotName: string; state: StateSnapshot; dropped: { machineId: string; slotName: string } | null } & Requested)
   | ({ type: "stateLoaded"; slotName: string } & Requested)
+  | ({ type: "stateDeleted"; slotName: string } & Requested)
   | ({ type: "stateList"; slots: string[] } & Requested)
   | ({ type: "stateError"; message: string } & Requested);
 

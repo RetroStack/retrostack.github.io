@@ -4785,3 +4785,7 @@ Landed early, as the part needed before Phase 2:
   in the browser as it is saved, and a machine's are handed back to
   it when it loads, so Load State lists them again. The oldest
   state is let go past twenty, as before, and that is now said.
+- A saved state can be deleted: Tools has Delete State, which lists
+  the machine's states and asks before it deletes one. A slot,
+  once used, stayed until twenty newer ones pushed it out. For
+  agents: `ide_delete_state`.

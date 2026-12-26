@@ -23,6 +23,7 @@ import { defineAgentTool } from "@/core/agent/lib/types";
 import { quoteName } from "@/core/agent/lib/confirmText";
 import {
   deleteLayoutQuestion,
+  deleteStateQuestion,
   deleteProjectFileQuestion,
   deleteProjectQuestion,
   deleteSavedSourceQuestion,
@@ -546,6 +547,16 @@ export const ideSaveState = defineAgentTool({
   confirm: ({ slot }) => replaceStateQuestion(slot),
 });
 
+export const ideDeleteState = defineAgentTool({
+  name: "ide_delete_state",
+  title: "Delete a machine state",
+  description: "Delete a saved machine state from its slot, for good. ide_get_reference with kind states lists the slots.",
+  inputSchema: s.object({ slot: s.string({ minLength: 1, maxLength: 60 }) }, { required: ["slot"] }),
+  effect: "destructive",
+  untrustedOutput: true,
+  confirm: ({ slot }) => deleteStateQuestion(slot),
+});
+
 export const ideLoadState = defineAgentTool({
   name: "ide_load_state",
   title: "Load a machine state",
@@ -696,6 +707,7 @@ export const IDE_DEVICE_SPECS = [
   ideUseWafer,
   ideSaveState,
   ideLoadState,
+  ideDeleteState,
   ideConfigureMachine,
   ideLoadRom,
   ideSetSettings,

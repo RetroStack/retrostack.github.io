@@ -316,6 +316,22 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
         },
       },
 
+      ide_delete_state: {
+        run: async ({ slot }) => {
+          loadedMachine(latest.current);
+          const listed = expectAnswer(await latest.current.worker.request({ type: "listStates" }), "stateList");
+          if (!listed.slots.includes(slot)) throw new AgentToolError("not-found", `There is no saved state "${slot}"; ide_get_reference with kind states lists them.`);
+          // As Delete State does, so the page says it and the browser lets go of it.
+          expectAnswer(await latest.current.worker.request({ type: "deleteState", slotName: slot }, { apply: true }), "stateDeleted");
+          return { deleted: slot };
+        },
+        // Asked only of a slot that may hold a state: until the slots are listed, any may.
+        needsConfirm: ({ slot }) => {
+          const slots = useEmulatorStore.getState().stateSlots;
+          return slots === null || slots.includes(slot);
+        },
+      },
+
       ide_load_state: async ({ slot }) => {
         loadedMachine(latest.current);
         expectAnswer(await latest.current.worker.request({ type: "loadState", slotName: slot }, { apply: true }), "stateLoaded");

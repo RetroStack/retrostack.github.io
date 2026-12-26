@@ -1368,6 +1368,14 @@ function handleListStates(cmd: Cmd<"listStates">) {
   post({ type: "stateList", slots: savedStates.slotsOf(currentMachineId), requestId: cmd.requestId });
 }
 
+function handleDeleteState(cmd: Cmd<"deleteState">) {
+  if (!savedStates.delete(currentMachineId, cmd.slotName)) {
+    post({ type: "stateError", message: `There is no saved state "${cmd.slotName}".`, requestId: cmd.requestId });
+    return;
+  }
+  post({ type: "stateDeleted", slotName: cmd.slotName, requestId: cmd.requestId });
+}
+
 /** The loaded machine's states as the page kept them from an earlier visit. A slot saved since keeps what it has. */
 function handleRestoreStates(cmd: Cmd<"restoreStates">) {
   if (machine) {
@@ -1498,6 +1506,7 @@ const handlers: CommandHandlers = {
   loadState: handleLoadState,
   listStates: handleListStates,
   restoreStates: handleRestoreStates,
+  deleteState: handleDeleteState,
   writeRegister: handleWriteRegister,
   searchMemory: handleSearchMemory,
   evalWatchExpressions: handleEvalWatchExpressions,

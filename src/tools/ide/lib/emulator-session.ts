@@ -341,6 +341,16 @@ export class EmulatorSession {
         useEditorStore.getState().appendBasicLog?.(`State loaded: ${msg.slotName}`);
         break;
       }
+      case "stateDeleted": {
+        // Asked about first, by the menu and by an agent's call: said once the worker has done it.
+        emuStore.removeStateSlot(msg.slotName);
+        useToastStore.getState().addToast(`Deleted the state "${msg.slotName}".`, "success");
+        useEditorStore.getState().appendBasicLog?.(`State deleted: ${msg.slotName}`);
+        // And it is not to come back with the next visit.
+        const machineId = emuStore.loadedMachineId;
+        if (machineId) forgetState(machineId, msg.slotName).catch((e: unknown) => log.warn("a deleted state could not be removed from the browser", e));
+        break;
+      }
       case "stateError": {
         log.error("a savestate failed:", msg.message);
         // The worker's sentence says what was not saved or loaded; nothing is put before it.

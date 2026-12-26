@@ -174,6 +174,61 @@ describe("Load State", () => {
   });
 });
 
+/*
+ * A state could be saved and loaded from the menu, and not deleted: a slot,
+ * once used, stayed in the list for good.
+ */
+describe("Delete State", () => {
+  function openDeleteState(known: string[] | null) {
+    const send = jest.fn();
+    useActionsStore.setState({ send });
+    useEmulatorStore.setState({ stateSlots: known });
+    render(<ToolbarToolsMenu />);
+    fireEvent.click(screen.getByRole("button", { name: "Tools" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete State..." }));
+    return send;
+  }
+
+  it("lists the machine's states, and asks before it deletes the one that is chosen", () => {
+    const send = openDeleteState(["before-boss", "state-1"]);
+    const saved = screen.getByRole("group", { name: "Saved states" });
+    expect(within(saved).getAllByRole("button").map((button) => button.textContent)).toEqual(["before-boss", "state-1"]);
+
+    fireEvent.click(within(saved).getByRole("button", { name: "before-boss" }));
+
+    expect(within(question()).getByText('Delete the state "before-boss"?')).toBeInTheDocument();
+    expect(within(question()).getByText("The saved machine state is deleted for good.")).toBeInTheDocument();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("keeps the state when the question is cancelled", () => {
+    const send = openDeleteState(["state-1"]);
+    fireEvent.click(within(screen.getByRole("group", { name: "Saved states" })).getByRole("button", { name: "state-1" }));
+
+    answer("Cancel");
+
+    expect(send).not.toHaveBeenCalled();
+    expect(toasts()).toEqual([]);
+  });
+
+  it("deletes it once confirmed", () => {
+    const send = openDeleteState(["state-1"]);
+    fireEvent.click(within(screen.getByRole("group", { name: "Saved states" })).getByRole("button", { name: "state-1" }));
+
+    answer("Delete");
+
+    // The session says "Deleted" when the worker has done it.
+    expect(send).toHaveBeenCalledWith({ type: "deleteState", slotName: "state-1" });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("says there are none to delete, where the machine has none", () => {
+    openDeleteState([]);
+
+    expect(screen.getByText("No states are saved for this machine yet.")).toBeInTheDocument();
+  });
+});
+
 describe("the layouts in the View menu", () => {
   function openMenu() {
     render(<ToolbarViewMenu />);

@@ -1776,6 +1776,36 @@ runAgentContracts({
       },
     ],
 
+    ide_delete_state: [
+      {
+        // A state could be saved and loaded, and never deleted.
+        name: "deletes a saved state, once the user confirms: it is not listed, and cannot be loaded",
+        input: { slot: "to-delete" },
+        arrange: async ({ call }) => {
+          await waitFor(() => expect(emulator().stateSlots).not.toBeNull());
+          await call("ide_save_state", { slot: "to-delete" });
+          await call("ide_save_state", { slot: "to-keep" });
+        },
+        assert: async (outcome, { call }) => {
+          expect(result(outcome)).toEqual({ deleted: "to-delete" });
+          expect(emulator().stateSlots).toContain("to-keep");
+          expect(emulator().stateSlots).not.toContain("to-delete");
+          expect(await call("ide_load_state", { slot: "to-delete" })).toMatchObject({ ok: false });
+        },
+      },
+      {
+        name: "says there is no such state, without asking, where the slot holds none",
+        input: { slot: "never-saved" },
+        confirm: false,
+        arrange: () => waitFor(() => expect(emulator().stateSlots).not.toBeNull()),
+        assert: (outcome) =>
+          expect(outcome).toEqual({
+            ok: false,
+            error: { code: "not-found", message: 'There is no saved state "never-saved"; ide_get_reference with kind states lists them.' },
+          }),
+      },
+    ],
+
     ide_load_state: [
       {
         name: "puts the machine back as it was saved",
