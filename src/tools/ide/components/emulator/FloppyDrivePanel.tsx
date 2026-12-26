@@ -4,6 +4,7 @@ import React, { useCallback, useId, useRef, useState } from "react";
 import { useFocusTrap } from "@/core/hooks/useFocusTrap";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { useDiskStore } from "@/tools/ide/store/disk-store";
+import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { createBlankDisk, downloadDisk, ejectDisk, loadDisk } from "@/tools/ide/lib/media-actions";
 import { readFileBytes, reportFileReadError } from "@/tools/ide/lib/read-file";
 import {
@@ -185,6 +186,21 @@ export default function FloppyDrivePanel() {
   const [showNewDisk, setShowNewDisk] = useState(false);
   // A new disk goes in an empty drive. With none, there is nowhere to put it.
   const hasEmptyDrive = useDiskStore((s) => emptyDrive(s.drives) !== null);
+  // Known once a machine has loaded; until then the drives are shown, so nothing flashes at start-up.
+  const noController = useEmulatorStore((s) => s.loadedMachineId !== null && !s.hasDisk);
+
+  // The panel opens for every machine. On one with no floppy controller a disk went in, was named, and reached nothing.
+  if (noController) {
+    return (
+      <div className="h-full flex items-center justify-center p-6 text-center" style={{ background: "var(--surface-secondary)" }}>
+        <p className="text-xs text-text-muted leading-relaxed">
+          This machine has no floppy drives.
+          <br />
+          Disks go into machines that have them, such as the TRS-80 Model I with the expansion interface.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="h-full flex flex-col gap-2 p-3 select-none" style={{ background: "var(--surface-secondary)" }}>

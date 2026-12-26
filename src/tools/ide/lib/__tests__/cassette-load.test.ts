@@ -8,6 +8,7 @@ import { connectInProcessEmulator, loadInProcessWorker } from "@/tools/ide/testi
 import type { EmulatorSession } from "@/tools/ide/lib/emulator-session";
 import { useCassetteStore } from "@/tools/ide/store/cassette-store";
 import { useDiskStore } from "@/tools/ide/store/disk-store";
+import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useTerminalStore } from "@/tools/ide/store/terminal-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 
@@ -59,6 +60,18 @@ describe("a tape loaded into the TRS-80's deck", () => {
 
 describe("switching to another machine", () => {
   const kim1 = readFileSync(path.join(process.cwd(), "src/tools/ide/lib/machines/kim1.json"), "utf8");
+  const trs80Ei = readFileSync(path.join(process.cwd(), "src/tools/ide/lib/machines/trs80-model1-ei.json"), "utf8");
+
+  it("tells the page whether the machine has a cassette interface and floppy drives", () => {
+    // The Model I loaded before each test.
+    expect(useEmulatorStore.getState()).toMatchObject({ hasCassette: true, hasDisk: false });
+
+    session.loadMachine(trs80Ei);
+    expect(useEmulatorStore.getState()).toMatchObject({ hasCassette: true, hasDisk: true });
+
+    session.loadMachine(kim1);
+    expect(useEmulatorStore.getState()).toMatchObject({ hasCassette: false, hasDisk: false });
+  });
 
   it("leaves no tape in the deck, no disk in a drive and nothing on the terminal from the one before", () => {
     // The panels are fed by the machine, and a machine without a deck or a

@@ -8,6 +8,7 @@ import FloppyDrivePanel from "@/tools/ide/components/emulator/FloppyDrivePanel";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useCassetteStore } from "@/tools/ide/store/cassette-store";
 import { useDiskStore } from "@/tools/ide/store/disk-store";
+import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { BLANK_DISK_FORMATS, BLANK_DISK_TRACKS, DISK_IMAGE_EXTENSIONS, DRIVE_IMAGE_EXTENSIONS, blankDisk } from "@/tools/ide/lib/blank-disk";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { CASSETTE_DECK_EXTENSIONS } from "@/tools/ide/lib/tape-converter/constants";
@@ -75,6 +76,63 @@ describe("the cassette deck", () => {
 
     expect(told).toEqual(["tape game.cas [1]", "tape out"]);
     expect(screen.getByText("No tape")).toBeInTheDocument();
+  });
+});
+
+/*
+ * The deck and the drives opened for every machine. On one with no interface
+ * for them a tape or a disk went in, was named, and reached nothing.
+ */
+describe("a machine with no cassette interface or no floppy drives", () => {
+  const machine = (state: { loadedMachineId: string | null; hasCassette: boolean; hasDisk: boolean }) => useEmulatorStore.setState(state);
+  afterEach(() => machine({ loadedMachineId: null, hasCassette: false, hasDisk: false }));
+
+  it("is told so by the deck, which offers nothing to load", () => {
+    machine({ loadedMachineId: "kim1", hasCassette: false, hasDisk: false });
+
+    const { container } = render(<CassetteDeckPanel />);
+
+    expect(screen.getByText(/This machine has no cassette interface\./)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Load" })).toBeNull();
+    expect(container.querySelector('input[type="file"]')).toBeNull();
+  });
+
+  it("is told so by the drives, which offer no drive and no new disk", () => {
+    machine({ loadedMachineId: "trs80-model1", hasCassette: true, hasDisk: false });
+
+    render(<FloppyDrivePanel />);
+
+    expect(screen.getByText(/This machine has no floppy drives\./)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "New Disk" })).toBeNull();
+    expect(screen.queryByText(/Drive 0/)).toBeNull();
+  });
+
+  it("has its deck and its drives where the machine has the interfaces", () => {
+    machine({ loadedMachineId: "trs80-model1-ei", hasCassette: true, hasDisk: true });
+
+    render(
+      <>
+        <CassetteDeckPanel />
+        <FloppyDrivePanel />
+      </>,
+    );
+
+    expect(screen.queryByText(/This machine has no/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Rewind" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "New Disk" })).toBeInTheDocument();
+  });
+
+  it("says nothing of the kind before a machine has loaded", () => {
+    machine({ loadedMachineId: null, hasCassette: false, hasDisk: false });
+
+    render(
+      <>
+        <CassetteDeckPanel />
+        <FloppyDrivePanel />
+      </>,
+    );
+
+    expect(screen.queryByText(/This machine has no/)).toBeNull();
   });
 });
 

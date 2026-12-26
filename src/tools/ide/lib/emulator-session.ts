@@ -227,6 +227,10 @@ export class EmulatorSession {
         // A fatal error means the emulation loop is gone; keep the UI's run state honest.
         if (msg.fatal) emuStore.setRunState("stopped");
         break;
+      case "mediaInterfaces":
+        emuStore.setHasCassette(msg.cassette);
+        emuStore.setHasDisk(msg.disk);
+        break;
       case "machineLoaded": {
         this.lastScreen = null;
         emuStore.setLoadedMachineId(msg.machineId);

@@ -140,6 +140,8 @@ export type WorkerEvent =
   | ({ type: "error"; message: string; fatal?: boolean } & Requested)
   /** `machineId` is the loaded config's id, so the main thread can tell which switch finished. */
   | { type: "machineLoaded"; machineId: string | null; missingRoms: string[] }
+  /** Whether the machine has a cassette interface and a floppy disk controller, as it stands now. */
+  | { type: "mediaInterfaces"; cassette: boolean; disk: boolean }
   | ({
       type: "memoryData";
       address: number;

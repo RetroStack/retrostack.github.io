@@ -484,7 +484,7 @@ export const ideUseCassette = defineAgentTool({
   name: "ide_use_cassette",
   title: "Use the cassette deck",
   description:
-    "Load, record, stop, rewind or eject the cassette. stop holds a playing tape where it is, and a TRS-80 takes it on when it next starts the motor; it ends a recording. rewind plays the tape again from its start. position and length count ticks of the machine's clock; positionSeconds and lengthSeconds say them as time.",
+    "Load, record, stop, rewind or eject the cassette. stop holds a playing tape where it is, and a TRS-80 takes it on when it next starts the motor; it ends a recording. rewind plays the tape again from its start. position and length count ticks of the machine's clock; positionSeconds and lengthSeconds say them as time. For a machine with a cassette interface: ide_get_state says which has one (hasCassette).",
   inputSchema: s.object(
     { op: s.enumOf(["load", "record", "stop", "rewind", "eject"]), file: fileArgument("For load: a .cas, .wav, .tap or another tape the deck reads") },
     { required: ["op"] },
@@ -497,7 +497,7 @@ export const ideUseDisk = defineAgentTool({
   name: "ide_use_disk",
   title: "Use the floppy drives",
   description:
-    "Load, eject, create or save floppy disks. save gives a drive's disk back as the file it is now, with what the program wrote to it: inline up to 64 KB, or saved with download.",
+    "Load, eject, create or save floppy disks. save gives a drive's disk back as the file it is now, with what the program wrote to it: inline up to 64 KB, or saved with download. For a machine with floppy drives: ide_get_state says which has them (hasDisk).",
   inputSchema: s.object(
     {
       op: s.enumOf(["load", "eject", "new", "save"]),

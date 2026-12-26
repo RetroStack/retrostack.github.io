@@ -2,6 +2,7 @@
 
 import React, { useCallback, useRef } from "react";
 import { useCassetteStore } from "@/tools/ide/store/cassette-store";
+import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { downloadBytes } from "@/core/lib/downloadFile";
 import { ejectCassette, loadCassette, rewindCassette, stopCassette } from "@/tools/ide/lib/media-actions";
@@ -45,6 +46,8 @@ export default function CassetteDeckPanel() {
   const fileName = useCassetteStore((s) => s.fileName);
   const recordedData = useCassetteStore((s) => s.recordedData);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Known once a machine has loaded; until then the deck is shown, so nothing flashes at start-up.
+  const noInterface = useEmulatorStore((s) => s.loadedMachineId !== null && !s.hasCassette);
 
   const onLoad = useCallback(() => {
     fileInputRef.current?.click();
@@ -105,6 +108,23 @@ export default function CassetteDeckPanel() {
         : fileName
           ? `Loaded: ${fileName}`
           : "No tape";
+
+  /*
+   * The deck opens for every machine, and most have no cassette interface. On
+   * those it took a tape, showed it loaded, and nothing ever read it. As the
+   * Terminal panel says of a machine with no serial port.
+   */
+  if (noInterface) {
+    return (
+      <div className="h-full flex items-center justify-center p-6 text-center" style={{ background: "var(--surface-secondary)" }}>
+        <p className="text-xs text-text-muted leading-relaxed">
+          This machine has no cassette interface.
+          <br />
+          The deck plays and records tapes for machines that have one, such as the TRS-80 Model I and the Apple I.
+        </p>
+      </div>
+    );
+  }
 
   const btnClass = "px-2 py-1 rounded text-xs font-mono bg-retro-grid/30 border border-retro-grid/50 text-text-secondary hover:bg-retro-grid/50 disabled:opacity-30 disabled:cursor-not-allowed";
 

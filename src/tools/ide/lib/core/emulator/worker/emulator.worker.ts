@@ -325,6 +325,7 @@ function handleLoadMachine(cmd: Cmd<"loadMachine">) {
         cachedDiskIO = comp;
       }
     }
+    postMediaInterfaces();
     // Install hooks on the new bus through the one function that knows the full rule set.
     // Hand-rolling half of it here is what left read watchpoints unattached.
     rebuildBusHooks();
@@ -1478,6 +1479,16 @@ function rescanCachedInterfaces(): void {
       cachedDiskIO = comp;
     }
   }
+  postMediaInterfaces();
+}
+
+/**
+ * Which media the machine takes. The deck and the drives are panels of every
+ * machine, and one with no interface for them took tapes and disks that
+ * reached nothing: the page is told, so they can say so.
+ */
+function postMediaInterfaces(): void {
+  post({ type: "mediaInterfaces", cassette: cachedCassetteIO !== null, disk: cachedDiskIO !== null });
 }
 
 /** Get stack pointer from CPU state */

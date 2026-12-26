@@ -4621,3 +4621,9 @@ Landed early, as the part needed before Phase 2:
   are shown as time: they were clock ticks, labelled as kilobytes.
   For agents: `ide_use_cassette` gains `rewind`, and answers in
   seconds as well.
+- The IDE's Cassette Deck and Floppy Drive panels say when the
+  machine has no cassette interface or no floppy drives. They opened
+  for every machine, and on one without the interface a tape or a
+  disk went in, was shown loaded, and reached nothing. For agents:
+  `ide_use_cassette` and `ide_use_disk` answer `conflict` there, and
+  `ide_get_state` says which a machine has.

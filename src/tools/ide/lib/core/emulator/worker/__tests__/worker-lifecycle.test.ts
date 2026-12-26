@@ -2047,3 +2047,37 @@ describe("the cassette deck's transport", () => {
     ]);
   });
 });
+
+/*
+ * The cassette deck and the floppy drives opened for every machine, and took
+ * tapes and disks that a machine with no interface for them never saw. The
+ * page was not told which machines have one.
+ */
+describe("what media a machine takes", () => {
+  const media = () => of("mediaInterfaces").map(({ cassette, disk }) => ({ cassette, disk }));
+
+  it.each([
+    ["a Model I has a cassette interface", () => trs80, { cassette: true, disk: false }],
+    ["one with the expansion interface has floppy drives too", () => trs80Ei, { cassette: true, disk: true }],
+    ["a KIM-1 has neither", () => kim1, { cassette: false, disk: false }],
+  ])("%s", (_name, config, expected) => {
+    send({ type: "loadMachine", configJson: config() });
+
+    expect(media()).toEqual([expected]);
+    // Said before the machine is said to be loaded, so no panel shows the new machine with the old one's media.
+    expect(events.findIndex((event) => event.type === "mediaInterfaces")).toBeLessThan(events.findIndex((event) => event.type === "machineLoaded"));
+  });
+
+  it("says so again when a component is plugged in or taken out: either may bring an interface or take it away", () => {
+    send({ type: "loadMachine", configJson: trs80 });
+    events = [];
+
+    send({ type: "addComponent", componentType: "trs80-joystick", componentId: "joystick", config: { port: 0x00 } });
+    send({ type: "removeComponent", componentId: "joystick" });
+
+    expect(media()).toEqual([
+      { cassette: true, disk: false },
+      { cassette: true, disk: false },
+    ]);
+  });
+});

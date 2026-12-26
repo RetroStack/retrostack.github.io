@@ -6,7 +6,8 @@
 import "@/tools/ide/testing/dom-setup";
 import { act, waitFor } from "@testing-library/react";
 import type { AgentResult } from "@/core/agent/lib/registry";
-import { resultOf, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
+import { resultOf, runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
+import { useCassetteStore } from "@/tools/ide/store/cassette-store";
 import { loadInProcessWorker } from "@/tools/ide/testing/in-process-emulator";
 import { IDE_SPECS } from "@/tools/ide/lib/agent/ide/specs";
 import { listSavedSources, loadNamedSource, loadRom, saveNamedSource, saveSource } from "@/tools/ide/lib/persistence";
@@ -95,6 +96,11 @@ const steppedOnce = () => {
 
 const base64 = (bytes: number[] | Uint8Array) => Buffer.from(bytes).toString("base64");
 
+/** A machine with floppy drives: the Model I with its expansion interface. The default, the Altair, has none. */
+const withDrives = async ({ call }: AgentContractContext) => {
+  expect(await call("ide_switch_machine", { machine: "trs80-model1-ei" })).toMatchObject({ ok: true });
+};
+
 /**
  * A KIM-1 running a program that scans keypad row 1 as the monitor does and
  * stores at $10 what the row read as soon as a key is down in it.
@@ -146,7 +152,7 @@ runAgentContracts({
         assert: (outcome) => {
           expect(outcome.ok).toBe(true);
           const state = result(outcome);
-          expect(state.machine).toMatchObject({ id: "altair8800", cpu: "i8080", loaded: true, display: "front-panel", hasBasic: false, missingRoms: [] });
+          expect(state.machine).toMatchObject({ id: "altair8800", cpu: "i8080", loaded: true, display: "front-panel", hasBasic: false, hasCassette: false, hasDisk: false, missingRoms: [] });
           expect(state.editor).toMatchObject({ mode: "assembly", syntax: "i8080-intel" });
           expect(state.run.state).toBe("stopped");
           expect(state.build).toBeNull();
@@ -1275,7 +1281,19 @@ runAgentContracts({
       {
         name: "loads a tape into the deck",
         input: { op: "load", file: { name: "game.cas", base64: base64([0x55, 0x55]) } },
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1" })).toMatchObject({ ok: true });
+        },
         assert: (outcome) => expect(result(outcome)).toMatchObject({ tape: "game.cas" }),
+      },
+      {
+        // The Altair has no deck. The tape was named in the answer as if it had gone in, and reached nothing.
+        name: "says a machine has no cassette interface, and names no tape",
+        input: { op: "load", file: { name: "game.cas", base64: base64([0x55, 0x55]) } },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("This machine has no cassette interface.") } });
+          expect(useCassetteStore.getState().fileName).toBeNull();
+        },
       },
       {
         // Stop took the tape out of the machine's deck, and the answer went on naming it.
@@ -1317,12 +1335,23 @@ runAgentContracts({
       {
         name: "makes a blank disk in the first empty drive",
         input: { op: "new", format: "jv3", tracks: "40" },
+        arrange: withDrives,
         assert: (outcome) => expect(result(outcome)).toMatchObject({ drive: 0, disk: "blank-40t.jv3" }),
+      },
+      {
+        // The Altair has no drives. A disk was made, named in a drive, and reached nothing.
+        name: "says a machine has no floppy drives, and puts no disk in one",
+        input: { op: "new" },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: "This machine has no floppy drives." } });
+          expect(useDiskStore.getState().drives.map((d) => d.fileName)).toEqual([null, null, null, null]);
+        },
       },
       {
         name: "makes no blank disk when every drive holds one, rather than putting it over drive 0's",
         input: { op: "new" },
-        arrange: () => {
+        arrange: async (context) => {
+          await withDrives(context);
           useDiskStore.setState({ drives: [0, 1, 2, 3].map((drive) => ({ drive, track: 0, loaded: true, fileName: `disk${drive}.dsk` })) });
         },
         assert: (outcome) => {
@@ -1333,12 +1362,14 @@ runAgentContracts({
       {
         name: "says which drive to load",
         input: { op: "load", file: { name: "a.dsk", base64: "AA==" } },
+        arrange: withDrives,
         assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
       },
       {
         // It answered with the drives as if the file had gone in: any file mounted.
         name: "refuses a file that is no disk, and leaves the drive empty",
         input: { op: "load", drive: 0, file: { name: "notes.dsk", base64: "AA==" } },
+        arrange: withDrives,
         assert: (outcome) => {
           expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: expect.stringMatching(/^Could not load "notes\.dsk": The file holds no tracks/) } });
           expect(useDiskStore.getState().drives[0]!.fileName).toBeNull();
@@ -1392,8 +1423,8 @@ runAgentContracts({
         name: "says so for a drive with no disk, and for a machine with no drives",
         input: { op: "save", drive: 1 },
         arrange: async ({ call }) => {
-          // The Altair has no floppy drives.
-          expect(await call("ide_use_disk", { op: "save", drive: 0 })).toEqual({ ok: false, error: { code: "failed", message: "This machine has no floppy drives." } });
+          // The Altair has no floppy drives: the page knows, and the machine is not asked.
+          expect(await call("ide_use_disk", { op: "save", drive: 0 })).toEqual({ ok: false, error: { code: "conflict", message: "This machine has no floppy drives." } });
           await call("ide_switch_machine", { machine: "trs80-model1-ei" });
         },
         assert: (outcome) => expect(outcome).toEqual({ ok: false, error: { code: "failed", message: "Drive 1 holds no disk." } }),

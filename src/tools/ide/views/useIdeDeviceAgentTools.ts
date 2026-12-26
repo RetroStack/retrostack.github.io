@@ -221,6 +221,8 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
 
       ide_use_cassette: async ({ op, file }) => {
         loadedMachine(latest.current);
+        // As the deck says where it would be shown.
+        if (!useEmulatorStore.getState().hasCassette) throw new AgentToolError("conflict", "This machine has no cassette interface.");
         if (op === "load") {
           if (!file) throw new AgentToolError("invalid-input", "load needs file.");
           const { name, bytes } = await readFileArgument(file);
@@ -239,6 +241,8 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
 
       ide_use_disk: async ({ op, drive, file, format, tracks, download }) => {
         loadedMachine(latest.current);
+        // As the panel says where the drives would be shown.
+        if (!useEmulatorStore.getState().hasDisk) throw new AgentToolError("conflict", "This machine has no floppy drives.");
         if (op === "new") {
           const made = createBlankDisk(format ?? "jv1", Number(tracks ?? "35"));
           if (made === null) throw new AgentToolError("conflict", "Every drive holds a disk; eject one first.");

@@ -209,6 +209,13 @@ test.describe("IDE panel dropdowns", () => {
   test("the blank-disk dialog uses the shared dropdown", async ({ page }, testInfo) => {
     chromiumOnly(testInfo, "booting the IDE is expensive");
 
+    // The drives belong to a machine with a floppy controller: the Model I with
+    // its expansion interface. On the plain Model I the panel says there are none.
+    await page.addInitScript(() => {
+      if (!localStorage.getItem("retrostack-ide-settings")) {
+        localStorage.setItem("retrostack-ide-settings", JSON.stringify({ cpu: "z80", syntaxVariant: "z80-zilog", machineId: "trs80-model1-ei" }));
+      }
+    });
     await openIde(page);
     await openPanel(page, "Floppy Drives");
 

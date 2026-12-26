@@ -46,6 +46,16 @@ interface EmulatorState {
    */
   hasSerial: boolean;
   setHasSerial: (hasSerial: boolean) => void;
+  /**
+   * Whether the loaded machine has a cassette interface, and whether it has a
+   * floppy disk controller, as the machine itself says. The Cassette Deck and
+   * Floppy Drives panels open for every machine; on one with no interface a
+   * tape or a disk went in, was named, and reached nothing.
+   */
+  hasCassette: boolean;
+  setHasCassette: (hasCassette: boolean) => void;
+  hasDisk: boolean;
+  setHasDisk: (hasDisk: boolean) => void;
   setEffectiveClockHz: (hz: number) => void;
   batchUpdate: (partial: Partial<Pick<EmulatorState, "cpuState" | "pc" | "totalCycles" | "displayBuffer">>) => void;
   /** Drop everything read out of the machine that is being replaced. */
@@ -72,6 +82,10 @@ export const useEmulatorStore = create<EmulatorState>((set) => ({
   setLoadedMachineId: (loadedMachineId) => set({ loadedMachineId }),
   hasSerial: false,
   setHasSerial: (hasSerial) => set({ hasSerial }),
+  hasCassette: false,
+  setHasCassette: (hasCassette) => set({ hasCassette }),
+  hasDisk: false,
+  setHasDisk: (hasDisk) => set({ hasDisk }),
   setEffectiveClockHz: (effectiveClockHz) => set({ effectiveClockHz }),
   setStateSlots: (stateSlots) => set({ stateSlots }),
   addStateSlot: (slot) => set((s) => (s.stateSlots === null || s.stateSlots.includes(slot) ? s : { stateSlots: [...s.stateSlots, slot] })),

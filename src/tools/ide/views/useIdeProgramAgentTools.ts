@@ -111,6 +111,8 @@ export function useIdeProgramAgentTools(state: IdeAgentState): void {
             keyboard: config?.keyboard?.type ?? null,
             hasBasic: editor.basicDialect !== null,
             hasSerial: emulator.hasSerial,
+            hasCassette: emulator.hasCassette,
+            hasDisk: emulator.hasDisk,
             missingRoms: s.romsAsked,
             addressSpaces: useDebuggerStore.getState().addressSpaces.map((space) => space.id),
           },
