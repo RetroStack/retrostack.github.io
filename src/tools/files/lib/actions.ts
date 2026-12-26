@@ -12,10 +12,10 @@ import { ITEM_MESSAGES } from "@/core/library/lib/messages";
 import { triggerDownload } from "@/core/lib/download";
 import { payloadToBlob } from "@/core/vfs/lib/blob";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
-import { joinPath } from "@/core/vfs/lib/path";
+import { freeFileName, joinPath, parentOf, stripExtension } from "@/core/vfs/lib/path";
 import type { VfsEncoding, VfsNode, VfsPayload } from "@/core/vfs/lib/types";
 import { isVfsError } from "@/core/vfs/lib/errors";
-import { getFileType, UNKNOWN_TYPE_ID, UNKNOWN_TYPE_LABEL, VFS_FILE_TYPES, type VfsFileType } from "@/core/vfs/lib/fileTypes";
+import { getFileType, resolveExtension, UNKNOWN_TYPE_ID, UNKNOWN_TYPE_LABEL, VFS_FILE_TYPES, type VfsFileType } from "@/core/vfs/lib/fileTypes";
 
 /**
  * Why Files will not do something to an item: the details pane's buttons say
@@ -31,6 +31,8 @@ export const FILES_REASONS = {
   renameBuiltIn: "Built-in files cannot be renamed.",
   deleteBuiltIn: "Built-in files cannot be deleted.",
   deleteLocked: "Unlock it first.",
+  moveBuiltIn: "Built-in files stay where they are.",
+  moveLocked: "Unlock it first.",
   typeFolder: "Only files have a type.",
   typeBuiltIn: "Built-in files keep the type they came with.",
   typeLocked: "Unlock it first.",
@@ -84,6 +86,26 @@ function payloadOf({ name, bytes, typeId }: UploadRequest): VfsPayload {
 }
 
 const articled = (label: string) => `${/^[aeiou]/i.test(label) ? "an" : "a"} ${label}`;
+
+/**
+ * Why `node` cannot be moved into the folder at `folderPath`, or null when it
+ * can: said under the Move dialog's tree before the click, where the file
+ * system would say it after. The wording is the file system's own.
+ */
+export function moveProblem(fs: FileSystem, node: VfsNode, folderPath: string): string | null {
+  if (folderPath === (parentOf(node.path) ?? "/")) return "It is in this folder already.";
+  if (node.kind === "folder" && (folderPath === node.path || folderPath.startsWith(`${node.path}/`))) return "A folder cannot be moved inside itself.";
+  if (fs.exists(joinPath(folderPath, node.name))) return `"${node.name}" already exists there.`;
+  return null;
+}
+
+/** The name a duplicate is given: "<name> (Copy)" before the extension, counted on while that is taken. */
+export function copyNameFor(fs: FileSystem, node: VfsNode): string {
+  const extension = node.kind === "file" ? resolveExtension(node.name) : "";
+  const stem = stripExtension(node.name, extension);
+  const folder = parentOf(node.path) ?? "/";
+  return freeFileName(`${stem} (Copy)${node.name.slice(stem.length)}`, extension, (candidate) => fs.exists(joinPath(folder, candidate)));
+}
 
 const HOLDS: Record<VfsEncoding, string> = { bytes: "bytes", text: "text", json: "JSON" };
 
@@ -139,6 +161,22 @@ export function createFilesActions(fs: FileSystem, notify: (message: string) => 
       const changed = await fs.setUserMeta(node.path, { isPinned: pinned });
       notify(pinned ? "Pinned" : "Unpinned");
       return changed;
+    },
+    /** Into another folder, under its own name. Nothing there is replaced. */
+    async move(node: VfsNode, folderPath: string): Promise<VfsNode> {
+      const moved = await fs.move(node.path, folderPath);
+      notify(`Moved "${node.name}" to ${parentOf(moved.path) ?? "/"}`);
+      return moved;
+    },
+    /**
+     * A copy beside the original, a folder with everything in it. Named
+     * "<name> (Copy)" unless a name is given, and a name given that is taken
+     * is refused. The copy is the user's own, whatever the original was.
+     */
+    async duplicate(node: VfsNode, name?: string): Promise<VfsNode> {
+      const copy = await fs.copy(node.path, joinPath(parentOf(node.path) ?? "/", name ?? copyNameFor(fs, node)));
+      notify(ITEM_MESSAGES.duplicated(node.name));
+      return copy;
     },
     /**
      * Take a file in. It is new or it is refused: a name already in the

@@ -46,6 +46,8 @@ describe("FileDetails", () => {
       onOpen: jest.fn(),
       onDownload: jest.fn(),
       onRename: jest.fn(),
+      onMove: jest.fn(),
+      onDuplicate: jest.fn(),
       onChangeType: jest.fn(),
       onDelete: jest.fn(),
       onToggleLock: jest.fn(),
@@ -177,6 +179,35 @@ describe("FileDetails", () => {
     ]);
     // As a label it takes the hyphen, like the cards' "Built-in" badge.
     expect(screen.getByText("Built-in")).toBeInTheDocument();
+  });
+
+  // The copy of a built-in is the user's own: Duplicate is the way to one that can be moved and changed.
+  it("duplicates a built-in or a locked file, and moves neither, each with its reason", () => {
+    const { onDuplicate, onMove } = mount({ node: node({ readOnly: true, origin: "builtin" }) });
+
+    expect(screen.getByRole("button", { name: "Move" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Move" })).toHaveAttribute("title", "Built-in files stay where they are.");
+    fireEvent.click(screen.getByRole("button", { name: "Duplicate" }));
+    expect(onDuplicate).toHaveBeenCalledTimes(1);
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it("will not move a locked file, naming the way out", () => {
+    mount({ node: node({ locked: true }) });
+
+    expect(screen.getByRole("button", { name: "Move" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Move" })).toHaveAttribute("title", "Unlock it first.");
+    expect(screen.getByRole("button", { name: "Duplicate" })).toBeEnabled();
+  });
+
+  it("moves and duplicates a file of the user's own, and a folder", () => {
+    const { onMove, onDuplicate } = mount({ node: node({ kind: "folder", name: "Fonts", path: "/Fonts" }) });
+
+    fireEvent.click(screen.getByRole("button", { name: "Move" }));
+    fireEvent.click(screen.getByRole("button", { name: "Duplicate" }));
+
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onDuplicate).toHaveBeenCalledTimes(1);
   });
 
   it("still opens and downloads a built-in", () => {

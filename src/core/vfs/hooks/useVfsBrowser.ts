@@ -49,7 +49,7 @@ const BROWSE_ORDER = {
 } as const;
 
 /** Every folder on the way to a path, so navigating opens the tree to it. */
-function ancestorsOf(path: string): string[] {
+export function ancestorsOf(path: string): string[] {
   const segments = splitPath(path);
   return segments.map((_, depth) => `/${segments.slice(0, depth + 1).join("/")}`);
 }

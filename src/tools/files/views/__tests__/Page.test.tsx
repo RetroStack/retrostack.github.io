@@ -252,6 +252,68 @@ describe("the Files browser", () => {
     });
 
     /*
+     * A file saved into the wrong folder stayed there, and the only copy of a
+     * file was a download and an upload.
+     */
+    describe("moving and duplicating", () => {
+      const move = () => within(screen.getByRole("dialog", { name: "Move" }));
+
+      it("moves the selected file into the folder chosen, and says where it went", async () => {
+        const fs = await makeFileSystem();
+        renderPage(fs);
+        await userEvent.dblClick(await listing().findByRole("option", { name: /Songs/ }));
+        await userEvent.click(await listing().findByRole("option", { name: /intro\.rsong\.json/ }));
+
+        await userEvent.click(details().getByRole("button", { name: "Move" }));
+        // It opens on the folder the file is in, which is nowhere to move it to.
+        expect(move().getByRole("button", { name: "Move Here" })).toBeDisabled();
+        expect(move().getByText("It is in this folder already.")).toBeInTheDocument();
+
+        await userEvent.click(within(move().getByRole("tree", { name: "Folders" })).getByRole("button", { name: "Character ROMs" }));
+        await userEvent.click(move().getByRole("button", { name: "Move Here" }));
+
+        await waitFor(() => expect(fs.exists("/Character ROMs/intro.rsong.json")).toBe(true));
+        expect(fs.exists("/Songs/intro.rsong.json")).toBe(false);
+        expect(await screen.findByText('Moved "intro.rsong.json" to /Character ROMs')).toBeInTheDocument();
+        expect(screen.queryByRole("dialog", { name: "Move" })).toBeNull();
+        // The folder it left lists it no longer: it was all the folder held.
+        expect(screen.queryByRole("option", { name: /intro\.rsong\.json/ })).toBeNull();
+      });
+
+      it("will not move a folder into itself, or onto an item of the same name, and says which", async () => {
+        const fs = await makeFileSystem();
+        await fs.ensureFolder("/Songs/Old");
+        await fs.ensureFolder("/Character ROMs/Songs");
+        renderPage(fs);
+        await userEvent.click(await listing().findByRole("option", { name: /Songs/ }));
+
+        await userEvent.click(details().getByRole("button", { name: "Move" }));
+        const tree = within(move().getByRole("tree", { name: "Folders" }));
+        await userEvent.click(tree.getByRole("button", { name: "Expand Songs" }));
+        await userEvent.click(tree.getByRole("button", { name: "Old" }));
+        expect(move().getByText("A folder cannot be moved inside itself.")).toBeInTheDocument();
+        expect(move().getByRole("button", { name: "Move Here" })).toBeDisabled();
+
+        await userEvent.click(tree.getByRole("button", { name: "Character ROMs" }));
+        expect(move().getByText('"Songs" already exists there.')).toBeInTheDocument();
+        expect(move().getByRole("button", { name: "Move Here" })).toBeDisabled();
+      });
+
+      it("duplicates the selected file beside it, and says so", async () => {
+        const fs = await makeFileSystem();
+        renderPage(fs);
+        await userEvent.dblClick(await listing().findByRole("option", { name: /Songs/ }));
+        await userEvent.click(await listing().findByRole("option", { name: /intro\.rsong\.json/ }));
+
+        await userEvent.click(details().getByRole("button", { name: "Duplicate" }));
+
+        expect(await listing().findByRole("option", { name: /intro \(Copy\)\.rsong\.json/ })).toBeInTheDocument();
+        expect(await screen.findByText('Duplicated "intro.rsong.json"')).toBeInTheDocument();
+        expect((await fs.readFile("/Songs/intro (Copy).rsong.json")).payload).toEqual({ encoding: "json", data: { bpm: 120 } });
+      });
+    });
+
+    /*
      * Files could give a file out (Download) and not take one in.
      */
     describe("uploading", () => {

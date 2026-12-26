@@ -23,6 +23,8 @@ export interface FileDetailsProps {
   onOpen: (node: VfsNode) => void;
   onDownload: () => void;
   onRename: () => void;
+  onMove: () => void;
+  onDuplicate: () => void;
   onChangeType: () => void;
   onDelete: () => void;
   onToggleLock: () => void;
@@ -34,6 +36,8 @@ export function FileDetails({
   onOpen,
   onDownload,
   onRename,
+  onMove,
+  onDuplicate,
   onChangeType,
   onDelete,
   onToggleLock,
@@ -102,6 +106,17 @@ export function FileDetails({
           title={immutable ? FILES_REASONS.renameBuiltIn : undefined}
         >
           Rename
+        </Button>
+        <Button
+          variant="violet"
+          onClick={onMove}
+          disabled={immutable || node.locked}
+          title={immutable ? FILES_REASONS.moveBuiltIn : node.locked ? FILES_REASONS.moveLocked : undefined}
+        >
+          Move
+        </Button>
+        <Button variant="violet" onClick={onDuplicate}>
+          Duplicate
         </Button>
         <Button
           variant="violet"

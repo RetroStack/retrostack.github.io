@@ -4398,3 +4398,11 @@ Landed early, as the part needed before Phase 2:
   itself, and a copy that fails part-way is taken back instead of
   being left as half of one. A renamed or copied record's name key is
   built in the one place that keeps it in step with the name.
+- Files can move and duplicate. A file saved into the wrong folder
+  stayed there, and the only copy of a file was a download and an
+  upload. Move opens the folder tree and says, before the click, why a
+  folder cannot take the item: it is there already, it is the folder
+  itself, or an item of that name is there. Duplicate puts
+  "<name> (Copy)" beside the original, a folder with everything in it;
+  the copy of a built-in or locked file is the user's own. For agents:
+  `files_move_item` and `files_duplicate_item`.

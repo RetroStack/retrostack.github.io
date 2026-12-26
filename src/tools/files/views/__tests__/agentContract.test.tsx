@@ -152,6 +152,130 @@ runAgentContracts({
         },
       },
     ],
+    /*
+     * The file store could move and copy, and nothing asked it to: a file
+     * saved into the wrong folder stayed there, and the only copy of a file
+     * was a download and an upload.
+     */
+    files_move_item: [
+      {
+        name: "moves a file into another folder, as Move does",
+        input: { path: "/Songs/notes.txt", to: "/Character ROMs" },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { path: "/Character ROMs/notes.txt", kind: "file" } });
+          expect(fs.exists("/Songs/notes.txt")).toBe(false);
+        },
+      },
+      {
+        name: "moves a folder with what it holds",
+        input: { path: "/Songs", to: "/Character ROMs" },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { path: "/Character ROMs/Songs", kind: "folder" } });
+          expect(fs.exists("/Character ROMs/Songs/intro.rsong.json")).toBe(true);
+          expect(fs.exists("/Songs")).toBe(false);
+        },
+      },
+      {
+        name: "will not move a folder inside itself",
+        input: { path: "/Songs", to: "/Songs/Old" },
+        arrange: async () => {
+          await fs.ensureFolder("/Songs/Old");
+        },
+        assert: (outcome) => expect(outcome).toEqual({ ok: false, error: { code: "conflict", message: "A folder cannot be moved inside itself." } }),
+      },
+      {
+        name: "never replaces an item of that name in the folder it goes to",
+        input: { path: "/Songs/notes.txt", to: "/Character ROMs" },
+        arrange: async () => {
+          await fs.writeFile("/Character ROMs/notes.txt", { encoding: "text", data: "theirs" });
+        },
+        assert: async (outcome) => {
+          expect(outcome).toEqual({ ok: false, error: { code: "conflict", message: '"notes.txt" already exists there.' } });
+          expect((await fs.readFile("/Character ROMs/notes.txt")).payload).toEqual({ encoding: "text", data: "theirs" });
+          expect(fs.exists("/Songs/notes.txt")).toBe(true);
+        },
+      },
+      {
+        name: "refuses a locked file until it is unlocked",
+        input: { path: "/Character ROMs/pet.chr", to: "/Songs" },
+        arrange: async () => {
+          await fs.setLocked("/Character ROMs/pet.chr", true);
+        },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: false, error: { code: "conflict", message: "pet.chr is locked; unlock it first with files_set_flags." } });
+          expect(fs.exists("/Character ROMs/pet.chr")).toBe(true);
+        },
+      },
+      {
+        name: "says so when the item is in that folder already, and changes nothing",
+        input: { path: "/Songs/notes.txt", to: "/Songs" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { path: "/Songs/notes.txt", unchanged: true } }),
+      },
+      {
+        name: "says so for a folder that is not there, and for a file given as the folder",
+        input: { path: "/Songs/notes.txt", to: "/Nowhere" },
+        assert: async (outcome, { call }) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "not-found" } });
+          expect(await call("files_move_item", { path: "/Songs/notes.txt", to: "/Character ROMs/pet.chr" })).toEqual({
+            ok: false,
+            error: { code: "conflict", message: "/Character ROMs/pet.chr is a file, not a folder." },
+          });
+        },
+      },
+    ],
+    files_duplicate_item: [
+      {
+        name: "copies a file beside it, under a name that says it is a copy",
+        input: { path: "/Songs/intro.rsong.json" },
+        assert: async (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { path: "/Songs/intro (Copy).rsong.json", type: "Song" } });
+          expect((await fs.readFile("/Songs/intro (Copy).rsong.json")).payload).toEqual({ encoding: "json", data: { bpm: 120 } });
+          expect(fs.exists("/Songs/intro.rsong.json")).toBe(true);
+        },
+      },
+      {
+        name: "counts on when that name is taken too",
+        input: { path: "/Songs/intro.rsong.json" },
+        arrange: async () => {
+          await fs.copy("/Songs/intro.rsong.json", "/Songs/intro (Copy).rsong.json");
+        },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { path: "/Songs/intro (Copy) (2).rsong.json" } }),
+      },
+      {
+        name: "copies a folder with everything in it",
+        input: { path: "/Songs" },
+        assert: async (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { path: "/Songs (Copy)", kind: "folder" } });
+          expect(fs.list("/Songs (Copy)").nodes.map((node) => node.name)).toEqual(["intro.rsong.json", "notes.txt"]);
+          expect((await fs.readFile("/Songs (Copy)/notes.txt")).payload).toEqual({ encoding: "text", data: "Remember the bridge." });
+        },
+      },
+      {
+        name: "gives the copy the name asked for",
+        input: { path: "/Songs/notes.txt", name: "ideas.txt" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { path: "/Songs/ideas.txt" } }),
+      },
+      {
+        name: "refuses a name asked for that is taken, and copies nothing",
+        input: { path: "/Songs/notes.txt", name: "intro.rsong.json" },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect(fs.list("/Songs").total).toBe(2);
+        },
+      },
+      {
+        // The way to a file of one's own from a locked one: the copy can be changed, the original stays as it is.
+        name: "copies a locked file, and the copy is not locked",
+        input: { path: "/Character ROMs/pet.chr" },
+        arrange: async () => {
+          await fs.setLocked("/Character ROMs/pet.chr", true);
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { path: "/Character ROMs/pet (Copy).chr", locked: false } });
+          expect(fs.stat("/Character ROMs/pet.chr")?.locked).toBe(true);
+        },
+      },
+    ],
     files_delete_item: [
       {
         name: "deletes a file once the user confirms, and says so",

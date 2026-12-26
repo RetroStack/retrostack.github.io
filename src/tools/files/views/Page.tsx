@@ -18,6 +18,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageLayout } from "@/layout/PageLayout";
 import { ChangeTypeModal, type ChangeTypeModalProps } from "@/tools/files/views/components/ChangeTypeModal";
+import { MoveModal } from "@/tools/files/views/components/MoveModal";
 import { UploadModal } from "@/tools/files/views/components/UploadModal";
 import { StorageFallbackNotice } from "@/core/library/components/StorageFallbackNotice";
 import { Button } from "@/core/components/Button";
@@ -62,6 +63,7 @@ export function Page({ fs: provided }: PageProps = {}) {
   const [pendingDelete, setPendingDelete] = useState<VfsNode | null>(null);
   const [typeTarget, setTypeTarget] = useState<ChangeTypeModalProps["target"]>(null);
   const [uploading, setUploading] = useState(false);
+  const [moving, setMoving] = useState<VfsNode | null>(null);
 
   const isSearching = query.trim().length > 0 || typeId !== null;
   /*
@@ -163,6 +165,29 @@ export function Page({ fs: provided }: PageProps = {}) {
       showToast(failureText(cause, "That could not be deleted.", `delete "${target.path}"`), "error");
     }
   }, [actions, pendingDelete, browser, showToast]);
+
+  const submitMove = useCallback(
+    async (folderPath: string) => {
+      if (!actions || !moving) return;
+      const target = moving;
+      setMoving(null);
+      try {
+        await actions.move(target, folderPath);
+      } catch (cause) {
+        showToast(failureText(cause, "That could not be moved.", `move "${target.path}" to "${folderPath}"`), "error");
+      }
+    },
+    [actions, moving, showToast],
+  );
+
+  const duplicate = useCallback(async () => {
+    if (!actions || !selected) return;
+    try {
+      await actions.duplicate(selected);
+    } catch (cause) {
+      showToast(failureText(cause, "That could not be duplicated.", `duplicate "${selected.path}"`), "error");
+    }
+  }, [actions, selected, showToast]);
 
   // Change Type: the types offered are those that hold what the file holds, which is read from the file.
   const askForType = useCallback(async () => {
@@ -296,6 +321,8 @@ export function Page({ fs: provided }: PageProps = {}) {
               onOpen={openInTool}
               onDownload={download}
               onRename={() => setNameModal("rename")}
+              onMove={() => setMoving(selected)}
+              onDuplicate={duplicate}
               onChangeType={askForType}
               onDelete={() => setPendingDelete(selected)}
               onToggleLock={() => setFlag("lock")}
@@ -318,6 +345,8 @@ export function Page({ fs: provided }: PageProps = {}) {
       />
 
       <ChangeTypeModal target={typeTarget} onSubmit={submitType} onClose={() => setTypeTarget(null)} />
+
+      {fs && <MoveModal node={moving} fs={fs} onSubmit={submitMove} onClose={() => setMoving(null)} />}
 
       {actions && <UploadModal isOpen={uploading} folder={browser.path} onUpload={actions.upload} onClose={() => setUploading(false)} />}
 

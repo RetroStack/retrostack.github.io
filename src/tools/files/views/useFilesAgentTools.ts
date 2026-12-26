@@ -151,6 +151,16 @@ export function useFilesAgentTools(state: FilesAgentState): void {
         if (pinned !== undefined && pinned !== node.isPinned) node = await actions.setPinned(node, pinned);
         return describeNode(node);
       },
+      files_move_item: async ({ path, to }) => {
+        const node = item(path);
+        const target = item(to);
+        if (target.kind !== "folder") throw new AgentToolError("conflict", `${to} is a file, not a folder.`);
+        if (node.readOnly) throw new AgentToolError("conflict", FILES_REASONS.moveBuiltIn);
+        if (node.locked) throw new AgentToolError("conflict", `${node.name} is locked; unlock it first with files_set_flags.`);
+        if (target.path === (parentOf(node.path) ?? "/")) return { ...describeNode(node), unchanged: true };
+        return describeNode(await open().actions.move(node, target.path));
+      },
+      files_duplicate_item: async ({ path, name }) => describeNode(await open().actions.duplicate(item(path), name)),
       files_upload_file: async ({ folder, file: argument, name: asName, type: asked, width, height }) => {
         const target = item(folder);
         if (target.kind !== "folder") throw new AgentToolError("conflict", `${folder} is a file, not a folder.`);

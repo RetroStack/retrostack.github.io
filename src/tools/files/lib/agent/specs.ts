@@ -112,6 +112,27 @@ export const filesSetFlags = defineAgentTool({
   untrustedOutput: true,
 });
 
+export const filesMoveItem = defineAgentTool({
+  name: "files_move_item",
+  title: "Move a file or folder",
+  description: "Move a file or folder into another folder, as Move does. A folder goes with what it holds. Nothing there is replaced: an item of the same name in that folder refuses the move. Built-in and locked files stay where they are.",
+  inputSchema: s.object({ path: path("The file or folder to move"), to: path("The folder to move it into") }, { required: ["path", "to"] }),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
+export const filesDuplicateItem = defineAgentTool({
+  name: "files_duplicate_item",
+  title: "Duplicate a file or folder",
+  description: "Copy a file or folder beside itself, as Duplicate does. A folder is copied with everything in it. The copy is named \"<name> (Copy)\" unless name says otherwise, and is the user's own, unlocked, whatever the original was.",
+  inputSchema: s.object(
+    { path: path("The file or folder to copy"), name: s.string({ minLength: 1, maxLength: 255, description: "The copy's name (default: \"<name> (Copy)\"); refused when taken" }) },
+    { required: ["path"] },
+  ),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
 export const filesUploadFile = defineAgentTool({
   name: "files_upload_file",
   title: "Upload a file",
@@ -180,6 +201,8 @@ export const FILES_SPECS = [
   filesRenameItem,
   filesDeleteItem,
   filesSetFlags,
+  filesMoveItem,
+  filesDuplicateItem,
   filesUploadFile,
   filesSetType,
   filesOpenItem,
