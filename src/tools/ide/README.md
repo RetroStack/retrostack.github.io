@@ -291,6 +291,8 @@ Reads the BASIC interpreter's variable storage each time the machine pauses and 
 
 Each emulated machine uses the display appropriate to its original hardware. The IDE renders these using canvas elements and SVG graphics.
 
+The Emulator panel's Screenshot and Record buttons take a picture, and a video, of a screen that is drawn as one: the TRS-80's, the Apple I's and the Commodore 64's. The front panels, the trainers' digits and the terminals are drawn in the page itself, so on those machines the two buttons are not offered and say why.
+
 ### Video RAM Displays
 
 - **TRS-80 Screen** — Renders the 64x16 character display by reading video RAM and drawing each character using the TRS-80 character ROM. Supports the optional lowercase modification and multiple character ROM banks (including Kana, GenDon, Teletext, and other alternate character sets).

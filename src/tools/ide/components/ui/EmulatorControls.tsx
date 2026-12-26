@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { triggerDownload } from "@/core/lib/download";
-import { captureScreen } from "@/tools/ide/lib/screenshot";
+import { captureScreen, NO_SCREEN_TO_CAPTURE, screenCanvas } from "@/tools/ide/lib/screenshot";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
@@ -17,6 +17,25 @@ const NO_SCREEN = "No emulator screen to capture.";
 const CANNOT_RECORD = "Screen recording is not supported in this browser.";
 
 const sayError = (message: string) => useToastStore.getState().addToast(message, "error");
+
+/**
+ * Whether a screen that can be captured is on the page.
+ *
+ * Watched, not asked once: the display is another component's to draw, and a
+ * machine switch puts a different one there. Only what is added to the page
+ * and taken from it is watched, which is how a display comes and goes.
+ */
+function useHasScreen(): boolean {
+  const [hasScreen, setHasScreen] = useState(false);
+  useEffect(() => {
+    const look = () => setHasScreen(screenCanvas() !== null);
+    look();
+    const observer = new MutationObserver(look);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
+  return hasScreen;
+}
 
 /**
  * What the field an on-screen keyboard types into holds when nothing is being
@@ -121,6 +140,8 @@ export default function EmulatorControls() {
   // A touch screen has no keys to press: where the machine takes typing, a keyboard is offered.
   const isTouchScreen = useIsTouchScreen();
   const typeText = useActionsStore((s) => s.onTypeText);
+  // A screenshot and a recording are of a screen drawn as a picture. Most of the machines have none.
+  const hasScreen = useHasScreen();
   const [recording, setRecording] = useState(false);
   /** The recording in hand: its recorder, and the stream it is fed from. */
   const recordingRef = useRef<{ recorder: MediaRecorder; stream: MediaStream } | null>(null);
@@ -144,7 +165,7 @@ export default function EmulatorControls() {
       setRecording(false);
       return;
     }
-    const canvas = document.querySelector("canvas[data-emulator-display]") as HTMLCanvasElement | null;
+    const canvas = screenCanvas();
     if (!canvas) return sayError(NO_SCREEN);
     // WebM was asked for by name: where a browser cannot make one the
     // recorder's constructor throws, and the button did nothing.
@@ -182,8 +203,10 @@ export default function EmulatorControls() {
       {/* Screenshot */}
       <button
         onClick={handleScreenshot}
-        className="w-5 h-5 flex items-center justify-center rounded text-text-muted hover:bg-retro-purple/30 hover:text-text-secondary"
-        title="Save screenshot"
+        disabled={!hasScreen}
+        aria-label="Save Screenshot"
+        className="w-5 h-5 flex items-center justify-center rounded text-text-muted hover:bg-retro-purple/30 hover:text-text-secondary disabled:opacity-30 disabled:hover:bg-transparent"
+        title={hasScreen ? "Save screenshot" : NO_SCREEN_TO_CAPTURE}
       >
         <svg width={12} height={12} viewBox="0 0 16 16" fill="currentColor">
           <rect x={1} y={3} width={14} height={11} rx={2} fill="none" stroke="currentColor" strokeWidth={1.5} />
@@ -195,10 +218,13 @@ export default function EmulatorControls() {
       {/* Screen recording */}
       <button
         onClick={handleToggleRecording}
-        className={`w-5 h-5 flex items-center justify-center rounded ${
+        // A recording in hand can always be stopped, and is kept, whatever has become of its screen.
+        disabled={!hasScreen && !recording}
+        aria-label={recording ? "Stop Recording" : "Record Screen"}
+        className={`w-5 h-5 flex items-center justify-center rounded disabled:opacity-30 disabled:hover:bg-transparent ${
           recording ? "text-status-error bg-status-error/15" : "text-text-muted hover:bg-retro-purple/30 hover:text-text-secondary"
         }`}
-        title={recording ? "Stop recording" : "Record screen"}
+        title={recording ? "Stop recording" : hasScreen ? "Record screen" : NO_SCREEN_TO_CAPTURE}
       >
         {recording ? (
           <svg width={10} height={10} viewBox="0 0 10 10">

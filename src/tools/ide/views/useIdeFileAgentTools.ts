@@ -16,7 +16,9 @@ import { builtBinaryFile, noBinaryToDownload, openSavedProgram, openShare, progr
 import { exportProjectAsZip } from "@/tools/ide/lib/project-export";
 import { activeProjectWithEdits, deleteProject, deleteProjectFile, openProjectFile, selectProject } from "@/tools/ide/lib/project-files";
 import { importProjectArchive, projectArchiveName } from "@/tools/ide/lib/project-transfer";
-import { captureScreen } from "@/tools/ide/lib/screenshot";
+import { captureScreen, NO_SCREEN_TO_CAPTURE } from "@/tools/ide/lib/screenshot";
+import { PANEL_IDS } from "@/tools/ide/lib/default-layout";
+import { useLayoutStore } from "@/tools/ide/store/layout-store";
 import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
 import { DAMAGED_SHARE_LINK, readShareHash } from "@/tools/ide/lib/url-share";
 import { URL_LENGTH_MESSAGES } from "@/core/lib/storage/sharingUtils";
@@ -94,7 +96,14 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
           }
           case "screenshot": {
             const blob = await captureScreen();
-            if (!blob) throw new AgentToolError("conflict", "The emulator's display is not on screen; open the Emulator panel with ide_set_view.");
+            if (!blob) {
+              // With the panel open and still no screen, the machine has none: its display is read, not pictured.
+              const panelOpen = useLayoutStore.getState().getVisiblePanelIds().includes(PANEL_IDS.EMULATOR_DISPLAY);
+              throw new AgentToolError(
+                "conflict",
+                panelOpen ? `${NO_SCREEN_TO_CAPTURE} ide_read_output with device screen reads it.` : "The emulator's display is not on screen; open the Emulator panel with ide_set_view.",
+              );
+            }
             return fileOutput(new Uint8Array(await blob.arrayBuffer()), { name: `screenshot-${Date.now()}.png`, type: "image/png", download });
           }
           case "share_link": {

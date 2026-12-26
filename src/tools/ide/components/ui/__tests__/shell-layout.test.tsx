@@ -140,7 +140,8 @@ describe("SmallScreenDock", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: PANEL_LABELS[PANEL_IDS.EMULATOR_DISPLAY] }));
 
-    expect(screen.getByTitle("Save screenshot")).toBeInTheDocument();
+    // By its name: what its tooltip says depends on whether the machine has a screen.
+    expect(screen.getByRole("button", { name: "Save Screenshot" })).toBeInTheDocument();
     expect(screen.queryByTitle("Assemble (Ctrl+B)")).not.toBeInTheDocument();
   });
 

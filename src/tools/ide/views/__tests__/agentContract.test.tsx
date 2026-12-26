@@ -537,9 +537,30 @@ runAgentContracts({
         },
       },
       {
-        name: "says when there is no display to capture",
+        // The Altair's display is its front panel: lamps and switches, drawn in the page. It was told to open the panel that was open.
+        name: "says a machine with no screen has none to capture, and what reads its display instead",
         input: { kind: "screenshot" },
-        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
+        assert: (outcome) =>
+          expect(outcome).toEqual({
+            ok: false,
+            error: {
+              code: "conflict",
+              message: "This machine has no screen to capture: its display is drawn as digits, lamps or text. ide_read_output with device screen reads it.",
+            },
+          }),
+      },
+      {
+        name: "says to open the Emulator panel where that is why no screen is on the page",
+        input: { kind: "screenshot" },
+        arrange: async ({ call }) => {
+          const view = (await call("ide_set_view", { toggle: "emulator" })) as Outcome;
+          expect(result(view).panels).not.toContain("emulator-display");
+        },
+        assert: (outcome) =>
+          expect(outcome).toEqual({
+            ok: false,
+            error: { code: "conflict", message: "The emulator's display is not on screen; open the Emulator panel with ide_set_view." },
+          }),
       },
     ],
 

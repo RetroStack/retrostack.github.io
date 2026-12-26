@@ -4772,3 +4772,11 @@ Landed early, as the part needed before Phase 2:
   `ide_control` and `ide_build` add `audio: "needs-user-gesture"`
   and a note, and the user is asked for the click. The machine
   runs all the same. It ran, and was silent, with nothing said.
+- The IDE's Screenshot and Record buttons are not offered on a
+  machine with no screen to capture, and say why: eight of the
+  machines show digits, lamps or terminal text, and both buttons
+  answered with an error at each press. A recording in hand can
+  still be stopped and is kept. For agents: `ide_export_file` with
+  `kind: "screenshot"` says a machine has no screen, and that
+  `ide_read_output` reads its display, where it said to open a
+  panel that was open.

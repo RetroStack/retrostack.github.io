@@ -24,6 +24,12 @@ import KeyboardMapPanel from "@/tools/ide/components/emulator/KeyboardMapPanel";
 import { PanelBoundary } from "@/tools/ide/components/ui/PanelBoundary";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { downloads } from "@/core/lib/__tests__/moduleMocks";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { registerAllUiPlugins } from "@/tools/ide/components/emulator/register-ui-plugins";
+import { displayRegistry } from "@/tools/ide/components/emulator/display-registry";
+import { installScreenCanvas, uninstallScreenCanvas } from "@/tools/ide/testing/screen-canvas";
+import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 
 jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 
@@ -454,13 +460,100 @@ describe("EmulatorControls", () => {
     Object.defineProperty(globalThis, "MediaRecorder", { value: undefined, configurable: true, writable: true });
   });
 
-  it("says there is no screen to capture when none is on the page, where it did nothing at all", () => {
-    render(<EmulatorControls />);
+  /*
+   * A screenshot and a recording are of a screen drawn as a picture. Eight of
+   * the machines show digits, lamps or terminal text, drawn in the page: on
+   * those both buttons were there to press, and answered with an error each
+   * time. They are not offered there, and say why.
+   */
+  describe("where no screen is on the page", () => {
+    const WHY = "This machine has no screen to capture: its display is drawn as digits, lamps or text.";
+    const shot = () => screen.getByRole("button", { name: "Save Screenshot" });
+    const record = () => screen.getByRole("button", { name: "Record Screen" });
 
-    fireEvent.click(screen.getByTitle("Save screenshot"));
+    it("offers neither a screenshot nor a recording, and says why", () => {
+      render(<EmulatorControls />);
 
-    expect(downloads).toHaveLength(0);
-    return waitFor(() => expect(errors()).toEqual(["No emulator screen to capture."]));
+      expect(shot()).toBeDisabled();
+      expect(record()).toBeDisabled();
+      expect(shot()).toHaveAttribute("title", WHY);
+      expect(record()).toHaveAttribute("title", WHY);
+    });
+
+    it("does nothing when pressed all the same", () => {
+      render(<EmulatorControls />);
+
+      fireEvent.click(shot());
+      fireEvent.click(record());
+
+      expect(downloads).toHaveLength(0);
+      expect(errors()).toEqual([]);
+    });
+
+    it("offers both as soon as a screen is there, and neither again when it goes: a machine switch changes the display", async () => {
+      render(<EmulatorControls />);
+      expect(shot()).toBeDisabled();
+
+      const canvas = addDisplayCanvas();
+      await waitFor(() => expect(shot()).toBeEnabled());
+      expect(record()).toBeEnabled();
+      expect(shot()).toHaveAttribute("title", "Save screenshot");
+      expect(record()).toHaveAttribute("title", "Record screen");
+
+      canvas.remove();
+      await waitFor(() => expect(shot()).toBeDisabled());
+      expect(record()).toBeDisabled();
+    });
+
+    it("keeps the way to stop a recording in hand, though its screen goes", async () => {
+      const { made } = fakeRecording();
+      render(<EmulatorControls />);
+      fireEvent.click(screen.getByTitle("Record screen"));
+
+      document.querySelectorAll("canvas[data-emulator-display]").forEach((c) => c.remove());
+      await waitFor(() => expect(shot()).toBeDisabled());
+
+      const stop = screen.getByRole("button", { name: "Stop Recording" });
+      expect(stop).toBeEnabled();
+      fireEvent.click(stop);
+      expect(made).toEqual([{ mimeType: "video/webm", stopped: 1 }]);
+      expect(downloads.map((download) => download.name)).toEqual([expect.stringMatching(/^recording-\d+\.webm$/)]);
+    });
+  });
+
+  describe("beside a machine's own display", () => {
+    const MACHINES = path.join(process.cwd(), "src/tools/ide/lib/machines");
+    const machine = (id: string) => JSON.parse(readFileSync(path.join(MACHINES, `${id}.json`), "utf8")) as MachineConfig;
+
+    beforeAll(registerAllUiPlugins);
+    beforeEach(installScreenCanvas);
+    afterEach(uninstallScreenCanvas);
+
+    function beside(id: string) {
+      const config = machine(id);
+      const Display = displayRegistry.resolve(config.id, config.display?.type)!;
+      render(
+        <>
+          <Display displayBuffer={null} displayConfig={config.display} cpuState={{}} running={false} phosphorType="green" screenScale={1} />
+          <EmulatorControls />
+        </>,
+      );
+    }
+
+    it.each(["sbc85", "swtpc6800", "kim1", "mpf1", "sdk85", "et3400", "altair8800", "imsai8080"])("offers neither on the %s, whose display is drawn in the page", async (id) => {
+      beside(id);
+
+      await waitFor(() => expect(screen.getByRole("button", { name: "Save Screenshot" })).toBeDisabled());
+      expect(screen.getByRole("button", { name: "Record Screen" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Save Screenshot" })).toHaveAttribute("title", expect.stringMatching(/^This machine has no screen to capture/));
+    });
+
+    it.each(["trs80-model1", "c64", "apple1"])("offers both on the %s, which has a screen", async (id) => {
+      beside(id);
+
+      await waitFor(() => expect(screen.getByRole("button", { name: "Save Screenshot" })).toBeEnabled());
+      expect(screen.getByRole("button", { name: "Record Screen" })).toBeEnabled();
+    });
   });
 
   it("downloads a PNG of the screen", async () => {
@@ -553,13 +646,6 @@ describe("EmulatorControls", () => {
     expect(screen.getByTitle("Record screen")).toBeInTheDocument();
   });
 
-  it("says there is no screen to record when none is on the page", () => {
-    render(<EmulatorControls />);
-
-    fireEvent.click(screen.getByTitle("Record screen"));
-
-    expect(errors()).toEqual(["No emulator screen to capture."]);
-  });
 });
 
 describe("a dock panel that crashes", () => {
