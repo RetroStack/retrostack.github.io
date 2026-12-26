@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ErrorBoundary } from "@/core/components/ErrorBoundary";
+import { FileStorePageWrapper } from "@/core/components/ToolPageWrapper";
 import { Page as ImportView } from "@/tools/schematics/views/import/Page";
 
 export const metadata: Metadata = {
@@ -9,8 +10,10 @@ export const metadata: Metadata = {
 
 export default function ImportProjectPage() {
   return (
-    <ErrorBoundary subject="the KiCad project import">
-      <ImportView />
-    </ErrorBoundary>
+    <FileStorePageWrapper>
+      <ErrorBoundary subject="the KiCad project import">
+        <ImportView />
+      </ErrorBoundary>
+    </FileStorePageWrapper>
   );
 }

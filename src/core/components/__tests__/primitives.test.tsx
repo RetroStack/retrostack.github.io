@@ -8,14 +8,15 @@
  * the drawer's handle reports to a screen reader, and that the corruption
  * dialog appears when — and only when — the tool says the database is broken.
  */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Card, CardHeader, CardTitle, CardContent } from "../Card";
 import { OnboardingTour } from "../OnboardingTour";
 import { PullUpDrawer } from "../PullUpDrawer";
 import { SelectionModeBar } from "../SelectionModeBar";
 import { Slider } from "../Slider";
 import { TabbedPanel } from "../TabbedPanel";
-import { ToolPageWrapper } from "../ToolPageWrapper";
+import { FileStorePageWrapper, ToolPageWrapper } from "../ToolPageWrapper";
+import { sharedDatabaseCorruption } from "@/core/lib/storage/corruption";
 import type { ToolConfig } from "@/core/lib/toolConfig/types";
 import type { OnboardingStep } from "@/core/hooks/useOnboarding";
 import { resetFileSystem } from "@/core/vfs/lib/instance";
@@ -516,7 +517,8 @@ describe("ToolPageWrapper", () => {
     );
 
     expect(screen.getByText("the tool")).toBeInTheDocument();
-    expect(screen.queryByRole("dialog")).toBeNull();
+    // The recovery dialog is an alert dialog: asking for a plain one found nothing whether it was open or not.
+    expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
   it("raises the corruption dialog, saying what this tool's reset deletes, and resets on request", async () => {
@@ -604,5 +606,77 @@ describe("ToolPageWrapper", () => {
       </ToolPageWrapper>,
     );
     expect(screen.queryByRole("button", { name: "Download Everything in Files" })).toBeNull();
+  });
+});
+
+/*
+ * The file store reports damage from any file operation, and only the pages
+ * with a tool configuration showed the dialog that recovers from it. Files
+ * itself, and the KiCad Viewer's library, file view and import, went on over
+ * a store that had said it was damaged, each failing in its own words.
+ */
+describe("FileStorePageWrapper", () => {
+  beforeEach(() => (resetFileSystem as jest.Mock).mockClear());
+
+  afterEach(() => {
+    act(() => sharedDatabaseCorruption.clear());
+    mockStale.state = { isStale: false };
+  });
+
+  it("renders the page and stays out of the way while the stores are sound", () => {
+    render(
+      <FileStorePageWrapper>
+        <div>the files</div>
+      </FileStorePageWrapper>,
+    );
+
+    expect(screen.getByText("the files")).toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("raises the dialog when the file store reports damage, with the file store's reset and what it deletes", async () => {
+    render(
+      <FileStorePageWrapper>
+        <div>the files</div>
+      </FileStorePageWrapper>,
+    );
+
+    act(() => sharedDatabaseCorruption.setCorrupted("The backing store is damaged", "files"));
+
+    expect(screen.getByText("Error: The backing store is damaged")).toBeInTheDocument();
+    expect(screen.getByText(/every file and folder in Files/i)).toBeInTheDocument();
+    // What the reset deletes is the files: the way to take them away first is in the dialog.
+    expect(screen.getByRole("button", { name: "Download Everything in Files" })).toBeInTheDocument();
+    // The page stays behind it.
+    expect(screen.getByText("the files")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /reset database/i }));
+    await waitFor(() => expect(resetFileSystem).toHaveBeenCalledTimes(1));
+  });
+
+  // These pages keep nothing but files: there is no other reset to offer, whoever reported the fault.
+  it("offers the same reset for a fault the shared database reported", async () => {
+    act(() => sharedDatabaseCorruption.setCorrupted("Database appears to be corrupted and cannot be opened."));
+    render(
+      <FileStorePageWrapper>
+        <div>the files</div>
+      </FileStorePageWrapper>,
+    );
+
+    expect(screen.getByText(/every file and folder in Files/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Download Everything in Files" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /reset database/i }));
+    await waitFor(() => expect(resetFileSystem).toHaveBeenCalledTimes(1));
+  });
+
+  it("says to reload once another tab has changed the database, as a tool's page does", () => {
+    mockStale.state = { isStale: true, message: "RetroStack was updated in another tab." };
+    render(
+      <FileStorePageWrapper>
+        <div>the files</div>
+      </FileStorePageWrapper>,
+    );
+
+    expect(screen.getByText("RetroStack was updated in another tab.")).toBeInTheDocument();
   });
 });

@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { Page as FilesView } from "@/tools/files/views/Page";
 import { ErrorBoundary } from "@/core/components/ErrorBoundary";
+import { FileStorePageWrapper } from "@/core/components/ToolPageWrapper";
 
 export const metadata: Metadata = {
   title: "Files",
@@ -10,8 +11,10 @@ export const metadata: Metadata = {
 
 export default function FilesPage() {
   return (
-    <ErrorBoundary subject="the file browser">
-      <FilesView />
-    </ErrorBoundary>
+    <FileStorePageWrapper>
+      <ErrorBoundary subject="the file browser">
+        <FilesView />
+      </ErrorBoundary>
+    </FileStorePageWrapper>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ErrorBoundary } from "@/core/components/ErrorBoundary";
+import { FileStorePageWrapper } from "@/core/components/ToolPageWrapper";
 import { Page as ProjectLibrary } from "@/tools/schematics/views/Page";
 
 export const metadata: Metadata = {
@@ -9,8 +10,11 @@ export const metadata: Metadata = {
 
 export default function SchematicsPage() {
   return (
-    <ErrorBoundary subject="the project library">
-      <ProjectLibrary />
-    </ErrorBoundary>
+    // The library lists the projects kept in Files beside the hosted ones.
+    <FileStorePageWrapper>
+      <ErrorBoundary subject="the project library">
+        <ProjectLibrary />
+      </ErrorBoundary>
+    </FileStorePageWrapper>
   );
 }

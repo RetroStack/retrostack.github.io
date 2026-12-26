@@ -7,6 +7,9 @@
  * - A reload banner once another tab has upgraded or reset the database
  *
  * This wrapper should be used in route files (app/) to wrap tool page views.
+ * A page that keeps nothing but files (Files itself, the KiCad Viewer) has no
+ * tool configuration to give it: `FileStorePageWrapper` is the same dialog and
+ * banner for those, with the file store's reset.
  *
  * @module core/components/ToolPageWrapper
  *
@@ -33,6 +36,8 @@ import type { ToolConfig } from "@/core/lib/toolConfig/types";
 import { ToolProvider, useToolConfig, useToolDatabaseCorruption } from "@/core/hooks/useToolContext";
 import { DatabaseCorruptionDialog } from "@/core/components/dialogs/DatabaseCorruptionDialog";
 import { ReloadBanner } from "@/core/components/ReloadBanner";
+import { useDatabaseCorruption } from "@/core/hooks/useDatabaseCorruption";
+import { sharedDatabaseCorruption, type CorruptionCallback, type CorruptionState } from "@/core/lib/storage/corruption";
 import { staleTab, type StaleTabState } from "@/core/lib/storage/staleTab";
 import { FILE_SYSTEM_RESET_EFFECTS, resetFileSystem } from "@/core/vfs/lib/instance";
 import { downloadEverything } from "@/core/vfs/lib/archive";
@@ -46,34 +51,74 @@ export interface ToolPageWrapperProps {
 
 const NOT_STALE: StaleTabState = { isStale: false };
 
-/**
- * Internal component that renders the page content and corruption dialog.
- * Must be used within ToolProvider to access tool context.
- */
-function ToolPageContent({ children }: { children: ReactNode }) {
-  const config = useToolConfig();
-  const { isCorrupted, errorMessage, source } = useToolDatabaseCorruption();
-  const stale = useSyncExternalStore(staleTab.subscribe, staleTab.getState, () => NOT_STALE);
+/** A tool's own reset: what it runs, and what the dialog says it deletes. */
+interface OwnReset {
+  run: () => Promise<void>;
+  effects: readonly string[];
+}
 
-  // A fault the file store reported is fixed by the file store's reset. The
-  // tool's own never touches those stores: it ran, reloaded, and the same
-  // dialog came back. Both reload the page when they are done.
-  const fromFiles = source === "files";
-  const handleReset = () => (fromFiles ? resetFileSystem() : config.databaseHandlers.resetDatabase());
+/**
+ * The page, the reload banner for a tab left behind, and the corruption
+ * dialog with the reset that can fix the fault.
+ *
+ * A fault the file store reported is fixed by the file store's reset. A
+ * tool's own never touches those stores: it ran, reloaded, and the same
+ * dialog came back. A page with no reset of its own keeps nothing but files,
+ * so the file store's is the one it offers whoever reported the fault. That
+ * reset deletes the files, so the dialog offers them as a download first; a
+ * tool's own deletes snapshots and recovery copies, and leaves them. Every
+ * reset reloads the page when it is done.
+ */
+function PageWithStorageFaults({ corruption, ownReset, children }: { corruption: CorruptionState; ownReset: OwnReset | null; children: ReactNode }) {
+  const stale = useSyncExternalStore(staleTab.subscribe, staleTab.getState, () => NOT_STALE);
+  const reset = corruption.source === "files" ? null : ownReset;
 
   return (
     <>
       {children}
       {stale.isStale && stale.message && <ReloadBanner message={stale.message} />}
       <DatabaseCorruptionDialog
-        isOpen={isCorrupted}
-        errorMessage={errorMessage}
-        onReset={handleReset}
-        resetEffects={fromFiles ? FILE_SYSTEM_RESET_EFFECTS : config.resetEffects}
-        // The file store's reset deletes the files. A tool's own deletes snapshots and recovery copies, and leaves them.
-        onDownloadFiles={fromFiles ? downloadEverything : undefined}
+        isOpen={corruption.isCorrupted}
+        errorMessage={corruption.errorMessage}
+        onReset={reset ? reset.run : () => resetFileSystem()}
+        resetEffects={reset ? reset.effects : FILE_SYSTEM_RESET_EFFECTS}
+        onDownloadFiles={reset ? undefined : downloadEverything}
       />
     </>
+  );
+}
+
+/**
+ * Internal component that renders the page content and corruption dialog.
+ * Must be used within ToolProvider to access tool context.
+ */
+function ToolPageContent({ children }: { children: ReactNode }) {
+  const config = useToolConfig();
+  const corruption = useToolDatabaseCorruption();
+
+  return (
+    <PageWithStorageFaults corruption={corruption} ownReset={{ run: () => config.databaseHandlers.resetDatabase(), effects: config.resetEffects }}>
+      {children}
+    </PageWithStorageFaults>
+  );
+}
+
+const SHARED_DATABASE_HANDLERS = {
+  onDatabaseCorruption: (callback: CorruptionCallback) => sharedDatabaseCorruption.subscribe(callback),
+  getDatabaseCorruptionState: () => sharedDatabaseCorruption.getState(),
+};
+
+/**
+ * The wrapper for a page that keeps nothing but files: the corruption dialog
+ * with the file store's reset, and the reload banner. It takes no
+ * configuration, so a route that exports `metadata` can render it as it is.
+ */
+export function FileStorePageWrapper({ children }: { children: ReactNode }) {
+  const corruption = useDatabaseCorruption(SHARED_DATABASE_HANDLERS);
+  return (
+    <PageWithStorageFaults corruption={corruption} ownReset={null}>
+      {children}
+    </PageWithStorageFaults>
   );
 }
 

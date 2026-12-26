@@ -4487,3 +4487,10 @@ Landed early, as the part needed before Phase 2:
   page with a part in the corpus has Open in Datasheets and Open in
   Substitution Finder, and an agent's list of fits carries the
   catalogue page it was missing.
+- Files and the KiCad Viewer recover from a damaged file store. The
+  file store reports damage from any file operation, and only the two
+  ROM editors and Chiptune Studio showed the dialog that recovers from
+  it. Files, and the KiCad Viewer's library, file view and import, read
+  the same store and went on over it, each failing in its own words.
+  They show the dialog now, with the file store's reset, what it
+  deletes, and the download of everything in Files to take first.
