@@ -164,17 +164,27 @@ see item 1.
 
 ---
 
-## 7. Library export has no importer
+## 7. Library export has no importer — closed
 
-Two mutually incompatible export shapes exist and **neither has a reader**:
+Both export shapes now have a reader, `character-editor/lib/import/jsonImport.ts`,
+behind the import hub's JSON Export card (`/tools/character-rom-editor/import/json`)
+and the agent's `charrom_import_json`:
 
-- `character-editor/lib/export/jsonExport.ts:102` — `version: string` (`"1.0"`)
-- `character-editor/views/export-all/Page.tsx:37` — `version: number` (`1`),
-  plus `exportedAt`
+- `character-editor/lib/export/jsonExport.ts` — `version: "1.0"`, each set as
+  rows of pixels
+- `character-editor/lib/export/exportAll.ts` — `version: 1`, each set as it is
+  stored (`SerializedCharacterSet`)
 
-The second dumps the internal `SerializedCharacterSet` shape, so any change to
-that type silently invalidates existing backups. Adding an import route needs a
-`format` discriminator so the two stop colliding on `version`.
+Both carry `"format": "retrostack-charsets"` (`lib/export/jsonFormat.ts`). The
+reader does not go by `version` or by `format` to tell the shapes apart: it
+reads a set by what it holds, so files written before the field was added are
+read too. The second shape is still the stored type, so a change to that type
+has to keep the reader reading what earlier builds wrote: its round-trip test
+(`lib/import/__tests__/jsonImport.test.ts`) is where that shows.
+
+The Binary ROM Editor's Export All (`retrostack-binary-documents`) has no
+importer yet.
+
 - **Three IDE features are started and not finished, and are kept.** The worker
   has an auto-RUN branch for a BASIC program just loaded (`loadBasicProgram`'s
   `autoRun`, which the page always sends as `false`): written as it stands it

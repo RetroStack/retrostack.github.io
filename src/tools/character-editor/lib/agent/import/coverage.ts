@@ -1,5 +1,5 @@
 /**
- * Every feature of the Character ROM Editor's import hub and its six
+ * Every feature of the Character ROM Editor's import hub and its seven
  * importers, and the agent tool that serves it. The pages' controls are
  * listed by hand.
  *
@@ -11,7 +11,7 @@ import type { AGENT_SURFACES } from "@/tools/character-editor/lib/agent/import/s
 
 type ToolName = SurfaceToolName<typeof AGENT_SURFACES>;
 
-type ImportHubFeature = "binary" | "image" | "font" | "bdf" | "psf" | "text" | "editor-return";
+type ImportHubFeature = "binary" | "image" | "font" | "bdf" | "psf" | "text" | "json" | "editor-return";
 
 const IMPORT_HUB_FEATURES: AgentCoverageMap<ImportHubFeature, ToolName> = {
   binary: { tool: "charrom_go_to", op: "import-binary" },
@@ -20,6 +20,7 @@ const IMPORT_HUB_FEATURES: AgentCoverageMap<ImportHubFeature, ToolName> = {
   bdf: { tool: "charrom_go_to", op: "import-bdf" },
   psf: { tool: "charrom_go_to", op: "import-psf" },
   text: { tool: "charrom_go_to", op: "import-text" },
+  json: { tool: "charrom_go_to", op: "import-json" },
   "editor-return": { excluded: "The links carry where the editor's Back button returns to; an agent opens the imported set itself from the importer's result." },
 };
 
@@ -130,6 +131,17 @@ const IMAGE_IMPORT_FEATURES: AgentCoverageMap<
   "grid-line-offset": { excluded: "The grid line offset moves the overlay drawn to line the grid up by eye; it changes nothing that is imported." },
 };
 
+/** The JSON importer is not a wizard: a file's sets are listed, chosen and saved. */
+const JSON_IMPORT_FEATURES: AgentCoverageMap<"upload" | "set-list" | "not-imported-list" | "choose-sets" | "import" | "choose-another-file" | "back-to-hub", ToolName> = {
+  upload: { tool: "charrom_import_json", op: "file" },
+  "set-list": { tool: "charrom_import_json", op: "preview" },
+  "not-imported-list": { tool: "charrom_import_json", op: "skipped" },
+  "choose-sets": { tool: "charrom_import_json", op: "sets" },
+  import: { tool: "charrom_import_json" },
+  "choose-another-file": { excluded: "Each call brings its own file; there is none held between calls to put down." },
+  "back-to-hub": { tool: "charrom_go_to", op: "import" },
+};
+
 export const AGENT_COVERAGE = {
   importHubFeatures: IMPORT_HUB_FEATURES,
   binaryImportFeatures: BINARY_IMPORT_FEATURES,
@@ -138,4 +150,5 @@ export const AGENT_COVERAGE = {
   psfImportFeatures: PSF_IMPORT_FEATURES,
   fontImportFeatures: FONT_IMPORT_FEATURES,
   imageImportFeatures: IMAGE_IMPORT_FEATURES,
+  jsonImportFeatures: JSON_IMPORT_FEATURES,
 };

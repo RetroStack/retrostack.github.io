@@ -187,6 +187,23 @@ export const charromImportImage = defineAgentTool({
 });
 
 /** The hub only leads to the importers. */
+export const charromImportJson = defineAgentTool({
+  name: "charrom_import_json",
+  title: "Import a JSON export",
+  description:
+    "Restore character sets from a JSON export: Export All's file, or the export wizard's JSON. Each set is saved as a new set under a free name, and nothing in the library is replaced; then the library opens. A set the file lists and cannot give is reported with the reason.",
+  inputSchema: s.object(
+    {
+      file: fileArgument("The .json export"),
+      sets: s.array(s.integer({ minimum: 1, maximum: 1000 }), { minItems: 1, maxItems: 1000, description: "The places, in the file, of the sets to import, from 1 (default: every set that can be)" }),
+      preview: s.boolean({ description: "Only list the sets the file holds, and those it cannot give, without saving" }),
+    },
+    { required: ["file"] },
+  ),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
 export const IMPORT_HUB_SPECS = [charromGoTo] as const;
 
 export const IMPORT_BINARY_SPECS = [charromImportBinary, charromGoTo] as const;
@@ -195,6 +212,7 @@ export const IMPORT_BDF_SPECS = [charromImportBdf, charromGoTo] as const;
 export const IMPORT_PSF_SPECS = [charromImportPsf, charromGoTo] as const;
 export const IMPORT_FONT_SPECS = [charromImportFont, charromGoTo] as const;
 export const IMPORT_IMAGE_SPECS = [charromImportImage, charromGoTo] as const;
+export const IMPORT_JSON_SPECS = [charromImportJson, charromGoTo] as const;
 
 export const AGENT_SURFACES = {
   "/tools/character-rom-editor/import": IMPORT_HUB_SPECS,
@@ -204,4 +222,5 @@ export const AGENT_SURFACES = {
   "/tools/character-rom-editor/import/psf": IMPORT_PSF_SPECS,
   "/tools/character-rom-editor/import/font": IMPORT_FONT_SPECS,
   "/tools/character-rom-editor/import/image": IMPORT_IMAGE_SPECS,
+  "/tools/character-rom-editor/import/json": IMPORT_JSON_SPECS,
 } satisfies AgentSurfaces;

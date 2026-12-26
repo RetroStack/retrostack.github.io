@@ -8,7 +8,7 @@ import { PageLayout } from "@/layout/PageLayout";
 import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
 import { IMPORT_HUB_SPECS } from "@/tools/character-editor/lib/agent/import/specs";
 import { CHARACTER_EDITOR_PATH } from "@/tools/character-editor/lib/library/setActions";
-import { FileWithLinesIcon } from "@/core/components/icons/FileIcons";
+import { FileWithLinesIcon, UploadIcon } from "@/core/components/icons/FileIcons";
 import { ChevronRightIcon } from "@/core/components/icons/NavigationIcons";
 import { MonitorIcon } from "@/core/components/icons/OnboardingIcons";
 import { CodeIcon } from "@/core/components/icons/TechIcons";
@@ -86,6 +86,13 @@ const IMPORT_OPTIONS: ImportOption[] = [
     ),
     href: `${CHARACTER_EDITOR_PATH}/import/text`,
     color: "violet",
+  },
+  {
+    title: "JSON Export",
+    description: "Restore sets from a file Export All saved, or from the export wizard's JSON.",
+    icon: <UploadIcon className="w-8 h-8" />,
+    href: `${CHARACTER_EDITOR_PATH}/import/json`,
+    color: "pink",
   },
 ];
 

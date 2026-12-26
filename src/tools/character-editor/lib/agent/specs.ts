@@ -24,7 +24,7 @@ const ORIGINS = ["built-in", "created", "binary", "text", "font", "image", "shar
 const SET_REF = s.string({ minLength: 1, maxLength: 200, description: "The set's id, or its exact name" });
 const DIMENSIONS = (description: string) => s.array(s.integer({ minimum: 1, maximum: 64 }), { maxItems: 64, description });
 
-export const CHARROM_PAGES = ["library", "add", "import", "import-binary", "import-image", "import-font", "import-bdf", "import-psf", "import-text", "export-all"] as const;
+export const CHARROM_PAGES = ["library", "add", "import", "import-binary", "import-image", "import-font", "import-bdf", "import-psf", "import-text", "import-json", "export-all"] as const;
 
 export const charromGoTo = defineAgentTool({
   name: "charrom_go_to",

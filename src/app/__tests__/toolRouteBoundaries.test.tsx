@@ -30,6 +30,7 @@ const ROUTES: [route: string, view: string, title: string, message: string][] = 
   ["character-rom-editor/import/bdf", "@/tools/character-editor/views/import/bdf/Page", "BDF Import Error", "The BDF import encountered an error."],
   ["character-rom-editor/import/binary", "@/tools/character-editor/views/import/binary/Page", "Binary ROM Import Error", "The binary ROM import encountered an error."],
   ["character-rom-editor/import/font", "@/tools/character-editor/views/import/font/Page", "Font Import Error", "The font import encountered an error."],
+  ["character-rom-editor/import/json", "@/tools/character-editor/views/import/json/Page", "JSON Import Error", "The JSON import encountered an error."],
   ["character-rom-editor/import/psf", "@/tools/character-editor/views/import/psf/Page", "PSF Import Error", "The PSF import encountered an error."],
   ["character-rom-editor/import/text", "@/tools/character-editor/views/import/text/Page", "Code Import Error", "The code import encountered an error."],
   ["character-rom-editor/shared", "@/tools/character-editor/views/shared/Page", "Shared Character Set Error", "That shared character set could not be opened."],

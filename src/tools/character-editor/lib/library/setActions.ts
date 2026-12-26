@@ -11,6 +11,8 @@
 import type { UseCharacterLibraryResult } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { type Character, type CharacterSet, type CharacterSetConfig, type CharacterSetMetadata } from "@/tools/character-editor/lib/types";
 import { newId } from "@/core/lib/id";
+import { errorMessage } from "@/core/lib/errors";
+import { formatCount } from "@/core/lib/utils/formatting";
 
 export const CHARACTER_EDITOR_PATH = "/tools/character-rom-editor";
 
@@ -42,6 +44,37 @@ export async function saveUnderFreeName(library: Pick<UseCharacterLibraryResult,
   const id = await library.save({ ...set, metadata: { ...set.metadata, name } });
   return { id, name };
 }
+
+/** A set read from a file, built when it is saved. */
+interface ReadSet {
+  position: number;
+  name: string;
+  build(): CharacterSet;
+}
+
+/**
+ * Saves the sets read from a JSON export, in the file's order, each as a new
+ * set under a free name. One that cannot be saved is reported and the rest go
+ * on: a backup is not all or nothing. Each is built only when its turn comes.
+ */
+export async function saveImportedSets(
+  library: Pick<UseCharacterLibraryResult, "save" | "nameExists">,
+  sets: readonly ReadSet[],
+): Promise<{ saved: { position: number; id: string; name: string }[]; failed: { position: number; name: string; reason: string }[] }> {
+  const saved: { position: number; id: string; name: string }[] = [];
+  const failed: { position: number; name: string; reason: string }[] = [];
+  for (const set of sets) {
+    try {
+      saved.push({ position: set.position, ...(await saveUnderFreeName(library, set.build())) });
+    } catch (error) {
+      failed.push({ position: set.position, name: set.name, reason: errorMessage(error, "It could not be saved") });
+    }
+  }
+  return { saved, failed };
+}
+
+/** What the JSON importer says once it has saved sets. */
+export const importedSetsMessage = (count: number) => `Imported ${formatCount(count, "character set")}`;
 
 /** The name a copy of a set is offered: the library's duplicate, the editor's Save As and Duplicate, and the agent's. */
 export const copyName = (name: string) => `${name} (Copy)`;

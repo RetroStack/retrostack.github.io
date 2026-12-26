@@ -4263,6 +4263,16 @@ Landed early, as the part needed before Phase 2:
   Export All and the export wizard's JSON format each carry
   `"format": "retrostack-charsets"` as their first field; their
   `version` fields stay as they were (1 and "1.0"), so files already
-  written and files written now are read alike. The reader for both
-  shapes is in place (`lib/import/jsonImport.ts`); its page and agent
-  tool follow.
+  written and files written now are read alike.
+- The Character ROM Editor imports its own JSON exports. A backup
+  made with Export All, or the export wizard's JSON, had no way back
+  in. The import hub has a JSON Export card: the page lists the sets
+  a file holds, all chosen to begin with, and saves each as a new set
+  under a free name, replacing nothing. A set the file lists and
+  cannot give (no pixels, a size no set can have) is named with the
+  reason and the rest are still offered; one that fails to save is
+  named and left on the page while the others are saved. A restored
+  set keeps its details, notes, pin and creation date, and is the
+  user's own whatever it was. For agents: `charrom_import_json`
+  (`preview` to list, `sets` to choose by place), and
+  `charrom_go_to` takes `import-json`.

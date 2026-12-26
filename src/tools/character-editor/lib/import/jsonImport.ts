@@ -23,6 +23,7 @@
 
 import { tryBase64ToBytes } from "@/core/lib/encoding/base64";
 import { newId } from "@/core/lib/id";
+import { fileTooLargeMessage } from "@/core/lib/utils/formatting";
 import { parseCharacterRom } from "@/core/lib/rom/codec";
 import { bytesPerCharacter } from "@/core/lib/rom/types";
 import { CHARSETS_JSON_FORMAT } from "@/tools/character-editor/lib/export/jsonFormat";
@@ -255,4 +256,15 @@ export function parseCharacterSetsJson(json: string, fileName: string): JsonImpo
     else result.sets.push(read);
   }
   return result;
+}
+
+/**
+ * The character sets of a JSON export file, as the importer's page and its
+ * agent tool both read it.
+ *
+ * @throws for a file over the size limit, before it is read, and what `parseCharacterSetsJson` throws.
+ */
+export async function readJsonExportFile(file: File): Promise<JsonImportResult> {
+  if (file.size > MAX_JSON_IMPORT_SIZE) throw new JsonImportError(fileTooLargeMessage(MAX_JSON_IMPORT_SIZE));
+  return parseCharacterSetsJson(await file.text(), file.name);
 }

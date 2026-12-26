@@ -36,7 +36,9 @@ import {
 import { getDefaultPsfImportOptions, getPsfFontInfo, psfToCharacters, type PsfImportOptions } from "@/tools/character-editor/lib/import/psfImport";
 import { getDefaultTextImportOptions, parseTextToCharacters } from "@/tools/character-editor/lib/import/textImport";
 import { importedSet, detailsWithDefaults } from "@/tools/character-editor/lib/library/newSets";
-import { CHARACTER_EDITOR_PATH, editHref, saveUnderFreeName } from "@/tools/character-editor/lib/library/setActions";
+import { CHARACTER_EDITOR_PATH, editHref, saveImportedSets, saveUnderFreeName } from "@/tools/character-editor/lib/library/setActions";
+import { readJsonExportFile } from "@/tools/character-editor/lib/import/jsonImport";
+import { formatCount } from "@/core/lib/utils/formatting";
 import type { BitDirection, ByteOrder, Character, CharacterSet, CharacterSetConfig, CharacterSetOrigin, PaddingDirection } from "@/tools/character-editor/lib/types";
 import { errorMessage } from "@/core/lib/errors";
 
@@ -382,4 +384,35 @@ export async function importImage(input: ImageImportInput, deps: ImportDeps) {
     },
     deps,
   );
+}
+
+export interface JsonImportInput {
+  file: FileArgument;
+  /** The places, in the file, of the sets to import; all that can be when left out. */
+  sets?: number[];
+  preview?: boolean;
+}
+
+/** The JSON importer: lists what an export holds, or saves its sets as the page's Import does and goes to the library. */
+export async function importJson(input: JsonImportInput, deps: ImportDeps) {
+  const file = await fileFrom(input.file);
+  const read = await reading(() => readJsonExportFile(file));
+  if (input.preview) {
+    return { sets: read.sets.map((set) => ({ position: set.position, name: set.name, characters: set.characterCount, width: set.config.width, height: set.config.height })), skipped: read.skipped };
+  }
+  let chosen = read.sets;
+  if (input.sets) {
+    const listed = read.sets.length + read.skipped.length;
+    chosen = input.sets.map((position) => {
+      const set = read.sets.find((candidate) => candidate.position === position);
+      if (set) return set;
+      const skipped = read.skipped.find((candidate) => candidate.position === position);
+      if (skipped) throw new AgentToolError("invalid-input", `Set ${position} (${skipped.name}) cannot be imported: ${skipped.reason}`);
+      throw new AgentToolError("not-found", `This file lists ${formatCount(listed, "character set")}; there is no set ${position}.`);
+    });
+  }
+  if (chosen.length === 0) throw new AgentToolError("invalid-input", `None of this file's sets can be imported. ${read.skipped[0]?.reason ?? ""}`.trim());
+  const { saved, failed } = await saveImportedSets(deps, chosen);
+  if (saved.length === 0) throw new AgentToolError("failed", `No set could be saved. ${failed[0]?.reason ?? ""}`.trim());
+  return navigateAfterCall(deps.push, CHARACTER_EDITOR_PATH, { imported: saved, skipped: read.skipped, ...(failed.length > 0 && { failed }) });
 }

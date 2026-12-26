@@ -60,6 +60,7 @@ import {
   IMPORT_BINARY_SPECS,
   IMPORT_FONT_SPECS,
   IMPORT_IMAGE_SPECS,
+  IMPORT_JSON_SPECS,
   IMPORT_PSF_SPECS,
   IMPORT_TEXT_SPECS,
 } from "@/tools/character-editor/lib/agent/import/specs";
@@ -68,10 +69,14 @@ import { Page as BdfPage } from "@/tools/character-editor/views/import/bdf/Page"
 import { Page as BinaryPage } from "@/tools/character-editor/views/import/binary/Page";
 import { Page as FontPage } from "@/tools/character-editor/views/import/font/Page";
 import { Page as ImagePage } from "@/tools/character-editor/views/import/image/Page";
+import { Page as JsonPage } from "@/tools/character-editor/views/import/json/Page";
 import { Page as PsfPage } from "@/tools/character-editor/views/import/psf/Page";
 import { gzipSync } from "fflate";
 import { Page as TextPage } from "@/tools/character-editor/views/import/text/Page";
-import { deserializeCharacterSet } from "@/core/lib/rom/codec";
+import { deserializeCharacterSet, serializeCharacterSet } from "@/core/lib/rom/codec";
+import { exportAllFile } from "@/tools/character-editor/lib/export/exportAll";
+import { exportMultipleToJson } from "@/tools/character-editor/lib/export/jsonExport";
+import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 import { libraryStorage, resetLibraryStorage } from "@/tools/character-editor/lib/__tests__/libraryStorage";
 
 jest.setTimeout(30_000);
@@ -443,6 +448,120 @@ runAgentContracts({
         name: "refuses a file that is not an image",
         input: { file: { name: "sheet.txt", text: "x" } },
         assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: expect.stringMatching(/^Invalid file type/) } }),
+      },
+    ],
+    charrom_go_to: [goToHub],
+  },
+});
+
+/*
+ * Export All and the export wizard wrote JSON nothing read. The JSON importer
+ * restores both, each set as a new one.
+ */
+const JSON_ALPHA = createMockCharacterSet({ metadata: { id: "alpha-id", name: "Alpha", manufacturer: "Acme", isBuiltIn: true }, characterCount: 2 });
+const JSON_BETA = createMockCharacterSet({ metadata: { id: "beta-id", name: "Beta" }, characterCount: 3, config: { width: 5, height: 7 } });
+const EXPORT_ALL = exportAllFile([serializeCharacterSet(JSON_ALPHA), serializeCharacterSet(JSON_BETA)]).json;
+const WIZARD_JSON = exportMultipleToJson([JSON_ALPHA, JSON_BETA], { format: "json", prettyPrint: false, includePixelData: true, includeMetadata: true, includeConfig: true });
+/** Beta is left without its pixels: a set the file lists and cannot give. */
+const WITHOUT_BETA = (() => {
+  const file = JSON.parse(WIZARD_JSON) as { characterSets: { characters?: unknown }[] };
+  delete file.characterSets[1]!.characters;
+  return JSON.stringify(file);
+})();
+
+runAgentContracts({
+  surface: "/tools/character-rom-editor/import/json",
+  specs: IMPORT_JSON_SPECS,
+  render: () => withTool(<JsonPage />),
+  snapshot: () => saved().length,
+  callTimeoutMs: 20_000,
+  cases: {
+    charrom_import_json: [
+      {
+        name: "restores every set of an Export All file as a new set, and goes to the library",
+        input: { file: { name: "character-sets-export-2026-12-25.json", text: EXPORT_ALL } },
+        assert: (outcome) => {
+          expect(outcome).toEqual({
+            ok: true,
+            result: {
+              imported: [
+                { position: 1, id: "stored-1", name: "Alpha" },
+                { position: 2, id: "stored-2", name: "Beta" },
+              ],
+              skipped: [],
+              navigatingTo: "/tools/character-rom-editor",
+            },
+          });
+          expect(saved().map((set) => [set.metadata.name, set.metadata.isBuiltIn, set.config.width])).toEqual([
+            ["Alpha", false, 8],
+            ["Beta", false, 5],
+          ]);
+          // The characters it had, and none of the id it had.
+          expect(deserializeCharacterSet(saved()[0]!).characters.map((character) => character.pixels)).toEqual(JSON_ALPHA.characters.map((character) => character.pixels));
+          expect(saved()[0]!.metadata).toMatchObject({ manufacturer: "Acme" });
+        },
+      },
+      {
+        name: "lists what a file holds without saving any of it",
+        input: { file: { name: "both.json", text: WIZARD_JSON }, preview: true },
+        assert: (outcome) => {
+          expect(outcome).toEqual({
+            ok: true,
+            result: {
+              sets: [
+                { position: 1, name: "Alpha", characters: 2, width: 8, height: 8 },
+                { position: 2, name: "Beta", characters: 3, width: 5, height: 7 },
+              ],
+              skipped: [],
+            },
+          });
+          expect(saved()).toEqual([]);
+        },
+      },
+      {
+        name: "imports the sets asked for, by their place in the file",
+        input: { file: { name: "both.json", text: WIZARD_JSON }, sets: [2] },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { imported: [{ position: 2, id: "stored-1", name: "Beta" }] } });
+          expect(saved().map((set) => set.metadata.name)).toEqual(["Beta"]);
+        },
+      },
+      {
+        name: "gives a set whose name the library has a free one, and replaces nothing",
+        input: { file: { name: "both.json", text: WIZARD_JSON }, sets: [1] },
+        arrange: async ({ call }) => {
+          expect(await call("charrom_import_json", { file: { name: "both.json", text: WIZARD_JSON }, sets: [1] })).toMatchObject({ ok: true });
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { imported: [{ position: 1, name: "Alpha (2)" }] } });
+          expect(saved().map((set) => set.metadata.name)).toEqual(["Alpha", "Alpha (2)"]);
+        },
+      },
+      {
+        name: "imports the sets it can, and says which it could not and why",
+        input: { file: { name: "partial.json", text: WITHOUT_BETA } },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { imported: [{ position: 1, name: "Alpha" }], skipped: [{ position: 2, name: "Beta", reason: "It has no character data." }] } });
+          expect(saved()).toHaveLength(1);
+        },
+      },
+      {
+        name: "refuses a set the file lists and cannot give, with the reason",
+        input: { file: { name: "partial.json", text: WITHOUT_BETA }, sets: [1, 2] },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: false, error: { code: "invalid-input", message: "Set 2 (Beta) cannot be imported: It has no character data." } });
+          expect(saved()).toEqual([]);
+        },
+      },
+      {
+        name: "refuses a place the file does not have",
+        input: { file: { name: "both.json", text: WIZARD_JSON }, sets: [9] },
+        assert: (outcome) => expect(outcome).toEqual({ ok: false, error: { code: "not-found", message: "This file lists 2 character sets; there is no set 9." } }),
+      },
+      {
+        name: "refuses a file that is not an export, in the page's words",
+        input: { file: { name: "notes.json", text: '{"hello": "world"}' } },
+        assert: (outcome) => expect(outcome).toEqual({ ok: false, error: { code: "invalid-input", message: "This JSON is not a character set export: it has no list of character sets." } }),
       },
     ],
     charrom_go_to: [goToHub],
