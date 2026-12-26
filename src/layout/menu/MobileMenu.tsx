@@ -85,7 +85,7 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
         {/* Close button, theme toggle, install app, and bug report */}
         <div className="p-3 sm:p-4 border-b border-retro-grid flex justify-between items-center">
           <div className="flex items-center gap-1">
-            <RootButtons />
+            <RootButtons themeMenuAlign="left" />
           </div>
           <button
             onClick={onClose}

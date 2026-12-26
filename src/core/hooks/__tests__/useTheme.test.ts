@@ -507,6 +507,41 @@ describe("useTheme", () => {
     });
   });
 
+  /*
+   * Following the system was built and could not be chosen. Once it can be:
+   * the page changed with the system and the hook's own answer did not, so a
+   * button drawn from it kept the old theme's icon; and the header's button
+   * and the mobile menu's are two uses of the hook, each with a theme of its
+   * own, so the one that stayed on the page never heard the other's choice
+   * and nobody was left following the system once the menu closed.
+   */
+  describe("following the system, once it can be chosen", () => {
+    it("says the new theme itself when the system's changes", async () => {
+      mockMatchesDark = true;
+      mockLocalStorage.setItem(THEME_STORAGE_KEY, "system");
+      const { result } = renderHook(() => useTheme());
+      await waitFor(() => expect(matchMediaListeners.length).toBe(1));
+      expect(result.current.resolvedTheme).toBe("dark");
+
+      mockMatchesDark = false;
+      act(() => matchMediaListeners.forEach((listener) => listener({ matches: false })));
+
+      expect(result.current.resolvedTheme).toBe("light");
+    });
+
+    it("reaches every use of the hook when it is chosen through one, and the one that stays goes on following", async () => {
+      const header = renderHook(() => useTheme());
+      const menu = renderHook(() => useTheme());
+      await waitFor(() => expect(header.result.current.mounted && menu.result.current.mounted).toBe(true));
+
+      act(() => menu.result.current.setTheme("system"));
+
+      expect(header.result.current.theme).toBe("system");
+      menu.unmount();
+      await waitFor(() => expect(matchMediaListeners.length).toBe(1));
+    });
+  });
+
   describe("cleanup", () => {
     it("removes listener on unmount when in system mode", async () => {
       mockLocalStorage.setItem(THEME_STORAGE_KEY, "system");

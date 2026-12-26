@@ -4510,3 +4510,10 @@ Landed early, as the part needed before Phase 2:
   tips promised transforms, copy, delete and Escape. It now has Done,
   and Invert, Duplicate and Delete for the selected characters, and
   Escape leaves selection mode. The two tips say what the bar offers.
+- The theme button offers Match System beside Light and Dark. The site
+  could follow the system's colour scheme, and went on following it as
+  it changed, but nothing a visitor could reach chose it. A small menu
+  beside the button has the three, with the one in use checked; a
+  plain click still switches between light and dark, and the tooltip
+  names the mode in use. The button's icon follows the system now, and
+  the header's button and the mobile menu's hear each other's choice.

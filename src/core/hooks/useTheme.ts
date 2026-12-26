@@ -26,6 +26,15 @@ export type Theme = "dark" | "light" | "system";
 const defaultStorage = createLocalStorageWrapper();
 
 /**
+ * Every mounted use of the hook, by the storage it keeps the theme in. The
+ * header's button and the mobile menu's are two uses, each with a state of
+ * its own. A theme chosen through one is told to the others: the one that
+ * stays on the page would otherwise go on showing what it had, and nobody
+ * would be left following the system once the menu that chose it closed.
+ */
+const uses = new WeakMap<IKeyValueStorage, Set<(theme: Theme) => void>>();
+
+/**
  * Get the system color scheme preference
  */
 function getSystemTheme(): "dark" | "light" {
@@ -92,6 +101,17 @@ export function useTheme(options?: UseThemeOptions): UseThemeResult {
 
   const [theme, setThemeState] = useState<Theme>("dark");
   const [mounted, setMounted] = useState(false);
+  // Counted so that a change of the system's scheme is a render: what this returns is resolved from it.
+  const [, setSystemChanges] = useState(0);
+
+  useEffect(() => {
+    const mountedUses = uses.get(storage) ?? new Set();
+    uses.set(storage, mountedUses);
+    mountedUses.add(setThemeState);
+    return () => {
+      mountedUses.delete(setThemeState);
+    };
+  }, [storage]);
 
   // Initialize theme from storage on mount
   useEffect(() => {
@@ -113,6 +133,7 @@ export function useTheme(options?: UseThemeOptions): UseThemeResult {
 
     const handleChange = () => {
       applyTheme(getSystemTheme());
+      setSystemChanges((count) => count + 1);
     };
 
     mediaQuery.addEventListener("change", handleChange);
@@ -123,6 +144,7 @@ export function useTheme(options?: UseThemeOptions): UseThemeResult {
   const setTheme = useCallback(
     (newTheme: Theme) => {
       setThemeState(newTheme);
+      for (const tell of uses.get(storage) ?? []) tell(newTheme);
       // The page first, then the record of it. A browser that refuses the
       // write - storage full, or blocked - threw between the two: the toggle
       // had flipped and the page had not changed.

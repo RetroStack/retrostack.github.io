@@ -418,6 +418,122 @@ describe("IssueButton", () => {
 });
 
 describe("ThemeButton", () => {
+  /** The system's colour scheme as `matchMedia` reports it, and a way to change it under the page. */
+  function system(dark: boolean) {
+    const state = { dark };
+    const listeners = new Set<() => void>();
+    (window.matchMedia as jest.Mock).mockImplementation((query: string) => ({
+      get matches() {
+        return query === "(prefers-color-scheme: dark)" && state.dark;
+      },
+      media: query,
+      onchange: null,
+      addListener: jest.fn(),
+      removeListener: jest.fn(),
+      addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+      removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
+      dispatchEvent: jest.fn(),
+    }));
+    return {
+      becomes(next: "dark" | "light") {
+        state.dark = next === "dark";
+        act(() => listeners.forEach((listener) => listener()));
+      },
+    };
+  }
+  const applied = () => (document.documentElement.classList.contains("light") ? "light" : "dark");
+  const options = () => screen.getAllByRole("menuitemradio").map((option) => [option.textContent, option.getAttribute("aria-checked")]);
+
+  /*
+   * The site could follow the system's colour scheme, and keeps doing so as
+   * it changes. Nothing offered it: the button switched between light and
+   * dark and that was all a visitor could choose.
+   */
+  it("offers Light, Dark and Match System from its menu, with the one in use checked", () => {
+    render(<ThemeButton />);
+    expect(screen.queryByRole("menu")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Theme options" }));
+
+    expect(screen.getByRole("menu", { name: "Theme" })).toBeInTheDocument();
+    // Dark is the site's own, for a visitor who has chosen nothing.
+    expect(options()).toEqual([
+      ["Light", "false"],
+      ["Dark", "true"],
+      ["Match System", "false"],
+    ]);
+  });
+
+  it("matches the system when asked, keeps the choice, and follows the system as it changes", () => {
+    const os = system(false);
+    render(<ThemeButton />);
+    expect(applied()).toBe("dark");
+
+    fireEvent.click(screen.getByRole("button", { name: "Theme options" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Match System" }));
+
+    expect(applied()).toBe("light");
+    expect(localStorage.getItem("retrostack-theme")).toBe("system");
+    // The menu closes on a choice, and says so the next time it is opened.
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.getByRole("button", { name: "Switch to dark mode" })).toBeInTheDocument();
+
+    os.becomes("dark");
+
+    expect(applied()).toBe("dark");
+    expect(screen.getByRole("button", { name: "Switch to light mode" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Theme options" }));
+    expect(options()).toEqual([
+      ["Light", "false"],
+      ["Dark", "false"],
+      ["Match System", "true"],
+    ]);
+  });
+
+  it("sets Light and Dark from the menu too", () => {
+    render(<ThemeButton />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Theme options" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Light" }));
+
+    expect(applied()).toBe("light");
+    expect(localStorage.getItem("retrostack-theme")).toBe("light");
+  });
+
+  it("says in its tooltip which mode is in use, the system's included", async () => {
+    system(false);
+    render(<ThemeButton />);
+    const hint = async () => {
+      fireEvent.mouseEnter(screen.getByRole("button", { name: /switch to (light|dark) mode/i }));
+      return (await screen.findByRole("tooltip")).textContent;
+    };
+    expect(await hint()).toBe("Dark mode is on. Switch to light mode.");
+    fireEvent.mouseLeave(screen.getByRole("button", { name: /switch to (light|dark) mode/i }));
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+
+    fireEvent.click(screen.getByRole("button", { name: "Theme options" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Match System" }));
+
+    expect(await hint()).toBe("Matching the system, which is light. Switch to dark mode.");
+  });
+
+  it("hangs its menu from its right edge, where the header has it at the page's", () => {
+    render(<ThemeButton />);
+    fireEvent.click(screen.getByRole("button", { name: "Theme options" }));
+
+    expect(screen.getByRole("menu", { name: "Theme" })).toHaveClass("right-0");
+  });
+
+  it("closes its menu on Escape, and chooses nothing", () => {
+    render(<ThemeButton />);
+    fireEvent.click(screen.getByRole("button", { name: "Theme options" }));
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(localStorage.getItem("retrostack-theme")).toBeNull();
+  });
+
   it("says which way it will switch, and switches", () => {
     render(<ThemeButton />);
 
@@ -454,6 +570,16 @@ describe("MobileMenu", () => {
     const dialog = screen.getByRole("dialog", { name: "Navigation menu" });
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(screen.getByRole("navigation", { name: "Main navigation" })).toBeInTheDocument();
+  });
+
+  // The theme button is at the panel's left edge here: a menu hung from its right, as in the header, would open off the panel.
+  it("opens the theme's menu into the panel, from the left of its button", () => {
+    render(<MobileMenu isOpen onClose={jest.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Theme options" }));
+
+    expect(screen.getByRole("menu", { name: "Theme" })).toHaveClass("left-0");
+    expect(screen.getByRole("menu", { name: "Theme" })).not.toHaveClass("right-0");
   });
 
   it("lists only the enabled navigation entries", () => {
