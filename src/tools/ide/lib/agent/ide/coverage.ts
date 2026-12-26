@@ -94,6 +94,10 @@ const WORKER_COMMANDS: AgentCoverageMap<WorkerCommand["type"], ToolName> = {
   diskSave: { tool: "ide_use_disk", op: "save" },
   screenCapture: { tool: "ide_print_screen" },
   joystickState: { tool: "ide_set_joystick" },
+  waferLoad: { tool: "ide_use_wafer", op: "load" },
+  waferBlank: { tool: "ide_use_wafer", op: "new" },
+  waferEject: { tool: "ide_use_wafer", op: "eject" },
+  waferSave: { tool: "ide_use_wafer", op: "save" },
   connectPorts: { tool: "ide_configure_machine", op: "peripherals" },
   disconnectPort: { excluded: "no part of the IDE disconnects a port; a peripheral taken out goes with its ports" },
   getAvailablePorts: { excluded: "no part of the IDE asks for the ports; peripherals declare their own wiring" },
@@ -220,6 +224,10 @@ type IdeFeature =
   | "printer-clear"
   | "printer-print-screen"
   | "joystick-stick"
+  | "wafer-load"
+  | "wafer-new"
+  | "wafer-download"
+  | "wafer-eject"
   | "breakpoint-add"
   | "breakpoint-enable"
   | "breakpoint-condition"
@@ -312,6 +320,10 @@ const FEATURES: AgentCoverageMap<IdeFeature, ToolName> = {
   "printer-clear": { tool: "ide_clear_output", op: "printer" },
   "printer-print-screen": { tool: "ide_print_screen" },
   "joystick-stick": { tool: "ide_set_joystick" },
+  "wafer-load": { tool: "ide_use_wafer", op: "load" },
+  "wafer-new": { tool: "ide_use_wafer", op: "new" },
+  "wafer-download": { tool: "ide_use_wafer", op: "save" },
+  "wafer-eject": { tool: "ide_use_wafer", op: "eject" },
   "breakpoint-add": { tool: "ide_edit_breakpoints", op: "add" },
   "breakpoint-enable": { tool: "ide_edit_breakpoints", op: "enable" },
   "breakpoint-condition": { tool: "ide_edit_breakpoints", op: "set_condition" },

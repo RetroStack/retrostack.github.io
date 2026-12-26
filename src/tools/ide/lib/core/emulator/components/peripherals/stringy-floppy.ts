@@ -6,6 +6,12 @@ import type { BusComponent } from "@/tools/ide/lib/types/emulator";
  * A faster alternative to cassette storage for the TRS-80. Uses small
  * tape cartridges ("wafers") in a continuous loop.
  *
+ * This is a simplified drive with two ports and commands of its own, for a
+ * program written to them. The Exatron unit was worked through its own ROM,
+ * enabled from BASIC with SYSTEM and /12345, over a bit-serial line at 7200
+ * bits a second (trs-80.org, "The Exatron Stringy Floppy"). None of that is
+ * modelled, so the ROM's @SAVE and @LOAD do not run on this.
+ *
  * I/O port (configurable, default 0xF8):
  *   Read:  Status register
  *     Bit 0 — Data ready (byte available to read)
@@ -172,12 +178,19 @@ export class StringyFloppy implements BusComponent {
     this.writeProtected = false;
   }
 
+  /** The wafer as it is now, with what was written to it: a copy. Null while the drive is empty. */
+  getWaferBytes(): Uint8Array | null {
+    return this.waferData ? this.waferData.slice() : null;
+  }
+
   /** Eject the wafer */
   ejectWafer(): Uint8Array | null {
     const data = this.waferData;
     this.waferData = null;
     this.waferLength = 0;
     this.position = 0;
+    // The tab is the wafer's, and goes with it.
+    this.writeProtected = false;
     this.motorOn = false;
     this.readMode = false;
     this.writeMode = false;

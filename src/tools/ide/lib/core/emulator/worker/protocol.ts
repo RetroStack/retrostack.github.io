@@ -65,6 +65,12 @@ export type WorkerCommand =
   | { type: "diskEject"; drive: number }
   /** Ask for the disk in a drive as the file it is now. Answered with `diskData`, or an `error` where there is none. */
   | ({ type: "diskSave"; drive: number } & Requested)
+  // The Stringy Floppy's wafer, worked by hand as its panel does. Each is answered with what the drive holds.
+  | ({ type: "waferLoad"; data: ArrayBuffer; writeProtect?: boolean } & Requested)
+  | ({ type: "waferBlank"; size: number } & Requested)
+  | ({ type: "waferEject" } & Requested)
+  /** The wafer as the file it is now, with what a program wrote to it. */
+  | ({ type: "waferSave" } & Requested)
   /** Which of the joystick's five switches are closed now. A machine with no joystick takes no notice. */
   | { type: "joystickState"; up: boolean; down: boolean; left: boolean; right: boolean; fire: boolean }
   /** Print what the screen shows onto the printer's paper, as the Screen Printer peripheral does. Answered with the text. */
@@ -159,6 +165,9 @@ export type WorkerEvent =
   | { type: "cassetteData"; data: ArrayBuffer }
   | { type: "diskState"; drives: { drive: number; track: number; loaded: boolean }[] }
   | ({ type: "diskData"; drive: number; data: ArrayBuffer } & Requested)
+  /** What the Stringy Floppy holds after a wafer was put in, made or taken out. */
+  | ({ type: "waferState"; loaded: boolean; length: number; writeProtected: boolean } & Requested)
+  | ({ type: "waferData"; data: ArrayBuffer } & Requested)
   /** What the Screen Printer printed: the screen's lines. */
   | ({ type: "screenCaptured"; text: string } & Requested)
   // Peripheral bus events

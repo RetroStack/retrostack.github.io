@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { CharRomChoice } from "@/tools/ide/lib/char-rom-bank";
 import { addPeripheral, getEnabledPeripherals, removePeripheral, saveEnabledPeripherals } from "@/tools/ide/lib/peripherals";
+import { forgetPeripheral } from "@/tools/ide/lib/peripheral-actions";
 import { peripheralRegistry } from "@/tools/ide/lib/core/peripheral-registry";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 
@@ -42,6 +43,7 @@ export const useMachineOptionsStore = create<MachineOptionsState>((set) => ({
     } else {
       next.delete(peripheralId);
       if (send) removePeripheral(send, peripheralId);
+      forgetPeripheral(peripheralId);
     }
     saveEnabledPeripherals(machineId, next);
     set((s) => ({ peripheralsVersion: s.peripheralsVersion + 1 }));

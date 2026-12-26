@@ -35,7 +35,8 @@ import { useToastStore } from "@/tools/ide/store/toast-store";
 import { expectAnswer, hex, loadedMachine, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
 import { errorMessage } from "@/core/lib/errors";
 import { createBlankDisk, ejectCassette, ejectDisk, loadCassette, loadDisk, diskProblem, readDisk } from "@/tools/ide/lib/media-actions";
-import { holdJoystick, printScreen } from "@/tools/ide/lib/peripheral-actions";
+import { ejectWafer, holdJoystick, loadWafer, newWafer, printScreen, readWafer } from "@/tools/ide/lib/peripheral-actions";
+import { useWaferStore } from "@/tools/ide/store/wafer-store";
 import { getEnabledPeripherals } from "@/tools/ide/lib/peripherals";
 import { useJoystickStore } from "@/tools/ide/store/joystick-store";
 import { useLatest } from "@/core/hooks/useLatest";
@@ -238,6 +239,31 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
           return { drive, ...(await fileOutput(disk.bytes, { name: disk.name, download })) };
         } else ejectDisk(drive);
         return { drives: drivesNow() };
+      },
+
+      ide_use_wafer: async ({ op, file, writeProtect, kilobytes, download }) => {
+        loadedMachine(latest.current);
+        // The drive's own reasons: it is not plugged in, it holds no wafer, or the wafer is no size one has.
+        const refused = (e: unknown): never => {
+          const reason = errorMessage(e);
+          if (reason.startsWith("A wafer holds")) throw new AgentToolError("invalid-input", reason);
+          throw new AgentToolError("conflict", reason.includes("not plugged in") ? `${reason} ide_configure_machine plugs a peripheral in.` : reason);
+        };
+        if (op === "load") {
+          if (!file) throw new AgentToolError("invalid-input", "load needs file.");
+          const { name, bytes } = await readFileArgument(file);
+          await loadWafer(name, bytes, writeProtect).catch(refused);
+        } else if (op === "new") {
+          await newWafer(kilobytes ?? 16).catch(refused);
+        } else if (op === "save") {
+          // As the panel's Download reads it: the machine's own bytes, under the name the drive shows.
+          const wafer = await readWafer().catch(refused);
+          return fileOutput(wafer.bytes, { name: wafer.name, download });
+        } else {
+          await ejectWafer().catch(refused);
+        }
+        const wafer = useWaferStore.getState();
+        return { wafer: wafer.fileName === null ? null : { name: wafer.fileName, bytes: wafer.length, writeProtected: wafer.writeProtected } };
       },
 
       ide_save_state: {

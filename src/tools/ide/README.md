@@ -332,7 +332,7 @@ Optional hardware peripherals that can be added to machine configurations for ex
 | **Votrax SC-01** | A 64-phoneme speech synthesizer chip. Programs write phoneme codes to the Votrax port and hear synthesized speech through the browser's Web Audio API. Used by TRS-80 speech software. |
 | **Orchestra-85** | A two-channel 8-bit DAC stereo sound card. Programs write audio sample values to left and right channel ports for music and sound effect playback. |
 | **Joystick** | The Alpha Products interface for an Atari-type joystick. A program reads the stick at port 0, each bit low while held: up 1, down 2, left 4, right 8, fire 16 (`A=255-INP(0)`). Plugging it in docks the Joystick panel, whose buttons hold the stick; a gamepad holds it too, by its stick or direction pad and any face button. |
-| **Exatron Stringy Floppy** | A continuous-loop tape cartridge drive — faster than cassette but slower than floppy disk. Used as an intermediate storage device for TRS-80 programs and data. |
+| **Exatron Stringy Floppy** | A continuous-loop tape cartridge drive — faster than cassette but slower than floppy disk. Plugging it in docks the Stringy Floppy panel, which loads a wafer from a file, makes a blank one, downloads it with what a program wrote, and ejects it. It is a simplified drive: a program works it through port F8 (status and commands) and port F9 (data). The Exatron unit's own ROM and its bit-serial line are not modelled, so its `@SAVE` and `@LOAD` do not run here. |
 
 ---
 

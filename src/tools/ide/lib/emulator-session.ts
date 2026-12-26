@@ -13,6 +13,7 @@ import type { WorkerCommand, WorkerEvent } from "@/tools/ide/lib/core/emulator/w
 import type { ProgramSegment } from "@/tools/ide/lib/types/assembler";
 import { WorkerRequests, type WorkerRequest } from "@/tools/ide/lib/worker-requests";
 import { useJoystickStore } from "@/tools/ide/store/joystick-store";
+import { useWaferStore } from "@/tools/ide/store/wafer-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useLayoutStore } from "@/tools/ide/store/layout-store";
@@ -247,6 +248,8 @@ export class EmulatorSession {
         useCassetteStore.getState().reset();
         // The new machine's joystick, if it has one, starts with nothing held.
         useJoystickStore.getState().release();
+        // And its Stringy Floppy, if it has one, is empty.
+        useWaferStore.getState().reset();
         useDiskStore.getState().reset();
         useTerminalStore.getState().resetTerminal();
         this.lastFrame = null;
@@ -381,6 +384,10 @@ export class EmulatorSession {
         break;
       case "screenCaptured":
         // The paper gets the print as the printer's output; this answers whoever asked.
+        break;
+      case "waferState":
+      case "waferData":
+        // The Stringy Floppy's wafer: each answers whoever put it in, took it out or asked for it.
         break;
 
       default: {

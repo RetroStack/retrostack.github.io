@@ -10,6 +10,10 @@ import type { WorkerRequest } from "@/tools/ide/lib/worker-requests";
 import type { JoystickSwitches } from "@/tools/ide/lib/core/emulator/components/peripherals/trs80-joystick";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { RELEASED, useJoystickStore } from "@/tools/ide/store/joystick-store";
+import { useToastStore } from "@/tools/ide/store/toast-store";
+import { useWaferStore } from "@/tools/ide/store/wafer-store";
+import { triggerDownload } from "@/core/lib/download";
+import { errorMessage } from "@/core/lib/errors";
 
 /** Ask the machine, and take the answer of the kind expected. Any other answer is the machine's reason. */
 async function ask<T extends WorkerEvent["type"]>(command: WorkerRequest, expected: T): Promise<Extract<WorkerEvent, { type: T }>> {
@@ -44,4 +48,57 @@ export function holdJoystick(change: Partial<JoystickSwitches>): void {
   if ((Object.keys(RELEASED) as (keyof JoystickSwitches)[]).every((which) => next[which] === held[which])) return;
   setHeld(next);
   useActionsStore.getState().send?.({ type: "joystickState", ...next });
+}
+
+/** The sizes a blank wafer is offered in, in kilobytes. */
+export const WAFER_KILOBYTES = [4, 8, 16, 32, 64] as const;
+
+/** What the drive says it holds, put where the panel reads it, under the name it goes by. */
+function waferNow(answer: Extract<WorkerEvent, { type: "waferState" }>, fileName: string | null): void {
+  useWaferStore.getState().setWafer(answer.loaded && fileName !== null ? { fileName, length: answer.length, writeProtected: answer.writeProtected } : null);
+}
+
+/** Put a wafer in the Stringy Floppy. Rejects with the machine's reason, and names nothing, where it is refused. */
+export async function loadWafer(name: string, bytes: Uint8Array, writeProtect = false): Promise<void> {
+  // A copy: the machine keeps what it is sent, and the caller's bytes stay the caller's.
+  waferNow(await ask({ type: "waferLoad", data: bytes.slice().buffer as ArrayBuffer, writeProtect }, "waferState"), name);
+}
+
+/** Put a blank wafer of so many kilobytes in the drive: the name it was given. */
+export async function newWafer(kilobytes: number): Promise<string> {
+  const name = `wafer-${kilobytes}k.bin`;
+  waferNow(await ask({ type: "waferBlank", size: kilobytes * 1024 }, "waferState"), name);
+  return name;
+}
+
+/** Take the wafer out of the drive. */
+export async function ejectWafer(): Promise<void> {
+  waferNow(await ask({ type: "waferEject" }, "waferState"), null);
+}
+
+/** The wafer as the machine holds it now, with what a program wrote to it, under the name the drive shows. */
+export async function readWafer(): Promise<{ name: string; bytes: Uint8Array }> {
+  const { data } = await ask({ type: "waferSave" }, "waferData");
+  return { name: useWaferStore.getState().fileName ?? "wafer.bin", bytes: new Uint8Array(data) };
+}
+
+/** Downloads the wafer. False, with a toast that says why, when the machine has none to give. */
+export async function downloadWafer(): Promise<boolean> {
+  try {
+    const { name, bytes } = await readWafer();
+    triggerDownload(new Blob([new Uint8Array(bytes)], { type: "application/octet-stream" }), name);
+    return true;
+  } catch (e) {
+    useToastStore.getState().addToast(`Could not download the wafer: ${errorMessage(e)}`, "error");
+    return false;
+  }
+}
+
+/**
+ * A peripheral was taken out of the machine: what the page held for it goes
+ * too. The one plugged in next starts with nothing held and no wafer.
+ */
+export function forgetPeripheral(peripheralId: string): void {
+  if (peripheralId === "trs80-joystick") useJoystickStore.getState().release();
+  if (peripheralId === "stringy-floppy") useWaferStore.getState().reset();
 }

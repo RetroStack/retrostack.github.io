@@ -1818,3 +1818,109 @@ describe("the joystick, plugged into a running machine", () => {
     expect(seen()).toBe(255);
   });
 });
+
+/*
+ * The Stringy Floppy could be plugged in and never had a wafer: the drive
+ * can take one, make a blank one and give one back, and nothing asked it to.
+ */
+describe("the Stringy Floppy's wafer", () => {
+  const PROGRAM = 0x4200;
+  const STATUS = 0xf8;
+  const DATA = 0xf9;
+
+  function machineWithTheDrive(pluggedIn = true) {
+    send({ type: "loadMachine", configJson: trs80Ei });
+    if (pluggedIn) send({ type: "addComponent", componentType: "stringy-floppy", componentId: "stringy-floppy", config: { statusPort: STATUS, dataPort: DATA, clockHz: 1780000 } });
+    events = [];
+  }
+  /** Run a program from 4200H for a frame. */
+  function run(program: number[]) {
+    send({ type: "writeMemory", address: PROGRAM, data: program });
+    send({ type: "writeRegister", register: "pc", value: PROGRAM });
+    runOneFrame();
+  }
+  const port = (address: number) => {
+    events = [];
+    send({ type: "readMemory", address, length: 1, space: "io", requestId: 1 });
+    return new Uint8Array(of("memoryData")[0]!.data)[0]!;
+  };
+  const states = () => of("waferState").map(({ loaded, length, writeProtected }) => ({ loaded, length, writeProtected }));
+
+  it("is loaded, and a program that starts the motor reads it back", () => {
+    machineWithTheDrive();
+
+    send({ type: "waferLoad", data: new Uint8Array(64).fill(0x5a).buffer, requestId: 2 });
+    expect(states()).toEqual([{ loaded: true, length: 64, writeProtected: false }]);
+
+    // LD A,11H / OUT (F8H),A: the motor on, reading. Then round and round.
+    run([0x3e, 0x11, 0xd3, STATUS, 0x18, 0xfe]);
+
+    // A byte is ready, the motor runs, and the byte is the wafer's.
+    expect(port(STATUS) & 0x05).toBe(0x05);
+    expect(port(DATA)).toBe(0x5a);
+  });
+
+  it("is made blank, written by a program, and given back with what was written", () => {
+    machineWithTheDrive();
+    send({ type: "waferBlank", size: 4096, requestId: 3 });
+
+    // LD A,21H / OUT (F8H),A: the motor on, writing. LD A,42H / OUT (F9H),A: one byte.
+    run([0x3e, 0x21, 0xd3, STATUS, 0x3e, 0x42, 0xd3, DATA, 0x18, 0xfe]);
+    events = [];
+    send({ type: "waferSave", requestId: 4 });
+
+    const saved = new Uint8Array(of("waferData")[0]!.data);
+    expect(saved).toHaveLength(4096);
+    expect([...saved.slice(0, 3)]).toEqual([0x42, 0x00, 0x00]);
+  });
+
+  it("is taken out, and then there is none to give back or take out", () => {
+    machineWithTheDrive();
+    send({ type: "waferBlank", size: 4096, requestId: 5 });
+    events = [];
+
+    send({ type: "waferEject", requestId: 6 });
+    send({ type: "waferSave", requestId: 7 });
+    send({ type: "waferEject", requestId: 8 });
+
+    expect(states()).toEqual([{ loaded: false, length: 0, writeProtected: false }]);
+    expect(of("error").map((error) => [error.requestId, error.message])).toEqual([
+      [7, "The drive holds no wafer."],
+      [8, "The drive holds no wafer."],
+    ]);
+  });
+
+  it("keeps the write protection it was loaded with: a program's writes do not reach it", () => {
+    machineWithTheDrive();
+    send({ type: "waferLoad", data: new Uint8Array(16).fill(0x11).buffer, writeProtect: true, requestId: 9 });
+
+    run([0x3e, 0x21, 0xd3, STATUS, 0x3e, 0x42, 0xd3, DATA, 0x18, 0xfe]);
+    events = [];
+    send({ type: "waferSave", requestId: 10 });
+
+    expect(new Uint8Array(of("waferData")[0]!.data)[0]).toBe(0x11);
+  });
+
+  it("refuses a wafer of no length, and a blank one of a size no wafer has", () => {
+    machineWithTheDrive();
+
+    send({ type: "waferLoad", data: new ArrayBuffer(0), requestId: 11 });
+    send({ type: "waferBlank", size: 0, requestId: 12 });
+    send({ type: "waferBlank", size: 1024 * 1024 + 1, requestId: 13 });
+
+    expect(of("error").map((error) => [error.requestId, error.message])).toEqual([
+      [11, "A wafer holds from 1 byte to 1,048,576."],
+      [12, "A wafer holds from 1 byte to 1,048,576."],
+      [13, "A wafer holds from 1 byte to 1,048,576."],
+    ]);
+    expect(states()).toEqual([]);
+  });
+
+  it("says so on a machine that has no such drive", () => {
+    machineWithTheDrive(false);
+
+    send({ type: "waferBlank", size: 4096, requestId: 14 });
+
+    expect(of("error").map((error) => [error.requestId, error.message])).toEqual([[14, "The Stringy Floppy is not plugged in."]]);
+  });
+});

@@ -23,6 +23,7 @@ import { usePrinterStore } from "@/tools/ide/store/printer-store";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { useTerminalStore } from "@/tools/ide/store/terminal-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
+import { useWaferStore } from "@/tools/ide/store/wafer-store";
 
 type AnyStore = {
   getState: () => unknown;
@@ -47,6 +48,7 @@ const STORES: AnyStore[] = [
   useProjectStore,
   useTerminalStore,
   useToastStore,
+  useWaferStore,
 ] as unknown as AnyStore[];
 
 // Captured once, at import time, before any test has mutated anything.

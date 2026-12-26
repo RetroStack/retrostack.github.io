@@ -990,6 +990,75 @@ function handleDiskSave(cmd: Cmd<"diskSave">) {
   post({ type: "diskData", drive: cmd.drive, data: bytes.slice().buffer, requestId: cmd.requestId });
 }
 
+/** The Stringy Floppy, as far as its wafer goes. */
+type WaferDrive = BusComponent & {
+  loadWafer(data: Uint8Array, writeProtect?: boolean): void;
+  createBlankWafer(size: number): void;
+  ejectWafer(): Uint8Array | null;
+  getWaferBytes(): Uint8Array | null;
+};
+
+const MAX_WAFER_BYTES = 1024 * 1024;
+const isWaferSize = (bytes: number) => Number.isInteger(bytes) && bytes >= 1 && bytes <= MAX_WAFER_BYTES;
+
+/** The machine's Stringy Floppy. Where it has none, the request is told so. */
+function waferDrive(requestId: number | undefined): WaferDrive | null {
+  if (!machine) return null;
+  const drive = machine.bus.getComponents().find((comp): comp is WaferDrive => "loadWafer" in comp && typeof comp.loadWafer === "function") ?? null;
+  if (!drive) post({ type: "error", message: "The Stringy Floppy is not plugged in.", requestId });
+  return drive;
+}
+
+/** What the drive holds now, to whoever put a wafer in or took it out. */
+function postWaferState(drive: WaferDrive, requestId: number | undefined) {
+  const state = drive.getState?.() ?? {};
+  post({ type: "waferState", loaded: state.waferLoaded === true, length: Number(state.waferLength ?? 0), writeProtected: state.writeProtected === true, requestId });
+}
+
+function handleWaferLoad(cmd: Cmd<"waferLoad">) {
+  const drive = waferDrive(cmd.requestId);
+  if (!drive) return;
+  const data = new Uint8Array(cmd.data);
+  if (!isWaferSize(data.length)) {
+    post({ type: "error", message: "A wafer holds from 1 byte to 1,048,576.", requestId: cmd.requestId });
+    return;
+  }
+  drive.loadWafer(data, cmd.writeProtect === true);
+  postWaferState(drive, cmd.requestId);
+}
+
+function handleWaferBlank(cmd: Cmd<"waferBlank">) {
+  const drive = waferDrive(cmd.requestId);
+  if (!drive) return;
+  if (!isWaferSize(cmd.size)) {
+    post({ type: "error", message: "A wafer holds from 1 byte to 1,048,576.", requestId: cmd.requestId });
+    return;
+  }
+  drive.createBlankWafer(cmd.size);
+  postWaferState(drive, cmd.requestId);
+}
+
+function handleWaferEject(cmd: Cmd<"waferEject">) {
+  const drive = waferDrive(cmd.requestId);
+  if (!drive) return;
+  if (!drive.ejectWafer()) {
+    post({ type: "error", message: "The drive holds no wafer.", requestId: cmd.requestId });
+    return;
+  }
+  postWaferState(drive, cmd.requestId);
+}
+
+function handleWaferSave(cmd: Cmd<"waferSave">) {
+  const drive = waferDrive(cmd.requestId);
+  if (!drive) return;
+  const bytes = drive.getWaferBytes();
+  if (!bytes) {
+    post({ type: "error", message: "The drive holds no wafer.", requestId: cmd.requestId });
+    return;
+  }
+  post({ type: "waferData", data: bytes.buffer as ArrayBuffer, requestId: cmd.requestId });
+}
+
 /** Where the stick is held, for the joystick interface to show a program at its port. */
 function handleJoystickState(cmd: Cmd<"joystickState">) {
   for (const comp of machine?.bus.getComponents() ?? []) {
@@ -1302,6 +1371,10 @@ const handlers: CommandHandlers = {
   diskSave: handleDiskSave,
   screenCapture: handleScreenCapture,
   joystickState: handleJoystickState,
+  waferLoad: handleWaferLoad,
+  waferBlank: handleWaferBlank,
+  waferEject: handleWaferEject,
+  waferSave: handleWaferSave,
   connectPorts: handleConnectPorts,
   disconnectPort: handleDisconnectPort,
   getAvailablePorts: handleGetAvailablePorts,

@@ -4606,3 +4606,9 @@ Landed early, as the part needed before Phase 2:
   five switches on port 0, each bit low while held. It reads that way
   now. Plugging it in docks a Joystick panel with buttons to hold,
   and a gamepad holds the stick too. For agents: `ide_set_joystick`.
+- The IDE's Stringy Floppy takes a wafer. The drive could be plugged
+  in and never had one: it can load a wafer, make a blank one and
+  give one back, and nothing asked it to. Plugging it in docks a
+  Stringy Floppy panel with Load, New Wafer, Download and Eject. It
+  is a simplified drive with two ports of its own, and says so; the
+  Exatron unit's ROM does not run on it. For agents: `ide_use_wafer`.

@@ -1491,6 +1491,58 @@ runAgentContracts({
       },
     ],
 
+    ide_use_wafer: [
+      {
+        // The Stringy Floppy could be plugged in and never had a wafer.
+        name: "makes a blank wafer, and gives it back with what a program wrote to it",
+        input: { op: "new", kilobytes: 4 },
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1-ei" })).toMatchObject({ ok: true });
+          expect(await call("ide_configure_machine", { peripherals: [{ id: "stringy-floppy", enabled: true }] })).toMatchObject({ ok: true });
+        },
+        assert: async (outcome, { call }) => {
+          expect(result(outcome)).toEqual({ wafer: { name: "wafer-4k.bin", bytes: 4096, writeProtected: false } });
+
+          // LD A,21H / OUT (F8H),A: the motor on, writing. LD A,42H / OUT (F9H),A. Then round and round.
+          act(() => {
+            const send = useActionsStore.getState().send!;
+            send({ type: "debugWriteMemory", address: 0x4200, data: [0x3e, 0x21, 0xd3, 0xf8, 0x3e, 0x42, 0xd3, 0xf9, 0x18, 0xfe] });
+            send({ type: "writeRegister", register: "pc", value: 0x4200 });
+            send({ type: "start" });
+          });
+          await call("ide_control", { op: "pause" });
+
+          const saved = result(await call("ide_use_wafer", { op: "save" }));
+          expect(saved).toMatchObject({ name: "wafer-4k.bin", size: 4096 });
+          expect(atob(saved.base64).charCodeAt(0)).toBe(0x42);
+
+          expect(result(await call("ide_use_wafer", { op: "eject" }))).toEqual({ wafer: null });
+        },
+      },
+      {
+        name: "loads a wafer from a file, write-protected when asked",
+        input: { op: "load", file: { name: "tape.bin", base64: btoa("HELLO") }, writeProtect: true },
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1-ei" })).toMatchObject({ ok: true });
+          expect(await call("ide_configure_machine", { peripherals: [{ id: "stringy-floppy", enabled: true }] })).toMatchObject({ ok: true });
+        },
+        assert: (outcome) => {
+          expect(result(outcome)).toEqual({ wafer: { name: "tape.bin", bytes: 5, writeProtected: true } });
+        },
+      },
+      {
+        name: "says what it needs, and that the drive is not plugged in",
+        input: { op: "new" },
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1-ei" })).toMatchObject({ ok: true });
+        },
+        assert: async (outcome, { call }) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("The Stringy Floppy is not plugged in.") } });
+          expect(await call("ide_use_wafer", { op: "load" })).toMatchObject({ ok: false, error: { code: "invalid-input" } });
+        },
+      },
+    ],
+
     ide_configure_machine: [
       {
         name: "refuses a lowercase mod on a machine without video RAM",

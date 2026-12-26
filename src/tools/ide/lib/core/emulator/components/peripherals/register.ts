@@ -82,6 +82,8 @@ const PERIPHERALS: PeripheralPlugin[] = [
     compatibleMachines: TRS80_EI_MACHINES,
     category: "storage",
     component: { type: "stringy-floppy", id: "stringy-floppy", config: { statusPort: 0xf8, dataPort: 0xf9, clockHz: 1780000 } },
+    // The drive: the wafer it holds, and what puts one in and takes it out.
+    panel: { id: "stringy-floppy", label: "Stringy Floppy" },
   },
 ];
 

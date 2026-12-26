@@ -512,6 +512,25 @@ export const ideUseDisk = defineAgentTool({
   untrustedOutput: true,
 });
 
+export const ideUseWafer = defineAgentTool({
+  name: "ide_use_wafer",
+  title: "Use the Stringy Floppy",
+  description:
+    "Load, make, eject or save the Stringy Floppy's wafer. save gives the wafer back as the file it is now, with what a program wrote to it: inline up to 64 KB, or saved with download. The machine needs the Stringy Floppy plugged in: ide_configure_machine does it. It is a simplified drive: a program works it through port F8 (status and commands) and port F9 (data).",
+  inputSchema: s.object(
+    {
+      op: s.enumOf(["load", "new", "eject", "save"]),
+      file: fileArgument("For load: the wafer's bytes, up to 1 MB"),
+      writeProtect: s.boolean({ description: "For load: whether a program's writes are refused (default false)" }),
+      kilobytes: s.integer({ minimum: 1, maximum: 1024, description: "For new: the blank wafer's size (default 16)" }),
+      download: downloadArgument,
+    },
+    { required: ["op"] },
+  ),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
 export const ideSaveState = defineAgentTool({
   name: "ide_save_state",
   title: "Save the machine's state",
@@ -669,6 +688,7 @@ export const IDE_DEVICE_SPECS = [
   ideTypeKeys,
   ideUseCassette,
   ideUseDisk,
+  ideUseWafer,
   ideSaveState,
   ideLoadState,
   ideConfigureMachine,
