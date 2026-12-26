@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useLayoutStore } from "@/tools/ide/store/layout-store";
@@ -20,7 +20,7 @@ import { useDisplayStore } from "@/tools/ide/store/display-store";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
 import { replaceSavedSourceQuestion } from "@/tools/ide/lib/confirm-questions";
 import { listSavedSources } from "@/tools/ide/lib/persistence";
-import { copyShareLink, openSavedProgram, saveProgramAs } from "@/tools/ide/lib/programs";
+import { copyShareLink, openSavedProgram, openSourceFile, saveProgramAs } from "@/tools/ide/lib/programs";
 import LoadModal from "./LoadModal";
 import ExampleModal from "./ExampleModal";
 import { examplesFor, type Example } from "@/tools/ide/lib/examples";
@@ -61,6 +61,8 @@ export default function Toolbar() {
   const { fullSpeed, setFullSpeed } = useDisplayStore();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [loadModalOpen, setLoadModalOpen] = useState(false);
+  /** The file input behind Open File. */
+  const sourcePickerRef = useRef<HTMLInputElement>(null);
   const [savePromptOpen, setSavePromptOpen] = useState(false);
   // Ctrl+S is heard by the page, which opens this prompt through the store.
   const registerActions = useActionsStore((state) => state.register);
@@ -197,6 +199,27 @@ export default function Toolbar() {
       <button onClick={() => setLoadModalOpen(true)} className="px-3 py-0.5 bg-transparent text-text-muted hover:text-text-primary rounded text-sm" title="Load a saved program">
         Load
       </button>
+      {/* A program from the user's own disk: Load reads only what was saved in this browser. */}
+      <button
+        onClick={() => sourcePickerRef.current?.click()}
+        className="px-3 py-0.5 bg-transparent text-text-muted hover:text-text-primary rounded text-sm"
+        title="Open a source file from this device"
+      >
+        Open File
+      </button>
+      <input
+        ref={sourcePickerRef}
+        type="file"
+        data-open-source
+        accept=".asm,.s,.a,.inc,.z80,.a80,.a65,.bas,.txt,text/plain"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          // The picker forgets its choice, so that the same file can be opened again after an edit.
+          e.target.value = "";
+          if (file) void openSourceFile(file);
+        }}
+      />
       <button
         onClick={() => void copyShareLink()}
         className="px-3 py-0.5 bg-transparent text-text-muted hover:text-text-primary rounded text-sm"

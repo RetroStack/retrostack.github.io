@@ -6,7 +6,7 @@
  */
 
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
-import { pageText } from "@/core/agent/lib/files";
+import { pageText, readFileArgument } from "@/core/agent/lib/files";
 import { AgentToolError, type JsonValue } from "@/core/agent/lib/registry";
 import { IDE_PROGRAM_SPECS } from "@/tools/ide/lib/agent/ide/specs";
 import { getCpu } from "@/tools/ide/lib/cpu/registry";
@@ -25,7 +25,7 @@ import { useEditorStore, type EditorMode } from "@/tools/ide/store/editor-store"
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useMachineOptionsStore } from "@/tools/ide/store/machine-options-store";
 import { useProjectStore } from "@/tools/ide/store/project-store";
-import { openTutorialStep, programText } from "@/tools/ide/lib/programs";
+import { openSourceText, openTutorialStep, programText, sourceModeOf, sourceTextOf } from "@/tools/ide/lib/programs";
 import { actUntil, expectAnswer, hex, loadedMachine, machineLoaded, modeFor, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
 import { useLatest } from "@/core/hooks/useLatest";
 
@@ -143,7 +143,21 @@ export function useIdeProgramAgentTools(state: IdeAgentState): void {
       },
 
       ide_write_source: {
-        run: ({ text, mode, fromLine, toLine }) => {
+        run: async ({ text, file, mode, fromLine, toLine }, ctx) => {
+          if ((text === undefined) === (file === undefined)) throw new AgentToolError("invalid-input", "Give the program as text or as a file, one of the two.");
+          if (file !== undefined) {
+            if (mode !== undefined || fromLine !== undefined || toLine !== undefined) {
+              throw new AgentToolError("invalid-input", "A file is opened whole, in the buffer its name says: give no mode and no lines with it.");
+            }
+            const { name, bytes } = await readFileArgument(file);
+            const source = sourceTextOf(name, bytes);
+            if (!source.ok) throw new AgentToolError("invalid-input", source.reason);
+            // As Open File does: the buffer the name says, shown, under the file's name.
+            const opened = ctx.commit(() => openSourceText(name, source.text));
+            latest.current.programs.wrote(opened, source.text);
+            return { mode: opened, lines: source.text.split("\n").length, opened: name };
+          }
+          if (text === undefined) throw new AgentToolError("invalid-input", "Give the program as text or as a file, one of the two.");
           const m = modeFor(mode);
           const next = writtenProgram(programText(m), text, fromLine, toLine);
           // An insertion is the one write that asks nothing over a program
@@ -157,7 +171,13 @@ export function useIdeProgramAgentTools(state: IdeAgentState): void {
         },
         // An insertion loses nothing; neither does writing over a program no one wrote. A
         // call that would fail is not put to the user.
-        needsConfirm: ({ text, mode, fromLine, toLine }) => {
+        needsConfirm: ({ text, file, mode, fromLine, toLine }) => {
+          // A file replaces the whole of the program its name says, where the call is one that will be made at all.
+          if (file !== undefined) {
+            if (text !== undefined || mode !== undefined || fromLine !== undefined || toLine !== undefined) return false;
+            return !disposable(sourceModeOf(file.name ?? file.path ?? ""));
+          }
+          if (text === undefined) return false;
           if (fromLine !== undefined && toLine === fromLine - 1) return false;
           try {
             const m = modeFor(mode);

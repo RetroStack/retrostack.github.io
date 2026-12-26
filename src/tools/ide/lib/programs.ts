@@ -20,6 +20,7 @@ import {
 import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
 import { shareLinkFor, type ShareData, type ShareLink } from "@/tools/ide/lib/url-share";
 import { copyToClipboard } from "@/tools/ide/lib/clipboard";
+import { readFileBytes, reportFileReadError } from "@/tools/ide/lib/read-file";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { URL_LENGTH_MESSAGES } from "@/core/lib/storage/sharingUtils";
 import { useEditorStore, type EditorMode } from "@/tools/ide/store/editor-store";
@@ -49,6 +50,60 @@ export function saveProgramAs(name: string): StorageResult {
   if (mode === "assembly") editor.saveFile(name);
   else reportStorageFailure(editor.flushOutgoing(), "your BASIC program");
   return result;
+}
+
+/** The most a file is read as a program: far past any, and short of what would stall the editor. */
+export const MAX_SOURCE_FILE_BYTES = 1024 * 1024;
+
+/** Which program a source file is, by its name: a `.bas` is a BASIC listing, and anything else is assembly. */
+export const sourceModeOf = (fileName: string): EditorMode => (/\.bas$/i.test(fileName) ? "basic" : "assembly");
+
+/**
+ * A source file's text, or why it is not opened here. Its lines are an
+ * assembler's lines however they end: a DOS or a CP/M file's, and an old
+ * Mac's.
+ */
+export function sourceTextOf(name: string, bytes: Uint8Array): { ok: true; text: string } | { ok: false; reason: string } {
+  if (bytes.length > MAX_SOURCE_FILE_BYTES) return { ok: false, reason: `"${name}" is too large to open as a program: 1 MB is the most.` };
+  // A zero byte is in no text file, and in nearly every binary: a ROM picked by mistake fills the editor with noise.
+  if (bytes.includes(0)) return { ok: false, reason: `"${name}" is not a text file, so it is not opened as a program.` };
+  // The editor leaves BASIC on a machine that has none: a listing opened there would be put away unseen.
+  if (sourceModeOf(name) === "basic" && !useEditorStore.getState().basicDialect) {
+    return { ok: false, reason: `"${name}" is a BASIC program, and this machine has no BASIC.` };
+  }
+  return { ok: true, text: new TextDecoder().decode(bytes).replace(/\r\n?/g, "\n") };
+}
+
+/**
+ * Put a source file's text in the editor, and show the buffer it went into:
+ * a `.bas` in the BASIC one, anything else in the assembly one under the
+ * file's name.
+ */
+export function openSourceText(fileName: string, text: string): EditorMode {
+  const mode = sourceModeOf(fileName);
+  const editor = useEditorStore.getState();
+  if (mode === "basic") editor.replaceBasicSource(text);
+  else editor.replaceSource(text, { fileName });
+  switchEditorMode(mode);
+  return mode;
+}
+
+/** Open a file the user chose, as Open File does. False, with the reason said, where it is not opened. */
+export async function openSourceFile(file: File): Promise<boolean> {
+  let bytes: Uint8Array;
+  try {
+    bytes = await readFileBytes(file);
+  } catch (e) {
+    reportFileReadError(e);
+    return false;
+  }
+  const source = sourceTextOf(file.name, bytes);
+  if (!source.ok) {
+    useToastStore.getState().addToast(source.reason, "error");
+    return false;
+  }
+  openSourceText(file.name, source.text);
+  return true;
 }
 
 /** Open a saved program in the buffer it was saved from, and show that buffer. */

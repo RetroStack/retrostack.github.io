@@ -235,6 +235,59 @@ runAgentContracts({
         },
       },
       {
+        // A program on disk had no way into the editor but as text typed into the call.
+        name: "opens a .bas file in the BASIC buffer, shown, as Open File does",
+        input: { file: { name: "LANDER.BAS", text: '10 PRINT "LANDER"\r\n20 END\r\n' } },
+        confirm: false,
+        // A machine with a BASIC: the Altair, which the page opens on, has none.
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1" })).toMatchObject({ ok: true });
+          await waitFor(() => expect(editor().basicDialect).not.toBeNull());
+        },
+        assert: (outcome) => {
+          expect(result(outcome)).toEqual({ mode: "basic", lines: 3, opened: "LANDER.BAS" });
+          expect(editor()).toMatchObject({ editorMode: "basic", basicSource: '10 PRINT "LANDER"\n20 END\n' });
+        },
+      },
+      {
+        name: "opens an assembly file under its name, once the user confirms it may replace their program",
+        input: { file: { name: "blink.asm", base64: Buffer.from(PROGRAM).toString("base64") } },
+        arrange: () => editor().setSource("; my own program\n"),
+        assert: (outcome) => {
+          expect(result(outcome)).toEqual({ mode: "assembly", lines: 6, opened: "blink.asm" });
+          expect(editor()).toMatchObject({ source: PROGRAM, fileName: "blink.asm", editorMode: "assembly" });
+        },
+      },
+      {
+        name: "refuses a file that is not text, in the page's words",
+        input: { file: { name: "game.bin", base64: Buffer.from([0x3e, 0x00, 0xc9]).toString("base64") } },
+        confirm: false,
+        assert: (outcome) =>
+          expect(outcome).toEqual({ ok: false, error: { code: "invalid-input", message: '"game.bin" is not a text file, so it is not opened as a program.' } }),
+      },
+      {
+        name: "wants the program one way: as text, or as a file",
+        input: { text: "X", file: { name: "a.asm", text: "Y" } },
+        confirm: false,
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: "Give the program as text or as a file, one of the two." } }),
+      },
+      {
+        name: "opens a file whole: lines and a mode are for text",
+        input: { file: { name: "a.asm", text: "Y" }, fromLine: 1, toLine: 1 },
+        confirm: false,
+        assert: (outcome) =>
+          expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: "A file is opened whole, in the buffer its name says: give no mode and no lines with it." } }),
+      },
+      {
+        name: "does not open a BASIC program on a machine with no BASIC, and says so",
+        input: { file: { name: "LANDER.BAS", text: "10 END\n" } },
+        confirm: false,
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: false, error: { code: "invalid-input", message: '"LANDER.BAS" is a BASIC program, and this machine has no BASIC.' } });
+          expect(editor().editorMode).toBe("assembly");
+        },
+      },
+      {
         name: "inserts lines without asking, since nothing is lost",
         input: { text: "X", fromLine: 2, toLine: 1 },
         confirm: false,

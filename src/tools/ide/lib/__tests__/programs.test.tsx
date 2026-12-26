@@ -11,12 +11,16 @@ import {
   builtBinaryFile,
   downloadBuiltBinary,
   downloadProgram,
+  MAX_SOURCE_FILE_BYTES,
   openSavedProgram,
+  openSourceFile,
   openShare,
   programFileName,
   saveProgramAs,
   shareLink,
+  sourceModeOf,
 } from "@/tools/ide/lib/programs";
+import { useToastStore } from "@/tools/ide/store/toast-store";
 import { downloadBinary, downloadSource, loadNamedSource, saveNamedSource, saveSource } from "@/tools/ide/lib/persistence";
 import { decodeShareUrl } from "@/tools/ide/lib/url-share";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
@@ -282,5 +286,98 @@ describe("downloading", () => {
       [expect.any(String), `${MACHINE}.bin`],
     ]);
     expect(builtBinaryFile("prg")).toEqual({ bytes: new Uint8Array([0x00, 0x70, 0xc3, 0x00, 0x70]), name: `${MACHINE}.prg`, format: "prg" });
+  });
+});
+
+/*
+ * The IDE read programs it had saved in the browser, and projects from a ZIP.
+ * A source file on the user's own disk, which is what most programs are, had
+ * no way in but the clipboard.
+ */
+describe("opening a source file", () => {
+  const file = (name: string, text: string | Uint8Array) => new File([typeof text === "string" ? text : new Uint8Array(text)], name);
+  const errors = () => useToastStore.getState().toasts.filter((toast) => toast.type === "error").map((toast) => toast.message);
+
+  beforeEach(() => useToastStore.setState({ toasts: [] }));
+
+  it("opens a .bas in the BASIC buffer, and shows it", async () => {
+    setup("assembly");
+
+    expect(await openSourceFile(file("LANDER.BAS", '10 PRINT "LANDER"\n20 END\n'))).toBe(true);
+
+    expect(editor()).toMatchObject({ editorMode: "basic", basicSource: '10 PRINT "LANDER"\n20 END\n', basicDirty: false });
+    // The assembly program is where it was.
+    expect(editor().source).toBe("; THE ASSEMBLY PROGRAM");
+    expect(errors()).toEqual([]);
+  });
+
+  it("opens anything else in the assembly buffer, under the file's name, and shows it", async () => {
+    setup("basic");
+
+    expect(await openSourceFile(file("blink.asm", "        ORG 4000H\n        RET\n"))).toBe(true);
+
+    expect(editor()).toMatchObject({ editorMode: "assembly", source: "        ORG 4000H\n        RET\n", fileName: "blink.asm", dirty: false, projectFile: null });
+    expect(editor().basicSource).toBe("10 REM THE BASIC PROGRAM");
+  });
+
+  it("reads a file's lines however they end: a CP/M or a DOS file's are an assembler's lines too", async () => {
+    setup("assembly");
+
+    await openSourceFile(file("old.asm", "START:\r\n  NOP\r  RET\n"));
+
+    expect(editor().source).toBe("START:\n  NOP\n  RET\n");
+  });
+
+  it("reads text outside ASCII, and takes no byte-order mark for a character", async () => {
+    setup("assembly");
+
+    await openSourceFile(file("notes.asm", new Uint8Array([0xef, 0xbb, 0xbf, ...new TextEncoder().encode("; größer ←\n")])));
+
+    expect(editor().source).toBe("; größer ←\n");
+  });
+
+  it("does not open a BASIC program on a machine with no BASIC, and says so", async () => {
+    setup("assembly");
+    useEditorStore.setState({ basicDialect: null });
+
+    expect(await openSourceFile(file("lander.bas", "10 END\n"))).toBe(false);
+
+    expect(errors()).toEqual(['"lander.bas" is a BASIC program, and this machine has no BASIC.']);
+    expect(editor()).toMatchObject({ editorMode: "assembly", basicSource: "10 REM THE BASIC PROGRAM" });
+  });
+
+  it("does not open a file that is not text, and says so", async () => {
+    setup("assembly");
+
+    expect(await openSourceFile(file("game.bin", new Uint8Array([0x3e, 0x00, 0xc9, 0x00])))).toBe(false);
+
+    expect(errors()).toEqual(['"game.bin" is not a text file, so it is not opened as a program.']);
+    expect(editor().source).toBe("; THE ASSEMBLY PROGRAM");
+  });
+
+  it("does not open a file larger than any program, and says how large one may be", async () => {
+    setup("assembly");
+
+    expect(await openSourceFile(file("huge.asm", new Uint8Array(MAX_SOURCE_FILE_BYTES + 1).fill(0x3b)))).toBe(false);
+
+    expect(errors()).toEqual(['"huge.asm" is too large to open as a program: 1 MB is the most.']);
+    expect(editor().source).toBe("; THE ASSEMBLY PROGRAM");
+  });
+
+  it("says so when the file cannot be read", async () => {
+    setup("assembly");
+    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const gone = file("gone.asm", "x");
+    gone.arrayBuffer = () => Promise.reject(new Error("the drive went away"));
+
+    expect(await openSourceFile(gone)).toBe(false);
+
+    expect(errors()).toEqual(['Could not read "gone.asm": the drive went away']);
+    jest.restoreAllMocks();
+  });
+
+  it("knows a BASIC listing by its name alone", () => {
+    expect(["a.bas", "A.BAS", "dir/x.Bas"].map(sourceModeOf)).toEqual(["basic", "basic", "basic"]);
+    expect(["a.asm", "a.s", "a.txt", "bas", "a.bas.asm", "noext"].map(sourceModeOf)).toEqual(["assembly", "assembly", "assembly", "assembly", "assembly", "assembly"]);
   });
 });

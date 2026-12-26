@@ -4812,3 +4812,8 @@ Landed early, as the part needed before Phase 2:
   `ORG` inside it is its origin, and naming it again goes on where
   it left off. `GLOBAL` and `EXTERN` are accepted and change
   nothing, there being one assembly and no linker.
+- The IDE opens a source file from disk: the toolbar's Open File
+  puts a `.bas` in the BASIC program and anything else in the
+  assembly one, under the file's name. Load read only programs
+  saved in the browser, and the Tools menu only project ZIPs. For
+  agents: `ide_write_source` takes `file`.

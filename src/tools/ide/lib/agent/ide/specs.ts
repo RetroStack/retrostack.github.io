@@ -81,15 +81,16 @@ export const ideWriteSource = defineAgentTool({
   name: "ide_write_source",
   title: "Write the program",
   description:
-    "Write the program in the editor, whole or by lines. Without fromLine and toLine it replaces all of it; lines count from 1, and toLine = fromLine - 1 inserts before fromLine. Asks first when it replaces a program the agent did not write.",
+    "Write the program in the editor, whole or by lines. Without fromLine and toLine it replaces all of it; lines count from 1, and toLine = fromLine - 1 inserts before fromLine. Asks first when it replaces a program the agent did not write. file opens a source file whole instead, as Open File does: a .bas in the BASIC program, anything else in the assembly one.",
   inputSchema: s.object(
     {
-      text: s.string({ description: "The new text" }),
+      text: s.string({ description: "The new text; or give file" }),
+      file: fileArgument("A source file to open in place of text: a .bas is a BASIC program, anything else assembly"),
       mode: s.enumOf(MODES, { description: "Which program; defaults to the editor's mode" }),
       fromLine: s.integer({ minimum: 1, description: "First line replaced; with toLine" }),
       toLine: s.integer({ minimum: 0, description: "Last line replaced; with fromLine" }),
     },
-    { required: ["text"] },
+    {},
   ),
   effect: "destructive",
   untrustedOutput: false,

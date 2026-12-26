@@ -186,3 +186,35 @@ describe("Share", () => {
     });
   });
 });
+
+describe("Open File", () => {
+  const picker = () => document.querySelector("input[type='file'][data-open-source]") as HTMLInputElement;
+
+  it("opens the file that is chosen: a .bas in BASIC mode, with its text", async () => {
+    open("assembly");
+    expect(screen.getByRole("button", { name: "Open File" })).toHaveAttribute("title", "Open a source file from this device");
+
+    fireEvent.change(picker(), { target: { files: [new File(['10 PRINT "FROM DISK"\n'], "disk.bas")] } });
+
+    await waitFor(() => expect(editor()).toMatchObject({ editorMode: "basic", basicSource: '10 PRINT "FROM DISK"\n' }));
+  });
+
+  it("opens an assembly file under its name", async () => {
+    open("basic");
+
+    fireEvent.change(picker(), { target: { files: [new File(["  RET\n"], "tiny.asm")] } });
+
+    await waitFor(() => expect(editor()).toMatchObject({ editorMode: "assembly", source: "  RET\n", fileName: "tiny.asm" }));
+  });
+
+  it("offers the same file again: the picker forgets what it last gave", async () => {
+    open("assembly");
+    const input = picker();
+    Object.defineProperty(input, "value", { value: "C:\\fakepath\\tiny.asm", writable: true });
+
+    fireEvent.change(input, { target: { files: [new File(["  RET\n"], "tiny.asm")] } });
+
+    await waitFor(() => expect(editor().fileName).toBe("tiny.asm"));
+    expect(input.value).toBe("");
+  });
+});
