@@ -9,12 +9,10 @@ import "@/tools/ide/testing/dom-setup";
 import { registerAllUiPlugins } from "@/tools/ide/components/emulator/register-ui-plugins";
 import { panelLabel, resolvePanel } from "@/tools/ide/components/emulator/panel-registry";
 import PrinterOutputPanel from "@/tools/ide/components/emulator/PrinterOutputPanel";
-import { registerAllPeripherals } from "@/tools/ide/lib/core/emulator/components/peripherals/register";
 import { peripheralRegistry } from "@/tools/ide/lib/core/peripheral-registry";
 import { PANEL_IDS } from "@/tools/ide/lib/default-layout";
 
 registerAllUiPlugins();
-registerAllPeripherals();
 
 describe("panel registry", () => {
   it("resolves the printer output panel outside the built-in PANEL_IDS", () => {

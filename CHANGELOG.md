@@ -4760,3 +4760,10 @@ Landed early, as the part needed before Phase 2:
   holds, as the other tools' do: `#1:` before the song. A link made
   before, which is the song alone, still opens. A link made now
   does not open in a build from before this one.
+- The IDE's peripherals can be plugged in. The catalogue of them was
+  filled in by the emulator's start-up, which runs in the worker,
+  and the page's own copy stayed empty: the Config panel's
+  Peripherals section listed nothing, so no printer, synthesiser,
+  Orchestra-85, joystick or Stringy Floppy could be turned on, by
+  hand or by an agent. The catalogue is in its registry from the
+  start, on the page and in the worker.

@@ -8,13 +8,11 @@ import "@/tools/ide/testing/dom-setup";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import PrinterOutputPanel from "@/tools/ide/components/emulator/PrinterOutputPanel";
 import { saveEnabledPeripherals } from "@/tools/ide/lib/peripherals";
-import { registerAllPeripherals } from "@/tools/ide/lib/core/emulator/components/peripherals/register";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useMachineOptionsStore } from "@/tools/ide/store/machine-options-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 
-registerAllPeripherals();
 
 const MACHINE = "trs80-model1";
 const printScreenButton = () => screen.queryByRole("button", { name: "Print Screen" });

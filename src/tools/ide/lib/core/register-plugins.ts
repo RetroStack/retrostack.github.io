@@ -14,7 +14,7 @@
 import { registerPlugin } from "./plugin-registry";
 import { registerCpuComponents } from "./emulator/register-cpus";
 import { registerAllCassetteFormats } from "./emulator/cassette/formats";
-import { registerPeripheralComponents, registerAllPeripherals } from "./emulator/components/peripherals/register";
+import { registerPeripheralComponents } from "./emulator/components/peripherals/register";
 import { defaultRegistry } from "./emulator/registry";
 
 // System plugins
@@ -45,7 +45,6 @@ export function registerAllPlugins(): void {
   // Cassette container file format parsers (TZX, TAP, CAS, WAV, etc.)
   registerAllCassetteFormats();
 
-  // Peripheral component factories and the peripheral plugin catalog
+  // Peripheral component factories. The catalogue of peripherals is in its registry already, here and on the page.
   registerPeripheralComponents(defaultRegistry);
-  registerAllPeripherals();
 }

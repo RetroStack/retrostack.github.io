@@ -7,7 +7,6 @@ import { blankDisk, diskFormatFromName, emptyDrive } from "@/tools/ide/lib/blank
 import { createDiskImage } from "@/tools/ide/lib/core/emulator/disk/detect";
 import { convertDisk } from "@/tools/ide/lib/disk-converter/convert";
 import { charRomForChoice, loadCharRomBank, type CharRomBank } from "@/tools/ide/lib/char-rom-bank";
-import { registerAllPeripherals } from "@/tools/ide/lib/core/emulator/components/peripherals/register";
 import { examplesFor } from "@/tools/ide/lib/examples";
 import { getEnabledPeripherals } from "@/tools/ide/lib/peripherals";
 import type { WorkerCommand } from "@/tools/ide/lib/core/emulator/worker/protocol";
@@ -15,7 +14,6 @@ import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useMachineOptionsStore } from "@/tools/ide/store/machine-options-store";
 
-registerAllPeripherals();
 
 describe("blank disks", () => {
   it("reads the format from the extension, JV1 by default", () => {

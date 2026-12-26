@@ -1,11 +1,17 @@
 /**
  * Peripheral plugin registry — central catalog of available peripheral devices.
  *
- * Plugins register themselves here. The ConfigPanel queries this registry
- * to show compatible peripherals for the current machine.
+ * The ConfigPanel queries this registry to show compatible peripherals for
+ * the current machine, and the worker to build the one that is plugged in.
+ *
+ * It holds the catalogue from the moment it exists. It was filled by the
+ * emulator's start-up, which runs in the worker: the page has its own copy of
+ * this module, nothing on the page filled it, and the page listed no
+ * peripherals at all.
  */
 
 import type { PeripheralPlugin, PeripheralCategory } from "@/tools/ide/lib/types/peripheral-plugin";
+import { PERIPHERALS } from "@/tools/ide/lib/core/emulator/components/peripherals/catalog";
 
 class PeripheralRegistry {
   private plugins = new Map<string, PeripheralPlugin>();
@@ -52,5 +58,6 @@ class PeripheralRegistry {
   }
 }
 
-/** Singleton peripheral registry */
+/** Singleton peripheral registry, with every peripheral in it: one in the page, and one in the worker. */
 export const peripheralRegistry = new PeripheralRegistry();
+for (const plugin of PERIPHERALS) peripheralRegistry.register(plugin);

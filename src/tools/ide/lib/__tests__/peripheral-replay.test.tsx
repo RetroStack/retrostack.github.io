@@ -13,11 +13,9 @@ import {
   replayPeripherals,
 } from "@/tools/ide/lib/peripherals";
 import { peripheralRegistry } from "@/tools/ide/lib/core/peripheral-registry";
-import { registerAllPeripherals } from "@/tools/ide/lib/core/emulator/components/peripherals/register";
 import type { WorkerCommand } from "@/tools/ide/lib/core/emulator/worker/protocol";
 import { useLayoutStore } from "@/tools/ide/store/layout-store";
 
-registerAllPeripherals();
 
 const MACHINE = "trs80-model1-ei";
 
