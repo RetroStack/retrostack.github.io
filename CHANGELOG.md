@@ -4336,3 +4336,12 @@ Landed early, as the part needed before Phase 2:
   is a JSON file under `public/`, given as a path from the site's
   root, and a test seeds one beside the bundled sets and holds every
   listed URL to such a path.
+- The character editor can write PSF2 and BDF fonts. Both formats
+  could be imported and neither written, so a console or X11 font
+  brought in and touched up could not go back out in its own format.
+  `lib/export/psfExport.ts` writes a PSF2 file (rows of whole bytes,
+  leftmost pixel in the high bit, an optional Unicode table) and
+  `lib/export/bdfExport.ts` a BDF 2.1 font with a full-cell box for
+  every character. Each is held to its format and read back by the
+  tool's own importer. The encoders are in place; ROM Export's two
+  formats follow.
