@@ -239,6 +239,64 @@ runAgentContracts({
         },
       },
     ],
+    chiptune_update_song: [
+      {
+        // The library searches and filters by these, and nothing could set them.
+        name: "gives a song a description, an author and tags, as Edit Metadata does, and a search finds it by them",
+        input: { id: "neon-drive", description: " A fast one. ", author: "Ada", tags: ["synthwave", "Synthwave", "night"] },
+        assert: async (result, { call }) => {
+          const details = { name: "Neon Drive", description: "A fast one.", author: "Ada", tags: ["synthwave", "night"] };
+          expect(result).toMatchObject({ ok: true, result: { id: "neon-drive", ...details } });
+          expect(songs().get("neon-drive")?.metadata).toMatchObject(details);
+          expect(await screen.findByText("Song updated")).toBeInTheDocument();
+          const found = resultOf<{ songs: Listed }>(await call("chiptune_list_songs", { search: "synthwave" }));
+          expect(found.songs.map((song) => song.id)).toEqual(["neon-drive"]);
+        },
+      },
+      {
+        name: "takes a description away with an empty one, and leaves the rest",
+        input: { id: "neon-drive", description: "" },
+        arrange: async ({ call }) => {
+          await call("chiptune_update_song", { id: "neon-drive", description: "A fast one.", author: "Ada" });
+        },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: true, result: { description: null, author: "Ada" } });
+          expect(songs().get("neon-drive")?.metadata.description).toBeUndefined();
+          expect(songs().get("neon-drive")?.metadata.author).toBe("Ada");
+        },
+      },
+      {
+        name: "renames with the rest, the song found by its name",
+        input: { id: "Neon Drive", name: "  Neon Night ", tags: ["night"] },
+        assert: async (result) => {
+          expect(result).toMatchObject({ ok: true, result: { id: "neon-drive", name: "Neon Night", tags: ["night"] } });
+          expect(songs().get("neon-drive")?.metadata.name).toBe("Neon Night");
+          expect(await screen.findByText("Neon Night")).toBeInTheDocument();
+        },
+      },
+      {
+        name: "refuses a built-in song, whose card offers no Edit Metadata",
+        input: { id: "factory-tune", tags: ["mine"] },
+        assert: (result) => {
+          expect(result).toEqual({ ok: false, error: { code: "conflict", message: '"Factory Tune" is a built-in song; duplicate it to change the copy.' } });
+          expect(songs().get("factory-tune")?.metadata.tags).toBeUndefined();
+        },
+      },
+      {
+        name: "refuses a name with nothing in it, and changes nothing of the call",
+        input: { id: "neon-drive", name: "   ", author: "Ada" },
+        assert: (result) => {
+          expect(result).toEqual({ ok: false, error: { code: "invalid-input", message: "A song needs a name." } });
+          expect(songs().get("neon-drive")?.metadata.author).toBeUndefined();
+        },
+      },
+      {
+        name: "wants something to change",
+        input: { id: "neon-drive" },
+        assert: (result) =>
+          expect(result).toEqual({ ok: false, error: { code: "invalid-input", message: "Nothing to change: give a name, description, author or tags." } }),
+      },
+    ],
     chiptune_pin_song: [
       {
         name: "pins a song, and pinning it again leaves it pinned",

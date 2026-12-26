@@ -172,6 +172,7 @@ describe("agent surfaces", () => {
       "chiptune_save",
       "chiptune_import_song",
       "chiptune_get_issues",
+      "chiptune_update_song",
       // The song's name, and a history label that quotes it: a song from a file or a link brings its own.
       "chiptune_set_song",
       // The name of the file that was opened, which for one named by its Files path is the stored file's.

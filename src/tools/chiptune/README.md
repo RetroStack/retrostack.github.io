@@ -120,6 +120,11 @@ export page names each one it must leave out and why.
   the shared dialog (`core/components/SnapshotsModal`). Restore goes through `restoreSong`,
   so Undo has what it replaced; ten are kept for a song, a built-in has none, and deleting
   a song in the library deletes its snapshots.
+- **The library edits a song's details.** A card's Edit Metadata sets the song's name,
+  description, author and tags, which the library's search reads and its filters use. The
+  dialog and `chiptune_update_song` hold an edit with `lib/library/songDetails.ts`. The
+  shared metadata form is a ROM's (maker, system, chip, locale), so the dialog is the
+  tool's own. A built-in song's details are not changed.
 - **Chip Settings is the track's own.** A track's menu opens Chip Settings: an AY's
   variant, stereo and clock, or a SID's model, filter curve, clock, the one filter's cutoff,
   resonance and bands, and the chip's volume. A change goes through `setChipConfig`, which

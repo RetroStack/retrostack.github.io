@@ -4902,3 +4902,7 @@ Landed early, as the part needed before Phase 2:
 - A chiptune song's name may be 100 characters wherever one is
   given. The New Song page cut it at 80 where the agent's rename
   and duplicate took 100, and each place wrote its own number.
+- The chiptune library edits a song's details. A card's Edit
+  Metadata sets its name, description, author and tags; the
+  search reads all of them and the filters use two, and nothing
+  could set them. For agents: `chiptune_update_song`.

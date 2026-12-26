@@ -27,7 +27,7 @@ const CARD_ACTIONS: AgentCoverageMap<Handlers<SongGridProps>, ChiptuneToolName> 
   onDelete: { tool: "chiptune_delete_songs" },
   onDuplicate: { tool: "chiptune_duplicate_song" },
   onRename: { tool: "chiptune_rename_song" },
-  onEditMetadata: { excluded: "Unreachable: the library page never passes it, so no card offers it" },
+  onEditMetadata: { tool: "chiptune_update_song" },
   onTogglePinned: { tool: "chiptune_pin_song" },
   onCreate: { tool: "chiptune_go_to", op: "new" },
   onImport: { tool: "chiptune_go_to", op: "import" },

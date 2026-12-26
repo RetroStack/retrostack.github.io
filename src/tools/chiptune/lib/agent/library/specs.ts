@@ -7,7 +7,7 @@
 
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
 import { downloadArgument, fileArgument } from "@/core/agent/lib/files";
-import { deleteConfirm, directionArgument, libraryViewArguments, listPageArguments, pinnedArgument } from "@/core/agent/lib/libraryArguments";
+import { deleteConfirm, directionArgument, libraryViewArguments, listPageArguments, namesArgument, pinnedArgument } from "@/core/agent/lib/libraryArguments";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import { chiptuneGoTo } from "@/tools/chiptune/lib/agent/navigation";
@@ -79,6 +79,25 @@ export const chiptuneRenameSong = defineAgentTool({
   title: "Rename a song",
   description: "Rename a song in the library. Built-in songs cannot be renamed; duplicate one first.",
   inputSchema: s.object({ id: SONG_REF, name: s.string({ minLength: 1, maxLength: SONG_NAME_MAX_LENGTH }) }, { required: ["id", "name"] }),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
+export const chiptuneUpdateSong = defineAgentTool({
+  name: "chiptune_update_song",
+  title: "Change a song's details",
+  description:
+    "Change a song's details: its name, description, author or tags, as Edit Metadata does. Only what is given changes; an empty description or author takes it away. Built-in songs cannot be changed; duplicate one first.",
+  inputSchema: s.object(
+    {
+      id: SONG_REF,
+      name: s.string({ minLength: 1, maxLength: SONG_NAME_MAX_LENGTH }),
+      description: s.string({ maxLength: 2000 }),
+      author: s.string({ maxLength: 200 }),
+      tags: namesArgument("Replaces the tags"),
+    },
+    { required: ["id"] },
+  ),
   effect: "edit",
   untrustedOutput: true,
 });
@@ -192,6 +211,7 @@ export const LIBRARY_SPECS = [
   chiptuneSetLibraryView,
   chiptuneDuplicateSong,
   chiptuneRenameSong,
+  chiptuneUpdateSong,
   chiptunePinSong,
   chiptuneDeleteSongs,
   chiptuneGoTo,

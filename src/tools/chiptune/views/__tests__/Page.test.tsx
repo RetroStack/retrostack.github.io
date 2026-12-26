@@ -6,7 +6,7 @@
  * all run for real. Mocking the hook would assert that the page calls the
  * functions it was handed; this asserts what someone opening the tool sees.
  */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Page } from "../Page";
 import { makeSong } from "@/tools/chiptune/lib/model/__tests__/fixtures";
 import { ayTrack, sidTrack } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
@@ -195,5 +195,108 @@ describe("the library", () => {
     await screen.findByText("Neon Drive");
 
     expect(document.body.textContent).toMatch(/2\b/);
+  });
+});
+
+/*
+ * The library searches a song's description, author and tags, and filters by
+ * the last two. A card's menu has Edit Metadata for them, and the page never
+ * passed it the handler: a song had only what it was imported with.
+ */
+describe("Edit Metadata", () => {
+  const stored = (id: string) => storageRef.current.songs.get(id)?.metadata;
+  /** Open the dialog from the menu of the card at a place in the grid. */
+  async function openDetails(card = 0) {
+    await open();
+    await screen.findByText("Neon Drive");
+    fireEvent.click(screen.getAllByLabelText("Song actions")[card]);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Edit Metadata" }));
+    return screen.findByRole("dialog", { name: "Edit Metadata" });
+  }
+  const save = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+  const closed = () => waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit Metadata" })).toBeNull());
+
+  it("gives a song a tag from its card's menu, after which a search for the tag finds it", async () => {
+    const dialog = await openDetails();
+
+    const tags = within(dialog).getByLabelText("Tags");
+    fireEvent.change(tags, { target: { value: "synthwave" } });
+    fireEvent.keyDown(tags, { key: "Enter" });
+    save(dialog);
+
+    await closed();
+    expect(stored("neon-drive")?.tags).toEqual(["synthwave"]);
+    // A confirmed dialog reports back.
+    expect(toasts).toContainEqual(expect.objectContaining({ kind: "success", message: "Song updated" }));
+
+    fireEvent.change(screen.getByLabelText("Search songs…"), { target: { value: "synthwave" } });
+    await waitFor(() => expect(screen.queryByText("Slow Lullaby")).toBeNull());
+    expect(screen.getByText("Neon Drive")).toBeInTheDocument();
+  });
+
+  it("sets a song's name, description and author, without the space around them", async () => {
+    const dialog = await openDetails();
+    expect(within(dialog).getByLabelText(/^Name/)).toHaveValue("Neon Drive");
+
+    fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: " Neon Night " } });
+    fireEvent.change(within(dialog).getByLabelText("Description"), { target: { value: " A fast one. " } });
+    fireEvent.change(within(dialog).getByLabelText("Author"), { target: { value: "Ada" } });
+    save(dialog);
+
+    await closed();
+    expect(stored("neon-drive")).toMatchObject({ name: "Neon Night", description: "A fast one.", author: "Ada" });
+    expect(await screen.findByText("Neon Night")).toBeInTheDocument();
+    // By its author too, which the search reads.
+    fireEvent.change(screen.getByLabelText("Search songs…"), { target: { value: "ada" } });
+    await waitFor(() => expect(screen.queryByText("Slow Lullaby")).toBeNull());
+    expect(screen.getByText("Neon Night")).toBeInTheDocument();
+  });
+
+  it("shows the details a song has, and takes away one that is emptied", async () => {
+    const details = { id: "neon-drive", name: "Neon Drive", createdAt: 1, updatedAt: 1, description: "Drifting.", author: "Ada", tags: ["ambient", "slow"] };
+    storageRef.current = createStorageDouble([song("Neon Drive", { metadata: details }), song("Slow Lullaby", { tracks: [sidTrack()] })]);
+    const dialog = await openDetails();
+
+    expect(within(dialog).getByLabelText("Description")).toHaveValue("Drifting.");
+    expect(within(dialog).getByLabelText("Author")).toHaveValue("Ada");
+    expect(within(dialog).getByText("ambient")).toBeInTheDocument();
+    expect(within(dialog).getByText("slow")).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText("Description"), { target: { value: "" } });
+    save(dialog);
+
+    await closed();
+    expect(stored("neon-drive")?.description).toBeUndefined();
+    expect(stored("neon-drive")).toMatchObject({ author: "Ada", tags: ["ambient", "slow"] });
+  });
+
+  it("changes nothing and says nothing when it is cancelled", async () => {
+    const dialog = await openDetails();
+
+    fireEvent.change(within(dialog).getByLabelText("Author"), { target: { value: "Ada" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    await closed();
+    expect(stored("neon-drive")?.author).toBeUndefined();
+    expect(toasts).toEqual([]);
+  });
+
+  it("does not save a song with no name", async () => {
+    const dialog = await openDetails();
+
+    fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: "   " } });
+
+    expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+
+  it("is not offered on a built-in song, which is not changed", async () => {
+    const builtIn = { id: "factory", name: "Factory", createdAt: 1, updatedAt: 1, isBuiltIn: true };
+    storageRef.current = createStorageDouble([song("Factory", { metadata: builtIn })]);
+    await open();
+    await screen.findByText("Factory");
+
+    fireEvent.click(screen.getByLabelText("Song actions"));
+    await screen.findByRole("menuitem", { name: "Open" });
+
+    expect(screen.queryByRole("menuitem", { name: "Edit Metadata" })).toBeNull();
   });
 });

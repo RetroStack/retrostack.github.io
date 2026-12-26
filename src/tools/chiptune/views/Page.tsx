@@ -13,6 +13,7 @@ import { useLibraryPageState } from "@/core/library/hooks/useLibraryPageState";
 import { useLibrarySortPagination } from "@/core/library/hooks/useLibrarySortPagination";
 import { LibraryPageLayout } from "@/core/library/layout/LibraryPageLayout";
 import { SongFilters } from "@/tools/chiptune/components/library/SongFilters";
+import { SongDetailsModal } from "@/tools/chiptune/components/library/SongDetailsModal";
 import { SongGrid } from "@/tools/chiptune/components/library/SongGrid";
 import { useChiptuneLibrary } from "@/tools/chiptune/hooks/useChiptuneLibrary";
 import {
@@ -31,6 +32,7 @@ import {
   CHIPTUNE_STORAGE_KEY_SORT_DIRECTION,
   CHIPTUNE_STORAGE_KEY_SORT_FIELD,
 } from "@/tools/chiptune/lib/storage/keys";
+import { SONG_DETAILS_SAVED } from "@/tools/chiptune/lib/messages";
 import { CHIPTUNE_BASE_PATH, editHref } from "@/tools/chiptune/lib/toolConfig";
 import type { SongMetadata } from "@/tools/chiptune/lib/types";
 import { useLibraryAgentTools } from "@/tools/chiptune/views/useLibraryAgentTools";
@@ -94,6 +96,7 @@ export function Page() {
     updateMetadata,
     togglePinned,
     itemLabel: "song",
+    messages: { metadataSaved: SONG_DETAILS_SAVED, metadataAction: (name) => `update "${name}"` },
     duplicateItem: async (id) => {
       const song = await getById(id);
       return song ? saveAs(song, `${song.metadata.name} (Copy)`) : null;
@@ -140,7 +143,7 @@ export function Page() {
     loading,
     error,
     storageBackend,
-    library: { getById, saveAs, rename, togglePinned, deleteMany, refresh },
+    library: { getById, saveAs, rename, updateMetadata, togglePinned, deleteMany, refresh },
     filters,
     setFilters,
     sortField: sortPagination.sortField,
@@ -215,6 +218,7 @@ export function Page() {
               onDelete={itemActions.handleDelete}
               onDuplicate={itemActions.handleDuplicate}
               onRename={itemActions.handleRename}
+              onEditMetadata={itemActions.handleEditMetadata}
               onTogglePinned={itemActions.handleTogglePinned}
               onCreate={handleCreate}
               onImport={handleImport}
@@ -231,6 +235,13 @@ export function Page() {
             itemTitle="Song"
             deleteItemName={songToDelete?.name ?? null}
             deleteMultipleNames={songs.filter((song) => pageState.deleteMultipleIds.includes(song.id)).map((song) => song.name)}
+          />
+          <SongDetailsModal
+            isOpen={pageState.editMetadataId !== null}
+            onClose={() => pageState.setEditMetadataId(null)}
+            song={songs.find((song) => song.id === pageState.editMetadataId) ?? null}
+            onSave={itemActions.handleSaveMetadata}
+            isSaving={itemActions.isSavingMetadata}
           />
         </>
       )}

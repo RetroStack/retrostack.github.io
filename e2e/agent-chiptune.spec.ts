@@ -18,6 +18,7 @@ const LIBRARY_TOOLS = [
   "chiptune_pin_song",
   "chiptune_rename_song",
   "chiptune_set_library_view",
+  "chiptune_update_song",
 ];
 
 type Listed = { id: string; name: string; builtIn: boolean }[];
@@ -55,6 +56,14 @@ test("copies a built-in song, renames the copy and deletes it once the user conf
 
   await callAgentTool(page, "chiptune_rename_song", { id, name: "Agent Copy II" });
   await expect(page.getByText("Agent Copy II")).toBeVisible();
+
+  // Its details, as the card's Edit Metadata sets them: the library's search reads a song's tags.
+  expect(await callAgentTool(page, "chiptune_update_song", { id, author: "An Agent", tags: ["agent-made"] })).toMatchObject({
+    ok: true,
+    result: { author: "An Agent", tags: ["agent-made"] },
+  });
+  const tagged = await callAgentTool(page, "chiptune_list_songs", { search: "agent-made" });
+  expect((tagged.result as { songs: Listed }).songs.map((song) => song.id)).toEqual([id]);
 
   // The user answers the confirmation on the page; the call waits for them.
   const deleting = callAgentTool(page, "chiptune_delete_songs", { ids: [id] });

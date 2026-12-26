@@ -26,6 +26,8 @@ import {
   type SongSortField,
 } from "@/tools/chiptune/lib/library/filters";
 import type { SongListItem } from "@/tools/chiptune/lib/library/listItem";
+import { songDetailsFrom } from "@/tools/chiptune/lib/library/songDetails";
+import { SONG_DETAILS_SAVED } from "@/tools/chiptune/lib/messages";
 import { orNull, resolveByIdOrName } from "@/core/agent/lib/lookup";
 import { filtersTouched, listPage, pinnedFiltersFrom, setLibraryView } from "@/core/agent/lib/library";
 import { useLatest } from "@/core/hooks/useLatest";
@@ -36,7 +38,7 @@ export interface LibraryAgentState {
   /** Why the library could not be read, as the page shows it. */
   error: string | null;
   storageBackend: UseChiptuneLibraryResult["storageBackend"];
-  library: Pick<UseChiptuneLibraryResult, "getById" | "saveAs" | "rename" | "togglePinned" | "deleteMany" | "refresh">;
+  library: Pick<UseChiptuneLibraryResult, "getById" | "saveAs" | "rename" | "updateMetadata" | "togglePinned" | "deleteMany" | "refresh">;
   filters: SongFilterState;
   setFilters(filters: SongFilterState): void;
   sortField: SongSortField;
@@ -145,6 +147,17 @@ export function useLibraryAgentTools(state: LibraryAgentState): void {
         await latest.current.library.rename(song.id, name);
         latest.current.toast.success(ITEM_MESSAGES.renamedTo(name));
         return { id: song.id, name };
+      },
+      chiptune_update_song: async ({ id, ...typed }) => {
+        const song = find(id);
+        // The card offers no Edit Metadata on a built-in song.
+        if (song.isBuiltIn) throw new AgentToolError("conflict", `"${song.name}" is a built-in song; duplicate it to change the copy.`);
+        const details = songDetailsFrom(typed);
+        if (details === null) throw new AgentToolError("invalid-input", "A song needs a name.");
+        if (Object.keys(details).length === 0) throw new AgentToolError("invalid-input", "Nothing to change: give a name, description, author or tags.");
+        await latest.current.library.updateMetadata(song.id, details);
+        latest.current.toast.success(SONG_DETAILS_SAVED);
+        return describeSongItem({ ...song, ...details });
       },
       chiptune_pin_song: async ({ id, pinned }) => {
         const song = find(id);
