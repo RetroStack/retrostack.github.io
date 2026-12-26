@@ -4476,3 +4476,14 @@ Landed early, as the part needed before Phase 2:
   screensaver is off." with Turn Screensaver On in the footer, since
   only the owner can open the window by hand. The choices take effect
   at once, in every open tab. It stays on by default.
+- The catalogue, Datasheets and the Substitution Finder find each
+  other by the part an entry describes. 147 entries say which part of
+  the datasheet corpus they describe, and nothing read it: Datasheets
+  and the Finder guessed the entry's address from the part's key, which
+  missed fourteen parts whose entry is named otherwise (the corpus's
+  M2716 is the entry 2716) and every entry but one where a part has
+  several. The generator now writes that index beside the slugs.
+  Datasheets names each entry where there are several, a catalogue
+  page with a part in the corpus has Open in Datasheets and Open in
+  Substitution Finder, and an agent's list of fits carries the
+  catalogue page it was missing.

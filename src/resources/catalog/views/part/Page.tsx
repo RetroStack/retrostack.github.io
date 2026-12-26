@@ -16,7 +16,7 @@ import { ProvenanceBadge } from "@/resources/catalog/components/ProvenanceBadge"
 import { REPLACEMENT_INDEX } from "@/resources/catalog/lib/catalog";
 import { resolveReplacements } from "@/resources/catalog/lib/replacements";
 import type { ComponentEntry, ProvenanceSection, ReplacementKind } from "@/resources/catalog/lib/types";
-import { componentHref } from "@/resources/catalog/lib/routes";
+import { componentHref, datasheetsHrefForKey, finderHrefForKey } from "@/resources/catalog/lib/routes";
 
 const REPLACEMENT_KIND_LABELS: Record<ReplacementKind, string> = {
   "drop-in": "Drop-in",
@@ -115,6 +115,22 @@ export function Page({ entry }: { entry: ComponentEntry }) {
           >
             Open in Logic Simulator →
           </Link>
+        )}
+        {entry.corpusKey && (
+          <>
+            <Link
+              href={datasheetsHrefForKey(entry.corpusKey)}
+              className="px-2 py-0.5 rounded bg-retro-cyan/15 text-retro-cyan hover:bg-retro-cyan/25 transition-colors"
+            >
+              Open in Datasheets →
+            </Link>
+            <Link
+              href={finderHrefForKey(entry.corpusKey)}
+              className="px-2 py-0.5 rounded bg-retro-cyan/15 text-retro-cyan hover:bg-retro-cyan/25 transition-colors"
+            >
+              Open in Substitution Finder →
+            </Link>
+          </>
         )}
       </div>
 

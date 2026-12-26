@@ -3,8 +3,8 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { CATALOG_SLUGS } from "@/resources/catalog/lib/data/slugs";
-import { catalogHrefForKey, componentHref } from "../routes";
+import { CATALOG_SLUGS, CORPUS_KEY_SLUGS } from "@/resources/catalog/lib/data/slugs";
+import { catalogHrefForKey, catalogSlugsForKey, componentHref, datasheetsHrefForKey, finderHrefForKey } from "../routes";
 
 describe("componentHref", () => {
   it("is the entry's page under the catalogue", () => {
@@ -23,6 +23,54 @@ describe("catalogHrefForKey", () => {
   it("is null for a part the catalogue has no entry for", () => {
     expect(catalogHrefForKey("no-such-part-9999")).toBeNull();
     expect(catalogHrefForKey("")).toBeNull();
+  });
+});
+
+/*
+ * A part of the datasheet corpus was matched to the catalogue by guessing
+ * that the entry's address is the part's key in lower case. Fourteen keys
+ * have no entry at that address and seventeen entries were never reached:
+ * the entry for the corpus's M2716 is "2716", and its 41256 is five entries,
+ * one a vendor. The entries say which part they describe, and nothing read it.
+ */
+describe("a part of the datasheet corpus, in the catalogue", () => {
+  it("is every entry that says it describes that part", () => {
+    expect(CORPUS_KEY_SLUGS.get("41256")).toHaveLength(5);
+    expect(catalogSlugsForKey("41256")).toEqual(CORPUS_KEY_SLUGS.get("41256"));
+    expect(catalogHrefForKey("41256")).toBe(`/resources/components/${CORPUS_KEY_SLUGS.get("41256")![0]}`);
+  });
+
+  it("is found where the entry's address is not the key", () => {
+    expect(CATALOG_SLUGS.has("m2716")).toBe(false);
+    expect(catalogSlugsForKey("M2716")).toEqual(["2716"]);
+    expect(catalogHrefForKey("M2716")).toBe("/resources/components/2716");
+  });
+
+  it("puts the entry at the key's own address first, where there is one among them", () => {
+    // The generic part before the vendors' numbers for it.
+    expect(CORPUS_KEY_SLUGS.get("51256")).toEqual(["msm51256", "51256"]);
+    expect(catalogSlugsForKey("51256")).toEqual(["51256", "msm51256"]);
+    expect(catalogHrefForKey("51256")).toBe("/resources/components/51256");
+  });
+
+  it("is the entry at the key's address for a key no entry names, and nothing where there is none", () => {
+    const unnamed = [...CATALOG_SLUGS].find((slug) => ![...CORPUS_KEY_SLUGS.values()].flat().includes(slug))!;
+    expect(catalogSlugsForKey(unnamed.toUpperCase())).toEqual([unnamed]);
+    expect(catalogSlugsForKey("no-such-part-9999")).toEqual([]);
+    // A name every object has is not a part.
+    expect(catalogSlugsForKey("constructor")).toEqual([]);
+  });
+
+  it("names only entries the catalogue has, each under one part", () => {
+    const named = [...CORPUS_KEY_SLUGS.values()].flat();
+    expect(named.filter((slug) => !CATALOG_SLUGS.has(slug))).toEqual([]);
+    expect(new Set(named).size).toBe(named.length);
+  });
+
+  it("gives the part's page in Datasheets and in the Finder, with the key as the address carries it", () => {
+    expect(datasheetsHrefForKey("M2716")).toBe("/resources/datasheets?part=M2716");
+    expect(finderHrefForKey("M2716")).toBe("/tools/substitute-finder?part=M2716");
+    expect(datasheetsHrefForKey("AM27C64 A")).toBe("/resources/datasheets?part=AM27C64%20A");
   });
 });
 

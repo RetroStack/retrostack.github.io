@@ -165,6 +165,37 @@ describe("opening one part", () => {
     expect(screen.getByText(/^Organization/)).toHaveTextContent("Organization 2048×8");
   });
 
+  /*
+   * The way to the catalogue was a guess: the part's key in lower case. The
+   * corpus's M2716 has an entry at "2716", so the page offered no way to it;
+   * its 41256 has five, one a vendor, and none at "41256".
+   */
+  it("leads to the catalogue entry that describes the part, whatever its address", async () => {
+    const listed = corpus(1);
+    index.current = { ...listed, parts: [{ ...listed.parts[0]!, key: "M2716", part: "M2716" }] };
+    shard.current = partFile("M2716");
+    openPart("M2716");
+
+    expect(await screen.findByRole("link", { name: "Open in the component catalog →" })).toHaveAttribute("href", "/resources/components/2716");
+  });
+
+  it("names every entry where the catalogue has several for the part", async () => {
+    const listed = corpus(1);
+    index.current = { ...listed, parts: [{ ...listed.parts[0]!, key: "41256", part: "41256" }] };
+    shard.current = partFile("41256");
+    openPart("41256");
+
+    const entries = within(await screen.findByRole("group", { name: "In the component catalog" })).getAllByRole("link");
+    expect(entries.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["MK41256", "/resources/components/mk41256"],
+      ["UPD41256", "/resources/components/upd41256"],
+      ["AM41256", "/resources/components/am41256"],
+      ["MCM41256", "/resources/components/mcm41256"],
+      ["GM41256", "/resources/components/gm41256"],
+    ]);
+    expect(screen.queryByRole("link", { name: "Open in the component catalog →" })).toBeNull();
+  });
+
   it("says it is loading, and puts the list away meanwhile", async () => {
     index.current = corpus(30);
     let arrive!: (file: Record<string, CorpusPart>) => void;

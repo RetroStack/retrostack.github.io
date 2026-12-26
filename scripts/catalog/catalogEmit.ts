@@ -101,10 +101,18 @@ export function readAllEntries(): ComponentEntry[] {
 }
 
 /**
- * The slug index's source: every entry's URL slug, importable without pulling
- * the catalog data in.
+ * The slug index's source: every entry's URL slug, and the entries that
+ * describe each part of the datasheet corpus, importable without pulling the
+ * catalog data in.
  */
-export function slugsFileSource(slugs: string[]): string {
+export function slugsFileSource(entries: readonly Pick<ComponentEntry, "slug" | "corpusKey">[]): string {
+  const slugs = entries.map((entry) => entry.slug);
+  const byCorpusKey = new Map<string, string[]>();
+  for (const entry of entries) {
+    if (entry.corpusKey) byCorpusKey.set(entry.corpusKey, [...(byCorpusKey.get(entry.corpusKey) ?? []), entry.slug]);
+  }
+  const corpusKeyLines = [...byCorpusKey].map(([key, named]) => `  [${JSON.stringify(key)}, [${named.map((slug) => JSON.stringify(slug)).join(", ")}]],\n`);
+
   return `/**
  * GENERATED FILE - do not edit by hand.
  *
@@ -115,14 +123,23 @@ export function slugsFileSource(slugs: string[]): string {
  */
 
 export const CATALOG_SLUGS: ReadonlySet<string> = new Set(${JSON.stringify(slugs, null, 2)});
+
+/**
+ * The entries that describe each part of the datasheet corpus, by the
+ * corpus's part key. One part there can be several entries here, one for
+ * each vendor's number, and an entry's slug need not be the key in lower
+ * case: the pages that come from the corpus find the catalogue through this.
+ */
+export const CORPUS_KEY_SLUGS: ReadonlyMap<string, readonly string[]> = new Map([
+${corpusKeyLines.join("")}]);
 `;
 }
 
 /** Write the slug index over every category. Returns how many slugs it holds. */
 export function emitSlugsFile(): number {
-  const slugs = readAllEntries().map((entry) => entry.slug);
-  fs.writeFileSync(path.join(DATA_DIR, "slugs.ts"), slugsFileSource(slugs));
-  return slugs.length;
+  const entries = readAllEntries();
+  fs.writeFileSync(path.join(DATA_DIR, "slugs.ts"), slugsFileSource(entries));
+  return entries.length;
 }
 
 /** The stamp on a section nobody has confirmed: where it came from, and how far to believe it. */

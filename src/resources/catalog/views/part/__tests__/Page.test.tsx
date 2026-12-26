@@ -26,6 +26,28 @@ describe("Component detail view", () => {
     expect(screen.getAllByText("GND").length).toBeGreaterThanOrEqual(2);
   });
 
+  /*
+   * The entry knows which part of the datasheet corpus it describes, and the
+   * page did nothing with it: the evidence for the pinout and the search for
+   * what else fits the socket were reached only from the other side.
+   */
+  it("leads to the part's evidence in Datasheets and to the Finder, by the corpus's key and not the entry's address", () => {
+    const eprom = getComponentBySlug("2716")!;
+    expect(eprom.corpusKey).toBe("M2716");
+    render(<Page entry={eprom} />);
+
+    expect(screen.getByRole("link", { name: "Open in Datasheets →" })).toHaveAttribute("href", "/resources/datasheets?part=M2716");
+    expect(screen.getByRole("link", { name: "Open in Substitution Finder →" })).toHaveAttribute("href", "/tools/substitute-finder?part=M2716");
+  });
+
+  it("offers neither for an entry the corpus has no part for", () => {
+    const unmatched = { ...entry, corpusKey: undefined };
+    render(<Page entry={unmatched} />);
+
+    expect(screen.queryByRole("link", { name: "Open in Datasheets →" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Open in Substitution Finder →" })).toBeNull();
+  });
+
   it("names the databooks that document the part, and marks what a page prints", () => {
     // The corpus is copyrighted vendor datasheets with no licence, so the site
     // cites the book and reproduces nothing from inside it.

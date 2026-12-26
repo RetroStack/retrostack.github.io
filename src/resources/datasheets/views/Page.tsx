@@ -32,7 +32,7 @@ import {
   type CorpusIndexRow,
   type CorpusPart,
 } from "@/resources/datasheets/lib/load";
-import { catalogHrefForKey } from "@/resources/catalog/lib/routes";
+import { catalogSlugsForKey, componentHref, datasheetsHrefForKey, finderHrefForKey } from "@/resources/catalog/lib/routes";
 import { formatCount } from "@/core/lib/utils/formatting";
 
 const ALL = "all" as const;
@@ -69,7 +69,8 @@ const sheetsDiffer = (footprints: CorpusPart["footprints"], pinCount: number) =>
 
 function PartDetail({ part, index }: { part: CorpusPart; index: CorpusIndex }) {
   const books = useMemo(() => new Map(index.databooks.map((b) => [b.id, b])), [index.databooks]);
-  const catalogHref = catalogHrefForKey(part.key);
+  // One part here can be several entries there: a vendor's number each.
+  const catalogSlugs = catalogSlugsForKey(part.key);
 
   const bySize = useMemo(() => {
     const groups = new Map<number, CorpusPart["footprints"]>();
@@ -128,16 +129,26 @@ function PartDetail({ part, index }: { part: CorpusPart; index: CorpusIndex }) {
         </div>
 
         <div className="flex flex-wrap gap-2 mt-3">
-          {catalogHref && (
+          {catalogSlugs.length === 1 && (
             <Link
-              href={catalogHref}
+              href={componentHref(catalogSlugs[0]!)}
               className="text-sm text-retro-cyan hover:text-retro-pink transition-colors"
             >
               Open in the component catalog →
             </Link>
           )}
+          {catalogSlugs.length > 1 && (
+            <span role="group" aria-label="In the component catalog" className="flex flex-wrap gap-x-2 text-sm text-gray-400">
+              In the component catalog:
+              {catalogSlugs.map((slug) => (
+                <Link key={slug} href={componentHref(slug)} className="font-mono text-retro-cyan hover:text-retro-pink transition-colors">
+                  {slug.toUpperCase()}
+                </Link>
+              ))}
+            </span>
+          )}
           <Link
-            href={`/tools/substitute-finder?part=${encodeURIComponent(part.key)}`}
+            href={finderHrefForKey(part.key)}
             className="text-sm text-retro-cyan hover:text-retro-pink transition-colors"
           >
             What else fits this socket →
@@ -424,7 +435,7 @@ export function Page() {
                 {results.map((row) => (
                   <Link
                     key={row.key}
-                    href={`/resources/datasheets?part=${encodeURIComponent(row.key)}`}
+                    href={datasheetsHrefForKey(row.key)}
                     className="card-retro p-3 hover:border-retro-cyan/60 transition-colors"
                   >
                     <div className="flex items-start justify-between gap-2">
