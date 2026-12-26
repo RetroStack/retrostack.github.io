@@ -57,12 +57,10 @@ import { fileSlug } from "@/tools/character-editor/lib/export/names";
 
 const log = createLogger("character-editor");
 
-/**
- * Options for useExportWizard hook
- */
-export interface UseExportWizardOptions {
-  /** Callback when export completes successfully */
-  onExportComplete?: () => void;
+/** A file the wizard saved: the name it was saved under, and its size in bytes. */
+export interface ExportedFile {
+  filename: string;
+  size: number;
 }
 
 /**
@@ -121,6 +119,13 @@ export interface UseExportWizardReturn {
   exporting: boolean;
   executeExport: () => Promise<void>;
   copyToClipboard: () => Promise<boolean>;
+  /**
+   * The file last saved, for as long as the wizard would still make that
+   * file: null once its ROMs or its options are others.
+   */
+  exported: ExportedFile | null;
+  /** Records a file saved from the wizard's ROMs and options as they are: the agent's download, which saves it itself. */
+  noteExported: (file: ExportedFile) => void;
 
   // Utility
   isMultiRom: boolean;
@@ -204,7 +209,7 @@ export function generateFilename(roms: WizardRomEntry[], format: WizardExportFor
 const choosesByteLayout = (options: { padding?: unknown; bitDirection?: unknown; byteOrder?: unknown }) =>
   options.padding !== undefined || options.bitDirection !== undefined || options.byteOrder !== undefined;
 
-export function useExportWizard(options?: UseExportWizardOptions): UseExportWizardReturn {
+export function useExportWizard(): UseExportWizardReturn {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const toast = useToast();
@@ -287,6 +292,8 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
 
   // Filename
   const [filename, setFilename] = useState("");
+  // What was saved, with the ROMs and options it was saved from: said only while they are still the wizard's.
+  const [saved, setSaved] = useState<{ file: ExportedFile; roms: WizardRomEntry[]; options: FormatOptions } | null>(null);
 
   // Derived state
   const isMultiRom = roms.length > 1;
@@ -432,14 +439,6 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [libraryLoading]);
 
-  // Legacy updateUrl function - kept for backward compatibility with ROM management
-  // but now deferred to the debounced URL sync effect for actual updates
-  const updateUrl = useCallback((_ids: string[]) => {
-    // URL updates are now handled by the debounced URL sync effect
-    // This function is kept to maintain the existing API but no longer
-    // directly updates the URL - that's handled by the central sync effect
-  }, []);
-
   // Debounced URL sync when state changes
   useEffect(() => {
     // Don't sync until initialized
@@ -534,7 +533,6 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
 
       const newIds = [...selectedRomIds, id];
       setSelectedRomIds(newIds);
-      updateUrl(newIds);
 
       const size = characterSet.characters.length * bytesPerCharacter(characterSet.config);
       const newRom: WizardRomEntry = {
@@ -549,7 +547,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
       setRoms((prev) => [...prev, newRom]);
       setLoadedCharacterSets((prev) => new Map(prev).set(id, characterSet));
     },
-    [selectedRomIds, roms.length, getById, toast, updateUrl],
+    [selectedRomIds, roms.length, getById, toast],
   );
 
   const addRoms = useCallback(
@@ -559,19 +557,17 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
 
       const allIds = [...selectedRomIds, ...newIds];
       setSelectedRomIds(allIds);
-      updateUrl(allIds);
 
       await loadRomsFromIds(allIds);
       toast.success(`Added ${formatCount(newIds.length, "ROM")}`);
     },
-    [selectedRomIds, loadRomsFromIds, toast, updateUrl],
+    [selectedRomIds, loadRomsFromIds, toast],
   );
 
   const removeRom = useCallback(
     (id: string) => {
       const newIds = selectedRomIds.filter((romId) => romId !== id);
       setSelectedRomIds(newIds);
-      updateUrl(newIds);
 
       // Update roms with re-indexed colors
       setRoms((prev) => prev.filter((rom) => rom.id !== id).map((rom, index) => ({ ...rom, colorIndex: index })));
@@ -581,7 +577,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
         return newMap;
       });
     },
-    [selectedRomIds, updateUrl],
+    [selectedRomIds],
   );
 
   const reorderRoms = useCallback(
@@ -600,19 +596,15 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
         // Re-index colors
         return newRoms.map((rom, index) => ({ ...rom, colorIndex: index }));
       });
-
-      // Update URL after state updates (not inside setter)
-      updateUrl(newIds);
     },
-    [selectedRomIds, updateUrl],
+    [selectedRomIds],
   );
 
   const clearRoms = useCallback(() => {
     setSelectedRomIds([]);
     setRoms([]);
     setLoadedCharacterSets(new Map());
-    updateUrl([]);
-  }, [updateUrl]);
+  }, []);
 
   // Format selection
   const handleSetExportFormat = useCallback(
@@ -727,14 +719,17 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
       const { blob, filename: exportFilename } = await buildRomExport(roms, loadedCharacterSets, formatOptions, filename);
       triggerDownload(blob, exportFilename);
       toast.success(`Exported ${formatCount(roms.length, "ROM")}`);
-      options?.onExportComplete?.();
+      setSaved({ file: { filename: exportFilename, size: blob.size }, roms, options: formatOptions });
     } catch (e) {
       log.error("the ROM export failed:", e);
       toast.error(errorMessage(e, "Failed to export"));
     } finally {
       setExporting(false);
     }
-  }, [roms, loadedCharacterSets, filename, formatOptions, toast, options]);
+  }, [roms, loadedCharacterSets, filename, formatOptions, toast]);
+
+  const noteExported = useCallback((file: ExportedFile) => setSaved({ file, roms, options: formatOptions }), [roms, formatOptions]);
+  const exported = saved && saved.roms === roms && saved.options === formatOptions ? saved.file : null;
 
   const copyToClipboard = useCallback(async (): Promise<boolean> => {
     // Only applicable for source code format
@@ -844,6 +839,8 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
     exporting,
     executeExport,
     copyToClipboard,
+    exported,
+    noteExported,
 
     // Utility
     isMultiRom,

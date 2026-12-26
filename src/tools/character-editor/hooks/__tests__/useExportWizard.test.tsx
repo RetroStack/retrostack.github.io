@@ -1107,20 +1107,80 @@ describe("exporting", () => {
     expect(result.current.exporting).toBe(false);
   });
 
-  it("notifies the caller that the export finished", async () => {
-    seed("a", "Alpha", 2);
-    const onExportComplete = jest.fn();
-    const view = renderHook(() => useExportWizard({ onExportComplete }));
-    await waitFor(() => expect(view.result.current.loading).toBe(false));
-    await act(async () => {
-      await view.result.current.addRoms(["a"]);
+  /*
+   * The wizard said nothing once it had saved a file but a toast: the last
+   * step looked as it had before Download. Its completion callback, the one
+   * place that could have said more, held a comment.
+   */
+  describe("what was saved", () => {
+    async function withAlpha() {
+      seed("a", "Alpha", 2);
+      const view = renderHook(() => useExportWizard());
+      await waitFor(() => expect(view.result.current.loading).toBe(false));
+      await act(async () => {
+        await view.result.current.addRoms(["a"]);
+      });
+      return view;
+    }
+
+    it("is nothing until a file has been saved", async () => {
+      const view = await withAlpha();
+
+      expect(view.result.current.exported).toBeNull();
     });
 
-    await act(async () => {
-      await view.result.current.executeExport();
+    it("is the file's name and size, as it was saved", async () => {
+      const view = await withAlpha();
+
+      await act(async () => {
+        await view.result.current.executeExport();
+      });
+
+      // Two 8x8 characters, a byte a row.
+      expect(view.result.current.exported).toEqual({ filename: "alpha.bin", size: 16 });
     });
 
-    expect(onExportComplete).toHaveBeenCalledTimes(1);
+    it("is no longer said of the wizard once its options or its ROMs are others", async () => {
+      const view = await withAlpha();
+      await act(async () => {
+        await view.result.current.executeExport();
+      });
+
+      act(() => view.result.current.setExportFormat("json"));
+      expect(view.result.current.exported).toBeNull();
+
+      act(() => view.result.current.setExportFormat("binary"));
+      await act(async () => {
+        await view.result.current.executeExport();
+      });
+      expect(view.result.current.exported).toEqual({ filename: "alpha.bin", size: 16 });
+      act(() => view.result.current.removeRom("a"));
+      expect(view.result.current.exported).toBeNull();
+    });
+
+    it("is nothing when the file could not be built", async () => {
+      const view = await withAlpha();
+      // Two ROMs in slots too small for them: the builder refuses.
+      seed("b", "Beta", 4);
+      await act(async () => {
+        await view.result.current.addRoms(["b"]);
+      });
+      act(() => view.result.current.updateBinaryOptions({ layoutOptions: { mode: "slot", slotSize: 8, addressingDirection: "lsb", invertAddressBits: false, fillerByte: 0 } }));
+
+      await act(async () => {
+        await view.result.current.executeExport();
+      });
+
+      expect(view.result.current.exported).toBeNull();
+    });
+
+    it("can be said by another that saved the wizard's file: the agent's download", async () => {
+      const view = await withAlpha();
+
+      act(() => view.result.current.noteExported({ filename: "alpha.bin", size: 16 }));
+
+      expect(view.result.current.exported).toEqual({ filename: "alpha.bin", size: 16 });
+    });
   });
 });
 

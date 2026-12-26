@@ -29,11 +29,7 @@ import { ErrorIcon } from "@/core/components/icons/StatusIcons";
  * 4. Preview & Download - Review and export
  */
 export function Page() {
-  const wizard = useExportWizard({
-    onExportComplete: () => {
-      // Could navigate away or show success state
-    },
-  });
+  const wizard = useExportWizard();
 
   useRomExportAgentTools(wizard);
 

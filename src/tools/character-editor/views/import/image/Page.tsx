@@ -57,8 +57,7 @@ export function Page() {
   useImportAgentTools({ save, nameExists, push: router.push });
 
   // Step 1: File state
-  // Note: file state is tracked for potential future use (e.g., displaying filename)
-  const [, setFile] = useState<File | null>(null);
+  const [file, setFile] = useState<File | null>(null);
   const [imageData, setImageData] = useState<ImageData | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   // The object URL the chosen file is shown through holds the file. It is let go when
@@ -296,6 +295,12 @@ export function Page() {
                       Change Image
                     </button>
                   </div>
+                  {/* Which sheet these settings are of: once it was chosen the page no longer said. */}
+                  {file && (
+                    <p className="text-xs text-gray-400 truncate" title={file.name}>
+                      {file.name}
+                    </p>
+                  )}
 
                   <ImageLayoutSettings
                     options={options}

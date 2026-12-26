@@ -367,6 +367,45 @@ runAgentContracts({
         },
       },
       {
+        // Download left the last step as it was, with a toast and nothing else to say a file had been saved.
+        name: "leaves the last step saying what Download saved, with the way on from there",
+        input: {},
+        arrange: async (ctx) => {
+          await choosing("a", "b")(ctx);
+          expect(await ctx.call("romexport_set_view", { step: 4 })).toMatchObject({ ok: true });
+          expect(screen.queryByRole("status", { name: "Export saved" })).toBeNull();
+
+          await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Download" })));
+
+          const saved = await screen.findByRole("status", { name: "Export saved" });
+          expect(saved).toHaveTextContent("Saved alpha-beta.bin (48 B)");
+          expect(within(saved).getByRole("link", { name: "Back to Tools" })).toHaveAttribute("href", "/tools");
+          expect(downloads.map((download) => download.name)).toEqual(["alpha-beta.bin"]);
+          downloads.length = 0;
+
+          // On to another format: the step that chooses one, and the notice is of a file this wizard no longer makes.
+          act(() => void fireEvent.click(within(saved).getByRole("button", { name: "Export Another Format" })));
+          expect(await ctx.call("romexport_get_export", {})).toMatchObject({ ok: true, result: { step: 2 } });
+          expect(await ctx.call("romexport_set_options", { format: "json" })).toMatchObject({ ok: true });
+          expect(await ctx.call("romexport_set_view", { step: 4 })).toMatchObject({ ok: true });
+          expect(screen.queryByRole("status", { name: "Export saved" })).toBeNull();
+          expect(await ctx.call("romexport_set_options", { format: "binary" })).toMatchObject({ ok: true });
+        },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { name: "alpha-beta.bin", size: 48, downloaded: false } }),
+      },
+      {
+        name: "says on the last step what an agent's download saved, as Download does",
+        input: { download: true },
+        arrange: async (ctx) => {
+          await choosing("a")(ctx);
+          expect(await ctx.call("romexport_set_view", { step: 4 })).toMatchObject({ ok: true });
+        },
+        assert: async (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { name: "alpha.bin", downloaded: true } });
+          expect(await screen.findByRole("status", { name: "Export saved" })).toHaveTextContent("Saved alpha.bin (32 B)");
+        },
+      },
+      {
         name: "returns the binary the Download would save",
         input: {},
         arrange: choosing("a", "b"),

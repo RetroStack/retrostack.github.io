@@ -161,6 +161,18 @@ describe("the sizes suggested for a sheet", () => {
   });
 });
 
+// The page kept the chosen file in a state it never read, "for potential future use (e.g., displaying filename)".
+describe("the sheet that was chosen", () => {
+  it("is named above its settings, and no longer once another is asked for", async () => {
+    await openSheet();
+
+    expect(screen.getByText("sheet.png")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Change Image" }));
+    expect(screen.queryByText("sheet.png")).toBeNull();
+  });
+});
+
 describe("the grid read from the sheet", () => {
   it("is the sheet's, at the default character size, and can be taken on", async () => {
     await openSheet();

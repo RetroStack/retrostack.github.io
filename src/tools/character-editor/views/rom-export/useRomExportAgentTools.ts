@@ -216,7 +216,7 @@ export function useRomExportAgentTools(wizard: UseExportWizardReturn): void {
         return describeExport();
       },
       romexport_get_export: () => describeExport(),
-      romexport_export_roms: async ({ download, offset, limit }) => {
+      romexport_export_roms: async ({ download, offset, limit }, ctx) => {
         const now = current();
         if (now.roms.length === 0 || !now.filename) throw new AgentToolError("conflict", "Choose ROMs and a filename first, as Download needs both.");
         // As the options step says, and as Download refuses.
@@ -226,8 +226,11 @@ export function useRomExportAgentTools(wizard: UseExportWizardReturn): void {
         const out = TEXT_FILE.test(filename)
           ? textOutput(await blob.text(), { name: filename, type: blob.type, download, offset, limit })
           : await fileOutput(new Uint8Array(await blob.arrayBuffer()), { name: filename, type: blob.type, download });
-        // As Download says once it has saved the file.
-        if (download) latest.current.toast.success(`Exported ${formatCount(now.roms.length, "ROM")}`);
+        // As Download says once it has saved the file, in its toast and on the last step.
+        if (download) {
+          latest.current.toast.success(`Exported ${formatCount(now.roms.length, "ROM")}`);
+          ctx.commit(() => current().noteExported({ filename, size: blob.size }));
+        }
         return out;
       },
       romexport_set_view: ({ step }, ctx) => {

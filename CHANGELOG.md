@@ -4319,3 +4319,12 @@ Landed early, as the part needed before Phase 2:
   across on every visit, and no record is left that they were: the
   copies do not last, and a record would hide them from every later
   visit. For agents, `charrom_list_sets` reports `storage`.
+- ROM Export says what it saved. Download left the last step as it
+  was, with a toast and nothing more; the wizard's completion
+  callback held a comment. The step now shows the saved file's name
+  and size, with Export Another Format and the link back to where the
+  wizard was opened from, until the ROMs or the options are others.
+  An agent's download shows the same. The wizard's empty URL callback
+  and its five calls are gone (the URL has long been kept by an effect
+  of its own), and the image importer names the sheet that was
+  chosen, which it kept in a state it never read.

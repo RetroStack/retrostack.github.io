@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { Button } from "@/core/components/Button";
 import { formatCount } from "@/core/lib/utils/formatting";
 import { UseExportWizardReturn } from "@/tools/character-editor/hooks/useExportWizard";
 import { exportFilename } from "@/tools/character-editor/lib/export/buildRomExport";
@@ -26,7 +28,7 @@ function formatByteSize(bytes: number): string {
  * Step 4: Preview and Download
  */
 export function PreviewDownloadStep({ wizard }: PreviewDownloadStepProps) {
-  const { roms, exportFormat, formatOptions, filename, setFilename, sizeLine, isMultiRom } = wizard;
+  const { roms, exportFormat, formatOptions, filename, setFilename, sizeLine, isMultiRom, exported, goToStep, backNavigation } = wizard;
 
   // The name Download saves under, asked of the builder's own rule. Worked out here from the
   // format alone it said ".pdf" for a sheet saved as ".png", and ".h" for a zip of headers.
@@ -36,6 +38,26 @@ export function PreviewDownloadStep({ wizard }: PreviewDownloadStepProps) {
 
   return (
     <div className="grid lg:grid-cols-2 gap-6">
+      {/* What Download saved, and the two ways on: the step had nothing to say of it but a toast. */}
+      {exported && (
+        <div
+          role="status"
+          aria-label="Export saved"
+          className="lg:col-span-2 flex flex-wrap items-center gap-x-4 gap-y-2 rounded border border-retro-cyan/40 bg-retro-cyan/10 px-4 py-3 text-sm text-gray-200"
+        >
+          <span>
+            Saved <span className="text-retro-cyan">{exported.filename}</span> ({formatByteSize(exported.size)})
+          </span>
+          <div className="flex-1" />
+          <Button variant="ghost" size="sm" onClick={() => goToStep(2)}>
+            Export Another Format
+          </Button>
+          <Link href={backNavigation.url} className="text-retro-cyan hover:text-retro-pink transition-colors">
+            {backNavigation.text}
+          </Link>
+        </div>
+      )}
+
       {/* Left: Preview */}
       <div className="space-y-4">
         <h3 className="text-sm font-medium text-gray-300">Preview</h3>

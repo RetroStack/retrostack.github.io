@@ -17,12 +17,24 @@ import type { WizardExportFormat } from "@/tools/character-editor/lib/export/wiz
 type ToolName = SurfaceToolName<typeof AGENT_SURFACES>;
 
 
-type WizardFeature = "add-roms-search" | "drag-reorder" | "filename" | "preview-sidebar" | "file-preview" | "address-map" | "back-link" | "tips" | "step-subtitle";
+type WizardFeature =
+  | "add-roms-search"
+  | "drag-reorder"
+  | "filename"
+  | "preview-sidebar"
+  | "file-preview"
+  | "address-map"
+  | "saved-notice"
+  | "export-another-format"
+  | "back-link"
+  | "tips"
+  | "step-subtitle";
 
 const ACTIONS: AgentCoverageMap<ActionsOf<UseExportWizardReturn>, ToolName> = {
   goNext: { tool: "romexport_set_view", op: "step" },
   goBack: { tool: "romexport_set_view", op: "step" },
   goToStep: { tool: "romexport_set_view", op: "step" },
+  noteExported: { tool: "romexport_export_roms", op: "download" },
   addRom: { tool: "romexport_set_roms", op: "add" },
   addRoms: { tool: "romexport_set_roms", op: "add" },
   removeRom: { tool: "romexport_set_roms", op: "remove" },
@@ -66,6 +78,8 @@ const FEATURES: AgentCoverageMap<WizardFeature, ToolName> = {
   "preview-sidebar": { tool: "romexport_get_export" },
   "file-preview": { tool: "romexport_export_roms", op: "the file itself, of which the last step shows the head" },
   "address-map": { tool: "romexport_get_export", op: "addressMap" },
+  "saved-notice": { tool: "romexport_export_roms", op: "download: the name and size it saved come back" },
+  "export-another-format": { tool: "romexport_set_options", op: "format" },
   "back-link": { excluded: "The link back to the editor that opened the wizard is site navigation; site_navigate opens either editor." },
   tips: { excluded: "Tips describe the page's own controls; agents read the tool descriptions instead." },
   "step-subtitle": { tool: "romexport_get_export", op: "step, roms, format" },
