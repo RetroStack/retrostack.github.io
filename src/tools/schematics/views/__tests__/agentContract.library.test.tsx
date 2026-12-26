@@ -6,6 +6,7 @@ import { VfsError } from "@/core/vfs/lib/errors";
 import { screen, waitFor } from "@testing-library/react";
 import { type AgentResult } from "@/core/agent/lib/registry";
 import { mountAgentSurface, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
+import { closeSharedDatabase } from "@/core/lib/storage/database";
 import { createMemoryFileSystem, setFileSystem } from "@/core/vfs/lib/instance";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { LIBRARY_SPECS } from "@/tools/schematics/lib/agent/specs";
@@ -242,15 +243,45 @@ describe("the library's agent tools, when the page cannot read everything", () =
     });
   });
 
-  it("says why when this browser's files cannot be opened", async () => {
+  /*
+   * A browser with no IndexedDB used to fail every open of the file store,
+   * and this page showed that failure. Such a browser is given a store for
+   * the visit since, so the library reads: the hosted projects, seeded into
+   * it, and nothing imported on an earlier visit.
+   */
+  it("reads the library in a browser with no storage for files, from the store kept for the visit", async () => {
     setFileSystem(null);
     const indexedDb = Object.getOwnPropertyDescriptor(globalThis, "indexedDB")!;
     // No storage at all, as in a browser that blocks site data.
     Object.defineProperty(globalThis, "indexedDB", { value: undefined, configurable: true });
     try {
       const call = await mountLibrary();
-      // The reason and its two usual causes, from the file store, shown as they are.
-      const reason = "This browser has no usable storage for files. Private browsing and blocked site data both prevent it.";
+
+      const outcome = await call("kicad_list_projects", {});
+
+      expect(outcome).toMatchObject({ ok: true });
+      expect(listed(outcome).length).toBeGreaterThan(0);
+      expect(listed(outcome).map((project) => project.origin)).toEqual(listed(outcome).map(() => "built-in"));
+      // The import is in the store the suite set up, which this browser does not have.
+      expect(names(outcome)).not.toContain("Mini fixture");
+    } finally {
+      Object.defineProperty(globalThis, "indexedDB", indexedDb);
+    }
+  });
+
+  // The database is there and will not open: the user's files are in it, so no empty store stands in for it.
+  it("says why when this browser's files cannot be opened", async () => {
+    setFileSystem(null);
+    closeSharedDatabase();
+    const reason = "The operation is insecure.";
+    const open = jest.spyOn(indexedDB, "open").mockImplementation(() => {
+      throw new DOMException(reason, "SecurityError");
+    });
+    // The failed open is logged: that it is, is not what is checked here.
+    const logged = jest.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const call = await mountLibrary();
+      // The reason from the file store, shown as it is.
       expect(screen.getByText(reason)).toBeInTheDocument();
       expect(await call("kicad_list_projects", {})).toEqual({
         ok: false,
@@ -258,7 +289,8 @@ describe("the library's agent tools, when the page cannot read everything", () =
       });
       expect(await call("kicad_pin_project", { id: "XRX", pinned: true })).toMatchObject({ ok: false, error: { code: "unavailable" } });
     } finally {
-      Object.defineProperty(globalThis, "indexedDB", indexedDb);
+      open.mockRestore();
+      logged.mockRestore();
     }
   });
 });
