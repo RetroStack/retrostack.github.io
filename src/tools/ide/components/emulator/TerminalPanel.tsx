@@ -18,6 +18,7 @@ export default function TerminalPanel() {
   const cursorX = useTerminalStore((s) => s.cursorX);
   const cursorY = useTerminalStore((s) => s.cursorY);
   const sendInput = useTerminalStore((s) => s.sendInput);
+  const clear = useTerminalStore((s) => s.clear);
   const phosphorType = useDisplayStore((s) => s.phosphorType);
   const hasSerial = useEmulatorStore((s) => s.hasSerial);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -188,56 +189,78 @@ export default function TerminalPanel() {
   }
 
   return (
-    <div
-      ref={containerRef}
-      tabIndex={0}
-      data-takes-typing
-      aria-label="Terminal"
-      aria-describedby={hintId}
-      onKeyDown={handleKeyDown}
-      onMouseDown={handleMouseDown}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
-      className="h-full w-full overflow-auto outline-none cursor-text select-none"
-      style={{ background: colors.bg, padding: 8 }}
-    >
-      <span id={hintId} className="sr-only">
-        What is typed here goes to the machine. Tab moves on; Ctrl+I sends it a tab.
-      </span>
-      <pre
-        style={{
-          fontFamily: "'Courier New', Courier, monospace",
-          fontSize: 13,
-          lineHeight: "16px",
-          color: colors.text,
-          margin: 0,
-          textShadow: `0 0 4px ${colors.glow}, 0 0 8px ${colors.glow}`,
-          whiteSpace: "pre",
-        }}
+    <div className="h-full w-full flex flex-col" style={{ background: colors.bg }}>
+      {/*
+        Beside the terminal, not in it: everything typed in the terminal goes
+        to the machine, a Space on a button included. The screen is the page's
+        own: clearing it tells the machine nothing, as on a real terminal.
+      */}
+      <div className="flex justify-end px-2 pt-1">
+        <button
+          type="button"
+          onClick={() => {
+            clear();
+            // Nothing is left to have selected.
+            setSelection(null);
+          }}
+          title="Clear the terminal's screen"
+          className="text-[10px] px-1.5 py-0.5 rounded"
+          style={{ color: colors.text, border: `1px solid ${colors.glow}` }}
+        >
+          Clear
+        </button>
+      </div>
+      <div
+        ref={containerRef}
+        tabIndex={0}
+        data-takes-typing
+        aria-label="Terminal"
+        aria-describedby={hintId}
+        onKeyDown={handleKeyDown}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        className="flex-1 min-h-0 w-full overflow-auto outline-none cursor-text select-none"
+        style={{ padding: 8 }}
       >
-        {lines.map((line, row) => (
-          <div key={row} style={{ height: 16 }}>
-            {line.split("").map((ch, col) => {
-              const isCursor = row === cursorY && col === cursorX;
-              const isSel = isSelected(row, col);
-              return (
-                <span
-                  key={col}
-                  style={{
-                    background: isCursor ? colors.text : isSel ? "rgba(100,150,255,0.3)" : undefined,
-                    color: isCursor ? colors.bg : undefined,
-                  }}
-                >
-                  {ch}
-                </span>
-              );
-            })}
-            {row === cursorY && cursorX >= line.length && (
-              <span style={{ background: colors.text, color: colors.bg }}>{" "}</span>
-            )}
-          </div>
-        ))}
-      </pre>
+        <span id={hintId} className="sr-only">
+          What is typed here goes to the machine. Tab moves on; Ctrl+I sends it a tab.
+        </span>
+        <pre
+          style={{
+            fontFamily: "'Courier New', Courier, monospace",
+            fontSize: 13,
+            lineHeight: "16px",
+            color: colors.text,
+            margin: 0,
+            textShadow: `0 0 4px ${colors.glow}, 0 0 8px ${colors.glow}`,
+            whiteSpace: "pre",
+          }}
+        >
+          {lines.map((line, row) => (
+            <div key={row} style={{ height: 16 }}>
+              {line.split("").map((ch, col) => {
+                const isCursor = row === cursorY && col === cursorX;
+                const isSel = isSelected(row, col);
+                return (
+                  <span
+                    key={col}
+                    style={{
+                      background: isCursor ? colors.text : isSel ? "rgba(100,150,255,0.3)" : undefined,
+                      color: isCursor ? colors.bg : undefined,
+                    }}
+                  >
+                    {ch}
+                  </span>
+                );
+              })}
+              {row === cursorY && cursorX >= line.length && (
+                <span style={{ background: colors.text, color: colors.bg }}>{" "}</span>
+              )}
+            </div>
+          ))}
+        </pre>
+      </div>
     </div>
   );
 }

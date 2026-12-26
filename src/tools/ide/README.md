@@ -313,6 +313,7 @@ Each emulated machine uses the display appropriate to its original hardware. The
 
 - **SBC-85 Terminal** — A text terminal interface for the generic 8085 single-board computer, displaying serial output as scrolling text.
 - **SWTPC Terminal** — Serial terminal for the SWTPC 6800 system.
+- **Clear** — The terminal's Clear button empties its screen and homes the cursor, as the printer's paper and the BASIC output can be cleared. The machine is told nothing. A machine switch empties it too.
 
 ### Visual Effects
 

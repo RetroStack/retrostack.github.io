@@ -221,6 +221,7 @@ type IdeFeature =
   | "terminal-typing"
   | "terminal-paste"
   | "terminal-copy"
+  | "terminal-clear"
   | "printer-clear"
   | "printer-print-screen"
   | "joystick-stick"
@@ -317,6 +318,7 @@ const FEATURES: AgentCoverageMap<IdeFeature, ToolName> = {
   "terminal-typing": { tool: "ide_type_keys" },
   "terminal-paste": { tool: "ide_type_keys" },
   "terminal-copy": { tool: "ide_read_output", op: "terminal" },
+  "terminal-clear": { tool: "ide_clear_output", op: "terminal" },
   "printer-clear": { tool: "ide_clear_output", op: "printer" },
   "printer-print-screen": { tool: "ide_print_screen" },
   "joystick-stick": { tool: "ide_set_joystick" },

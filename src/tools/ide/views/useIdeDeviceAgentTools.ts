@@ -162,10 +162,18 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
       ide_clear_output: {
         run: ({ device }) => {
           if (device === "printer") usePrinterStore.getState().clear();
-          else useEditorStore.getState().clearBasicLog();
+          else if (device === "terminal") {
+            if (!useEmulatorStore.getState().hasSerial) throw new AgentToolError("conflict", "This machine has no serial terminal.");
+            useTerminalStore.getState().clear();
+          } else useEditorStore.getState().clearBasicLog();
           return { cleared: device };
         },
-        needsConfirm: ({ device }) => (device === "printer" ? usePrinterStore.getState().text.length > 0 : useEditorStore.getState().basicLog.length > 0),
+        // Asked only where there is something to lose.
+        needsConfirm: ({ device }) => {
+          if (device === "printer") return usePrinterStore.getState().text.length > 0;
+          if (device === "terminal") return useTerminalStore.getState().terminal.getScreen().some((row) => row.trim() !== "");
+          return useEditorStore.getState().basicLog.length > 0;
+        },
       },
 
       ide_type_keys: async ({ text, keys, switches, holdMs }, ctx) => {

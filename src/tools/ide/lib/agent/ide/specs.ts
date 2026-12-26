@@ -432,12 +432,12 @@ export const ideReadOutput = defineAgentTool({
 export const ideClearOutput = defineAgentTool({
   name: "ide_clear_output",
   title: "Clear output",
-  description: "Clear the printer's paper or the BASIC output.",
-  inputSchema: s.object({ device: s.enumOf(["printer", "basic_output"]) }, { required: ["device"] }),
+  description: "Clear the printer's paper, the BASIC output or the terminal's screen.",
+  inputSchema: s.object({ device: s.enumOf(["printer", "basic_output", "terminal"]) }, { required: ["device"] }),
   effect: "destructive",
   untrustedOutput: false,
   confirm: ({ device }) => ({
-    title: device === "printer" ? "Clear the printer's paper?" : "Clear the BASIC output?",
+    title: device === "printer" ? "Clear the printer's paper?" : device === "terminal" ? "Clear the terminal's screen?" : "Clear the BASIC output?",
     message: "What is there now is gone for good.",
     confirmLabel: "Clear",
   }),

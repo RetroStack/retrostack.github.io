@@ -113,4 +113,47 @@ describe("the terminal", () => {
 
     expect(sent).toEqual([0x41, 0x0d, 0x1b]);
   });
+
+  /*
+   * The printer's paper and the BASIC output each had a Clear. The terminal
+   * had none: what a program wrote an hour ago stayed on the screen until the
+   * machine was switched, and the store's clear had no caller.
+   */
+  describe("Clear", () => {
+    const written = () => useTerminalStore.getState().terminal.getScreen().map((row) => row.trimEnd()).filter(Boolean);
+
+    beforeEach(() => act(() => useTerminalStore.getState().resetTerminal()));
+
+    it("empties the screen and puts the cursor at the top", () => {
+      act(() => useTerminalStore.getState().appendOutput([0x48, 0x49, 0x0d, 0x0a, 0x3e]));
+      render(<TerminalPanel />);
+      expect(written()).toEqual(["HI", ">"]);
+
+      fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+
+      expect(written()).toEqual([]);
+      expect(useTerminalStore.getState()).toMatchObject({ cursorX: 0, cursorY: 0 });
+    });
+
+    it("is beside the terminal and not in it: pressing it sends the machine nothing", () => {
+      render(<TerminalPanel />);
+      const clear = screen.getByRole("button", { name: "Clear" });
+
+      // What is typed in the terminal goes to the machine, a Space or an Enter on a button in it included.
+      expect(terminal().contains(clear)).toBe(false);
+      fireEvent.keyDown(clear, { key: "Enter" });
+      fireEvent.keyDown(clear, { key: " " });
+      fireEvent.click(clear);
+
+      expect(sent).toEqual([]);
+    });
+
+    it("is not offered on a machine with no serial port, which has no terminal to clear", () => {
+      act(() => useEmulatorStore.setState({ hasSerial: false }));
+      render(<TerminalPanel />);
+
+      expect(screen.getByText(/This machine has no serial port/)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+    });
+  });
 });

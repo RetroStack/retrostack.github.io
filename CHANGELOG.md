@@ -4739,3 +4739,7 @@ Landed early, as the part needed before Phase 2:
   sight are drawn, and the rest as they are scrolled to. The hook
   that does it was the Binary ROM Editor's and is shared now
   (`src/core/hooks/useVirtualScroll.ts`).
+- The IDE's terminal has a Clear button, as the printer's paper and
+  the BASIC output have: what a program wrote stayed on its screen
+  until the machine was switched. For agents: `ide_clear_output`
+  takes `device: "terminal"`.

@@ -23,6 +23,7 @@ import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useLayoutStore } from "@/tools/ide/store/layout-store";
 import { usePrinterStore } from "@/tools/ide/store/printer-store";
+import { useTerminalStore } from "@/tools/ide/store/terminal-store";
 import { openProjectFile } from "@/tools/ide/lib/project-files";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { Page } from "@/tools/ide/views/Page";
@@ -1303,6 +1304,41 @@ runAgentContracts({
         input: { device: "basic_output" },
         confirm: false,
         assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { cleared: "basic_output" } }),
+      },
+      {
+        // The terminal had no Clear, on the page or here.
+        name: "clears the terminal's screen, once the user confirms",
+        input: { device: "terminal" },
+        arrange: () => {
+          useEmulatorStore.setState({ hasSerial: true });
+          useTerminalStore.getState().appendOutput([0x48, 0x49, 0x0d, 0x0a, 0x3e]);
+        },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { cleared: "terminal" } });
+          const terminal = useTerminalStore.getState();
+          expect(terminal.terminal.getScreen().every((row) => row.trim() === "")).toBe(true);
+          expect([terminal.cursorX, terminal.cursorY]).toEqual([0, 0]);
+        },
+      },
+      {
+        name: "clears a terminal with nothing on it without asking",
+        input: { device: "terminal" },
+        confirm: false,
+        arrange: () => {
+          useEmulatorStore.setState({ hasSerial: true });
+          useTerminalStore.getState().resetTerminal();
+        },
+        assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { cleared: "terminal" } }),
+      },
+      {
+        name: "says a machine with no serial port has no terminal to clear",
+        input: { device: "terminal" },
+        confirm: false,
+        arrange: () => {
+          useEmulatorStore.setState({ hasSerial: false });
+          useTerminalStore.getState().resetTerminal();
+        },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: "This machine has no serial terminal." } }),
       },
     ],
 
