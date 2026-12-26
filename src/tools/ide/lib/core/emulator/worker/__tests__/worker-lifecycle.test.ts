@@ -2337,3 +2337,56 @@ describe("the execution log records every step, what was read, and the interrupt
     });
   });
 });
+
+/*
+ * The Orchestra-85 could be plugged in, and a program that played through it
+ * was not heard: the values it wrote were handed over without their timing,
+ * and dropped by the page.
+ */
+describe("the Orchestra-85, plugged into a running machine", () => {
+  const PROGRAM = 0x4200;
+  // LD A,FFH / OUT (B5H),A / LD B,40H / DJNZ $ / XOR A / OUT (B5H),A / LD B,40H / DJNZ $ / JR to the start: a square wave on the left.
+  const SQUARE_WAVE = [0x3e, 0xff, 0xd3, 0xb5, 0x06, 0x40, 0x10, 0xfe, 0xaf, 0xd3, 0xb5, 0x06, 0x40, 0x10, 0xfe, 0x18, 0xef];
+  const sound = () =>
+    of("peripheralOutput").flatMap((event) => (event.output.kind === "audio" ? [event.output] : []));
+
+  function machineWithTheOrchestra() {
+    send({ type: "loadMachine", configJson: trs80Ei });
+    send({ type: "addComponent", componentType: "orchestra-85", componentId: "orchestra-85", config: { portLeft: 0xb5, portRight: 0xb9 } });
+    send({ type: "writeMemory", address: PROGRAM, data: SQUARE_WAVE });
+    send({ type: "writeRegister", register: "pc", value: PROGRAM });
+    events = [];
+  }
+
+  it("hands the page a frame of sound for each frame the program plays: a wave on the left, nothing on the right", () => {
+    machineWithTheOrchestra();
+
+    runOneFrame();
+    runOneFrame();
+
+    const frames = sound();
+    expect(frames).toHaveLength(2);
+    // A sixtieth of a second at 44.1 kHz, give or take the sample a frame's end falls in.
+    for (const frame of frames) {
+      expect(frame.sampleRate).toBe(44100);
+      expect(Math.abs(frame.left.length - 735)).toBeLessThanOrEqual(1);
+      expect(frame.right).toHaveLength(frame.left.length);
+    }
+    const left = [...frames[1]!.left];
+    expect(Math.max(...left)).toBeCloseTo(127 / 128);
+    expect(Math.min(...left)).toBe(-1);
+    // It swings many times in the frame, and is as often up as down.
+    const swings = left.filter((sample, i) => i > 0 && sample !== left[i - 1]).length;
+    expect(swings).toBeGreaterThan(20);
+    expect(frames[1]!.right.every((sample) => sample === 0)).toBe(true);
+  });
+
+  it("hands over nothing from a machine whose program leaves it alone", () => {
+    machineWithTheOrchestra();
+    send({ type: "writeMemory", address: PROGRAM, data: SELF_LOOP });
+
+    runOneFrame();
+
+    expect(sound()).toEqual([]);
+  });
+});

@@ -8,6 +8,7 @@ import { act, waitFor } from "@testing-library/react";
 import type { AgentResult } from "@/core/agent/lib/registry";
 import { resultOf, runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { useCassetteStore } from "@/tools/ide/store/cassette-store";
+import { createEmulatorAudio, replaceEmulatorAudio, type SinkAudioContext } from "@/tools/ide/lib/emulator-audio";
 import { loadInProcessWorker } from "@/tools/ide/testing/in-process-emulator";
 import { IDE_SPECS } from "@/tools/ide/lib/agent/ide/specs";
 import { listSavedSources, loadNamedSource, loadRom, saveNamedSource, saveSource } from "@/tools/ide/lib/persistence";
@@ -96,6 +97,9 @@ const steppedOnce = () => {
 
 const base64 = (bytes: number[] | Uint8Array) => Buffer.from(bytes).toString("base64");
 
+/** Puts the machine's own audio back after a case that stood another in for it. */
+let restoreAudio: () => void = () => undefined;
+
 /** A machine with floppy drives: the Model I with its expansion interface. The default, the Altair, has none. */
 const withDrives = async ({ call }: AgentContractContext) => {
   expect(await call("ide_switch_machine", { machine: "trs80-model1-ei" })).toMatchObject({ ok: true });
@@ -147,12 +151,36 @@ runAgentContracts({
   cases: {
     ide_get_state: [
       {
+        // An agent's call is no click: a machine it runs plays to no one, and nothing told it so.
+        name: "says the machine's sound is waiting for a click",
+        input: {},
+        arrange: async ({ call }) => {
+          restoreAudio = replaceEmulatorAudio(
+            createEmulatorAudio(() => ({ state: "suspended", currentTime: 0, sampleRate: 48000, destination: {}, resume: () => Promise.resolve() }) as unknown as SinkAudioContext),
+          );
+          expect(await call("ide_switch_machine", { machine: "trs80-model1-ei" })).toMatchObject({ ok: true });
+          expect(await call("ide_configure_machine", { peripherals: [{ id: "orchestra-85", enabled: true }] })).toMatchObject({ ok: true });
+          // LD A,FFH / OUT (B5H),A. Then round and round.
+          act(() => {
+            const send = useActionsStore.getState().send!;
+            send({ type: "debugWriteMemory", address: 0x4200, data: [0x3e, 0xff, 0xd3, 0xb5, 0x18, 0xfe] });
+            send({ type: "writeRegister", register: "pc", value: 0x4200 });
+            send({ type: "start" });
+          });
+          await call("ide_control", { op: "pause" });
+        },
+        assert: (outcome) => {
+          expect(result(outcome).machine.audio).toBe("needs-user-gesture");
+          restoreAudio();
+        },
+      },
+      {
         name: "reports the loaded machine, the editor and the stopped CPU",
         input: {},
         assert: (outcome) => {
           expect(outcome.ok).toBe(true);
           const state = result(outcome);
-          expect(state.machine).toMatchObject({ id: "altair8800", cpu: "i8080", loaded: true, display: "front-panel", hasBasic: false, hasCassette: false, hasDisk: false, missingRoms: [] });
+          expect(state.machine).toMatchObject({ id: "altair8800", cpu: "i8080", loaded: true, display: "front-panel", hasBasic: false, hasCassette: false, hasDisk: false, audio: "silent", missingRoms: [] });
           expect(state.editor).toMatchObject({ mode: "assembly", syntax: "i8080-intel" });
           expect(state.run.state).toBe("stopped");
           expect(state.build).toBeNull();

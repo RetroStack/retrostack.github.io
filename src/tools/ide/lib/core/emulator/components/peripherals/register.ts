@@ -70,10 +70,11 @@ const PERIPHERALS: PeripheralPlugin[] = [
   {
     id: "orchestra-85",
     name: "Orchestra-85",
-    description: "Two-channel 8-bit DAC stereo sound generator",
+    description: "Two-channel 8-bit DAC stereo sound generator, at ports B5 and B9",
     compatibleMachines: TRS80_EI_MACHINES,
     category: "sound",
-    component: { type: "orchestra-85", id: "orchestra-85", config: { portLeft: 0x75, portRight: 0x79 } },
+    // A Model I's Orchestra-85 is at B5H and B9H. It was plugged in at 75H and 79H, which are a Model III's Orchestra-90's.
+    component: { type: "orchestra-85", id: "orchestra-85", config: { portLeft: 0xb5, portRight: 0xb9, clockHz: 1780000 } },
   },
   {
     id: "stringy-floppy",

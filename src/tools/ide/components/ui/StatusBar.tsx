@@ -22,6 +22,7 @@ import { shortcutLabel } from "@/tools/ide/lib/shortcuts";
 export default function StatusBar({ machineConfig }: { machineConfig: MachineConfig | null }) {
   const runState = useEmulatorStore((s) => s.runState);
   const effectiveClockHz = useEmulatorStore((s) => s.effectiveClockHz);
+  const soundWaits = useEmulatorStore((s) => s.audioState === "needs-user-gesture");
   const editorMode = useEditorStore((s) => s.editorMode);
   const onMac = useIsMac();
 
@@ -57,6 +58,8 @@ export default function StatusBar({ machineConfig }: { machineConfig: MachineCon
           <span className={editorMode === "basic" ? "text-status-info" : "text-text-muted"}>
             {editorMode === "basic" ? "BASIC" : "ASM"}
           </span>
+          {/* The browser holds sound back until the page has been clicked: any click lets it go. */}
+          {soundWaits && <span className="text-status-warn">Sound is waiting for a click on the page</span>}
         </div>
       }
       rightSlot={

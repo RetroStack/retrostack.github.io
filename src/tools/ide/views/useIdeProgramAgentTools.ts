@@ -113,6 +113,7 @@ export function useIdeProgramAgentTools(state: IdeAgentState): void {
             hasSerial: emulator.hasSerial,
             hasCassette: emulator.hasCassette,
             hasDisk: emulator.hasDisk,
+            audio: emulator.audioState,
             missingRoms: s.romsAsked,
             addressSpaces: useDebuggerStore.getState().addressSpaces.map((space) => space.id),
           },

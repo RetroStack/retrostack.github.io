@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { EmulatorRunState } from "@/tools/ide/lib/types/emulator";
+import type { EmulatorAudioState } from "@/tools/ide/lib/emulator-audio";
 
 interface EmulatorState {
   /** Current run state */
@@ -56,6 +57,13 @@ interface EmulatorState {
   setHasCassette: (hasCassette: boolean) => void;
   hasDisk: boolean;
   setHasDisk: (hasDisk: boolean) => void;
+  /**
+   * What has become of the machine's sound. A browser holds a page's audio
+   * back until the page has been clicked, so a machine an agent started, or
+   * one that plays before any click, is quiet for a reason the page can give.
+   */
+  audioState: EmulatorAudioState;
+  setAudioState: (audioState: EmulatorAudioState) => void;
   setEffectiveClockHz: (hz: number) => void;
   batchUpdate: (partial: Partial<Pick<EmulatorState, "cpuState" | "pc" | "totalCycles" | "displayBuffer">>) => void;
   /** Drop everything read out of the machine that is being replaced. */
@@ -86,6 +94,8 @@ export const useEmulatorStore = create<EmulatorState>((set) => ({
   setHasCassette: (hasCassette) => set({ hasCassette }),
   hasDisk: false,
   setHasDisk: (hasDisk) => set({ hasDisk }),
+  audioState: "silent",
+  setAudioState: (audioState) => set({ audioState }),
   setEffectiveClockHz: (effectiveClockHz) => set({ effectiveClockHz }),
   setStateSlots: (stateSlots) => set({ stateSlots }),
   addStateSlot: (slot) => set((s) => (s.stateSlots === null || s.stateSlots.includes(slot) ? s : { stateSlots: [...s.stateSlots, slot] })),

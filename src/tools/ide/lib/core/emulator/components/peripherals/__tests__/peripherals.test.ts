@@ -207,35 +207,110 @@ describe("Trs80Joystick", () => {
 // Orchestra-85
 // ---------------------------------------------------------------------------
 
+/*
+ * The Orchestra-85 is two 8-bit DACs: what a program writes to a port is the
+ * level that channel's output stands at until the next write. It handed the
+ * page the values written in a frame, with nothing to say when, and they were
+ * dropped there. It hands over sound: the level as it stood at each sample.
+ *
+ * On a Model I its ports are B5 and B9 (trs-80.com's port list); 75 and 79,
+ * which it was plugged in at, are the Orchestra-90's on a Model III.
+ */
 describe("Orchestra85", () => {
+  // A clock of ten ticks to a sample keeps the numbers whole.
+  const RATE = 44100;
+  const orchestra = () => new Orchestra85("orch", { portLeft: 0xb5, portRight: 0xb9, clockHz: RATE * 10 });
+  const HIGH = (255 - 128) / 128;
+  const LOW = (0 - 128) / 128;
+  const audio = (o: Orchestra85) => {
+    const output = o.drainPeripheralOutput();
+    if (output?.kind !== "audio") throw new Error("the Orchestra-85 handed over no sound");
+    return output;
+  };
+
   it("writes to left and right channels", () => {
-    const o = new Orchestra85("orch", { portLeft: 0x75, portRight: 0x79 });
-    o.ioWrite(0x75, 200);
-    o.ioWrite(0x79, 50);
-    expect(o.ioRead(0x75)).toBe(200);
-    expect(o.ioRead(0x79)).toBe(50);
+    const o = orchestra();
+    o.ioWrite(0xb5, 200);
+    o.ioWrite(0xb9, 50);
+    expect(o.ioRead(0xb5)).toBe(200);
+    expect(o.ioRead(0xb9)).toBe(50);
   });
 
-  it("drainPeripheralOutput returns the buffered writes", () => {
-    const o = new Orchestra85("orch", { portLeft: 0x75, portRight: 0x79 });
-    o.ioWrite(0x75, 100);
-    o.ioWrite(0x75, 150);
-    o.ioWrite(0x79, 200);
-    expect(o.drainPeripheralOutput()).toEqual({ kind: "audio", left: [100, 150], right: [200] });
+  it("is at B5 and B9 unless it is told otherwise, where a Model I program writes", () => {
+    const o = new Orchestra85("orch", {});
+    expect(o.ioWrite(0xb5, 1)).toBe(true);
+    expect(o.ioWrite(0xb9, 1)).toBe(true);
+    expect(o.ioWrite(0x75, 1)).toBe(false);
+    expect(o.ioPortRange).toEqual({ start: 0xb5, end: 0xb9 });
+  });
+
+  it("hands over the level each channel stood at, sample by sample, from when it was written", () => {
+    const o = orchestra();
+    o.ioWrite(0xb5, 255);
+    o.tick(100); // ten samples
+    o.ioWrite(0xb5, 0);
+    o.ioWrite(0xb9, 255);
+    o.tick(50); // five more
+
+    const { sampleRate, left, right } = audio(o);
+
+    expect(sampleRate).toBe(RATE);
+    expect([...left]).toEqual([...new Array(10).fill(HIGH), ...new Array(5).fill(LOW)]);
+    expect([...right]).toEqual([...new Array(10).fill(0), ...new Array(5).fill(HIGH)]);
+  });
+
+  it("carries a level, and a part of a sample, from one frame to the next", () => {
+    const o = orchestra();
+    o.ioWrite(0xb5, 255);
+    o.tick(25); // two samples and half of a third
+
+    expect(audio(o).left).toHaveLength(2);
+
+    o.tick(25); // the other half, and two more
+    const { left } = audio(o);
+    expect([...left]).toEqual([HIGH, HIGH, HIGH]);
+  });
+
+  it("goes quiet when the program has left it alone for a while, and starts again at the next write", () => {
+    const o = orchestra();
+    o.ioWrite(0xb5, 255);
+    o.tick(100);
+    expect(audio(o).left).toHaveLength(10);
+
+    // Frames with nothing written: the level is held, and soon nothing is handed over.
+    let frames = 0;
+    while (frames < 100) {
+      o.tick(100);
+      if (o.drainPeripheralOutput() === null) break;
+      frames++;
+    }
+    expect(frames).toBeLessThan(20);
+    o.tick(100_000);
+    expect(o.drainPeripheralOutput()).toBeNull();
+
+    // The time it was quiet for is not played back when it sounds again.
+    o.ioWrite(0xb5, 0);
+    o.tick(100);
+    expect([...audio(o).left]).toEqual(new Array(10).fill(LOW));
+  });
+
+  it("hands over nothing while nothing has been written", () => {
+    const o = orchestra();
+    o.tick(10_000);
     expect(o.drainPeripheralOutput()).toBeNull();
   });
 
   it("implements PortProvider", () => {
-    const o = new Orchestra85("orch", { portLeft: 0x75, portRight: 0x79 });
+    const o = orchestra();
     expect(isPortProvider(o)).toBe(true);
     expect(o.getPorts()).toHaveLength(2);
   });
 
   it("reset clears buffers to center", () => {
-    const o = new Orchestra85("orch", { portLeft: 0x75, portRight: 0x79 });
-    o.ioWrite(0x75, 255);
+    const o = orchestra();
+    o.ioWrite(0xb5, 255);
     o.reset();
-    expect(o.ioRead(0x75)).toBe(128);
+    expect(o.ioRead(0xb5)).toBe(128);
     expect(o.drainPeripheralOutput()).toBeNull();
   });
 });

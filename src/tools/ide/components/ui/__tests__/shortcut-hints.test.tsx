@@ -4,8 +4,9 @@
  * editor held BASIC, which Ctrl+B compiles.
  */
 import "@/tools/ide/testing/dom-setup";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
+import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import AssembleButton from "@/tools/ide/components/ui/AssembleButton";
 import DebugControlButtons from "@/tools/ide/components/ui/DebugControlButtons";
 import KeyboardShortcutsModal from "@/tools/ide/components/ui/KeyboardShortcutsModal";
@@ -73,5 +74,25 @@ describe("while the editor holds BASIC", () => {
     render(<ProblemsPanel />);
     expect(screen.getByText("Press Ctrl+B to compile BASIC")).toBeInTheDocument();
     expect(render(<StatusBar machineConfig={null} />).container).toHaveTextContent("Ctrl+B: Compile");
+  });
+});
+
+/*
+ * A browser holds a page's sound back until the page has been clicked. A
+ * machine an agent started, or one restored on a reload, plays to no one,
+ * and nothing said why it was quiet.
+ */
+describe("the status bar and the machine's sound", () => {
+  afterEach(() => act(() => useEmulatorStore.getState().setAudioState("silent")));
+
+  it("says the sound is waiting for a click, while it is", () => {
+    render(<StatusBar machineConfig={null} />);
+    expect(screen.queryByText("Sound is waiting for a click on the page")).toBeNull();
+
+    act(() => useEmulatorStore.getState().setAudioState("needs-user-gesture"));
+    expect(screen.getByText("Sound is waiting for a click on the page")).toBeInTheDocument();
+
+    act(() => useEmulatorStore.getState().setAudioState("playing"));
+    expect(screen.queryByText("Sound is waiting for a click on the page")).toBeNull();
   });
 });

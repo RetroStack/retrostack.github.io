@@ -108,7 +108,8 @@ export function parsePortKey(key: string): { componentId: string; portId: string
 export type PeripheralOutput =
   | { kind: "printer"; bytes: number[] }
   | { kind: "phoneme"; phonemes: { code: number; inflection: boolean }[] }
-  | { kind: "audio"; left: number[]; right: number[] };
+  /** A frame of sound: each channel's samples, in -1 to 1, at `sampleRate`. */
+  | { kind: "audio"; sampleRate: number; left: Float32Array; right: Float32Array };
 
 /** Components that produce output for the UI implement this. */
 export interface OutputProvider {

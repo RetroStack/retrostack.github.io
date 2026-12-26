@@ -6,6 +6,8 @@ import { routePeripheralOutput } from "@/tools/ide/lib/peripheral-output";
 import { usePrinterStore } from "@/tools/ide/store/printer-store";
 import { playPhoneme } from "@/tools/ide/lib/votrax-audio";
 import { PHONEME_DURATIONS } from "@/tools/ide/lib/core/emulator/components/peripherals/votrax-sc01";
+import { createEmulatorAudio, replaceEmulatorAudio, type SinkAudioContext } from "@/tools/ide/lib/emulator-audio";
+import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 
 jest.mock("@/tools/ide/lib/votrax-audio", () => ({ playPhoneme: jest.fn() }));
 
@@ -29,9 +31,20 @@ describe("routePeripheralOutput", () => {
     expect(playPhoneme).toHaveBeenNthCalledWith(2, 0x27, true, PHONEME_DURATIONS[0x27]);
   });
 
-  it("drops audio samples, which have no sink yet, without touching the printer", () => {
-    routePeripheralOutput({ kind: "audio", left: [1], right: [2] });
+  // They were dropped here: nothing played them.
+  it("hands sound to the machine's audio, and the page is told what became of it", () => {
+    // A browser that has not been clicked yet: its audio is held back.
+    const sink = createEmulatorAudio(() => ({ state: "suspended", currentTime: 0, sampleRate: 48000, destination: {}, resume: () => Promise.resolve() }) as unknown as SinkAudioContext);
+    const restore = replaceEmulatorAudio(sink);
+    const push = jest.spyOn(sink, "push");
+
+    routePeripheralOutput({ kind: "audio", sampleRate: 44100, left: new Float32Array(735), right: new Float32Array(735) });
+
+    expect(push.mock.calls.map(([left, right, rate]) => [left.length, right.length, rate])).toEqual([[735, 735, 44100]]);
+    expect(useEmulatorStore.getState().audioState).toBe("needs-user-gesture");
     expect(usePrinterStore.getState().text).toBe("");
+    restore();
+    useEmulatorStore.getState().setAudioState("silent");
   });
 });
 

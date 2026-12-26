@@ -56,7 +56,7 @@ export const ideGetState = defineAgentTool({
   name: "ide_get_state",
   title: "Read the IDE's state",
   description:
-    "Read the IDE's state: machine, run state, registers, last build and open file. Start here; it also says what the machine is waiting for, such as missing ROMs.",
+    "Read the IDE's state: machine, run state, registers, last build and open file. Start here; it also says what the machine is waiting for, such as missing ROMs. machine.audio is needs-user-gesture while the browser holds the machine's sound back until the page has been clicked.",
   inputSchema: s.object({}),
   effect: "read",
   untrustedOutput: true,

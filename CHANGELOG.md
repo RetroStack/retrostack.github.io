@@ -4652,3 +4652,11 @@ Landed early, as the part needed before Phase 2:
   machine takes is an entry of its own, INT or NMI, which the
   Interrupt Timeline looked for and never found. For agents:
   `ide_get_trace` with `bus` gains `reads`.
+- The IDE's Orchestra-85 is heard. What a program wrote to it was
+  handed to the page without its timing and dropped there, and the
+  card was plugged in at the Orchestra-90's ports (75 and 79), where
+  no Model I program writes. It is at B5 and B9 now, and its two
+  outputs are played through the browser's audio, frame joined to
+  frame. A browser holds sound back until the page has been clicked:
+  the status bar says so, and for agents `ide_get_state` reports
+  `audio: "needs-user-gesture"`.
