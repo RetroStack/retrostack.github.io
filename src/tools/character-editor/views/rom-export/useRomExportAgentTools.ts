@@ -38,7 +38,7 @@ const LAYOUT_FIELDS: Record<(typeof AGENT_LAYOUT_MODES)[number], readonly string
 };
 
 /** Formats whose file is text, returned as text rather than bytes. */
-const TEXT_FILE = /\.(json|h|asm)$/;
+const TEXT_FILE = /\.(json|h|asm|bdf)$/;
 
 /** Why Next cannot move on from each step, as its disabled button means. */
 const BLOCKED: Record<WizardStep, string> = {
@@ -166,7 +166,7 @@ export function useRomExportAgentTools(wizard: UseExportWizardReturn): void {
         const before = current();
         const format = input.format ?? before.exportFormat;
         // Each section belongs to one format; checked before anything changes.
-        const sections = { binary: "binary", layout: "binary", sourceCode: "source-code", png: "png", referenceSheet: "reference-sheet", json: "json" } as const;
+        const sections = { binary: "binary", layout: "binary", sourceCode: "source-code", png: "png", referenceSheet: "reference-sheet", json: "json", psf: "psf", bdf: "bdf" } as const;
         for (const [section, owner] of Object.entries(sections)) {
           if (input[section as keyof typeof sections] && format !== owner) {
             throw new AgentToolError("conflict", `${section} options are for the ${owner} format, and the format is ${format}.`);
@@ -210,6 +210,8 @@ export function useRomExportAgentTools(wizard: UseExportWizardReturn): void {
             now.updateReferenceSheetOptions({ referenceSheetOptions: { ...options.referenceSheetOptions, ...input.referenceSheet } });
           }
           if (input.json) now.updateJsonOptions(input.json);
+          if (input.psf && options.format === "psf") now.updateFormatOptions(input.psf);
+          if (input.bdf && options.format === "bdf") now.updateFormatOptions(input.bdf);
         });
         // After the format, which suggests a filename of its own.
         if (input.filename !== undefined) ctx.commit(() => current().setFilename(input.filename!));

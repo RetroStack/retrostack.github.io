@@ -156,6 +156,26 @@ runAgentContracts({
           }),
       },
       {
+        // A console or X11 font could be imported and not saved: the wizard had no format for either.
+        name: "chooses the PSF font format, with its Unicode table and a filename to suit",
+        input: { format: "psf", psf: { unicodeTable: true } },
+        arrange: choosing("a"),
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { format: "psf", filename: "alpha.psf", options: { format: "psf", unicodeTable: true } } }),
+      },
+      {
+        name: "names a BDF font",
+        input: { format: "bdf", bdf: { fontName: "Mine" } },
+        arrange: choosing("a"),
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { format: "bdf", filename: "alpha.bdf", options: { format: "bdf", fontName: "Mine" } } }),
+      },
+      {
+        name: "refuses a font's options while the format is another",
+        input: { psf: { unicodeTable: true } },
+        arrange: choosing("a"),
+        assert: (outcome) =>
+          expect(outcome).toEqual({ ok: false, error: { code: "conflict", message: "psf options are for the psf format, and the format is binary." } }),
+      },
+      {
         name: "lays several ROMs out in slots, as ROM Layout does",
         input: { layout: { mode: "slot", slotSize: 64 } },
         arrange: choosing("a", "b"),
@@ -392,6 +412,36 @@ runAgentContracts({
           expect(await ctx.call("romexport_set_options", { format: "binary" })).toMatchObject({ ok: true });
         },
         assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { name: "alpha-beta.bin", size: 48, downloaded: false } }),
+      },
+      {
+        // 32 bytes of header, then Alpha's four 8x8 glyphs.
+        name: "returns a PSF font as the file Download would save",
+        input: {},
+        arrange: async (ctx) => {
+          await choosing("a")(ctx);
+          expect(await ctx.call("romexport_set_options", { format: "psf" })).toMatchObject({ ok: true });
+        },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { name: "alpha.psf", size: 64, downloaded: false } }),
+      },
+      {
+        name: "returns a BDF font as text, named in the page's own field",
+        input: {},
+        arrange: async (ctx) => {
+          await choosing("a")(ctx);
+          // By the page: the Font Formats group's card, then the options step's field.
+          expect(await ctx.call("romexport_set_view", { step: 2 })).toMatchObject({ ok: true });
+          const fonts = screen.getByRole("heading", { name: "Font Formats" }).parentElement!;
+          expect(within(fonts).getAllByRole("button").map((card) => within(card).getByRole("heading").textContent)).toEqual(["PSF Font", "BDF Font"]);
+          act(() => void fireEvent.click(within(fonts).getByRole("button", { name: /BDF Font/ })));
+          expect(await ctx.call("romexport_set_view", { step: 3 })).toMatchObject({ ok: true });
+          const name = await screen.findByLabelText("Font Name");
+          expect(name).toHaveAttribute("placeholder", "Alpha");
+          act(() => void fireEvent.change(name, { target: { value: "Console 8x8" } }));
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { name: "alpha.bdf" } });
+          expect(resultOf<{ text: string }>(outcome).text.split("\n").slice(0, 4)).toEqual(["STARTFONT 2.1", "FONT Console 8x8", "SIZE 8 75 75", "FONTBOUNDINGBOX 8 8 0 0"]);
+        },
       },
       {
         name: "says on the last step what an agent's download saved, as Download does",

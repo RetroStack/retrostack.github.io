@@ -6,6 +6,8 @@ import type { BinaryFormatOptions, FormatOptions, SourceCodeFormatOptions, Wizar
 import type { CharacterSet } from "@/tools/character-editor/lib/types";
 import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 import { unzipSync } from "fflate";
+import { bdfToCharacters, getDefaultBdfImportOptions, parseBdfFont } from "@/tools/character-editor/lib/import/bdfImport";
+import { getDefaultPsfImportOptions, parsePsfFont, psfToCharacters } from "@/tools/character-editor/lib/import/psfImport";
 
 const sets = new Map<string, CharacterSet>([
   ["a", createMockCharacterSet({ metadata: { name: "Alpha" }, characterCount: 4 })],
@@ -91,6 +93,59 @@ describe("buildRomExport", () => {
     expect(new Uint8Array(await blob.arrayBuffer()).slice(0, 2)).toEqual(new Uint8Array([0x50, 0x4b]));
   });
 
+  /*
+   * A console font or an X11 font could be imported and not saved: the wizard
+   * had no format for either.
+   */
+  describe("as a font", () => {
+    const PSF: FormatOptions = { format: "psf", unicodeTable: false };
+    const BDF: FormatOptions = { format: "bdf", fontName: "" };
+    const rowsOf = (characters: { pixels: boolean[][] }[]) => characters.map((character) => character.pixels.map((row) => row.map((on) => (on ? "#" : ".")).join("")));
+    const asPsf = async (blob: Blob) => parsePsfFont(await blob.arrayBuffer());
+
+    it("writes one set as a PSF2 font the importer reads back as that set", async () => {
+      const { blob, filename } = await buildRomExport([rom("a", 0)], sets, PSF, "alpha");
+      const font = await asPsf(blob);
+
+      expect(filename).toBe("alpha.psf");
+      expect(font.header).toMatchObject({ version: 2, width: 8, height: 8, glyphCount: 4, hasUnicodeTable: false });
+      expect(rowsOf(psfToCharacters(font, { ...getDefaultPsfImportOptions(font), endGlyph: 3 }).characters)).toEqual(rowsOf(sets.get("a")!.characters));
+    });
+
+    it("writes the Unicode table when the options ask for it", async () => {
+      const { blob } = await buildRomExport([rom("a", 0)], sets, { format: "psf", unicodeTable: true }, "alpha");
+
+      expect((await asPsf(blob)).unicodeMap?.get(3)).toBe(3);
+    });
+
+    it("writes one set as a BDF font named after the set, or as the options name it", async () => {
+      const own = await buildRomExport([rom("a", 0)], sets, BDF, "alpha");
+      const named = await buildRomExport([rom("a", 0)], sets, { format: "bdf", fontName: "Mine" }, "alpha.bdf");
+
+      expect(own.filename).toBe("alpha.bdf");
+      const font = parseBdfFont(await own.blob.text());
+      expect(font.name).toBe("Alpha");
+      expect(rowsOf(bdfToCharacters(font, { ...getDefaultBdfImportOptions(font), endCode: 3 }).characters)).toEqual(rowsOf(sets.get("a")!.characters));
+      expect(parseBdfFont(await named.blob.text()).name).toBe("Mine");
+    });
+
+    // A font file holds one font. Several ROMs are a zip of one font each, each named after its own set.
+    it("zips a font to a ROM for several, each under its set's name", async () => {
+      const psf = await buildRomExport([rom("a", 0), rom("b", 1)], sets, PSF, "both");
+      const bdf = await buildRomExport([rom("a", 0), rom("b", 1)], sets, { format: "bdf", fontName: "Mine" }, "both.bdf");
+
+      expect([psf.filename, bdf.filename]).toEqual(["both.zip", "both.zip"]);
+      const fonts = unzipSync(new Uint8Array(await psf.blob.arrayBuffer()));
+      // Named as every zip's entries are: the set's name as a file name.
+      expect(Object.keys(fonts)).toEqual(["alpha.psf", "beta.psf"]);
+      expect(parsePsfFont(fonts["beta.psf"]!.slice().buffer).header.glyphCount).toBe(2);
+      const texts = unzipSync(new Uint8Array(await bdf.blob.arrayBuffer()));
+      expect(Object.keys(texts)).toEqual(["alpha.bdf", "beta.bdf"]);
+      // One name cannot be two fonts': each is its own set's.
+      expect(Object.values(texts).map((text) => parseBdfFont(new TextDecoder().decode(text)).name)).toEqual(["Alpha", "Beta"]);
+    });
+  });
+
   it("refuses when none of the ROMs has loaded", async () => {
     await expect(buildRomExport([rom("a", 0)], new Map(), BINARY, "x")).rejects.toThrow("No character sets loaded");
   });
@@ -160,6 +215,8 @@ describe("exportFilename", () => {
   const png = (multiRomOutput: "combined" | "separate-zip"): FormatOptions => ({ format: "png", pngOptions: getDefaultPngOptions(), multiRomOutput });
   const source = (language: "c-header" | "assembly", multiRomOutput: "combined" | "separate-zip"): FormatOptions => ({ ...SOURCE, language, multiRomOutput });
   const json: FormatOptions = { format: "json", prettyPrint: false, includePixelData: true, includeMetadata: true, includeConfig: true };
+  const psf: FormatOptions = { format: "psf", unicodeTable: false };
+  const bdf: FormatOptions = { format: "bdf", fontName: "" };
 
   it.each([
     ["a reference sheet, which is a PNG by default", "alpha.pdf", sheet("png"), 1, "alpha.png"],
@@ -175,6 +232,10 @@ describe("exportFilename", () => {
     ["one PNG of several ROMs under a name that was a zip's", "alpha-beta.zip", png("combined"), 2, "alpha-beta.png"],
     ["one header of several ROMs under a name that was a zip's", "alpha-beta.zip", source("c-header", "combined"), 2, "alpha-beta.h"],
     ["a binary", "alpha", BINARY, 1, "alpha.bin"],
+    ["a PSF font", "alpha", psf, 1, "alpha.psf"],
+    ["a BDF font under a name that was a PSF's", "alpha.psf", bdf, 1, "alpha.bdf"],
+    ["a font to a ROM, zipped", "alpha-beta.psf", psf, 2, "alpha-beta.zip"],
+    ["one BDF font under a name that was a zip's", "alpha.zip", bdf, 1, "alpha.bdf"],
     ["JSON", "alpha", json, 1, "alpha.json"],
   ])("names %s", (_what, filename, formatOptions, romCount, expected) => {
     expect(exportFilename(filename, formatOptions, romCount)).toBe(expected);

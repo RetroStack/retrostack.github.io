@@ -170,6 +170,12 @@ function getDefaultFormatOptions(format: WizardExportFormat, romName: string = "
       };
     case "json":
       return getDefaultJsonOptions();
+    // No table unless asked for: it says each glyph is the code of its place, which is not every ROM's order.
+    case "psf":
+      return { format: "psf", unicodeTable: false };
+    // No name of its own: the font is named after its set until it is given one.
+    case "bdf":
+      return { format: "bdf", fontName: "" };
   }
 }
 

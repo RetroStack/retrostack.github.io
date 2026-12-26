@@ -4343,5 +4343,13 @@ Landed early, as the part needed before Phase 2:
   leftmost pixel in the high bit, an optional Unicode table) and
   `lib/export/bdfExport.ts` a BDF 2.1 font with a full-cell box for
   every character. Each is held to its format and read back by the
-  tool's own importer. The encoders are in place; ROM Export's two
-  formats follow.
+  tool's own importer.
+- ROM Export saves PSF and BDF fonts. Its second step has a Font
+  Formats group with the two. A PSF font takes a Unicode table when
+  asked; a BDF font is named after its character set unless it is
+  given a name. Several ROMs are saved as a zip of one font each,
+  since a font file holds one font, and neither format is offered for
+  a raw binary. Both travel in the wizard's link. For agents,
+  `romexport_set_options` takes `format: "psf"` or `"bdf"` with `psf`
+  and `bdf` options, and `romexport_export_roms` returns a BDF font
+  as text.

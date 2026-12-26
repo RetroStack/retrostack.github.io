@@ -18,6 +18,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from "@/core/components/icons/Navig
 import { useRomExportAgentTools } from "./useRomExportAgentTools";
 import { ExportIcon } from "@/core/components/icons/FileIcons";
 import { ErrorIcon } from "@/core/components/icons/StatusIcons";
+import { formatWords } from "@/tools/character-editor/lib/export/wizardTypes";
 
 /**
  * Export Wizard main view component
@@ -101,9 +102,9 @@ export function Page() {
       case 2:
         return romCount;
       case 3:
-        return `${romCount} · ${exportFormat.replace("-", " ")}`;
+        return `${romCount} · ${formatWords(exportFormat)}`;
       case 4:
-        return `${romCount} · ${exportFormat.replace("-", " ")}`;
+        return `${romCount} · ${formatWords(exportFormat)}`;
       default:
         return "";
     }

@@ -446,14 +446,24 @@ describe("the names of a zip's entries", () => {
 });
 
 describe("wizardTypes - the format vocabulary", () => {
-  it("describes all five wizard formats", () => {
+  it("describes all seven wizard formats", () => {
     expect(WIZARD_FORMAT_INFO.map((info) => info.id).sort()).toEqual([
+      "bdf",
       "binary",
       "json",
       "png",
+      "psf",
       "reference-sheet",
       "source-code",
     ]);
+  });
+
+  // A font is drawn from characters: a raw binary has none to draw from, as with the two picture formats.
+  it("keeps the formats that draw characters from raw binaries, each with its reason", () => {
+    const needsSets = WIZARD_FORMAT_INFO.filter((info) => info.requiresCharacterSet);
+
+    expect(needsSets.map((info) => info.id).sort()).toEqual(["bdf", "png", "psf", "reference-sheet"]);
+    expect(needsSets.every((info) => info.disabledReason?.includes("not raw binaries"))).toBe(true);
   });
 
   it("names all four steps", () => {

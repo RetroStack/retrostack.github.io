@@ -5,7 +5,7 @@ import { Button } from "@/core/components/Button";
 import { formatCount } from "@/core/lib/utils/formatting";
 import { UseExportWizardReturn } from "@/tools/character-editor/hooks/useExportWizard";
 import { exportFilename } from "@/tools/character-editor/lib/export/buildRomExport";
-import { getRomColor } from "@/tools/character-editor/lib/export/wizardTypes";
+import { formatWords, getRomColor } from "@/tools/character-editor/lib/export/wizardTypes";
 import { TextInput } from "@/core/components/TextInput";
 import { ExportFilePreview } from "@/tools/character-editor/views/rom-export/components/ExportFilePreview";
 import { useExportFilePreview } from "@/tools/character-editor/views/rom-export/useExportFilePreview";
@@ -128,7 +128,7 @@ export function PreviewDownloadStep({ wizard }: PreviewDownloadStepProps) {
             <div className="space-y-1 text-xs">
               <div className="flex justify-between">
                 <span className="text-gray-400">Format:</span>
-                <span className="text-gray-300 capitalize">{exportFormat.replace("-", " ")}</span>
+                <span className="text-gray-300 capitalize">{formatWords(exportFormat)}</span>
               </div>
               {formatOptions.format === "binary" && (
                 <>
@@ -167,6 +167,18 @@ export function PreviewDownloadStep({ wizard }: PreviewDownloadStepProps) {
                     <span className="text-gray-300">{formatOptions.pngOptions.columns}</span>
                   </div>
                 </>
+              )}
+              {formatOptions.format === "psf" && (
+                <div className="flex justify-between">
+                  <span className="text-gray-400">Unicode Table:</span>
+                  <span className="text-gray-300">{formatOptions.unicodeTable ? "Yes" : "No"}</span>
+                </div>
+              )}
+              {formatOptions.format === "bdf" && !isMultiRom && formatOptions.fontName && (
+                <div className="flex justify-between gap-4">
+                  <span className="text-gray-400">Font Name:</span>
+                  <span className="text-gray-300 truncate">{formatOptions.fontName}</span>
+                </div>
               )}
               {formatOptions.format === "reference-sheet" && (
                 <>

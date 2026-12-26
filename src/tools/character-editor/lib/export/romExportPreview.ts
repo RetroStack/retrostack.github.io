@@ -82,11 +82,13 @@ export async function buildRomExportPreview(
     return { type: "files", content: files.map(([name, data]) => `${name}  ${formatByteSize(data.length)}`).join("\n"), meta: { fileCount: files.length } };
   }
   switch (formatOptions.format) {
-    case "binary": {
+    case "binary":
+    case "psf": {
       const bytes = new Uint8Array(await built.blob.arrayBuffer());
       return { type: "hex", content: hexDumpHead(bytes), meta: { totalSize: bytes.length } };
     }
     case "source-code":
+    case "bdf":
     case "json": {
       const text = await built.blob.text();
       const { head, lineCount } = textHead(text);

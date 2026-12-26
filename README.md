@@ -12,7 +12,7 @@ Live at [retrostack.github.io](https://retrostack.github.io).
   - Visual pixel editor for character glyphs
   - Built-in library of classic character sets (Apple I, TRS-80, Commodore, etc.)
   - Import from binary ROMs, PNG images, font files (TTF/OTF/WOFF), BDF and PSF fonts, and pasted C/assembly/hex
-  - Export as binary, C/assembly source, PNG, or PDF reference sheets
+  - Export as binary, C/assembly source, PNG, PDF reference sheets, or PSF and BDF fonts
   - Share character sets via URL
 
 - **Binary ROM Editor** - Open, edit and analyze ROM dumps. Features include:

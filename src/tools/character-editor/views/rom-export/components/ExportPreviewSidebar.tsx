@@ -124,6 +124,10 @@ export function ExportPreviewSidebar({ wizard }: ExportPreviewSidebarProps) {
           label: "JSON Data",
           details: formatOptions.format === "json" ? (formatOptions.prettyPrint ? "Formatted" : "Minified") : "",
         };
+      case "psf":
+        return { icon: "file", label: "PSF Font", details: formatOptions.format === "psf" ? (formatOptions.unicodeTable ? "With a Unicode table" : "No Unicode table") : "" };
+      case "bdf":
+        return { icon: "file", label: "BDF Font", details: formatOptions.format === "bdf" ? formatOptions.fontName : "" };
       default:
         return { icon: "file", label: "Export", details: "" };
     }

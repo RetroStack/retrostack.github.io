@@ -59,6 +59,8 @@ const FORMATS: AgentCoverageMap<WizardExportFormat, ToolName> = {
   png: { tool: "romexport_set_options", op: "format png" },
   "reference-sheet": { tool: "romexport_set_options", op: "format reference-sheet" },
   json: { tool: "romexport_set_options", op: "format json" },
+  psf: { tool: "romexport_set_options", op: "format psf, psf" },
+  bdf: { tool: "romexport_set_options", op: "format bdf, bdf" },
 };
 
 const LAYOUT_MODES: AgentCoverageMap<LayoutMode, ToolName> = {

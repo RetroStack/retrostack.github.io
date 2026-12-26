@@ -8,6 +8,7 @@ import {
 } from "@/tools/character-editor/lib/export/wizardTypes";
 import { FileWithLinesIcon } from "@/core/components/icons/FileIcons";
 import { CheckmarkIcon } from "@/core/components/icons/StatusIcons";
+import { TextPreviewIcon } from "@/core/components/icons/EditorIcons";
 import { CodeIcon, MicrochipIcon } from "@/core/components/icons/TechIcons";
 
 interface FormatSelectionStepProps {
@@ -50,6 +51,9 @@ function FormatIcon({ format, className = "" }: { format: WizardExportFormat; cl
       return (
         <FileWithLinesIcon className={iconClass} />
       );
+    case "psf":
+    case "bdf":
+      return <TextPreviewIcon className={iconClass} />;
     default:
       return null;
   }
@@ -167,6 +171,7 @@ export function FormatSelectionStep({ wizard }: FormatSelectionStepProps) {
   const dataFormats = WIZARD_FORMAT_INFO.filter((f) => f.category === "data");
   const codeFormats = WIZARD_FORMAT_INFO.filter((f) => f.category === "code");
   const visualFormats = WIZARD_FORMAT_INFO.filter((f) => f.category === "visual");
+  const fontFormats = WIZARD_FORMAT_INFO.filter((f) => f.category === "font");
 
   return (
     <div className="space-y-8">
@@ -217,6 +222,27 @@ export function FormatSelectionStep({ wizard }: FormatSelectionStepProps) {
         <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-3">Visual Formats</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           {visualFormats.map((format) => {
+            const isDisabled = format.requiresCharacterSet && !allAreCharacterSets;
+            return (
+              <FormatCard
+                key={format.id}
+                format={format}
+                isSelected={exportFormat === format.id}
+                isMultiRom={isMultiRom}
+                isDisabled={isDisabled}
+                disabledReason={format.disabledReason}
+                onSelect={() => setExportFormat(format.id)}
+              />
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Font formats */}
+      <div>
+        <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-3">Font Formats</h3>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {fontFormats.map((format) => {
             const isDisabled = format.requiresCharacterSet && !allAreCharacterSets;
             return (
               <FormatCard

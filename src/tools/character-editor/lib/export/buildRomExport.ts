@@ -27,6 +27,8 @@ import {
 } from "@/tools/character-editor/lib/export/sourceCodeMulti";
 import type { ReferenceSheetOptions } from "@/tools/character-editor/lib/export/types";
 import type { FormatOptions, ReferenceSheetFormatOptions, SourceCodeFormatOptions, WizardRomEntry } from "@/tools/character-editor/lib/export/wizardTypes";
+import { exportToBdf } from "@/tools/character-editor/lib/export/bdfExport";
+import { exportToPsf2 } from "@/tools/character-editor/lib/export/psfExport";
 
 /** The wizard's ROMs as the multi-ROM layouts take them, each with its own colour. */
 /** The three settings that say how a row of pixels is laid into bytes. */
@@ -145,6 +147,10 @@ export function exportFilename(filename: string, formatOptions: FormatOptions, r
       const pdf = formatOptions.referenceSheetOptions.outputFormat === "pdf";
       return withExtension(filename, pdf ? ".pdf" : multi ? ".zip" : ".png", /\.(png|pdf|zip)$/);
     }
+    // A font file holds one font: several ROMs are a zip of one each.
+    case "psf":
+    case "bdf":
+      return withExtension(filename, multi ? ".zip" : `.${formatOptions.format}`, /\.(psf|bdf|zip)$/);
   }
 }
 
@@ -218,6 +224,17 @@ export async function buildRomExport(
       return pdf
         ? { blob: await exportToReferenceSheetPdf(cs.characters, cs.config, sheetOptions), filename: name }
         : { blob: await exportToReferenceSheet(cs.characters, cs.config, sheetOptions), filename: name };
+    }
+    case "psf":
+    case "bdf": {
+      // Each set as a font of its own. A name given in the options is one font's: several are named after their sets.
+      const fontOf = (cs: CharacterSet): Blob =>
+        formatOptions.format === "psf"
+          ? new Blob([new Uint8Array(exportToPsf2(cs.characters, cs.config, { unicodeTable: formatOptions.unicodeTable }))], { type: "application/octet-stream" })
+          : new Blob([exportToBdf(cs.characters, cs.config, { fontName: (!multi && formatOptions.fontName) || cs.metadata.name })], { type: "text/plain" });
+      if (!multi) return { blob: fontOf(characterSets[0]), filename: name };
+      const files = characterSets.map((cs) => ({ setName: cs.metadata.name, suffix: `.${formatOptions.format}`, data: fontOf(cs) }));
+      return { blob: await zipOfSetFiles(files), filename: name };
     }
   }
 }

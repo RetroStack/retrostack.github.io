@@ -13,11 +13,13 @@ import {
 } from "../urlSerialization";
 import type {
   BinaryFormatOptions,
+  FormatOptions,
   SourceCodeFormatOptions,
   PngFormatOptions,
   ReferenceSheetFormatOptions,
   JsonFormatOptions,
 } from "../wizardTypes";
+import { isValidFormat } from "../wizardTypes";
 import { getDefaultLayoutOptions, type LayoutOptions, type SlotLayoutOptions } from "../multiTypes";
 
 describe("serializeFormatOptionsToObject / deserializeFormatOptionsFromObject", () => {
@@ -424,6 +426,29 @@ describe("serializeFormatOptionsToObject / deserializeFormatOptionsFromObject", 
       expect(json.includeMetadata).toBe(false);
       expect(json.includeConfig).toBe(false);
     });
+  });
+});
+
+describe("the font formats' options in a link", () => {
+  it.each<[string, FormatOptions]>([
+    ["a PSF font with a Unicode table", { format: "psf", unicodeTable: true }],
+    ["a PSF font without one", { format: "psf", unicodeTable: false }],
+    ["a BDF font and its name", { format: "bdf", fontName: "My Font 8x16" }],
+    ["a BDF font with no name of its own", { format: "bdf", fontName: "" }],
+  ])("come back as they went in: %s", (_what, options) => {
+    expect(deserializeFormatOptionsFromObject(serializeFormatOptionsToObject(options))).toEqual(options);
+  });
+
+  // A link is text anyone can write: the name is cut to what the field takes, and anything but a string is no name.
+  it("take a font name of a sane length, and nothing that is not text", () => {
+    const linked = (fontName: unknown) => deserializeFormatOptionsFromObject({ ...serializeFormatOptionsToObject({ format: "bdf", fontName: "x" }), fn: fontName });
+
+    expect(linked("y".repeat(500))).toEqual({ format: "bdf", fontName: "y".repeat(100) });
+    expect(linked(42)).toEqual({ format: "bdf", fontName: "" });
+  });
+
+  it("are accepted as formats a link may name", () => {
+    expect([isValidFormat("psf"), isValidFormat("bdf"), isValidFormat("ttf")]).toEqual([true, true, false]);
   });
 });
 

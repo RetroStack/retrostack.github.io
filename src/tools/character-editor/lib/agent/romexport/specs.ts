@@ -13,13 +13,13 @@ import { downloadArgument, pageArguments } from "@/core/agent/lib/files";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import type { LayoutMode } from "@/tools/character-editor/lib/export/multiTypes";
-import type { WizardExportFormat } from "@/tools/character-editor/lib/export/wizardTypes";
+import { BDF_FONT_NAME_MAX, type WizardExportFormat } from "@/tools/character-editor/lib/export/wizardTypes";
 import { ASSEMBLY_DIRECTIVES } from "@/tools/character-editor/lib/export/types";
 
 /** A name that is written into source the user compiles: letters, digits and underscores, not starting with a digit. */
 const IDENTIFIER = "[A-Za-z_][A-Za-z0-9_]*";
 
-const FORMATS = ["binary", "source-code", "png", "reference-sheet", "json"] as const satisfies readonly WizardExportFormat[];
+const FORMATS = ["binary", "source-code", "png", "reference-sheet", "json", "psf", "bdf"] as const satisfies readonly WizardExportFormat[];
 /** The layouts ROM Layout offers. Which of them a number of ROMs allows is the mode list's to say. */
 export const AGENT_LAYOUT_MODES = ["pack", "slot", "page-aligned", "banked", "interleaved", "mirrored", "split"] as const satisfies readonly LayoutMode[];
 
@@ -163,6 +163,14 @@ export const romexportSetOptions = defineAgentTool({
     json: s.object(
       { prettyPrint: s.boolean(), includePixelData: s.boolean(), includeMetadata: s.boolean(), includeConfig: s.boolean() },
       { description: "JSON format" },
+    ),
+    psf: s.object(
+      { unicodeTable: s.boolean({ description: "Write a Unicode table that gives each glyph the code of its place in the set (default false)" }) },
+      { description: "PSF font format (PSF2). Several ROMs are a zip of one font each" },
+    ),
+    bdf: s.object(
+      { fontName: s.string({ maxLength: BDF_FONT_NAME_MAX, description: "The font's name; empty for the set's own. Several ROMs are each named after their own set" }) },
+      { description: "BDF font format (2.1). Several ROMs are a zip of one font each" },
     ),
   }),
   effect: "edit",

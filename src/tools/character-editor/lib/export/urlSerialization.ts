@@ -30,7 +30,10 @@ import {
   type PngFormatOptions,
   type ReferenceSheetFormatOptions,
   type JsonFormatOptions,
+  type PsfFormatOptions,
+  type BdfFormatOptions,
   type WizardUrlFullState,
+  BDF_FONT_NAME_MAX,
 } from "./wizardTypes";
 import {
   getDefaultBankedOptions,
@@ -181,6 +184,8 @@ const FORMAT_KEYS = {
   includePixelData: "pd",
   includeMetadata: "mt",
   includeConfig: "cf",
+  unicodeTable: "ut",
+  fontName: "fn",
 } as const;
 
 // Keys for layout options
@@ -729,6 +734,14 @@ export function serializeFormatOptionsToObject(options: FormatOptions): Record<s
       if (!options.includeMetadata) result[FORMAT_KEYS.includeMetadata] = 0;
       if (!options.includeConfig) result[FORMAT_KEYS.includeConfig] = 0;
       break;
+
+    case "psf":
+      if (options.unicodeTable) result[FORMAT_KEYS.unicodeTable] = 1;
+      break;
+
+    case "bdf":
+      if (options.fontName) result[FORMAT_KEYS.fontName] = options.fontName;
+      break;
   }
 
   return result;
@@ -855,6 +868,15 @@ export function deserializeFormatOptionsFromObject(
         includeMetadata: data[FORMAT_KEYS.includeMetadata] !== 0,
         includeConfig: data[FORMAT_KEYS.includeConfig] !== 0,
       } satisfies JsonFormatOptions;
+
+    case "psf":
+      return { format: "psf", unicodeTable: data[FORMAT_KEYS.unicodeTable] === 1 } satisfies PsfFormatOptions;
+
+    case "bdf": {
+      // A link is text anyone can write: a name of a sane length, and nothing that is not text.
+      const fontName = data[FORMAT_KEYS.fontName];
+      return { format: "bdf", fontName: typeof fontName === "string" ? fontName.slice(0, BDF_FONT_NAME_MAX) : "" } satisfies BdfFormatOptions;
+    }
 
     default:
       return null;

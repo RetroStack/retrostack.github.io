@@ -29,12 +29,12 @@ export const WIZARD_STEP_LABELS = ["Select ROMs", "Format", "Options", "Export"]
 /**
  * All available export formats in the wizard
  */
-export type WizardExportFormat = "binary" | "source-code" | "png" | "reference-sheet" | "json";
+export type WizardExportFormat = "binary" | "source-code" | "png" | "reference-sheet" | "json" | "psf" | "bdf";
 
 /**
  * Category for grouping formats in the UI
  */
-export type FormatCategory = "data" | "code" | "visual";
+export type FormatCategory = "data" | "code" | "visual" | "font";
 
 /**
  * Metadata about an export format for UI display
@@ -107,7 +107,34 @@ export const WIZARD_FORMAT_INFO: ExportFormatMeta[] = [
     requiresCharacterSet: true,
     disabledReason: "Reference sheets require character sets (not raw binaries)",
   },
+  {
+    id: "psf",
+    name: "PSF Font",
+    description: "PC Screen Font (PSF2) for the Linux console",
+    category: "font",
+    extensions: [".psf", ".zip"],
+    supportsMultiRom: true,
+    iconColor: "violet",
+    requiresCharacterSet: true,
+    disabledReason: "PSF fonts require character sets (not raw binaries)",
+  },
+  {
+    id: "bdf",
+    name: "BDF Font",
+    description: "X11 bitmap font, as text",
+    category: "font",
+    extensions: [".bdf", ".zip"],
+    supportsMultiRom: true,
+    iconColor: "violet",
+    requiresCharacterSet: true,
+    disabledReason: "BDF fonts require character sets (not raw binaries)",
+  },
 ];
+
+/** A format in running text, as the wizard's subtitle and summary say it: "source code", "PSF". */
+export function formatWords(format: WizardExportFormat): string {
+  return format === "psf" || format === "bdf" ? format.toUpperCase() : format.replace("-", " ");
+}
 
 /**
  * Code output format for source code export
@@ -198,6 +225,27 @@ export function getDefaultJsonOptions(): JsonFormatOptions {
 }
 
 /**
+ * PSF font format-specific options
+ */
+export interface PsfFormatOptions {
+  format: "psf";
+  /** Write a Unicode table giving each glyph the code of its place in the set */
+  unicodeTable: boolean;
+}
+
+/** The longest name a BDF font is given. */
+export const BDF_FONT_NAME_MAX = 100;
+
+/**
+ * BDF font format-specific options
+ */
+export interface BdfFormatOptions {
+  format: "bdf";
+  /** The font's name. Empty means the set's own, which is also what each of several sets gets. */
+  fontName: string;
+}
+
+/**
  * Discriminated union of all format options
  */
 export type FormatOptions =
@@ -205,7 +253,9 @@ export type FormatOptions =
   | SourceCodeFormatOptions
   | PngFormatOptions
   | ReferenceSheetFormatOptions
-  | JsonFormatOptions;
+  | JsonFormatOptions
+  | PsfFormatOptions
+  | BdfFormatOptions;
 
 /**
  * Type guard for binary format
@@ -322,7 +372,7 @@ export interface WizardUrlState {
  * Check if a string is a valid wizard export format
  */
 export function isValidFormat(format: string): format is WizardExportFormat {
-  return ["binary", "source-code", "png", "reference-sheet", "json"].includes(format);
+  return WIZARD_FORMAT_INFO.some((info) => info.id === format);
 }
 
 /**
