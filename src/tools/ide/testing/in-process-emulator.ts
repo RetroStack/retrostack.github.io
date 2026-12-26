@@ -28,6 +28,18 @@ export async function loadInProcessWorker(): Promise<void> {
   await import("@/tools/ide/lib/core/emulator/worker/emulator.worker");
 }
 
+/**
+ * A worker that has just started, as after a reload: what the one before held
+ * in memory is gone with it. The worker's module, and everything it imports,
+ * is loaded afresh; the page's side is what the test already holds.
+ */
+export async function restartInProcessWorker(): Promise<void> {
+  if (!scope) throw new Error("loadInProcessWorker() first.");
+  jest.resetModules();
+  scope.onmessage = null;
+  await import("@/tools/ide/lib/core/emulator/worker/emulator.worker");
+}
+
 /** A session talking to the in-process worker. Disconnect it after the test. */
 export function connectInProcessEmulator(session = new EmulatorSession()): { session: EmulatorSession; disconnect(): void } {
   if (!scope?.onmessage) throw new Error("loadInProcessWorker() first.");

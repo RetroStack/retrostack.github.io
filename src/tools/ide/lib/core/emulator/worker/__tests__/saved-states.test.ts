@@ -54,6 +54,46 @@ describe("the save-state slots", () => {
     expect(slots.get("c64", "one-too-many")).toBeDefined();
   });
 
+  /*
+   * The page keeps each state for the next visit, so it has to be told of one
+   * that is let go, or it would give it back.
+   */
+  it("say which state was let go to make room, and nothing where none was", () => {
+    const slots = new SavedStates();
+    expect(slots.save("trs80-model1", "oldest", state(1))).toBeNull();
+    for (let index = 0; index < MAX_SAVED_STATES - 1; index++) expect(slots.save("c64", `slot-${index}`, state(100 + index))).toBeNull();
+
+    expect(slots.save("c64", "one-too-many", state(1000))).toEqual({ machineId: "trs80-model1", slotName: "oldest" });
+    // Saving over a slot lets nothing go.
+    expect(slots.save("c64", "one-too-many", state(1001))).toBeNull();
+  });
+
+  it("take back a state the page kept, and not over one saved since", () => {
+    const slots = new SavedStates();
+    const kept = state(1, 0x11);
+    const since = state(2, 0x22);
+
+    expect(slots.restore("c64", "from-the-store", kept)).toBe(true);
+    slots.save("c64", "saved-this-visit", since);
+    expect(slots.restore("c64", "saved-this-visit", kept)).toBe(false);
+
+    expect(slots.get("c64", "from-the-store")).toBe(kept);
+    expect(slots.get("c64", "saved-this-visit")).toBe(since);
+  });
+
+  it("forget a slot that is deleted, and say whether there was one", () => {
+    const slots = new SavedStates();
+    slots.save("c64", "one", state(1));
+    slots.save("trs80-model1", "one", state(2));
+
+    expect(slots.delete("c64", "one")).toBe(true);
+    expect(slots.delete("c64", "one")).toBe(false);
+
+    expect(slots.slotsOf("c64")).toEqual([]);
+    // Another machine's slot of the same name is its own.
+    expect(slots.slotsOf("trs80-model1")).toEqual(["one"]);
+  });
+
   it("overwrite a slot that is saved again, without that counting as one more", () => {
     const slots = new SavedStates();
     for (let index = 0; index < MAX_SAVED_STATES; index++) slots.save("c64", `slot-${index}`, state(index + 1));

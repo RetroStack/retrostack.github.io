@@ -13,6 +13,18 @@ export interface AddressSpace {
 }
 
 /**
+ * A machine as a saved state holds it, in the shape that crosses to the page
+ * and is kept there for the next visit. `memory` is each memory-holding
+ * component's bytes, with the component's id.
+ */
+export interface StateSnapshot {
+  cpuState: Record<string, unknown>;
+  memory: [string, Uint8Array][];
+  totalCycles: number;
+  timestamp: number;
+}
+
+/**
  * A read's own id. A command that carries one is answered with the same id,
  * and the main thread hands that answer to whoever asked rather than to the
  * panels, so an agent's read never replaces what a panel shows.
@@ -109,7 +121,9 @@ export type WorkerCommand =
   // Savestates
   | ({ type: "saveState"; slotName: string } & Requested)
   | ({ type: "loadState"; slotName: string } & Requested)
-  | ({ type: "listStates" } & Requested);
+  | ({ type: "listStates" } & Requested)
+  // The loaded machine's states as the page kept them from an earlier visit. Answered with the machine's slots.
+  | ({ type: "restoreStates"; states: { slotName: string; state: StateSnapshot }[] } & Requested);
 
 // Messages from Worker → Main
 export type WorkerEvent =
@@ -198,7 +212,8 @@ export type WorkerEvent =
   // Memory search result
   | ({ type: "searchResult"; address: number; found: boolean } & Requested)
   // Savestate events
-  | ({ type: "stateSaved"; slotName: string } & Requested)
+  // With the state itself, for the page to keep, and the state that was let go to make room for it, if one was.
+  | ({ type: "stateSaved"; slotName: string; state: StateSnapshot; dropped: { machineId: string; slotName: string } | null } & Requested)
   | ({ type: "stateLoaded"; slotName: string } & Requested)
   | ({ type: "stateList"; slots: string[] } & Requested)
   | ({ type: "stateError"; message: string } & Requested);

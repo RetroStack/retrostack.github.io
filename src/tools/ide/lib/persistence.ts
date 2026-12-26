@@ -289,6 +289,24 @@ export async function loadRom(key: string): Promise<Uint8Array | null> {
   return stored === undefined ? null : new Uint8Array(stored);
 }
 
+/**
+ * Keep a value of any kind the browser can store, under a key. The database
+ * has the one store, and not everything in it is a ROM: a saved machine state
+ * is kept beside them.
+ */
+export async function saveStored(key: string, value: unknown): Promise<void> {
+  const db = await openDB();
+  const tx = db.transaction(ROM_STORE, "readwrite");
+  tx.objectStore(ROM_STORE).put(value, key);
+  await promisifyTransaction(tx, "save");
+}
+
+/** What is kept under a key, as it was stored; undefined where nothing is. */
+export async function loadStored(key: string): Promise<unknown> {
+  const db = await openDB();
+  return promisifyRequest(db.transaction(ROM_STORE, "readonly").objectStore(ROM_STORE).get(key));
+}
+
 /** List every key currently held in the ROM store. */
 export async function listRomKeys(): Promise<string[]> {
   const db = await openDB();

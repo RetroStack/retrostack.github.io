@@ -4780,3 +4780,8 @@ Landed early, as the part needed before Phase 2:
   `kind: "screenshot"` says a machine has no screen, and that
   `ide_read_output` reads its display, where it said to open a
   panel that was open.
+- The IDE's saved states outlast the visit. They were the worker's
+  alone, in memory, and a reload emptied every slot. Each is kept
+  in the browser as it is saved, and a machine's are handed back to
+  it when it loads, so Load State lists them again. The oldest
+  state is let go past twenty, as before, and that is now said.

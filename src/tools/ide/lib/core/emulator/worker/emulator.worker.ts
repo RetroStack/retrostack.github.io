@@ -1326,8 +1326,10 @@ function handleSaveState(cmd: Cmd<"saveState">) {
       totalCycles: machine.getTotalCycles(),
       timestamp: Date.now(),
     };
-    savedStates.save(currentMachineId, cmd.slotName, state);
-    post({ type: "stateSaved", slotName: cmd.slotName, requestId: cmd.requestId });
+    const dropped = savedStates.save(currentMachineId, cmd.slotName, state);
+    // The page keeps it for the next visit: a copy, which the machine's next write is not in.
+    const snapshot = { ...state, memory: [...state.memory].map(([id, bytes]): [string, Uint8Array] => [id, bytes.slice()]) };
+    post({ type: "stateSaved", slotName: cmd.slotName, state: snapshot, dropped, requestId: cmd.requestId });
   } catch (e) {
     log.error("the state could not be saved", e);
     post({ type: "stateError", message: `The state was not saved: ${errorMessage(e)}`, requestId: cmd.requestId });
@@ -1363,6 +1365,14 @@ function handleLoadState(cmd: Cmd<"loadState">) {
 }
 
 function handleListStates(cmd: Cmd<"listStates">) {
+  post({ type: "stateList", slots: savedStates.slotsOf(currentMachineId), requestId: cmd.requestId });
+}
+
+/** The loaded machine's states as the page kept them from an earlier visit. A slot saved since keeps what it has. */
+function handleRestoreStates(cmd: Cmd<"restoreStates">) {
+  if (machine) {
+    for (const { slotName, state } of cmd.states) savedStates.restore(currentMachineId, slotName, { ...state, memory: new Map(state.memory) });
+  }
   post({ type: "stateList", slots: savedStates.slotsOf(currentMachineId), requestId: cmd.requestId });
 }
 
@@ -1487,6 +1497,7 @@ const handlers: CommandHandlers = {
   saveState: handleSaveState,
   loadState: handleLoadState,
   listStates: handleListStates,
+  restoreStates: handleRestoreStates,
   writeRegister: handleWriteRegister,
   searchMemory: handleSearchMemory,
   evalWatchExpressions: handleEvalWatchExpressions,

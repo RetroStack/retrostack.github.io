@@ -116,6 +116,7 @@ const WORKER_COMMANDS: AgentCoverageMap<WorkerCommand["type"], ToolName> = {
   saveState: { tool: "ide_save_state" },
   loadState: { tool: "ide_load_state" },
   listStates: { tool: "ide_get_reference", op: "states" },
+  restoreStates: { excluded: "the page hands a machine's kept states back to it when it loads; ide_get_reference with kind states lists them" },
 };
 
 const PANEL_CONTENT: AgentCoverageMap<PanelId, ToolName> = {

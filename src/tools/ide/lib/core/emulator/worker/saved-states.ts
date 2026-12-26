@@ -22,17 +22,38 @@ export class SavedStates {
     return `${machineId ?? "?"}::`;
   }
 
-  /** Keep a state in a machine's slot. Past the limit, the oldest state of any machine goes. */
-  save(machineId: string | null, slotName: string, state: SavedState): void {
+  /**
+   * Keep a state in a machine's slot. Past the limit, the oldest state of any
+   * machine goes: which one is the answer, for whoever else keeps a copy.
+   */
+  save(machineId: string | null, slotName: string, state: SavedState): { machineId: string; slotName: string } | null {
     this.states.set(this.prefix(machineId) + slotName, state);
-    if (this.states.size > MAX_SAVED_STATES) {
-      let oldestKey: string | null = null;
-      let oldestTs = Infinity;
-      for (const [k, v] of this.states) {
-        if (v.timestamp < oldestTs) { oldestTs = v.timestamp; oldestKey = k; }
-      }
-      if (oldestKey) this.states.delete(oldestKey);
+    if (this.states.size <= MAX_SAVED_STATES) return null;
+    let oldestKey: string | null = null;
+    let oldestTs = Infinity;
+    for (const [k, v] of this.states) {
+      if (v.timestamp < oldestTs) { oldestTs = v.timestamp; oldestKey = k; }
     }
+    if (oldestKey === null) return null;
+    this.states.delete(oldestKey);
+    // A machine's id holds no "::"; a slot's name may.
+    const at = oldestKey.indexOf("::");
+    return { machineId: oldestKey.slice(0, at), slotName: oldestKey.slice(at + 2) };
+  }
+
+  /**
+   * Take back a state that was kept from an earlier visit. One saved since,
+   * in the same slot, is the newer and stays. False where it did.
+   */
+  restore(machineId: string | null, slotName: string, state: SavedState): boolean {
+    if (this.states.has(this.prefix(machineId) + slotName)) return false;
+    this.save(machineId, slotName, state);
+    return true;
+  }
+
+  /** Forget a machine's slot. False where it held nothing. */
+  delete(machineId: string | null, slotName: string): boolean {
+    return this.states.delete(this.prefix(machineId) + slotName);
   }
 
   get(machineId: string | null, slotName: string): SavedState | undefined {

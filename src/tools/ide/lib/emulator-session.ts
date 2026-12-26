@@ -9,6 +9,7 @@
  */
 
 import { createLogger } from "@/core/lib/log";
+import { errorMessage } from "@/core/lib/errors";
 import type { WorkerCommand, WorkerEvent } from "@/tools/ide/lib/core/emulator/worker/protocol";
 import type { ProgramSegment } from "@/tools/ide/lib/types/assembler";
 import { WorkerRequests, type WorkerRequest } from "@/tools/ide/lib/worker-requests";
@@ -24,6 +25,8 @@ import { routePeripheralOutput } from "@/tools/ide/lib/peripheral-output";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { replayPeripherals } from "@/tools/ide/lib/peripherals";
 import { useToastStore } from "@/tools/ide/store/toast-store";
+import { forgetState, storedStates, storeState } from "@/tools/ide/lib/saved-state-store";
+import { MAX_SAVED_STATES } from "@/tools/ide/lib/core/emulator/worker/saved-states";
 
 const log = createLogger("ide");
 
@@ -266,8 +269,14 @@ export class EmulatorSession {
           (cmd) => this.post?.(cmd),
           useEditorStore.getState().machineId,
         );
+        // And its saved states from earlier visits: the worker holds only this visit's.
+        this.restoreKeptStates(msg.machineId);
         break;
       }
+      case "stateList":
+        // The machine's slots, as the worker has them once it has taken back what was kept.
+        emuStore.setStateSlots(msg.slots);
+        break;
       case "memoryData":
         // Only update store if the response matches the currently active space
         if (msg.space === dbgStore.activeAddressSpace) {
@@ -325,6 +334,7 @@ export class EmulatorSession {
         }
         emuStore.addStateSlot(msg.slotName);
         useEditorStore.getState().appendBasicLog?.(`State saved: ${msg.slotName}`);
+        this.keepState(msg);
         break;
       }
       case "stateLoaded": {
@@ -413,6 +423,43 @@ export class EmulatorSession {
   /** The worker sent something that could not be deserialised. */
   unreadable(): void {
     useToastStore.getState().addToast("The emulator sent a message that could not be read. Reload the page if it stops responding.", "error");
+  }
+
+  /**
+   * Hand the machine its saved states from earlier visits. The worker holds
+   * the states of this visit in memory, and a reload emptied every slot.
+   */
+  private restoreKeptStates(machineId: string | null): void {
+    if (!machineId) return;
+    // The browser is read in its own time: by then another machine may be the one loaded.
+    const stillLoaded = () => useEmulatorStore.getState().loadedMachineId === machineId;
+    storedStates(machineId).then(
+      // Sent where there are none, too: the answer is the machine's slots, which is how the page comes to know them.
+      (states) => {
+        if (stillLoaded()) this.post?.({ type: "restoreStates", states });
+      },
+      // They are not listed, and the ones saved this visit are: there is nothing here for the user to act on.
+      (e: unknown) => {
+        log.warn("the saved states of earlier visits could not be read", e);
+        if (stillLoaded()) this.post?.({ type: "listStates" });
+      },
+    );
+  }
+
+  /** Keep a state the worker has saved for the next visit, and let go of the one it let go to make room. */
+  private keepState(msg: Extract<WorkerEvent, { type: "stateSaved" }>): void {
+    const machineId = useEmulatorStore.getState().loadedMachineId;
+    if (!machineId) return;
+    storeState(machineId, msg.slotName, msg.state).catch((e: unknown) => {
+      log.error("a saved state could not be kept for the next visit", e);
+      // One standing word, however many states are saved: it is the one cause.
+      useToastStore.getState().addToast(`The state is saved for this visit, but could not be kept for the next: ${errorMessage(e)}`, "error", { key: "saved-state-not-kept" });
+    });
+    const { dropped } = msg;
+    if (!dropped) return;
+    forgetState(dropped.machineId, dropped.slotName).catch((e: unknown) => log.warn("a saved state that was let go could not be removed from the browser", e));
+    if (dropped.machineId === machineId) useEmulatorStore.getState().removeStateSlot(dropped.slotName);
+    useToastStore.getState().addToast(`The oldest saved state, "${dropped.slotName}", was let go to make room: ${MAX_SAVED_STATES} are kept.`, "info");
   }
 
   send = (cmd: WorkerCommand) => {

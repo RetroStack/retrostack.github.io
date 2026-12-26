@@ -14,6 +14,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { WorkerCommand, WorkerEvent } from "@/tools/ide/lib/core/emulator/worker/protocol";
 import { defaultRegistry } from "@/tools/ide/lib/core/emulator/registry";
+import { MAX_SAVED_STATES } from "@/tools/ide/lib/core/emulator/worker/saved-states";
 import { JV1DiskImage } from "@/tools/ide/lib/core/emulator/components/trs80/disk/jv1";
 import { blankDisk } from "@/tools/ide/lib/blank-disk";
 import { fmFormat } from "@/tools/ide/testing/format-streams";
@@ -519,6 +520,108 @@ describe("a BASIC line step", () => {
     runOneFrame();
 
     expect(of("paused").filter((p) => p.reason === "breakpoint")).toEqual([]);
+  });
+});
+
+/*
+ * A state was the worker's alone, in memory, and a reload emptied every slot.
+ * The page keeps each one for the next visit: it is handed the state when it
+ * is saved, and hands a machine's kept states back when the machine loads.
+ */
+describe("a machine's states, kept by the page", () => {
+  const byte = () => {
+    events = [];
+    send({ type: "readMemory", address: RAM, length: 1, requestId: 99 });
+    return new Uint8Array(of("memoryData")[0]!.data)[0];
+  };
+  const poke = (value: number) => send({ type: "writeMemory", address: RAM, data: [value] });
+
+  beforeEach(() => {
+    send({ type: "loadMachine", configJson: trs80 });
+    events = [];
+  });
+
+  it("hands the page the state it saved: the processor, the memory by component, the cycles and the time", () => {
+    poke(0xaa);
+
+    send({ type: "saveState", slotName: "kept-1" });
+
+    const saved = of("stateSaved")[0]!;
+    expect(saved.slotName).toBe("kept-1");
+    expect(saved.state.cpuState).toMatchObject({ pc: expect.any(Number) });
+    expect(saved.state.memory.map(([id]) => id)).toEqual(expect.arrayContaining(["main-ram"]));
+    const ram = saved.state.memory.find(([id]) => id === "main-ram")![1];
+    expect(ram).toBeInstanceOf(Uint8Array);
+    expect(ram[0]).toBe(0xaa);
+    expect(saved.state.totalCycles).toEqual(expect.any(Number));
+    expect(saved.state.timestamp).toBeGreaterThan(0);
+  });
+
+  it("hands over a copy: what the machine does next is not in it", () => {
+    poke(0xaa);
+    send({ type: "saveState", slotName: "kept-2" });
+    const ram = of("stateSaved")[0]!.state.memory.find(([id]) => id === "main-ram")![1];
+
+    poke(0x55);
+
+    expect(ram[0]).toBe(0xaa);
+  });
+
+  it("takes back the states the page kept, lists them, and loads one as it was saved", () => {
+    poke(0xaa);
+    send({ type: "saveState", slotName: "kept-3" });
+    const kept = of("stateSaved")[0]!.state;
+    poke(0x55);
+    events = [];
+
+    // Under a name the worker has never held: as after a reload, when it holds none.
+    send({ type: "restoreStates", states: [{ slotName: "from-the-store", state: kept }], requestId: 7 });
+
+    expect(of("stateList")).toEqual([{ type: "stateList", slots: expect.arrayContaining(["from-the-store"]), requestId: 7 }]);
+    send({ type: "loadState", slotName: "from-the-store" });
+    expect(of("stateError")).toEqual([]);
+    expect(byte()).toBe(0xaa);
+  });
+
+  it("does not put a kept state over one saved since", () => {
+    poke(0xaa);
+    send({ type: "saveState", slotName: "kept-4" });
+    const older = of("stateSaved")[0]!.state;
+    poke(0x55);
+    send({ type: "saveState", slotName: "kept-4" });
+    poke(0x00);
+
+    send({ type: "restoreStates", states: [{ slotName: "kept-4", state: older }] });
+    send({ type: "loadState", slotName: "kept-4" });
+
+    expect(byte()).toBe(0x55);
+  });
+
+  it("says which state it let go to make room, so the page can let go of it too", () => {
+    const dropped: { machineId: string; slotName: string }[] = [];
+    for (let index = 0; index < MAX_SAVED_STATES + 1; index++) {
+      events = [];
+      send({ type: "saveState", slotName: `room-${index}` });
+      const let_go = of("stateSaved")[0]!.dropped;
+      if (let_go) dropped.push(let_go);
+    }
+
+    // More than the limit were saved here alone, so at least one went; states of earlier tests may have gone first.
+    expect(dropped.length).toBeGreaterThanOrEqual(1);
+    events = [];
+    send({ type: "listStates" });
+    const mine = dropped.filter((slot) => slot.machineId === "trs80-model1").map((slot) => slot.slotName);
+    for (const slotName of mine) expect(of("stateList")[0]!.slots).not.toContain(slotName);
+  });
+
+  it("says nothing was let go where there was room", () => {
+    // After the test above the worker is full: saving over a slot it holds lets nothing go.
+    send({ type: "saveState", slotName: "over" });
+    events = [];
+
+    send({ type: "saveState", slotName: "over" });
+
+    expect(of("stateSaved")[0]!.dropped).toBeNull();
   });
 });
 
@@ -1077,7 +1180,7 @@ describe("reads asked under a request id", () => {
     send({ type: "saveState", slotName: "a", requestId: 1 });
     send({ type: "listStates", requestId: 2 });
     send({ type: "loadState", slotName: "missing", requestId: 3 });
-    expect(of("stateSaved")).toEqual([{ type: "stateSaved", slotName: "a", requestId: 1 }]);
+    expect(of("stateSaved")).toMatchObject([{ type: "stateSaved", slotName: "a", requestId: 1 }]);
     // States saved by earlier tests in this module stay with the worker.
     expect(of("stateList")).toEqual([{ type: "stateList", slots: expect.arrayContaining(["a"]), requestId: 2 }]);
     expect(of("stateError")).toEqual([{ type: "stateError", message: 'There is no saved state "missing".', requestId: 3 }]);

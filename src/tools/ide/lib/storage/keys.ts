@@ -17,6 +17,19 @@ const key = (name: string) => createStorageKey("ide", name);
 /** The IndexedDB database that holds the ROMs a user has supplied. The standalone app's name, kept. */
 export const IDE_DB_NAME = "retro-asm-ide";
 
+/**
+ * A saved machine state is kept in that database, beside the ROMs, under this
+ * prefix, the machine's id and the slot's name. A machine's id holds no
+ * colon, so one machine's prefix is never the start of another's.
+ */
+export function ideStateKeyPrefix(machineId: string): string {
+  return `state:${machineId}:`;
+}
+
+export function ideStateKey(machineId: string, slotName: string): string {
+  return `${ideStateKeyPrefix(machineId)}${slotName}`;
+}
+
 /** What every localStorage key of the IDE starts with. */
 export const IDE_STORAGE_PREFIX = key("");
 

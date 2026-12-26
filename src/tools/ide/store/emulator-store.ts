@@ -32,6 +32,7 @@ interface EmulatorState {
   stateSlots: string[] | null;
   setStateSlots: (slots: string[] | null) => void;
   addStateSlot: (slot: string) => void;
+  removeStateSlot: (slot: string) => void;
 
   // Actions
   setRunState: (state: EmulatorRunState) => void;
@@ -99,6 +100,7 @@ export const useEmulatorStore = create<EmulatorState>((set) => ({
   setEffectiveClockHz: (effectiveClockHz) => set({ effectiveClockHz }),
   setStateSlots: (stateSlots) => set({ stateSlots }),
   addStateSlot: (slot) => set((s) => (s.stateSlots === null || s.stateSlots.includes(slot) ? s : { stateSlots: [...s.stateSlots, slot] })),
+  removeStateSlot: (slot) => set((s) => (s.stateSlots?.includes(slot) ? { stateSlots: s.stateSlots.filter((held) => held !== slot) } : s)),
   clearMachineState: () =>
     set({
       cpuState: {},
