@@ -199,6 +199,10 @@ export function Page() {
         for (const problem of report.errors) {
           useToastStore.getState().addToast(problem, "error");
         }
+        // A ROM that is not the size of its slot was loaded all the same: said, so a machine that does not boot has a reason.
+        for (const note of report.notes) {
+          useToastStore.getState().addToast(note, "info");
+        }
       })
       .catch((e) => {
         useToastStore

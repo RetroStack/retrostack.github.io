@@ -281,9 +281,9 @@ export default function RomUploadDialog({
                   </span>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  {/* Any file: a ROM dump is named for its chip as often as not, and some have no extension. Its size is what is checked. */}
                   <input
                     type="file"
-                    accept=".bin,.rom"
                     onChange={handleFileSelect(slot.componentId)}
                     style={{ fontSize: 12, color: "var(--text-secondary)", flex: 1 }}
                   />

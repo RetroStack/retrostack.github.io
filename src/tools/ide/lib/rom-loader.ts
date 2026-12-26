@@ -28,6 +28,8 @@ export interface RomLoadReport {
   missing: string[];
   /** Human-readable problems worth surfacing (a bad response, a failed cache write). */
   errors: string[];
+  /** What to say of a ROM that was loaded and is not the size of its slot: no error, and worth knowing of a machine that does not boot. */
+  notes: string[];
 }
 
 /** Reject an "ok" response that is plainly not a ROM — a SPA 404 page, or an empty body. */
@@ -49,7 +51,7 @@ export async function loadMachineRoms(
   config: MachineConfig,
   sendToWorker: (componentId: string, data: Uint8Array) => void,
 ): Promise<RomLoadReport> {
-  const report: RomLoadReport = { loaded: [], missing: [], errors: [] };
+  const report: RomLoadReport = { loaded: [], missing: [], errors: [], notes: [] };
   // Said once however many reads and writes fail: it is one store, and one
   // cause. Every failure used to be caught and dropped, so a store that could
   // be neither read nor written looked like one with nothing in it.
@@ -111,6 +113,9 @@ export async function loadMachineRoms(
       if (data) {
         sendToWorker(rom.componentId, data);
         report.loaded.push(rom.componentId);
+        // As the upload dialog says of an image when it is chosen: this one is loaded on every visit.
+        const note = romSizeNote(config, rom.componentId, data.length);
+        if (note) report.notes.push(note);
       } else if (!rom.optional) {
         report.missing.push(rom.componentId);
       }

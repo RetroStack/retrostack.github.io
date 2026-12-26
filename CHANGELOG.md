@@ -4727,3 +4727,9 @@ Landed early, as the part needed before Phase 2:
   `disasm_set_options` takes `labels`. The IDE's README no longer
   says the export translates Z80 code into Intel's mnemonics, which
   it never did.
+- The IDE says when a ROM is not the size of its slot each time the
+  machine loads it, not only when it is uploaded: a wrong variant
+  kept from an earlier visit, or put in `public/roms`, gave a
+  machine that did not boot and no reason. The upload dialog's
+  picker takes a file of any name, where it offered `.bin` and
+  `.rom` alone.

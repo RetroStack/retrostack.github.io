@@ -214,7 +214,7 @@ The emulator runs machine code on a cycle-accurate virtual CPU inside a Web Work
 - **Cycle counter** — Tracks total CPU cycles executed since reset, useful for performance measurement and timing analysis.
 - **Power and reset** — Power toggle and reset button simulate turning the machine on/off and pressing the reset button, reinitializing the CPU and reloading ROMs.
 - **Program loading** — Assembled binaries are loaded into emulated memory at the configured load address, with the program counter set to the jump address. Each machine defines its own load configuration.
-- **ROM management** — Machine ROMs (BASIC interpreters, monitor programs, character generators) are loaded from files or built-in base64-encoded data. Missing ROMs are detected and reported. Custom ROMs can be uploaded via the ROM upload dialog.
+- **ROM management** — Machine ROMs (BASIC interpreters, monitor programs, character generators) are loaded from files or built-in base64-encoded data. Missing ROMs are detected and reported. Custom ROMs can be uploaded via the ROM upload dialog. An image of any file name is taken. One that is not the size of the ROM it goes into is loaded all the same and said: when it is uploaded, and each time the machine loads it, with both sizes, since a wrong variant is the usual reason a machine does not boot.
 
 ---
 
