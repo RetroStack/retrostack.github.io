@@ -67,6 +67,21 @@ function psf1(): Uint8Array {
   return new Uint8Array([0x36, 0x04, 0x00, 8, ...new Array(256 * 8).fill(0xaa)]);
 }
 
+/** A PSF2 font of three 8x8 glyphs whose Unicode table says they are B, A and an e with an acute accent, in that order. */
+function psf2WithTable(): Uint8Array {
+  const header = new Uint8Array(32);
+  const view = new DataView(header.buffer);
+  view.setUint32(0, 0x864ab572, true);
+  view.setUint32(8, 32, true);
+  view.setUint32(12, 1, true);
+  view.setUint32(16, 3, true);
+  view.setUint32(20, 8, true);
+  view.setUint32(24, 8, true);
+  view.setUint32(28, 8, true);
+  const table = [0x42, 0x41, 0xe9].flatMap((code) => [...new TextEncoder().encode(String.fromCodePoint(code)), 0xff]);
+  return new Uint8Array([...header, ...new Array(3 * 8).fill(0xaa), ...table]);
+}
+
 /** 8x8 glyphs as raw ROM bytes. */
 function rom(characterCount: number): Uint8Array {
   return new Uint8Array(characterCount * 8).fill(0b10101010);
@@ -161,6 +176,41 @@ describe("the PSF wizard", () => {
     await upload(user, new File([new Uint8Array(psf1())], "console.psf", { type: "application/octet-stream" }));
 
     await waitFor(() => expect(screen.getAllByText(/256/).length).toBeGreaterThan(0));
+    // A font with no Unicode table has only its own order to go by.
+    await user.click(screen.getByRole("button", { name: /^next$/i }));
+    expect(await screen.findByText("Start Glyph")).toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: "Place glyphs by the font's Unicode table" })).toBeNull();
+  });
+
+  /*
+   * The page read the table and said "Unicode table: Yes", and placed the
+   * glyphs by their order in the font all the same.
+   */
+  it("offers to place a font's glyphs by its Unicode table, and says which codes stay blank", async () => {
+    const user = userEvent.setup();
+    renderPage(<PsfImport />);
+    await upload(user, new File([new Uint8Array(psf2WithTable())], "console.psfu", { type: "application/octet-stream" }));
+    await screen.findByText("console.psfu");
+    await user.click(screen.getByRole("button", { name: /^next$/i }));
+
+    const byUnicode = await screen.findByRole("switch", { name: "Place glyphs by the font's Unicode table" });
+    // By the font's order to begin with, as it always was.
+    expect(byUnicode).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByText("Start Glyph")).toBeInTheDocument();
+    expect(screen.getByText("3 characters will be imported")).toBeInTheDocument();
+
+    await user.click(byUnicode);
+
+    expect(byUnicode).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText("Start Code")).toBeInTheDocument();
+    expect(screen.getByText("End Code")).toBeInTheDocument();
+    // Codes 0 to 255: the table has three of them.
+    expect(screen.getByText("3 characters will be imported, 253 codes with no glyph left blank")).toBeInTheDocument();
+    expect(screen.getByText("The font's table has 3 codes")).toBeInTheDocument();
+
+    await user.click(byUnicode);
+    expect(screen.getByText("Start Glyph")).toBeInTheDocument();
+    expect(screen.getByText("3 characters will be imported")).toBeInTheDocument();
   });
 });
 

@@ -68,11 +68,12 @@ const BDF_IMPORT_FEATURES: AgentCoverageMap<ImporterCommon | "upload" | "dimensi
   "font-info": { tool: "charrom_import_bdf", op: "fontCodes, imported, missing" },
 };
 
-const PSF_IMPORT_FEATURES: AgentCoverageMap<ImporterCommon | "upload" | "dimensions" | "glyph-range" | "anchor" | "font-info", ToolName> = {
+const PSF_IMPORT_FEATURES: AgentCoverageMap<ImporterCommon | "upload" | "dimensions" | "glyph-range" | "unicode-mapping" | "anchor" | "font-info", ToolName> = {
   ...importerCommon("charrom_import_psf"),
   upload: { tool: "charrom_import_psf", op: "file" },
   dimensions: { tool: "charrom_import_psf", op: "width, height" },
   "glyph-range": { tool: "charrom_import_psf", op: "startGlyph, endGlyph" },
+  "unicode-mapping": { tool: "charrom_import_psf", op: "mapping" },
   anchor: { tool: "charrom_import_psf", op: "anchor" },
   "font-info": { tool: "charrom_import_psf", op: "font" },
 };

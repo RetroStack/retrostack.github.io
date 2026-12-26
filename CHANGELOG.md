@@ -4283,3 +4283,12 @@ Landed early, as the part needed before Phase 2:
   a selection were written and offered nowhere. The strip now has
   Copy, Cut, Paste (once something is copied), Clear, Fill and
   Invert. Each is one step to undo and leaves the pixels selected.
+- The PSF importer can place glyphs by the font's Unicode table. The
+  table was read and the page said "Unicode table: Yes", and the
+  import went by the glyphs' order in the font all the same, so a
+  console font not laid out in ASCII order landed its letters at the
+  wrong codes. A font with a table now has a Place by Unicode switch:
+  the range becomes one of codes, each glyph goes to the code the
+  table gives it, and a code it has no glyph for stays blank and is
+  counted. By the font's order remains the default. For agents,
+  `charrom_import_psf` takes `mapping`.

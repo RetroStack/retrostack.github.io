@@ -33,7 +33,7 @@ import {
   skipLeadingBytes,
   suggestedSkipBytes,
 } from "@/tools/character-editor/lib/import/importFiles";
-import { getDefaultPsfImportOptions, getPsfFontInfo, psfToCharacters, type PsfImportOptions } from "@/tools/character-editor/lib/import/psfImport";
+import { getDefaultPsfImportOptions, getPsfFontInfo, psfToCharacters, type PsfImportOptions, type PsfMapping } from "@/tools/character-editor/lib/import/psfImport";
 import { getDefaultTextImportOptions, parseTextToCharacters } from "@/tools/character-editor/lib/import/textImport";
 import { importedSet, detailsWithDefaults } from "@/tools/character-editor/lib/library/newSets";
 import { CHARACTER_EDITOR_PATH, editHref, saveImportedSets, saveUnderFreeName } from "@/tools/character-editor/lib/library/setActions";
@@ -250,6 +250,8 @@ export interface PsfImportInput extends ImportCommonInput {
   endGlyph?: number;
   /** As the other tools take an anchor (tl…br), or by the PSF page's own names. */
   anchor?: AnchorPoint | PsfImportOptions["anchor"];
+  /** Where each glyph lands: its place in the font, or the code its Unicode table gives it. */
+  mapping?: PsfMapping;
 }
 
 const PSF_ANCHOR_OF: Record<AnchorPoint, PsfImportOptions["anchor"]> = {
@@ -269,18 +271,23 @@ export async function importPsf(input: PsfImportInput, deps: ImportDeps) {
   const file = await fileFrom(input.file);
   const read = await reading(() => readPsfFile(file));
   const start = { ...getDefaultPsfImportOptions(), ...read.options };
+  const byUnicode = input.mapping === "unicode";
+  if (byUnicode && !read.font.unicodeMap?.size) throw new AgentToolError("invalid-input", "This font has no Unicode table to place its glyphs by.");
   const options: PsfImportOptions = {
     targetWidth: input.width ?? start.targetWidth,
     targetHeight: input.height ?? start.targetHeight,
     startGlyph: input.startGlyph ?? start.startGlyph,
-    endGlyph: input.endGlyph ?? start.endGlyph,
+    // By the table the range is of codes, and starts as the page's does: the first 256.
+    endGlyph: input.endGlyph ?? (byUnicode ? 255 : start.endGlyph),
     anchor: input.anchor === undefined ? start.anchor : isShortAnchor(input.anchor) ? PSF_ANCHOR_OF[input.anchor] : input.anchor,
+    mapping: input.mapping ?? "glyph-index",
   };
-  checkRange(options.startGlyph, options.endGlyph, "glyph");
-  const lastGlyph = read.font.header.glyphCount - 1;
-  if (options.endGlyph > lastGlyph) throw new AgentToolError("invalid-input", `The font's last glyph is ${lastGlyph}.`);
+  checkRange(options.startGlyph, options.endGlyph, byUnicode ? "code" : "glyph");
+  const last = byUnicode ? 0xffff : read.font.header.glyphCount - 1;
+  if (options.endGlyph > last) throw new AgentToolError("invalid-input", byUnicode ? "The last code is 65535." : `The font's last glyph is ${last}.`);
   const result = psfToCharacters(read.font, options);
-  return finish(input, { origin: "font", characters: result.characters, config: result.config, suggestedName: read.name, info: { imported: result.importedCount, font: getPsfFontInfo(read.font) } }, deps);
+  const info = { imported: result.importedCount, ...(byUnicode && { missing: result.missingCount }), font: getPsfFontInfo(read.font) };
+  return finish(input, { origin: "font", characters: result.characters, config: result.config, suggestedName: read.name, info }, deps);
 }
 
 export interface FontImportInput extends ImportCommonInput {

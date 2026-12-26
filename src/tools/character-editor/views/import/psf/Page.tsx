@@ -8,6 +8,7 @@ import {
   type BitmapFontFormat,
 } from "@/tools/character-editor/components/import/BitmapFontImportPage";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
+import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
 import { importPsf } from "@/tools/character-editor/lib/agent/imports";
 import { IMPORT_PSF_SPECS } from "@/tools/character-editor/lib/agent/import/specs";
@@ -52,6 +53,10 @@ function PsfOptions({
 }) {
   // Font info
   const fontInfo = useMemo(() => (font ? getPsfFontInfo(font) : null), [font]);
+  // A font with a Unicode table can be placed by it: the range is then of codes, not of places in the font.
+  const tableSize = font?.unicodeMap?.size ?? 0;
+  const byUnicode = options.mapping === "unicode";
+  const lastOfRange = byUnicode ? 0xffff : font ? font.header.glyphCount - 1 : 255;
 
   return (
     <>
@@ -96,7 +101,7 @@ function PsfOptions({
       {/* Glyph range */}
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs text-gray-400 mb-1">Start Glyph</label>
+          <label className="block text-xs text-gray-400 mb-1">{byUnicode ? "Start Code" : "Start Glyph"}</label>
           <input
             type="number"
             min={0}
@@ -112,18 +117,18 @@ function PsfOptions({
           />
         </div>
         <div>
-          <label className="block text-xs text-gray-400 mb-1">End Glyph</label>
+          <label className="block text-xs text-gray-400 mb-1">{byUnicode ? "End Code" : "End Glyph"}</label>
           <input
             type="number"
             min={options.startGlyph}
-            max={font ? font.header.glyphCount - 1 : 255}
+            max={lastOfRange}
             value={options.endGlyph}
             onChange={(e) =>
               setOptions((prev) => ({
                 ...prev,
                 endGlyph: Math.max(
                   prev.startGlyph,
-                  Math.min(font ? font.header.glyphCount - 1 : 255, parseInt(e.target.value) || 255),
+                  Math.min(lastOfRange, parseInt(e.target.value) || 255),
                 ),
               }))
             }
@@ -134,8 +139,28 @@ function PsfOptions({
 
       {font && (
         <p className="text-xs text-gray-400">
-          Font contains {formatCount(font.header.glyphCount, "glyph")} (0-{font.header.glyphCount - 1})
+          {byUnicode ? `The font's table has ${formatCount(tableSize, "code")}` : `Font contains ${formatCount(font.header.glyphCount, "glyph")} (0-${font.header.glyphCount - 1})`}
         </p>
+      )}
+
+      {/* By the font's own order, or by the codes its table gives its glyphs */}
+      {font && tableSize > 0 && (
+        <div>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm text-gray-300">Place by Unicode</span>
+            <ToggleSwitch
+              checked={byUnicode}
+              aria-label="Place glyphs by the font's Unicode table"
+              onChange={(on) =>
+                // What the range counts changes with it, so the range starts over: the first 256 codes, or glyphs.
+                setOptions((prev) => ({ ...prev, mapping: on ? "unicode" : "glyph-index", startGlyph: 0, endGlyph: on ? 255 : Math.min(font.header.glyphCount - 1, 255) }))
+              }
+            />
+          </div>
+          <p className="text-xs text-gray-400 mt-1">
+            {byUnicode ? "Each glyph goes to the code the font's table gives it. A code it has no glyph for stays blank." : "Glyphs keep the order the font has them in."}
+          </p>
+        </div>
       )}
 
       {/* Anchor selection for resizing */}
@@ -194,7 +219,12 @@ const PSF_FORMAT: BitmapFontFormat<PsfFont, PsfImportOptions, ReturnType<typeof 
     </>
   ),
   renderOptions: (props) => <PsfOptions {...props} />,
-  resultLine: (result) => <>{formatCount(result.importedCount, "character")} will be imported</>,
+  resultLine: (result) => (
+    <>
+      {formatCount(result.importedCount, "character")} will be imported
+      {result.missingCount > 0 && `, ${formatCount(result.missingCount, "code")} with no glyph left blank`}
+    </>
+  ),
   renderDetails: (font) => <PsfDetails font={font} />,
   useAgent: usePsfImportAgent,
 };

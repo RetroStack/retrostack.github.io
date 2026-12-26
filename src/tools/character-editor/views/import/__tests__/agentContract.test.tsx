@@ -115,6 +115,20 @@ const PSF = (() => {
   return new Uint8Array([0x36, 0x04, 0x00, 8, ...glyphs]);
 })();
 
+/** A PSF2 font of two 8×8 glyphs, a full block and then an A, whose Unicode table says the block is "B" and the A is "A". */
+const PSF2_TABLED = (() => {
+  const header = new Uint8Array(32);
+  const view = new DataView(header.buffer);
+  view.setUint32(0, 0x864ab572, true);
+  view.setUint32(8, 32, true);
+  view.setUint32(12, 1, true);
+  view.setUint32(16, 2, true);
+  view.setUint32(20, 8, true);
+  view.setUint32(24, 8, true);
+  view.setUint32(28, 8, true);
+  return new Uint8Array([...header, ...new Array(8).fill(0xff), ...A, 0x42, 0xff, 0x41, 0xff]);
+})();
+
 beforeAll(() => {
   // jsdom has none; the pages only need it to exist.
   URL.createObjectURL ??= () => "blob:sheet";
@@ -344,6 +358,26 @@ runAgentContracts({
         name: "imports a gzipped PSF font as the font it packs",
         input: { file: { name: "lat1-08.psf.gz", base64: base64(gzipSync(PSF)) }, startGlyph: 65, endGlyph: 66, preview: true, glyphLimit: 1 },
         assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { name: "lat1-08", characters: 2, glyphs: [{ rows: A_ROWS }] } }),
+      },
+      {
+        // The font's first glyph is "B" and its second "A": by its own order they land the wrong way round.
+        name: "places a font's glyphs by its Unicode table, each at its code",
+        input: { file: { name: "console.psfu", base64: base64(PSF2_TABLED) }, mapping: "unicode", startGlyph: 0x40, endGlyph: 0x42, preview: true, glyphLimit: 3 },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { characters: 3, imported: 2, missing: 1 } });
+          // Nothing at 0x40; the A at 0x41, which is the font's second glyph; the block at 0x42, its first.
+          expect(resultOf<{ glyphs: { rows: string[] }[] }>(outcome).glyphs.map((glyph) => glyph.rows)).toEqual([new Array(8).fill("........"), A_ROWS, new Array(8).fill("########")]);
+        },
+      },
+      {
+        name: "takes codes 0 to 255 for a font placed by its table when no range is given",
+        input: { file: { name: "console.psfu", base64: base64(PSF2_TABLED) }, mapping: "unicode", preview: true },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { characters: 256, imported: 2, missing: 254 } }),
+      },
+      {
+        name: "refuses to place by a table the font does not have",
+        input: { file: { name: "lat1-08.psf", base64: base64(PSF) }, mapping: "unicode", preview: true },
+        assert: (outcome) => expect(outcome).toEqual({ ok: false, error: { code: "invalid-input", message: "This font has no Unicode table to place its glyphs by." } }),
       },
       {
         // Every other tool takes its anchor as tl…br; this one took only the long names.

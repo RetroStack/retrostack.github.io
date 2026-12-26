@@ -75,6 +75,9 @@ export interface PsfFont {
   unicodeMap?: Map<number, number>;
 }
 
+/** How a PSF font's glyphs are placed in the set. */
+export type PsfMapping = "glyph-index" | "unicode";
+
 /**
  * PSF import options
  */
@@ -83,10 +86,20 @@ export interface PsfImportOptions {
   targetWidth: number;
   /** Target character height */
   targetHeight: number;
-  /** Starting glyph index to import */
+  /**
+   * The first of the range to import: a glyph's place in the font, or a
+   * Unicode code where `mapping` is "unicode".
+   */
   startGlyph: number;
-  /** Ending glyph index to import (inclusive) */
+  /** The last of the range to import (inclusive) */
   endGlyph: number;
+  /**
+   * What the range counts, and so where each glyph lands in the set.
+   * - "glyph-index" (the default): the font's own order, glyph n at n.
+   * - "unicode": the font's Unicode table, each glyph at the code it is for.
+   *   A code the table does not have is left blank.
+   */
+  mapping?: PsfMapping;
   /** Anchor point for resize if dimensions differ */
   anchor: "top-left" | "top-center" | "top-right" | "middle-left" | "middle-center" | "middle-right" | "bottom-left" | "bottom-center" | "bottom-right";
 }
@@ -459,6 +472,8 @@ export function psfToCharacters(
   characters: Character[];
   config: CharacterSetConfig;
   importedCount: number;
+  /** Codes of the range the font's Unicode table has no glyph for, left blank. None when going by glyph order. */
+  missingCount: number;
 } {
   const { targetWidth, targetHeight, startGlyph, endGlyph, anchor } = options;
 
@@ -470,6 +485,24 @@ export function psfToCharacters(
 
   const characters: Character[] = [];
   let importedCount = 0;
+
+  if (options.mapping === "unicode") {
+    // The range is of codes: each takes the glyph the font's table gives it,
+    // wherever that glyph is in the font. A console font's order is its
+    // maker's, and going by it put letters at the wrong codes.
+    let missingCount = 0;
+    for (let code = startGlyph; code <= endGlyph; code++) {
+      const glyphData = font.glyphs[font.unicodeMap?.get(code) ?? -1];
+      if (!glyphData) {
+        characters.push(clearCharacter(targetWidth, targetHeight));
+        missingCount++;
+        continue;
+      }
+      characters.push(glyphToCharacter(glyphData, font.header.width, font.header.height, targetWidth, targetHeight, anchor));
+      importedCount++;
+    }
+    return { characters, config, importedCount, missingCount };
+  }
 
   for (let i = startGlyph; i <= endGlyph && i < font.glyphs.length; i++) {
     const glyphData = font.glyphs[i];
@@ -498,7 +531,7 @@ export function psfToCharacters(
     characters.push(clearCharacter(targetWidth, targetHeight));
   }
 
-  return { characters, config, importedCount };
+  return { characters, config, importedCount, missingCount: 0 };
 }
 
 /**

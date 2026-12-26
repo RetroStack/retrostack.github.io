@@ -14,7 +14,7 @@ import type { AnchorPoint } from "@/core/lib/grid/types";
 import type { BitDirection, ByteOrder, PaddingDirection } from "@/core/lib/rom/types";
 import type { ReadingOrder } from "@/tools/character-editor/lib/import/imageImport";
 import { EXAMPLE_FILES } from "@/tools/character-editor/lib/import/importFiles";
-import type { PsfImportOptions } from "@/tools/character-editor/lib/import/psfImport";
+import type { PsfImportOptions, PsfMapping } from "@/tools/character-editor/lib/import/psfImport";
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
 import { charromGoTo } from "@/tools/character-editor/lib/agent/specs";
 
@@ -35,6 +35,7 @@ const PSF_ANCHORS = [
   "bottom-center",
   "bottom-right",
 ] as const satisfies readonly PsfImportOptions["anchor"][];
+const PSF_MAPPINGS = ["glyph-index", "unicode"] as const satisfies readonly PsfMapping[];
 const READING_ORDERS = ["ltr-ttb", "rtl-ttb", "ltr-btt", "rtl-btt", "ttb-ltr", "ttb-rtl", "btt-ltr", "btt-rtl"] as const satisfies readonly ReadingOrder[];
 
 const CELL = (what: string, maximum = 16, minimum = 1) => s.integer({ minimum, maximum, description: `${what} in pixels` });
@@ -122,8 +123,9 @@ export const charromImportPsf = defineAgentTool({
       file: fileArgument("The .psf or .psfu font, gzipped (.psf.gz) or not"),
       width: CELL("Character width (default: the font's)"),
       height: CELL("Character height (default: the font's)"),
-      startGlyph: s.integer({ minimum: 0, description: "First glyph (default 0)" }),
-      endGlyph: s.integer({ minimum: 0, description: "Last glyph (default: the font's last, at most 255)" }),
+      startGlyph: s.integer({ minimum: 0, description: "First glyph (default 0); a code when mapping is unicode" }),
+      endGlyph: s.integer({ minimum: 0, description: "Last glyph (default: the font's last, at most 255); a code when mapping is unicode" }),
+      mapping: s.enumOf(PSF_MAPPINGS, { description: "Where each glyph lands: its place in the font (glyph-index, the default), or the code the font's Unicode table gives it (unicode), with codes it has no glyph for left blank and counted as missing" }),
       anchor: s.enumOf([...ANCHORS, ...PSF_ANCHORS], { description: "Where a resized glyph keeps its pixels: t/m/b and l/c/r (default tl). The long names, top-left to bottom-right, are taken too" }),
       ...COMMON,
     },
