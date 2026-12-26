@@ -18,6 +18,7 @@ import { createMemoryStorage } from "@/core/lib/storage/interfaces";
 import { VfsError, type VfsErrorCode } from "@/core/vfs/lib/errors";
 import { ROOT_ID, type VfsNodeRecord } from "@/core/vfs/lib/records";
 import type { VfsPayload } from "@/core/vfs/lib/types";
+import { foldKey } from "@/core/vfs/lib/path";
 
 export interface ConformanceContext {
   /** A fresh, empty backend for each test. */
@@ -346,6 +347,104 @@ export function describeFileSystem(name: string, context: ConformanceContext): v
         await fs.writeFile("/b.chr", bytes(2));
 
         await expectVfsError(fs.copy("/a.chr", "/b.chr"), "EXISTS");
+      });
+
+      /*
+       * A folder was copied as a folder record and nothing else: the copy was
+       * empty, and what it held stayed where it was. Nothing called `copy`, so
+       * nothing showed it.
+       */
+      describe("a folder", () => {
+        beforeEach(async () => {
+          await fs.writeFile("/Set/a.chr", bytes(1, 2), { createParents: true, typeId: "character-rom", meta: { width: 8 }, facets: { width: 8 } });
+          await fs.writeFile("/Set/Deep/Deeper/b.rsong.json", json({ bpm: 96 }), { createParents: true, typeId: "song" });
+          await fs.createFolder("/Set/Empty");
+        });
+
+        it("is copied with everything in it, each file with its content, type and metadata", async () => {
+          const copy = await fs.copy("/Set", "/Set (Copy)");
+
+          expect(copy).toMatchObject({ kind: "folder", path: "/Set (Copy)" });
+          const under = (path: string): string[] => fs.list(path).nodes.flatMap((node) => [node.path, ...(node.kind === "folder" ? under(node.path) : [])]);
+          expect(["/Set (Copy)", ...under("/Set (Copy)")].sort()).toEqual([
+            "/Set (Copy)",
+            "/Set (Copy)/Deep",
+            "/Set (Copy)/Deep/Deeper",
+            "/Set (Copy)/Deep/Deeper/b.rsong.json",
+            "/Set (Copy)/Empty",
+            "/Set (Copy)/a.chr",
+          ]);
+          const a = await fs.readFile("/Set (Copy)/a.chr");
+          expect(Array.from(a.payload.data as Uint8Array)).toEqual([1, 2]);
+          expect(a.node).toMatchObject({ typeId: "character-rom", facets: { width: 8 } });
+          expect(a.meta.meta).toEqual({ width: 8 });
+          expect((await fs.readFile("/Set (Copy)/Deep/Deeper/b.rsong.json")).payload).toEqual(json({ bpm: 96 }));
+        });
+
+        it("leaves the original as it was, and shares nothing with it", async () => {
+          await fs.copy("/Set", "/Set (Copy)");
+
+          await fs.writeFile("/Set (Copy)/a.chr", bytes(9));
+          await fs.remove("/Set (Copy)/Deep", { recursive: true });
+
+          expect(Array.from((await fs.readFile("/Set/a.chr")).payload.data as Uint8Array)).toEqual([1, 2]);
+          expect(fs.exists("/Set/Deep/Deeper/b.rsong.json")).toBe(true);
+          expect(fs.stat("/Set (Copy)/a.chr")!.id).not.toBe(fs.stat("/Set/a.chr")!.id);
+        });
+
+        it("makes every copy the user's own and unlocked, whatever the original was", async () => {
+          await fs.setLocked("/Set/a.chr", true);
+          await fs.setUserMeta("/Set/a.chr", { isPinned: true });
+
+          await fs.copy("/Set", "/Set (Copy)");
+
+          expect(fs.stat("/Set (Copy)/a.chr")).toMatchObject({ locked: false, readOnly: false, isPinned: false, origin: "user" });
+        });
+
+        it("is still there, whole, when the store is opened again", async () => {
+          await fs.copy("/Set", "/Set (Copy)");
+          await fs.flush();
+
+          const reopened = await open();
+
+          expect((await reopened.readFile("/Set (Copy)/Deep/Deeper/b.rsong.json")).payload).toEqual(json({ bpm: 96 }));
+          expect(reopened.stat("/Set (Copy)/Empty")?.kind).toBe("folder");
+        });
+
+        it("is not copied into itself", async () => {
+          await expectVfsError(fs.copy("/Set", "/Set/Deep/Set"), "CYCLE");
+          await expectVfsError(fs.copy("/Set", "/Set/Again"), "CYCLE");
+
+          expect(fs.exists("/Set/Again")).toBe(false);
+        });
+      });
+    });
+
+    // A name is found by its folded key. Written by hand in five places, the two could come apart in any of them.
+    describe("a name's key", () => {
+      const keyOf = async (path: string) => {
+        await fs.flush();
+        const id = fs.stat(path)!.id;
+        return (await backend.load()).find((record) => record.id === id)!.nameKey;
+      };
+
+      it("follows the name through a rename, so the file is found by its new name in any case", async () => {
+        await fs.writeFile("/Intro.TXT", text("x"));
+
+        await fs.rename("/Intro.TXT", "Öffnung.Txt");
+
+        expect(await keyOf("/Öffnung.Txt")).toBe(foldKey("Öffnung.Txt"));
+        expect(fs.stat("/öffnung.txt")?.name).toBe("Öffnung.Txt");
+        expect(fs.stat("/intro.txt")).toBeNull();
+      });
+
+      it("is the copy's own name's, not the original's", async () => {
+        await fs.writeFile("/Intro.TXT", text("x"));
+
+        await fs.copy("/Intro.TXT", "/Folder Kopie.TXT");
+
+        expect(await keyOf("/Folder Kopie.TXT")).toBe(foldKey("Folder Kopie.TXT"));
+        expect(fs.stat("/folder kopie.txt")?.name).toBe("Folder Kopie.TXT");
       });
     });
 

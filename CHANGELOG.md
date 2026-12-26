@@ -4392,3 +4392,9 @@ Landed early, as the part needed before Phase 2:
   stays listed with the reason while the others go in. For agents:
   `files_upload_file`. The type proposal's sort, which sorted nothing,
   is gone: the folder's own type, then the registry's order, decide.
+- The file store copies a folder with everything in it. It copied the
+  folder record alone, so the copy was an empty folder; nothing called
+  it, and Duplicate in Files would have. A folder is not copied into
+  itself, and a copy that fails part-way is taken back instead of
+  being left as half of one. A renamed or copied record's name key is
+  built in the one place that keeps it in step with the name.

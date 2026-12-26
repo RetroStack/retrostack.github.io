@@ -35,6 +35,7 @@ import {
   type VfsMetaRecord,
   type VfsNodeRecord,
   toNode,
+  withName,
 } from "@/core/vfs/lib/records";
 import {
   assertValidName,
@@ -322,7 +323,7 @@ export class FileSystem {
         return holder !== undefined && holder !== record.id;
       },
     );
-    return { ...record, name, nameKey: foldKey(name) };
+    return withName(record, name, record.ext);
   }
 
   /**
@@ -697,13 +698,7 @@ export class FileSystem {
       throw new VfsError("EXISTS", `"${newName}" already exists here.`, full);
     }
 
-    const renamed: VfsNodeRecord = {
-      ...record,
-      name: newName,
-      nameKey: foldKey(newName),
-      ext: record.kind === "file" ? resolveExtension(newName) : "",
-      updatedAt: this.now(),
-    };
+    const renamed = withName({ ...record, updatedAt: this.now() }, newName, record.kind === "file" ? resolveExtension(newName) : "");
 
     await this.stage({ record: renamed }, "updated", full);
     return this.index.getNode(record.id) as VfsNode;
@@ -729,10 +724,16 @@ export class FileSystem {
   }
 
   /**
-   * Copy a file or folder.
+   * Copy a file, or a folder with everything in it.
    *
-   * The copy is always the user's own and never locked, whatever the source
-   * was - which is what makes "Save As" the answer to editing a built-in.
+   * Every copy is the user's own and never locked, whatever the source was -
+   * which is what makes "Save As" the answer to editing a built-in.
+   *
+   * A folder is copied one item at a time, folders before what they hold, so
+   * no more than one file's bytes are held or journaled at once. A commit that
+   * fails takes back what was copied so far: the journal holds only the item
+   * that failed, so nothing would finish the copy, and half of one looks like
+   * a copy.
    */
   async copy(path: string, targetPath: string): Promise<VfsNode> {
     const source = this.requireNode(normalizePath(path));
@@ -743,40 +744,69 @@ export class FileSystem {
     const parentPath = parentOf(full);
     if (parentPath === null) throw new VfsError("INVALID_PATH", "Cannot copy onto the root.", full);
     const parent = this.requireFolder(parentPath);
+    if (source.kind === "folder" && this.index.isAncestorOf(source.id, parent.id)) {
+      throw new VfsError("CYCLE", "A folder cannot be copied inside itself.", full);
+    }
     if (this.index.childIdByName(parent.id, name) !== undefined) {
       throw new VfsError("EXISTS", `"${full}" already exists.`, full);
     }
 
+    // What is copied is what is there now: listed before the first copy exists, parents before children.
+    const originals = [source, ...this.index.descendantsOf(source.id).map((id) => this.index.getRecord(id) as VfsNodeRecord)];
     const timestamp = this.now();
-    const copyRecord: VfsNodeRecord = {
-      ...source,
-      id: this.newId(),
-      parentId: parent.id,
-      name,
-      nameKey: foldKey(name),
-      ext: source.kind === "file" ? resolveExtension(name) : "",
-      createdAt: timestamp,
-      updatedAt: timestamp,
-      readOnly: false,
-      locked: false,
-      origin: "user",
-      builtinKey: "",
-      builtinVersion: 0,
-      isPinned: false,
-    };
+    const copyOf = new Map<string, string>();
 
-    const put: VfsPut = { record: copyRecord };
-    if (source.kind === "file") {
-      const content =
-        this.pendingContent.get(source.id) ??
-        (await this.run(() => this.backend.readContent(source.id)));
-      if (content) put.content = { ...content, id: copyRecord.id };
-      const meta = await this.readMeta(source.id);
-      put.meta = { id: copyRecord.id, meta: meta.meta, notes: [...meta.notes] };
+    try {
+      for (const original of originals) {
+        const isTop = original.id === source.id;
+        const parentId = isTop ? parent.id : copyOf.get(original.parentId);
+        // Gone since the copy began, in another tab or by another call: there is nothing of it left to copy.
+        if (parentId === undefined || !this.index.getRecord(original.id)) continue;
+        const put = await this.copyOfNode(original, parentId, isTop ? name : original.name, timestamp);
+        copyOf.set(original.id, put.record.id);
+        await this.stage(put, "created");
+      }
+    } catch (cause) {
+      // A single file's failed copy stays journaled, as any failed write does. A folder's is taken back.
+      const made = copyOf.get(source.id);
+      const madePath = source.kind === "folder" && made !== undefined ? this.index.pathOf(made) : null;
+      if (madePath) await this.remove(madePath, { recursive: true }).catch(() => {});
+      throw cause;
     }
 
-    await this.stage(put, "created");
-    return this.index.getNode(copyRecord.id) as VfsNode;
+    return this.index.getNode(copyOf.get(source.id) as string) as VfsNode;
+  }
+
+  /** One node's copy, with its content and metadata: the user's own, unlocked and unpinned. */
+  private async copyOfNode(original: VfsNodeRecord, parentId: string, name: string, timestamp: number): Promise<VfsPut> {
+    const record = withName(
+      {
+        ...original,
+        id: this.newId(),
+        parentId,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        readOnly: false,
+        locked: false,
+        origin: "user",
+        builtinKey: "",
+        builtinVersion: 0,
+        isPinned: false,
+      },
+      name,
+      original.kind === "file" ? resolveExtension(name) : "",
+    );
+
+    const put: VfsPut = { record };
+    if (original.kind === "file") {
+      const content =
+        this.pendingContent.get(original.id) ??
+        (await this.run(() => this.backend.readContent(original.id)));
+      if (content) put.content = { ...content, id: record.id };
+      const meta = await this.readMeta(original.id);
+      put.meta = { id: record.id, meta: meta.meta, notes: [...meta.notes] };
+    }
+    return put;
   }
 
   async remove(path: string, options: { recursive?: boolean } = {}): Promise<void> {

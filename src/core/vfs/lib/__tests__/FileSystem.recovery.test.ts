@@ -252,6 +252,42 @@ describe("recovering an interrupted session", () => {
    * another tab had not landed came straight back into the store that had
    * just been emptied.
    */
+  /*
+   * A folder is copied one item at a time, and the journal holds only the item
+   * that failed: nothing would ever finish the copy. What is left looks like a
+   * copy and is not one, which is worse than no copy at all.
+   */
+  describe("a folder copy that fails part-way", () => {
+    it("takes back what it had copied, in this session and at the next start", async () => {
+      const fs = await session();
+      await fs.writeFile("/Set/a.chr", bytes(1), { createParents: true });
+      await fs.writeFile("/Set/b.chr", bytes(2));
+      await fs.writeFile("/Set/c.chr", bytes(3));
+      await fs.flush();
+      const commit = backend.commit.bind(backend);
+      let commits = 0;
+      backend.commit = async (batch) => {
+        // The folder and one file land; the store is full at the next file.
+        if (++commits === 3) throw Object.assign(new Error("full"), { name: "QuotaExceededError" });
+        return commit(batch);
+      };
+      const error = jest.spyOn(console, "error").mockImplementation(() => {});
+
+      await expect(fs.copy("/Set", "/Set (Copy)")).rejects.toMatchObject({ code: "QUOTA_EXCEEDED" });
+      error.mockRestore();
+
+      expect(fs.stat("/Set (Copy)")).toBeNull();
+      expect(fs.list("/Set").total).toBe(3);
+
+      await fs.flush();
+      backend.commit = commit;
+      const next = await session();
+      expect(next.stat("/Set (Copy)")).toBeNull();
+      expect(next.list("/").nodes.map((node) => node.name)).toEqual(["Set"]);
+      expect(next.list("/Set").total).toBe(3);
+    });
+  });
+
   describe("clearing the filesystem", () => {
     it("leaves nothing behind, another tab's unlanded write included", async () => {
       const mine = await session();
@@ -781,15 +817,19 @@ describe("the filesystem's own housekeeping", () => {
   });
 
   describe("copying a folder", () => {
-    it("copies the folder itself without its contents", async () => {
-      // Deliberate: a deep copy is a distinct operation, and doing it here
-      // would silently duplicate a whole library on a misclick.
+    /*
+     * This said the opposite, on purpose: the folder alone, "a deep copy is a
+     * distinct operation". Nothing called copy then. Files' Duplicate does, and
+     * a duplicate of a folder that is an empty folder is not one.
+     */
+    it("copies what the folder holds", async () => {
       await fs.writeFile("/A/inside.chr", bytes(1), { createParents: true });
 
       const copy = await fs.copy("/A", "/B");
 
       expect(copy.kind).toBe("folder");
-      expect(fs.list("/B").total).toBe(0);
+      expect(fs.list("/B").nodes.map((node) => node.name)).toEqual(["inside.chr"]);
+      expect(fs.stat("/B/inside.chr")!.id).not.toBe(fs.stat("/A/inside.chr")!.id);
     });
   });
 
