@@ -390,6 +390,11 @@ export function Page() {
       onCassetteEject: () => worker.send({ type: "cassetteEject" }),
       onDiskLoad: worker.loadDisk,
       onDiskEject: (drive) => worker.send({ type: "diskEject", drive }),
+      onDiskSave: async (drive) => {
+        const answer = await worker.request({ type: "diskSave", drive });
+        if (answer.type !== "diskData") throw new Error(answer.type === "error" ? answer.message : `The emulator answered ${answer.type}.`);
+        return new Uint8Array(answer.data);
+      },
       send: worker.send,
     });
   }, [handleAssemble, handleRun, handleBuildAndRun, handlePowerToggle, worker, machineConfig]);

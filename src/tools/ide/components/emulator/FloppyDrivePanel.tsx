@@ -4,7 +4,7 @@ import React, { useCallback, useId, useRef, useState } from "react";
 import { useFocusTrap } from "@/core/hooks/useFocusTrap";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { useDiskStore } from "@/tools/ide/store/disk-store";
-import { createBlankDisk, ejectDisk, loadDisk } from "@/tools/ide/lib/media-actions";
+import { createBlankDisk, downloadDisk, ejectDisk, loadDisk } from "@/tools/ide/lib/media-actions";
 import { readFileBytes, reportFileReadError } from "@/tools/ide/lib/read-file";
 import {
   BLANK_DISK_FORMATS,
@@ -87,6 +87,14 @@ function DriveSlot({ driveIndex }: { driveIndex: number }) {
       {/* Controls */}
       <button className={btnClass} onClick={handleLoad} title="Load disk image">
         Load
+      </button>
+      <button
+        className={btnClass}
+        onClick={() => void downloadDisk(driveIndex)}
+        disabled={!drive.loaded}
+        title="Download the disk as it is now, with what the program wrote to it"
+      >
+        Download
       </button>
       <button
         className={btnClass}

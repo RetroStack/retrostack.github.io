@@ -390,7 +390,7 @@ Disk drive emulation and format conversion for TRS-80 floppy disk images.
 
 ### Disk Drive Panel
 
-The emulator includes a multi-drive floppy disk panel (up to 4 drives) with track position display, format auto-detection, and drag-and-drop file loading. Shows which drive is active and the current head position.
+The emulator includes a multi-drive floppy disk panel (up to 4 drives) with track position display, format auto-detection, and drag-and-drop file loading. Shows which drive is active and the current head position. Each drive's Download saves its disk as the file it is now, with whatever the running program wrote to it; a disk made with New Disk exists nowhere else until it is downloaded.
 
 ### Disk Format Converter
 

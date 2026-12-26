@@ -10,7 +10,7 @@ import { quoteName } from "@/core/agent/lib/confirmText";
 import { useEffect } from "react";
 import { useAgentLeaveGuard } from "@/core/agent/hooks/useAgentLeaveGuard";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
-import { pageText, readFileArgument } from "@/core/agent/lib/files";
+import { fileOutput, pageText, readFileArgument } from "@/core/agent/lib/files";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { IDE_DEVICE_SPECS } from "@/tools/ide/lib/agent/ide/specs";
@@ -34,7 +34,7 @@ import { useTerminalStore } from "@/tools/ide/store/terminal-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { expectAnswer, hex, loadedMachine, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
 import { errorMessage } from "@/core/lib/errors";
-import { createBlankDisk, ejectCassette, ejectDisk, loadCassette, loadDisk, diskProblem } from "@/tools/ide/lib/media-actions";
+import { createBlankDisk, ejectCassette, ejectDisk, loadCassette, loadDisk, diskProblem, readDisk } from "@/tools/ide/lib/media-actions";
 import { useLatest } from "@/core/hooks/useLatest";
 
 /** What an agent is asked before leaving with edits the autosave has not written yet. */
@@ -191,7 +191,7 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
         return cassetteNow();
       },
 
-      ide_use_disk: async ({ op, drive, file, format, tracks }) => {
+      ide_use_disk: async ({ op, drive, file, format, tracks, download }) => {
         loadedMachine(latest.current);
         if (op === "new") {
           const made = createBlankDisk(format ?? "jv1", Number(tracks ?? "35"));
@@ -206,6 +206,12 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
           const problem = diskProblem(name, bytes);
           if (problem) throw new AgentToolError("invalid-input", problem);
           loadDisk(drive, name, bytes);
+        } else if (op === "save") {
+          // As the drive's Download reads it: the machine's own bytes, under the drive's name.
+          const disk = await readDisk(drive).catch((e: unknown) => {
+            throw new AgentToolError("failed", errorMessage(e));
+          });
+          return { drive, ...(await fileOutput(disk.bytes, { name: disk.name, download })) };
         } else ejectDisk(drive);
         return { drives: drivesNow() };
       },

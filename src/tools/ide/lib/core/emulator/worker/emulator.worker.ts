@@ -972,6 +972,17 @@ function handleDiskEject(cmd: Cmd<"diskEject">) {
   cachedDiskIO.ejectDisk(cmd.drive);
 }
 
+/** The disk in a drive as the file it is now: what a program wrote to it is in the machine and nowhere else. */
+function handleDiskSave(cmd: Cmd<"diskSave">) {
+  const bytes = cachedDiskIO?.getDiskBytes(cmd.drive) ?? null;
+  if (!bytes) {
+    post({ type: "error", message: cachedDiskIO ? `Drive ${cmd.drive} holds no disk.` : "This machine has no floppy drives.", requestId: cmd.requestId });
+    return;
+  }
+  // A copy: the image goes on being written to.
+  post({ type: "diskData", drive: cmd.drive, data: bytes.slice().buffer, requestId: cmd.requestId });
+}
+
 function handleConnectPorts(cmd: Cmd<"connectPorts">) {
   if (!machine) return;
   machine.peripheralBus.connect(cmd.portKeyA, cmd.portKeyB);
@@ -1246,6 +1257,7 @@ const handlers: CommandHandlers = {
   cassetteEject: handleCassetteEject,
   diskLoad: handleDiskLoad,
   diskEject: handleDiskEject,
+  diskSave: handleDiskSave,
   connectPorts: handleConnectPorts,
   disconnectPort: handleDisconnectPort,
   getAvailablePorts: handleGetAvailablePorts,

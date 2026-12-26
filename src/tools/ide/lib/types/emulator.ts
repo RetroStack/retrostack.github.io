@@ -174,6 +174,8 @@ export interface RomLoadable {
 export interface DiskCapable {
   loadDisk(drive: number, data: Uint8Array, format: string): void;
   ejectDisk(drive: number): void;
+  /** The disk in a drive as the file it is now, with what was written to it; null for a drive without one. */
+  getDiskBytes(drive: number): Uint8Array | null;
   getDriveState(): { drive: number; track: number; loaded: boolean }[];
 }
 

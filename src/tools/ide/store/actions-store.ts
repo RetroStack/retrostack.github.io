@@ -19,6 +19,8 @@ interface ActionsState {
   onCassetteEject: (() => void) | null;
   onDiskLoad: ((drive: number, data: Uint8Array, format: string) => void) | null;
   onDiskEject: ((drive: number) => void) | null;
+  /** The disk in a drive as the file it is now. Rejects with the machine's reason where there is none. */
+  onDiskSave: ((drive: number) => Promise<Uint8Array>) | null;
   /** Typed worker command sender for peripheral management etc. */
   send: ((cmd: WorkerCommand) => void) | null;
   register: (actions: Partial<Omit<ActionsState, "register" | "unregister">>) => void;
@@ -44,6 +46,7 @@ const NO_ACTIONS = {
   onCassetteEject: null,
   onDiskLoad: null,
   onDiskEject: null,
+  onDiskSave: null,
   send: null,
 } as const;
 

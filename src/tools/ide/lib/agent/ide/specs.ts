@@ -466,14 +466,16 @@ export const ideUseCassette = defineAgentTool({
 export const ideUseDisk = defineAgentTool({
   name: "ide_use_disk",
   title: "Use the floppy drives",
-  description: "Load, eject or create floppy disks.",
+  description:
+    "Load, eject, create or save floppy disks. save gives a drive's disk back as the file it is now, with what the program wrote to it: inline up to 64 KB, or saved with download.",
   inputSchema: s.object(
     {
-      op: s.enumOf(["load", "eject", "new"]),
-      drive: s.integer({ minimum: 0, maximum: 3, description: "For load and eject; new uses the first empty drive" }),
+      op: s.enumOf(["load", "eject", "new", "save"]),
+      drive: s.integer({ minimum: 0, maximum: 3, description: "For load, eject and save; new uses the first empty drive" }),
       file: fileArgument("For load: a .jv1, .jv3, .dmk or .dsk image"),
       format: s.enumOf(BLANK_DISK_FORMATS, { description: "For new (default jv1)" }),
       tracks: s.enumOf(["35", "40", "80"], { description: "For new (default 35)" }),
+      download: downloadArgument,
     },
     { required: ["op"] },
   ),

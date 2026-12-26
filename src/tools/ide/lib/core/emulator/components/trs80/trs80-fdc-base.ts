@@ -259,6 +259,10 @@ export abstract class Trs80FdcBase implements BusComponent {
     this.disks[drive] = null;
   }
 
+  getDiskBytes(drive: number): Uint8Array | null {
+    return this.disks[drive]?.toBytes() ?? null;
+  }
+
   getDriveState(): { drive: number; track: number; loaded: boolean }[] {
     return this.disks.map((disk, i) => ({
       drive: i,

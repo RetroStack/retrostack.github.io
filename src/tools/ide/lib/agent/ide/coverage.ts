@@ -52,6 +52,7 @@ const ACTIONS: AgentCoverageMap<ActionName, ToolName> = {
   onCassetteEject: { tool: "ide_use_cassette", op: "eject" },
   onDiskLoad: { tool: "ide_use_disk", op: "load" },
   onDiskEject: { tool: "ide_use_disk", op: "eject" },
+  onDiskSave: { tool: "ide_use_disk", op: "save" },
   send: { excluded: "the raw channel to the worker; every command it carries is mapped under WORKER_COMMANDS" },
 };
 
@@ -89,6 +90,7 @@ const WORKER_COMMANDS: AgentCoverageMap<WorkerCommand["type"], ToolName> = {
   cassetteEject: { tool: "ide_use_cassette", op: "eject" },
   diskLoad: { tool: "ide_use_disk", op: "load" },
   diskEject: { tool: "ide_use_disk", op: "eject" },
+  diskSave: { tool: "ide_use_disk", op: "save" },
   connectPorts: { tool: "ide_configure_machine", op: "peripherals" },
   disconnectPort: { excluded: "no part of the IDE disconnects a port; a peripheral taken out goes with its ports" },
   getAvailablePorts: { excluded: "no part of the IDE asks for the ports; peripherals declare their own wiring" },

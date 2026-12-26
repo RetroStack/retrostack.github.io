@@ -63,6 +63,8 @@ export type WorkerCommand =
   | { type: "cassetteEject" }
   | { type: "diskLoad"; drive: number; data: ArrayBuffer; format: string }
   | { type: "diskEject"; drive: number }
+  /** Ask for the disk in a drive as the file it is now. Answered with `diskData`, or an `error` where there is none. */
+  | ({ type: "diskSave"; drive: number } & Requested)
   // Peripheral bus commands
   | { type: "connectPorts"; portKeyA: string; portKeyB: string }
   | { type: "disconnectPort"; portKey: string }
@@ -149,6 +151,7 @@ export type WorkerEvent =
   | { type: "cassetteState"; mode: "idle" | "playing" | "recording"; position: number; length: number }
   | { type: "cassetteData"; data: ArrayBuffer }
   | { type: "diskState"; drives: { drive: number; track: number; loaded: boolean }[] }
+  | ({ type: "diskData"; drive: number; data: ArrayBuffer } & Requested)
   // Peripheral bus events
   | { type: "availablePorts"; ports: { id: string; label: string; type: string; direction: string; componentId: string }[] }
   | { type: "portConnections"; connections: [string, string][] }

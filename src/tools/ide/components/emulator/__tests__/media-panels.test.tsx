@@ -11,6 +11,9 @@ import { useDiskStore } from "@/tools/ide/store/disk-store";
 import { BLANK_DISK_FORMATS, BLANK_DISK_TRACKS, DISK_IMAGE_EXTENSIONS, DRIVE_IMAGE_EXTENSIONS, blankDisk } from "@/tools/ide/lib/blank-disk";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { CASSETTE_DECK_EXTENSIONS } from "@/tools/ide/lib/tape-converter/constants";
+import { downloads } from "@/core/lib/__tests__/moduleMocks";
+
+jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 
 const fileOf = (name: string, bytes: number[]) => new File([new Uint8Array(bytes)], name);
 /** Disks a drive takes: one track of ten sectors, and a blank JV3. */
@@ -33,7 +36,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  useActionsStore.setState({ onCassetteLoad: null, onCassetteEject: null, onDiskLoad: null, onDiskEject: null });
+  useActionsStore.setState({ onCassetteLoad: null, onCassetteEject: null, onDiskLoad: null, onDiskEject: null, onDiskSave: null });
+  downloads.length = 0;
 });
 
 describe("the cassette deck", () => {
@@ -146,6 +150,26 @@ describe("the floppy drives", () => {
 
     expect(told).toEqual(['disk 0 2560 bytes as "jv1"', "disk out of 0"]);
     expect(useDiskStore.getState().drives[0]!.fileName).toBeNull();
+  });
+
+  // The drive had Load and Eject: what a program wrote to its disk left with the disk.
+  it("downloads a drive's disk as the machine holds it, under the name the drive shows", async () => {
+    useActionsStore.setState({ onDiskSave: async (drive) => new Uint8Array([drive, 0xaa, 0x55]) });
+    render(<FloppyDrivePanel />);
+    fireEvent.change(slot(1).querySelector('input[type="file"]')!, { target: { files: [new File([ONE_TRACK], "work.jv1")] } });
+    await within(slot(1)).findByText("work.jv1");
+    useDiskStore.getState().setDrives([{ drive: 1, track: 0, loaded: true }]);
+
+    fireEvent.click(await within(slot(1)).findByRole("button", { name: "Download" }));
+
+    await waitFor(() => expect(downloads.map((download) => download.name)).toEqual(["work.jv1"]));
+    expect(new Uint8Array(await downloads[0]!.blob.arrayBuffer())).toEqual(new Uint8Array([1, 0xaa, 0x55]));
+  });
+
+  it("offers no download from a drive with no disk in it", () => {
+    render(<FloppyDrivePanel />);
+
+    expect(within(slot(0)).getByRole("button", { name: "Download" })).toBeDisabled();
   });
 
   it("leaves a drive empty when the file dropped on it is no disk", async () => {

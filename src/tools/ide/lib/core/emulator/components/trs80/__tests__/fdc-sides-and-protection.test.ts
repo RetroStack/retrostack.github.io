@@ -150,7 +150,18 @@ describe("the WD1793", () => {
     }
     return { status: status(fdc), taken };
   }
-  const saved = (fdc: WD1793) => (fdc as unknown as { disks: ({ toBytes(): Uint8Array } | null)[] }).disks[0]!.toBytes();
+  const saved = (fdc: WD1793) => fdc.getDiskBytes(0)!;
+
+  // Each format can be written out as the file it is, and nothing asked: this suite reached into the controller for it.
+  it("gives a drive's disk as the file it is now, and nothing for a drive without one", () => {
+    const fdc = controller(two(), "jv3");
+    select(fdc, 1);
+    writeSector(fdc, 1, 0x99);
+
+    expect(new JV3DiskImage(fdc.getDiskBytes(0)!).readSector(0, 1, 1)![0]).toBe(0x99);
+    expect(fdc.getDiskBytes(1)).toBeNull();
+    expect(fdc.getDiskBytes(9)).toBeNull();
+  });
 
   it("reads the side its latch selects", () => {
     const fdc = controller(two(), "jv3");

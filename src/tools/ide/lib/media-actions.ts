@@ -1,12 +1,14 @@
 /**
  * What the cassette deck and the floppy drives do with a tape or a disk:
- * name it in its store, then tell the machine. The two panels and the agent's
- * tools all act through here.
+ * name it in its store, then tell the machine; and take a disk back out of
+ * the machine as a file. The two panels and the agent's tools all act
+ * through here.
  *
  * @module tools/ide/lib/media-actions
  */
 
 import { quoteName } from "@/core/agent/lib/confirmText";
+import { triggerDownload } from "@/core/lib/download";
 import { errorMessage } from "@/core/lib/errors";
 import { createDiskImage } from "@/tools/ide/lib/core/emulator/disk/detect";
 import { ensureRegistered as ensureDiskFormats } from "@/tools/ide/lib/disk-converter/convert";
@@ -63,6 +65,31 @@ export function loadDisk(drive: number, name: string, bytes: Uint8Array, format:
 export function ejectDisk(drive: number): void {
   useActionsStore.getState().onDiskEject?.(drive);
   useDiskStore.getState().setFileName(drive, null);
+}
+
+/**
+ * The disk in a drive as the machine holds it now, with what a program wrote
+ * to it, under the name the drive shows. Rejects with the machine's reason
+ * for a drive with no disk.
+ */
+export async function readDisk(drive: number): Promise<{ name: string; bytes: Uint8Array }> {
+  const save = useActionsStore.getState().onDiskSave;
+  if (!save) throw new Error("No machine is running.");
+  const bytes = await save(drive);
+  // A disk the drive has no name for is named for its drive; `.dsk` is read by its content.
+  return { name: useDiskStore.getState().drives[drive]?.fileName ?? `drive${drive}.dsk`, bytes };
+}
+
+/** Downloads the disk in a drive. False, with a toast that says why, when the machine has none to give. */
+export async function downloadDisk(drive: number): Promise<boolean> {
+  try {
+    const { name, bytes } = await readDisk(drive);
+    triggerDownload(new Blob([new Uint8Array(bytes)], { type: "application/octet-stream" }), name);
+    return true;
+  } catch (e) {
+    useToastStore.getState().addToast(`Could not download the disk in drive ${drive}: ${errorMessage(e)}`, "error");
+    return false;
+  }
 }
 
 /**

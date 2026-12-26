@@ -5,12 +5,15 @@
  * in its store, then tell the machine. They act through one place now, and
  * this holds it to the order and the arguments the panels used.
  */
-import { createBlankDisk, diskProblem, ejectCassette, ejectDisk, loadCassette, loadDisk } from "@/tools/ide/lib/media-actions";
+import { createBlankDisk, diskProblem, downloadDisk, ejectCassette, ejectDisk, loadCassette, loadDisk, readDisk } from "@/tools/ide/lib/media-actions";
+import { downloads } from "@/core/lib/__tests__/moduleMocks";
 import { blankDisk } from "@/tools/ide/lib/blank-disk";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useCassetteStore } from "@/tools/ide/store/cassette-store";
 import { useDiskStore } from "@/tools/ide/store/disk-store";
+
+jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 
 const BYTES = new Uint8Array([0x55, 0xaa]);
 /** A disk a drive takes: one track, read as JV1 or by its content. And one in JV3. */
@@ -33,7 +36,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  useActionsStore.setState({ onCassetteLoad: null, onCassetteEject: null, onDiskLoad: null, onDiskEject: null });
+  useActionsStore.setState({ onCassetteLoad: null, onCassetteEject: null, onDiskLoad: null, onDiskEject: null, onDiskSave: null });
 });
 
 describe("the cassette deck", () => {
@@ -124,6 +127,59 @@ describe("the floppy drives", () => {
 
     expect(log).toEqual(["machine: disk out of 1, drive names dos.jv1"]);
     expect(useDiskStore.getState().drives[1]!.fileName).toBeNull();
+  });
+});
+
+/*
+ * What a program writes to a disk, and every New Disk, was in the machine and
+ * nowhere else: there was no way to take a disk out as a file.
+ */
+describe("a disk taken out as a file", () => {
+  const WRITTEN = new Uint8Array([1, 2, 3]);
+  beforeEach(() => {
+    downloads.length = 0;
+    useActionsStore.setState({
+      onDiskSave: async (drive) => {
+        log.push(`machine: asked for the disk in ${drive}`);
+        return WRITTEN;
+      },
+    });
+  });
+
+  it("is the drive's disk as the machine holds it, under the name the drive shows", async () => {
+    loadDisk(1, "games.jv1", DISK);
+    log.length = 0;
+
+    expect(await readDisk(1)).toEqual({ name: "games.jv1", bytes: WRITTEN });
+    expect(log).toEqual(["machine: asked for the disk in 1"]);
+  });
+
+  it("is named for its drive where the drive has no name for it", async () => {
+    expect(await readDisk(2)).toEqual({ name: "drive2.dsk", bytes: WRITTEN });
+  });
+
+  it("is downloaded under that name, with the machine's bytes", async () => {
+    loadDisk(0, "dos.jv3", JV3);
+
+    expect(await downloadDisk(0)).toBe(true);
+
+    expect(downloads.map((download) => download.name)).toEqual(["dos.jv3"]);
+    expect(new Uint8Array(await downloads[0]!.blob.arrayBuffer())).toEqual(WRITTEN);
+  });
+
+  it("says why when the machine has no disk to give, and downloads nothing", async () => {
+    useActionsStore.setState({ onDiskSave: () => Promise.reject(new Error("Drive 3 holds no disk.")) });
+
+    expect(await downloadDisk(3)).toBe(false);
+
+    expect(downloads).toEqual([]);
+    expect(useToastStore.getState().toasts.at(-1)).toMatchObject({ message: "Could not download the disk in drive 3: Drive 3 holds no disk.", type: "error" });
+  });
+
+  it("says so when no machine is there to ask", async () => {
+    useActionsStore.setState({ onDiskSave: null });
+
+    await expect(readDisk(0)).rejects.toThrow("No machine is running.");
   });
 });
 

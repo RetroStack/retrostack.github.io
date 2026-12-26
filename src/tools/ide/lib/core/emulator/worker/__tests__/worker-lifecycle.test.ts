@@ -14,6 +14,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { WorkerCommand, WorkerEvent } from "@/tools/ide/lib/core/emulator/worker/protocol";
 import { defaultRegistry } from "@/tools/ide/lib/core/emulator/registry";
+import { JV1DiskImage } from "@/tools/ide/lib/core/emulator/components/trs80/disk/jv1";
 
 const MACHINES_DIR = path.join(process.cwd(), "src/tools/ide/lib/machines");
 const trs80 = readFileSync(path.join(MACHINES_DIR, "trs80-model1.json"), "utf8");
@@ -1509,5 +1510,62 @@ describe("a step stops for a breakpoint by the rules a run does", () => {
     send({ type: "start" });
 
     expect(stops()).toEqual([["breakpoint", INSIDE]]);
+  });
+});
+
+/*
+ * A disk in a drive is a file the machine holds. A program writes to it, and
+ * New Disk makes one that exists nowhere else. JV1, JV3 and DMK can each be
+ * written out as the file they are, and nothing asked: what was written was
+ * lost when the disk was ejected or the page reloaded.
+ */
+describe("a disk the machine holds can be taken out as a file", () => {
+  const edit = (address: number, ...data: number[]) => send({ type: "debugWriteMemory", address, data });
+  /** A JV1 of 35 tracks, every byte the number of its track. */
+  const disk = () => Uint8Array.from({ length: 35 * 10 * 256 }, (_, index) => Math.floor(index / 2560));
+
+  function machineWithDisk() {
+    send({ type: "loadMachine", configJson: trs80Ei });
+    send({ type: "writeMemory", address: RAM, data: SELF_LOOP });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    send({ type: "diskLoad", drive: 0, data: disk().buffer, format: "jv1" });
+  }
+
+  it("gives the image with the sector the program wrote, and the rest as it was", () => {
+    machineWithDisk();
+    edit(0x37e0, 0x01); // drive 0
+    edit(0x37ee, 0x03); // sector 3 of the track under the head
+    edit(0x37ec, 0xa8); // WRITE SECTOR
+    runOneFrame();
+    for (let byte = 0; byte < 256; byte++) edit(0x37ef, 0x5a);
+    events = [];
+
+    send({ type: "diskSave", drive: 0, requestId: 41 });
+
+    const [answer] = of("diskData");
+    expect(answer).toMatchObject({ drive: 0, requestId: 41 });
+    const image = new JV1DiskImage(new Uint8Array(answer!.data));
+    expect([...image.readSector(0, 3)!]).toEqual(new Array(256).fill(0x5a));
+    expect(image.readSector(0, 4)![0]).toBe(0);
+    expect(image.readSector(7, 3)![0]).toBe(7);
+  });
+
+  it("says so for a drive with no disk in it", () => {
+    machineWithDisk();
+    events = [];
+
+    send({ type: "diskSave", drive: 2, requestId: 42 });
+
+    expect(of("diskData")).toEqual([]);
+    expect(of("error")).toEqual([{ type: "error", message: "Drive 2 holds no disk.", requestId: 42 }]);
+  });
+
+  it("says so for a machine with no floppy drives", () => {
+    send({ type: "loadMachine", configJson: trs80 });
+    events = [];
+
+    send({ type: "diskSave", drive: 0, requestId: 43 });
+
+    expect(of("error")).toEqual([{ type: "error", message: "This machine has no floppy drives.", requestId: 43 }]);
   });
 });

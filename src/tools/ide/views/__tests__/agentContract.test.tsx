@@ -1179,6 +1179,60 @@ runAgentContracts({
           expect(useDiskStore.getState().drives[0]!.fileName).toBeNull();
         },
       },
+      {
+        // What a program wrote to a disk left with the disk: no tool, and no button, gave the disk back.
+        name: "gives a drive's disk back as the file it is now, with what was written to it",
+        input: { op: "save", drive: 0 },
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1-ei" })).toMatchObject({ ok: true });
+          // One track of ten sectors, small enough to come back inline.
+          expect(await call("ide_use_disk", { op: "load", drive: 0, file: { name: "work.jv1", base64: base64(new Uint8Array(10 * 256)) } })).toMatchObject({ ok: true });
+          const send = useActionsStore.getState().send!;
+          const poke = (address: number, ...data: number[]) => act(() => send({ type: "debugWriteMemory", address, data }));
+          // A program that loops on itself, so the machine runs without its ROM.
+          poke(0x4000, 0x18, 0xfe);
+          act(() => send({ type: "writeRegister", register: "pc", value: 0x4000 }));
+          poke(0x37e0, 0x01); // drive 0
+          poke(0x37ee, 0x02); // sector 2
+          poke(0x37ec, 0xa8); // WRITE SECTOR
+          // One frame, for the controller to find the sector and ask for its bytes.
+          act(() => {
+            send({ type: "start" });
+            send({ type: "pause" });
+          });
+          for (let byte = 0; byte < 256; byte++) poke(0x37ef, 0xc3);
+        },
+        assert: (outcome) => {
+          const saved = result(outcome);
+          expect(saved).toMatchObject({ drive: 0, name: "work.jv1", size: 2560, downloaded: false });
+          const image = Buffer.from(saved.base64 as string, "base64");
+          expect([...image.subarray(2 * 256, 3 * 256)]).toEqual(new Array(256).fill(0xc3));
+          expect([...image.subarray(0, 2 * 256)]).toEqual(new Array(512).fill(0));
+        },
+      },
+      {
+        name: "saves the disk through the browser's download when asked, as the drive's Download does",
+        input: { op: "save", drive: 0, download: true },
+        arrange: async ({ call }) => {
+          await call("ide_switch_machine", { machine: "trs80-model1-ei" });
+          await call("ide_use_disk", { op: "new" });
+        },
+        assert: (outcome) => {
+          expect(result(outcome)).toMatchObject({ drive: 0, name: "blank-35t.jv1", size: 35 * 10 * 256, downloaded: true });
+          expect(result(outcome)).not.toHaveProperty("base64");
+          expect(downloads.map((download) => download.name)).toEqual(["blank-35t.jv1"]);
+        },
+      },
+      {
+        name: "says so for a drive with no disk, and for a machine with no drives",
+        input: { op: "save", drive: 1 },
+        arrange: async ({ call }) => {
+          // The Altair has no floppy drives.
+          expect(await call("ide_use_disk", { op: "save", drive: 0 })).toEqual({ ok: false, error: { code: "failed", message: "This machine has no floppy drives." } });
+          await call("ide_switch_machine", { machine: "trs80-model1-ei" });
+        },
+        assert: (outcome) => expect(outcome).toEqual({ ok: false, error: { code: "failed", message: "Drive 1 holds no disk." } }),
+      },
     ],
 
     ide_save_state: [

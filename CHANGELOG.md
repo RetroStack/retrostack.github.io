@@ -4527,3 +4527,13 @@ Landed early, as the part needed before Phase 2:
   writes that type. The shared Open, Save and Save As bar offers in
   Save As only the types its tool writes, where it offered every type
   in the registry.
+
+### Phase 16 - Feature completion: chiptune, IDE, logic, GAL and KiCad
+
+- A floppy disk can be taken out of the IDE as a file. What a program
+  wrote to a disk, and every disk made with New Disk, was in the
+  machine and nowhere else: it went when the disk was ejected or the
+  page reloaded. JV1, JV3 and DMK images could each be written out as
+  the file they are, and nothing asked. Each drive has a Download
+  button, which saves the disk as it is now under the name the drive
+  shows. For agents: `ide_use_disk` with `op: "save"`.

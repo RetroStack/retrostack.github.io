@@ -358,6 +358,9 @@ export class EmulatorSession {
       case "frontPanelState":
         // The lamps reach the panel with the frame; this answers whoever asked.
         break;
+      case "diskData":
+        // A drive's disk as a file: it goes to whoever asked for it, and to no panel.
+        break;
 
       default: {
         const unhandled: never = msg;
