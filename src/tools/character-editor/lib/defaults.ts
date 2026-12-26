@@ -4,7 +4,9 @@
  * Built-in character sets for classic retro systems.
  * These are authentic character ROM data from various vintage computers.
  * Data is stored in JSON and imported here with type definitions.
- * Also supports loading character sets from external URLs.
+ * Also loads character sets from further sources: JSON files of this site's
+ * own, listed in `data/externalSources.ts`, which says why they cannot be
+ * anyone else's.
  */
 
 import { createLogger } from "@/core/lib/log";
@@ -147,7 +149,8 @@ export function getBuiltInVersion(id: string): number | null {
 const externalCharsetCache = new Map<string, ChargenSourceData[] | null>();
 
 /**
- * Fetch character sets from a single external URL
+ * Fetch character sets from a single source: a same-origin path, since the
+ * site's content policy refuses a fetch to any other origin.
  * Returns null if fetch fails (does not throw)
  */
 async function fetchExternalCharsets(

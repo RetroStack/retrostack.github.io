@@ -4328,3 +4328,11 @@ Landed early, as the part needed before Phase 2:
   and its five calls are gone (the URL has long been kept by an effect
   of its own), and the image importer names the sheet that was
   chosen, which it kept in a state it never read.
+- The character editor's further set sources are documented as files
+  of this site's own. The pipeline that fetches and seeds them has
+  always been there, with an empty list whose one example was a URL
+  on another site, which the content policy (`connect-src 'self'`)
+  refuses before it is sent. `externalSources.ts` now says a source
+  is a JSON file under `public/`, given as a path from the site's
+  root, and a test seeds one beside the bundled sets and holds every
+  listed URL to such a path.
