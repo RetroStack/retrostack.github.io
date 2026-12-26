@@ -49,6 +49,7 @@ export function PianoKeys({ scale, width = PIANO_KEYS_WIDTH, activePitches, onAu
             aria-hidden={onAudition ? undefined : true}
             tabIndex={onAudition ? undefined : -1}
             onPointerDown={onAudition ? () => onAudition(pitch) : undefined}
+            data-sounding={active ? "true" : undefined}
             style={{ top: pitchToY(pitch, scale), height: scale.keyHeight, width }}
             className={`absolute left-0 flex items-center justify-end pr-1.5 text-[9px] font-mono transition-colors ${
               active

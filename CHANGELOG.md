@@ -4831,3 +4831,10 @@ Landed early, as the part needed before Phase 2:
   output as `converted-<syntax>.asm`. It was paste in and copy out.
   For agents: `asmconv_convert` takes `file`, and
   `asmconv_export_output` is new.
+- Chiptune Studio's voices meter and piano keys follow the song as
+  it plays. The track rail read "0 of 3 voices in use" for every
+  track through a whole song, and no key ever lit: neither was
+  told anything. Each track shows the voices its notes hold at
+  the playing position, and the open clip's keys light with its
+  notes. For agents: `chiptune_get_playback` gives `voices` and
+  `keys`.

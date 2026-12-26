@@ -529,6 +529,48 @@ runAgentContracts({
         },
       },
       {
+        /*
+         * The rail's voices meter and the roll's keys were never told
+         * anything: every track read "0 of 3 voices" through a whole song.
+         */
+        name: "shows what is sounding while it plays: the voices each track holds, and the open clip's keys",
+        input: { action: "play" },
+        arrange: async ({ call }) => {
+          await call("chiptune_set_view", { clipId: "c1" });
+          expect(screen.getAllByLabelText("0 of 3 voices")).toHaveLength(2);
+        },
+        assert: async (_result, { call }) => {
+          // The lead's first note, at the row the song starts on. The drums' pattern is empty.
+          expect(await call("chiptune_get_playback")).toMatchObject({
+            result: {
+              playing: true,
+              voices: [
+                { trackId: "t-ay", inUse: 1 },
+                { trackId: "t-sid", inUse: 0 },
+              ],
+              keys: ["C-4"],
+            },
+          });
+          await waitFor(() => expect(screen.getByLabelText("1 of 3 voices")).toBeInTheDocument());
+          expect(screen.getByRole("button", { name: "Play C-4" })).toHaveAttribute("data-sounding", "true");
+          expect(screen.getByRole("button", { name: "Play E-4" })).not.toHaveAttribute("data-sounding");
+
+          await call("chiptune_transport", { action: "stop" });
+          await waitFor(() => expect(screen.getAllByLabelText("0 of 3 voices")).toHaveLength(2));
+          expect(screen.getByRole("button", { name: "Play C-4" })).not.toHaveAttribute("data-sounding");
+          expect(await call("chiptune_get_playback")).toMatchObject({
+            result: {
+              playing: false,
+              voices: [
+                { trackId: "t-ay", inUse: 0 },
+                { trackId: "t-sid", inUse: 0 },
+              ],
+              keys: [],
+            },
+          });
+        },
+      },
+      {
         // The call used to wait out its time for a song that was never going to start.
         name: "says the browser gave no audio, in the words the page shows",
         input: { action: "play" },
@@ -629,6 +671,12 @@ runAgentContracts({
                 { trackId: "t-ay", level: 0 },
                 { trackId: "t-sid", level: 0 },
               ],
+              // Nothing is held while the song is not playing, though its first row has a note.
+              voices: [
+                { trackId: "t-ay", inUse: 0 },
+                { trackId: "t-sid", inUse: 0 },
+              ],
+              keys: [],
               scope: null,
               quality: "Fast",
               stats: expect.objectContaining({ underruns: 0 }),

@@ -19,6 +19,7 @@ import { ZoomControls } from "@/core/components/ZoomControls";
 import { AudioDebugHud } from "@/tools/chiptune/views/edit/components/AudioDebugHud";
 import { useChiptuneShortcuts } from "@/tools/chiptune/hooks/useChiptuneShortcuts";
 import { usePlayback } from "@/tools/chiptune/hooks/usePlayback";
+import { useSoundingNow } from "@/tools/chiptune/hooks/useSoundingNow";
 import { useSongEditor } from "@/tools/chiptune/hooks/useSongEditor";
 import { readQualityPreference, QUALITY_LABELS } from "@/tools/chiptune/lib/playback/quality";
 import {
@@ -646,6 +647,9 @@ export function Page() {
     [playback],
   );
 
+  // The rail's voices meter and the roll's keys, followed from the playing position.
+  const sounding = useSoundingNow({ song, clipId: selectedClipId, getPositionRow, isPlaying: playback.isPlaying });
+
   /** Save the song as a file, which is the form that survives a cleared browser. */
   const handleSaveFile = useCallback(() => {
     if (!song) return;
@@ -720,6 +724,7 @@ export function Page() {
             tracks={song.tracks}
             selectedTrackId={selectedTrackId}
             laneHeight={DEFAULT_LANE_HEIGHT}
+            voicesInUse={sounding.voicesInUse}
             onSelect={setSelectedTrackId}
             onToggleMute={handleToggleMute}
             onToggleSolo={handleToggleSolo}
@@ -981,6 +986,7 @@ export function Page() {
               defaultLengthRows={defaultNoteLength}
               readOnly={isReadOnly}
               selectedNoteIds={selectedNoteIds}
+              activePitches={sounding.activePitches}
               onSelectNotes={handleSelectNotes}
               onAddNote={handleAddNote}
               onMoveNote={handleMoveNote}

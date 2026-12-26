@@ -58,6 +58,12 @@ release tail is kept, to within a step of the level. Oscillator phase, the noise
 and filter state do not match a from-zero render. Files are the canonical rendition;
 mid-bar playback is a preview.
 
+**The meters that follow the position read the song, not the renderer.** The track rail's
+voices meter and the piano roll's lit keys come from `lib/model/sounding.ts`: the notes the
+arrangement holds at the playing row, with no more voices than a chip has. `useSoundingNow`
+reads the position on every animation frame, as the playhead does, and tells React only
+when what it says has changed. A song that is not playing holds nothing.
+
 ## Chips
 
 Both are driven by **register writes at a 50 Hz engine tick**, the way the hardware was,

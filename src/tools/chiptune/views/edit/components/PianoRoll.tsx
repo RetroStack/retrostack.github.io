@@ -38,6 +38,8 @@ export interface PianoRollProps {
   defaultLengthRows: number;
   readOnly: boolean;
   selectedNoteIds: ReadonlySet<string>;
+  /** The pitches this pattern is playing now, lit on the keyboard. */
+  activePitches?: ReadonlySet<number>;
   onSelectNotes: (ids: string[], additive: boolean) => void;
   onAddNote: (startRow: number, pitch: number, lengthRows: number) => string | undefined;
   onMoveNote: (noteId: string, startRow: number, pitch: number) => void;
@@ -70,6 +72,7 @@ export function PianoRoll({
   defaultLengthRows,
   readOnly,
   selectedNoteIds,
+  activePitches,
   onSelectNotes,
   onAddNote,
   onMoveNote,
@@ -163,7 +166,7 @@ export function PianoRoll({
   return (
     <div ref={scrollRef} className="flex-1 min-h-0 flex overflow-auto bg-retro-dark" data-testid="piano-roll">
       <div className="sticky left-0 z-20">
-        <PianoKeys scale={scale} onAudition={readOnly ? undefined : onAudition} />
+        <PianoKeys scale={scale} activePitches={activePitches} onAudition={readOnly ? undefined : onAudition} />
       </div>
 
       <div

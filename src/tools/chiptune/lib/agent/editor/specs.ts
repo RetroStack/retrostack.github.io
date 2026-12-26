@@ -328,7 +328,8 @@ export const chiptuneAudition = defineAgentTool({
 export const chiptuneGetPlayback = defineAgentTool({
   name: "chiptune_get_playback",
   title: "Read the playback",
-  description: "Read the transport and meters: playing, looping, position, track levels, the scope and the quality. lastError says why playback stopped by itself.",
+  description:
+    "Read the transport and meters: playing, looping, position, levels, voices in use, scope and quality. lastError says why playback stopped by itself. voices is how many of its chip's three voices each track is holding now, and keys the notes the open clip is playing, as the roll's keyboard lights them.",
   inputSchema: s.object({}),
   effect: "read",
   untrustedOutput: true,

@@ -30,6 +30,8 @@ import { chiptuneGoTo } from "@/tools/chiptune/lib/agent/navigation";
 import { goToBinding } from "@/tools/chiptune/lib/agent/navigation";
 import { ALL_PRESETS, findPreset, presetsForChip } from "@/tools/chiptune/lib/audio/instruments/presets";
 import type { UsePlaybackResult } from "@/tools/chiptune/hooks/usePlayback";
+import { resolveSongTimeline } from "@/tools/chiptune/lib/model/arrangement";
+import { pitchesSoundingAt, voicesInUseAt } from "@/tools/chiptune/lib/model/sounding";
 import type { UseSongEditorResult } from "@/tools/chiptune/hooks/useSongEditor";
 import { ZOOM_LEVELS } from "@/tools/chiptune/lib/arrangementGeometry";
 import { SNAP_DIVISIONS } from "@/tools/chiptune/lib/clipDrag";
@@ -563,8 +565,13 @@ export function useEditorAgentTools(state: EditorAgentState): void {
       chiptune_get_playback: () => {
         const current = song();
         const { playback } = latest.current;
-        const position = Math.floor(playback.frameToRow(playback.getPositionFrame()));
+        const row = playback.frameToRow(playback.getPositionFrame());
+        const position = Math.floor(row);
         const peaks = playback.getTrackPeaks();
+        // What the rail's voices meter and the roll's lit keys show: nothing is held while the song is not playing.
+        const timeline = playback.isPlaying ? resolveSongTimeline(current) : null;
+        const inUse = timeline ? voicesInUseAt(current, timeline, row) : {};
+        const keys = timeline ? pitchesSoundingAt(timeline, latest.current.clipLocation?.clip.id ?? null, row) : [];
         return {
           playing: playback.isPlaying,
           loop: playback.loop,
@@ -572,6 +579,8 @@ export function useEditorAgentTools(state: EditorAgentState): void {
           lastError: playback.lastError,
           position: { row: position, at: formatBarBeat(position, current.tempo) },
           levels: current.tracks.map((track, index) => ({ trackId: track.id, level: peaks[index] ?? 0 })),
+          voices: current.tracks.map((track) => ({ trackId: track.id, inUse: inUse[track.id] ?? 0 })),
+          keys: keys.map(midiToName),
           scope: scopeReading(playback.analyser),
           quality: QUALITY_LABELS[latest.current.quality],
           stats: playback.stats,

@@ -258,6 +258,8 @@ type PageFeature =
   | "position-readout"
   | "playhead"
   | "level-meters"
+  | "voices-meter"
+  | "sounding-keys"
   | "scope-signal"
   | "scope-mode-and-colour"
   | "quality-label"
@@ -276,6 +278,8 @@ const FEATURES: AgentCoverageMap<PageFeature, EditorToolName> = {
   "position-readout": { tool: "chiptune_get_playback", op: "position" },
   playhead: { tool: "chiptune_get_playback", op: "position" },
   "level-meters": { tool: "chiptune_get_playback", op: "levels" },
+  "voices-meter": { tool: "chiptune_get_playback", op: "voices" },
+  "sounding-keys": { tool: "chiptune_get_playback", op: "keys" },
   "scope-signal": { tool: "chiptune_get_playback", op: "scope" },
   "scope-mode-and-colour": { excluded: "The scope's own display preferences; chiptune_get_playback reads the signal it draws" },
   "quality-label": { tool: "chiptune_get_playback", op: "quality" },
