@@ -4709,4 +4709,5 @@ Landed early, as the part needed before Phase 2:
   PRG on the C64, a CMD on the Level II TRS-80s, S19 on the SWTPC
   6800, the bytes on the rest). For agents: `ide_export_file` with
   `kind: "binary"` takes `format`, and gives the machine's own
-  kind without it.
+  kind without it. A CMD is saved as `.cmd.bin`: Windows runs a
+  file named `.cmd` as a script.

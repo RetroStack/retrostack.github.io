@@ -31,7 +31,7 @@ describe("the Output panel's binary download", () => {
   it("is offered once a build has succeeded, and names the machine's own kind of file", () => {
     render(<ProblemsPanel />);
 
-    expect(downloadButton()).toHaveTextContent(".CMD");
+    expect(downloadButton()).toHaveTextContent(".CMD.BIN");
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
@@ -42,7 +42,7 @@ describe("the Output panel's binary download", () => {
 
     const items = within(screen.getByRole("menu", { name: "Download the binary as" })).getAllByRole("menuitem");
     expect(items.map((item) => item.textContent)).toEqual([
-      "TRS-80 CMD (.cmd)This machine's own",
+      "TRS-80 CMD (.cmd.bin)This machine's own",
       "Raw Binary (.bin)",
       "Commodore PRG (.prg)",
       "Intel HEX (.hex)",
@@ -56,7 +56,8 @@ describe("the Output panel's binary download", () => {
 
     fireEvent.click(screen.getByRole("menuitem", { name: /TRS-80 CMD/ }));
 
-    expect(await saved()).toEqual([{ name: "trs80-model1.cmd", bytes: [0x01, 0x05, 0x00, 0x70, 0xc3, 0x00, 0x70, 0x02, 0x02, 0x00, 0x70] }]);
+    // Not .cmd: Windows runs a file of that name as a script.
+    expect(await saved()).toEqual([{ name: "trs80-model1.cmd.bin", bytes: [0x01, 0x05, 0x00, 0x70, 0xc3, 0x00, 0x70, 0x02, 0x02, 0x00, 0x70] }]);
     expect(screen.queryByRole("menu")).toBeNull();
 
     fireEvent.click(downloadButton());

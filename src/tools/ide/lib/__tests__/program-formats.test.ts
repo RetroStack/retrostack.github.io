@@ -29,9 +29,30 @@ const TWO = { origin: 0x7000, segments: [{ address: 0x7000, bytes: bytes(0xc3, 0
 describe("the formats a program can be downloaded in", () => {
   it("are the raw bytes, a C64 PRG, a TRS-80 CMD, Intel HEX and Motorola S19", () => {
     expect(PROGRAM_FORMAT_IDS).toEqual(["bin", "prg", "cmd", "hex", "s19"]);
-    expect(PROGRAM_FORMAT_IDS.map((id) => PROGRAM_FORMATS[id].extension)).toEqual(["bin", "prg", "cmd", "hex", "s19"]);
+    expect(PROGRAM_FORMAT_IDS.map((id) => PROGRAM_FORMATS[id].extension)).toEqual(["bin", "prg", "cmd.bin", "hex", "s19"]);
     // The two that are text can be read as they are.
     expect(PROGRAM_FORMAT_IDS.filter((id) => PROGRAM_FORMATS[id].text)).toEqual(["hex", "s19"]);
+  });
+});
+
+/*
+ * A TRS-80 load module is called a CMD file, and on a TRS-80 its name ends
+ * /CMD. Saved from a browser as name.cmd it is, to Windows, a script: opened
+ * there it is run by the command interpreter, a line at a time, and what a
+ * program's bytes are is up to whoever wrote the program, which may have
+ * come by a shared link. It is saved under a name Windows does not run.
+ */
+describe("the name a program is saved under", () => {
+  /** The endings Windows runs when a file is opened. */
+  const RUN_BY_WINDOWS = ["cmd", "bat", "com", "exe", "scr", "pif", "msi", "msp", "cpl", "hta", "lnk", "reg", "vbs", "vbe", "js", "jse", "wsf", "wsh", "ps1", "jar"];
+
+  it.each(PROGRAM_FORMAT_IDS.map((id) => [id, PROGRAM_FORMATS[id].extension] as const))("ends, for %s, in something Windows does not run: .%s", (_id, extension) => {
+    expect(RUN_BY_WINDOWS).not.toContain(extension.split(".").at(-1)!.toLowerCase());
+  });
+
+  it("says, for the CMD, why it is not named .cmd and what to do about it", () => {
+    expect(PROGRAM_FORMATS.cmd.extension).toBe("cmd.bin");
+    expect(PROGRAM_FORMATS.cmd.description).toContain("Windows runs a file named .cmd as a script");
   });
 });
 

@@ -14,6 +14,12 @@
  * - Intel HEX and Motorola S19, through the writers the Binary ROM Editor
  *   uses, a record for each stretch at its own address.
  *
+ * No file is saved under a name Windows runs. A TRS-80 load module is a CMD
+ * file, and to Windows a file named .cmd is a script: opened, it is run a
+ * line at a time by the command interpreter. What a program's bytes are is
+ * up to whoever wrote it, and a program may come by a shared link, so a CMD
+ * is saved as .cmd.bin and whoever wants the other name takes the .bin off.
+ *
  * @module tools/ide/lib/program-formats
  */
 
@@ -26,7 +32,14 @@ import type { ProgramFormat } from "@/tools/ide/lib/types/machine-config";
 export const PROGRAM_FORMATS: Record<ProgramFormat, { label: string; extension: string; text: boolean; description: string }> = {
   bin: { label: "Raw Binary", extension: "bin", text: false, description: "the bytes alone from the lowest address, with nothing to say where they load" },
   prg: { label: "Commodore PRG", extension: "prg", text: false, description: "the load address and then the bytes, as a C64 LOADs" },
-  cmd: { label: "TRS-80 CMD", extension: "cmd", text: false, description: "load blocks and the address to start at, as a TRS-80 DOS runs" },
+  cmd: {
+    label: "TRS-80 CMD",
+    // Not "cmd": see below.
+    extension: "cmd.bin",
+    text: false,
+    description:
+      "load blocks and the address to start at, as a TRS-80 DOS runs; saved as .cmd.bin, since Windows runs a file named .cmd as a script: take the .bin off for a TRS-80 or an emulator",
+  },
   hex: { label: "Intel HEX", extension: "hex", text: true, description: "text records with each stretch's address" },
   s19: { label: "Motorola S19", extension: "s19", text: true, description: "S1 text records with each stretch's address, and an S9 with the start" },
 };

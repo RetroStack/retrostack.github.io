@@ -414,7 +414,8 @@ runAgentContracts({
         input: { kind: "binary", format: "cmd" },
         arrange: built(PROGRAM_AT_0100),
         assert: (outcome) => {
-          expect(result(outcome)).toMatchObject({ name: "altair8800.cmd" });
+          // Saved under a name Windows does not run as a script.
+          expect(result(outcome)).toMatchObject({ name: "altair8800.cmd.bin" });
           expect([...Buffer.from(result(outcome).base64, "base64")]).toEqual([0x01, 0x05, 0x00, 0x01, 0x3e, 0x42, 0x76, 0x02, 0x02, 0x00, 0x01]);
         },
       },
@@ -449,7 +450,7 @@ runAgentContracts({
           built("    ORG 7000H\n    RET\n")();
         },
         assert: (outcome) => {
-          expect(result(outcome)).toMatchObject({ name: "trs80-model1.cmd" });
+          expect(result(outcome)).toMatchObject({ name: "trs80-model1.cmd.bin" });
           expect([...Buffer.from(result(outcome).base64, "base64")]).toEqual([0x01, 0x03, 0x00, 0x70, 0xc9, 0x02, 0x02, 0x00, 0x70]);
         },
       },

@@ -265,7 +265,7 @@ describe("downloading", () => {
 
     expect(downloadBuiltBinary()).toBe(true);
 
-    expect(downloadBinary).toHaveBeenCalledWith(new Uint8Array([0x01, 0x05, 0x00, 0x70, 0xc3, 0x00, 0x70, 0x02, 0x02, 0x00, 0x70]), `${MACHINE}.cmd`);
+    expect(downloadBinary).toHaveBeenCalledWith(new Uint8Array([0x01, 0x05, 0x00, 0x70, 0xc3, 0x00, 0x70, 0x02, 0x02, 0x00, 0x70]), `${MACHINE}.cmd.bin`);
   });
 
   it("is another kind when one is asked for, named for it", () => {
