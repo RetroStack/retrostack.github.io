@@ -215,6 +215,18 @@ describe("calculateSlotBlocks", () => {
 describe("calculatePageAlignedBlocks", () => {
   const options = { ...getDefaultPageAlignedOptions(), pageSize: 256 };
 
+  it("ends with the padding a minimum size adds, and with none when the image is that large", () => {
+    const padded = calculatePageAlignedBlocks([rom("A", 100)], { ...options, minimumTotalSize: 1024 });
+
+    expect(ranges(padded)).toEqual([
+      [0, 100],
+      [100, 256],
+      [256, 1024],
+    ]);
+    expect(padded[2]).toMatchObject({ label: "Padding", isFiller: true, rom: null, size: 768 });
+    expect(calculatePageAlignedBlocks([rom("A", 100)], { ...options, minimumTotalSize: 256 })).toHaveLength(2);
+  });
+
   it("returns nothing for an empty selection", () => {
     expect(calculatePageAlignedBlocks([], options)).toEqual([]);
   });

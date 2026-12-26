@@ -130,6 +130,16 @@ export function generateSlotBinary(
   return output;
 }
 
+/** The size of the ROMs laid out each from a page boundary: every ROM rounded up to whole pages. */
+export function pageAlignedSize(roms: readonly RomEntry[], pageSize: number): number {
+  let total = 0;
+  for (const rom of roms) {
+    const remainder = rom.size % pageSize;
+    total += remainder === 0 ? rom.size : rom.size + (pageSize - remainder);
+  }
+  return total;
+}
+
 /**
  * Generate binary using Page-Aligned mode - align ROMs to page boundaries
  */
@@ -144,15 +154,10 @@ export function generatePageAlignedBinary(
 
   const pageSize = options.pageSize;
 
-  // Calculate total size with page alignment
-  let totalSize = 0;
-  for (const rom of roms) {
-    const remainder = rom.size % pageSize;
-    const alignedSize = remainder === 0 ? rom.size : rom.size + (pageSize - remainder);
-    totalSize += alignedSize;
-  }
-
-  const output = new Uint8Array(totalSize);
+  // Every ROM on its pages, and then the filler up to the smallest size the
+  // image may be. The minimum was carried by links and set by agents, and the
+  // image came out at the size its pages gave it all the same.
+  const output = new Uint8Array(Math.max(pageAlignedSize(roms, pageSize), options.minimumTotalSize ?? 0));
   output.fill(options.fillerByte);
 
   let offset = 0;
@@ -528,15 +533,8 @@ export function calculateTotalSizeByMode(
     case "slot":
       return layoutOptions.slotSize * calculateSlotCount(roms.length, layoutOptions);
 
-    case "page-aligned": {
-      const pageSize = layoutOptions.pageSize;
-      let total = 0;
-      for (const rom of roms) {
-        const remainder = rom.size % pageSize;
-        total += remainder === 0 ? rom.size : rom.size + (pageSize - remainder);
-      }
-      return total;
-    }
+    case "page-aligned":
+      return Math.max(pageAlignedSize(roms, layoutOptions.pageSize), layoutOptions.minimumTotalSize ?? 0);
 
     case "banked": {
       const bankCount = calculateSlotCount(roms.length, {

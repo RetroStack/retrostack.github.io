@@ -213,6 +213,22 @@ runAgentContracts({
         },
       },
       {
+        // Both were taken and then ignored: the file came out at 64 bytes, and no address showed anywhere.
+        name: "pads a page-aligned image to its minimum size, and counts the map from its base address",
+        input: { layout: { mode: "page-aligned", pageSize: 32, minimumTotalSize: 1024, baseAddress: 0xc000, fillerByte: 0xff } },
+        arrange: choosing("a", "b"),
+        assert: async (outcome, { call }) => {
+          expect(outcome).toMatchObject({ ok: true, result: { fileSize: 1024 } });
+          expect(resultOf<{ addressMap: { label: string; start: number; end: number }[] }>(outcome).addressMap.map((row) => [row.label, row.start, row.end])).toEqual([
+            ["Alpha", 0xc000, 0xc01f],
+            ["Beta", 0xc020, 0xc02f],
+            ["Page Padding", 0xc030, 0xc03f],
+            ["Padding", 0xc040, 0xc3ff],
+          ]);
+          expect(await call("romexport_export_roms", {})).toMatchObject({ ok: true, result: { size: 1024 } });
+        },
+      },
+      {
         name: "refuses a field another layout has",
         input: { layout: { mode: "pack", bankSize: 1024 } },
         arrange: choosing("a", "b"),

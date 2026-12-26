@@ -208,6 +208,22 @@ export function calculatePageAlignedBlocks(
     }
   }
 
+  // What a minimum size adds after the last page.
+  const minimum = options.minimumTotalSize ?? 0;
+  if (minimum > currentAddress) {
+    blocks.push({
+      rom: null,
+      isFiller: true,
+      startAddress: currentAddress,
+      endAddress: minimum,
+      color: "#374151", // gray-700
+      label: "Padding",
+      size: minimum - currentAddress,
+      selectionIndex: -1,
+      romIndex: -1,
+    });
+  }
+
   return blocks;
 }
 

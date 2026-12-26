@@ -115,7 +115,8 @@ describe("the ROM export options", () => {
     const hints = panels.reduce((count, name) => count + (source(name).match(/<HelpHint\b/g)?.length ?? 0), 0);
 
     expect(pasted).toEqual([]);
-    expect(hints).toBe(18);
+    // Eighteen, and Page-Aligned's Minimum Size.
+    expect(hints).toBe(19);
   });
 
   it("name each hint for the option it is beside, and a tap on one beside a switch does not flip the switch", () => {

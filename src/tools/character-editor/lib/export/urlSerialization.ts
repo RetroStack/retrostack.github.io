@@ -407,7 +407,8 @@ function deserializeLayoutOptions(data: Record<string, unknown>): LayoutOptions 
   const fillerByte = clampInt(data[LAYOUT_KEYS.fillerByte], 0, 255, 0);
   // A size a link gives is held to a byte at least; one it gives as no number is the mode's own.
   const size = (key: string, fallback: number) => clampInt(data[key], 1, MAX_LAYOUT_SIZE, fallback);
-  const baseAddress = data[LAYOUT_KEYS.baseAddress] as number | undefined;
+  // An address a link gives is held to 32 bits; one it gives as no number is none.
+  const baseAddress = optionalClampInt(data[LAYOUT_KEYS.baseAddress], 0, 0xffffffff);
 
   switch (mode) {
     case "pack":
@@ -434,7 +435,8 @@ function deserializeLayoutOptions(data: Record<string, unknown>): LayoutOptions 
         pageSize: size(LAYOUT_KEYS.pageSize, getDefaultPageAlignedOptions().pageSize),
         fillerByte,
         baseAddress,
-        minimumTotalSize: data[LAYOUT_KEYS.minimumTotalSize] as number | undefined,
+        // The size of an allocation, once the image is built: held to what a padded pack may be.
+        minimumTotalSize: optionalClampInt(data[LAYOUT_KEYS.minimumTotalSize], 1, MAX_PAD_TO_SIZE),
       };
 
     case "banked":

@@ -157,6 +157,37 @@ describe("generatePageAlignedBinary", () => {
   });
 });
 
+/*
+ * A page-aligned layout has a smallest size for the image. A link carries it
+ * and an agent can set it, and nothing read it: the image came out at the
+ * size its pages gave it, whatever the minimum.
+ */
+describe("a page-aligned image's minimum size", () => {
+  const rom = () => createMockRomEntry("0", "ROM0", 1, 8, 8, 0); // 8 bytes
+  const aligned: PageAlignedLayoutOptions = { mode: "page-aligned", pageSize: 16, fillerByte: 0xea };
+
+  it("pads the end of the image up to it with the filler byte", () => {
+    const result = generatePageAlignedBinary([rom()], defaultBinaryOptions, { ...aligned, minimumTotalSize: 8192 });
+
+    expect(result).toHaveLength(8192);
+    expect([...result.subarray(0, 8)]).toEqual([...generatePackBinary([rom()], defaultBinaryOptions)]);
+    expect(result.subarray(8).every((byte) => byte === 0xea)).toBe(true);
+  });
+
+  it("changes nothing of an image that is already that large", () => {
+    const result = generatePageAlignedBinary([rom()], defaultBinaryOptions, { ...aligned, minimumTotalSize: 16 });
+
+    expect(result).toHaveLength(16);
+    expect([...generatePageAlignedBinary([rom()], defaultBinaryOptions, { ...aligned, minimumTotalSize: 4 })]).toEqual([...generatePageAlignedBinary([rom()], defaultBinaryOptions, aligned)]);
+  });
+
+  it("is the size the wizard gives for the file", () => {
+    expect(calculateTotalSizeByMode([rom()], { ...aligned, minimumTotalSize: 8192 })).toBe(8192);
+    expect(calculateTotalSizeByMode([rom()], { ...aligned, minimumTotalSize: 4 })).toBe(16);
+    expect(calculateTotalSizeByMode([rom()], aligned)).toBe(16);
+  });
+});
+
 describe("generateBankedBinary", () => {
   it("should return empty array for no ROMs", () => {
     const options: BankedLayoutOptions = {

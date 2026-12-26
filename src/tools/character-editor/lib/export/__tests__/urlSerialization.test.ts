@@ -755,6 +755,22 @@ describe("values arriving through the URL hash", () => {
     return deserializeFormatOptionsFromObject({ ...serialized, po }) as PngFormatOptions;
   }
 
+  // Neither was read by anything, so neither was checked. Both are now: one is the size of an allocation.
+  it("holds a link's minimum size and base address to what an image and an address can be", () => {
+    const binary: BinaryFormatOptions = { format: "binary", padding: "right", bitDirection: "msb", byteOrder: "big", layoutOptions: getDefaultLayoutOptions("page-aligned") };
+    const from = (layout: Record<string, unknown>) => {
+      const serialized = serializeFormatOptionsToObject(binary);
+      const lo = { ...((serialized.lo as Record<string, unknown>) ?? {}), ...layout };
+      return (deserializeFormatOptionsFromObject({ ...serialized, lo }) as BinaryFormatOptions).layoutOptions;
+    };
+
+    expect(from({ mts: 4096, ba: 0xc000 })).toMatchObject({ mode: "page-aligned", minimumTotalSize: 4096, baseAddress: 0xc000 });
+    expect(from({ mts: 1e15, ba: 1e15 })).toMatchObject({ minimumTotalSize: 64 * 1024 * 1024, baseAddress: 0xffffffff });
+    expect(from({ mts: -5, ba: -5 })).toMatchObject({ minimumTotalSize: 1, baseAddress: 0 });
+    const garbled = from({ mts: "big", ba: { toString: () => "1" } });
+    expect([garbled.mode === "page-aligned" && garbled.minimumTotalSize, garbled.mode === "page-aligned" && garbled.baseAddress]).toEqual([undefined, undefined]);
+  });
+
   it("clamps a zero or negative column count so the PNG grid loop terminates", () => {
     expect(pngWith({ c: 0 }).pngOptions.columns).toBeGreaterThanOrEqual(1);
     expect(pngWith({ c: -7 }).pngOptions.columns).toBeGreaterThanOrEqual(1);

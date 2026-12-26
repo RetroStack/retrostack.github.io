@@ -8,6 +8,7 @@ import { FILLER_BYTE_PRESETS } from "@/tools/character-editor/lib/export/multi";
 import { BANK_SIZE_PRESETS, BANK_HEADER_FORMAT_PRESETS } from "@/tools/character-editor/lib/export/multiTypes";
 import { validateBankedOptions } from "@/tools/character-editor/lib/export/multiValidation";
 import { HelpHint } from "@/tools/character-editor/views/rom-export/components/HelpHint";
+import { BaseAddressField } from "@/tools/character-editor/views/rom-export/components/BaseAddressField";
 
 interface BankedOptionsProps {
   options: BankedLayoutOptions;
@@ -127,6 +128,9 @@ export function BankedOptions({ options, onOptionsChange, roms }: BankedOptionsP
           ariaLabel="Header format"
         />
       </div>
+
+      {/* Base Address: for the last step's address map */}
+      <BaseAddressField value={options.baseAddress} onChange={(baseAddress) => onOptionsChange({ ...options, baseAddress })} />
 
       {/* Addressing Direction */}
       <div>

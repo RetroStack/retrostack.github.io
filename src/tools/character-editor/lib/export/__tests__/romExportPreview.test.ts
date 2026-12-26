@@ -98,6 +98,26 @@ describe("addressMap", () => {
     ]);
   });
 
+  /*
+   * Four layouts take a base address, "for display". A link carries it and an
+   * agent can set it, and nothing displayed it.
+   */
+  it("starts at the layout's base address, where it has one", () => {
+    const at = (layoutOptions: object) => addressMap([rom("a"), rom("b", 1)], sets, { ...BINARY, layoutOptions } as BinaryFormatOptions)!.map((row) => [row.start, row.end]);
+
+    expect(at({ ...getDefaultLayoutOptions("slot"), slotSize: 64, baseAddress: 0xc000 })).toEqual([
+      [0xc000, 0xc01f],
+      [0xc020, 0xc03f],
+      [0xc040, 0xc04f],
+      [0xc050, 0xc07f],
+    ]);
+    expect(at({ ...getDefaultLayoutOptions("page-aligned"), pageSize: 32, baseAddress: 0x8000 })[0]).toEqual([0x8000, 0x801f]);
+    expect(at({ ...getDefaultLayoutOptions("banked"), bankSize: 64, headerFormat: "none", baseAddress: 0x4000 })[0]).toEqual([0x4000, 0x401f]);
+    expect(addressMap([rom("a")], sets, { ...BINARY, layoutOptions: { mode: "mirrored", targetSize: 64, baseAddress: 0xe000 } } as BinaryFormatOptions)!.map((row) => row.start)).toEqual([0xe000, 0xe020]);
+    // A layout with none starts at the file's first byte.
+    expect(at(getDefaultLayoutOptions("pack"))[0]).toEqual([0, 31]);
+  });
+
   // Each is a row on the last step and a row told to an agent: neither is without end, nor two million long.
   it("stays a few rows for a set of no characters, and for one character mirrored into megabytes", () => {
     const more = new Map(sets).set("none", createMockCharacterSet({ metadata: { name: "None" }, characterCount: 0 })).set("one", createMockCharacterSet({ metadata: { name: "One" }, characterCount: 1 }));

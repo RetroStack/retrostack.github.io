@@ -4246,3 +4246,16 @@ Landed early, as the part needed before Phase 2:
     routine that draws the PNG. The picture's address is released
     when another preview takes its place and when the step is left.
   - The zips several ROMs are saved as list their files.
+- Two ROM Export layout options do what they say. A page-aligned
+  image's minimum size and a layout's base address were carried by
+  links and could be set by an agent, and nothing read either: the
+  image came out at the size its pages gave it, and no address was
+  shown anywhere.
+  - A page-aligned image is padded at its end with the filler byte
+    up to its minimum size; the size the wizard gives and the address
+    map follow. The Page-Aligned panel has a Minimum Size list.
+  - The last step's address map counts from the base address, which
+    the Slot, Page-Aligned, Banked and Mirrored panels now take in
+    hex. It moves no byte of the file.
+  - A link's minimum size and base address are held to what an image
+    and an address can be, now that they are used.

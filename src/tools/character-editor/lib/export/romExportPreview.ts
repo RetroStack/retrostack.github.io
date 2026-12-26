@@ -101,9 +101,9 @@ export async function buildRomExportPreview(
 /** One run of a binary: a ROM, or what a layout puts around it. */
 export interface AddressMapRow {
   label: string;
-  /** The first byte's offset in the file. */
+  /** The first byte's address: its offset in the file, from the layout's base address where it has one. */
   start: number;
-  /** The last byte's offset in the file. */
+  /** The last byte's address. */
   end: number;
   size: number;
   /** Filler, padding or an empty slot: not a ROM's bytes. */
@@ -114,17 +114,22 @@ export interface AddressMapRow {
 
 /**
  * Where each ROM, and each run of filler, lies in the binary these options
- * build. Null where there is no one binary to map: another format, a split
+ * build, counted from the layout's base address. Null where there is no one
+ * binary to map: another format, a split
  * ROM saved as a zip of its sections, or a layout that cannot be built.
  */
 export function addressMap(roms: readonly WizardRomEntry[], loaded: ReadonlyMap<string, CharacterSet>, formatOptions: FormatOptions): AddressMapRow[] | null {
   if (formatOptions.format !== "binary" || isZippedSplit(formatOptions) || romExportProblem(roms, loaded, formatOptions)) return null;
-  return calculateBlocksByMode(toRomEntries(roms, loaded), formatOptions.layoutOptions).map((block) => {
+  const layout = formatOptions.layoutOptions;
+  // Where the image starts in the machine's memory. It is for display, as the
+  // options say: it moves the map's addresses and no byte of the file.
+  const base = "baseAddress" in layout ? (layout.baseAddress ?? 0) : 0;
+  return calculateBlocksByMode(toRomEntries(roms, loaded), layout).map((block) => {
     const rom = block.isFiller ? undefined : roms[block.romIndex];
     return {
       label: block.label,
-      start: block.startAddress,
-      end: block.endAddress - 1,
+      start: base + block.startAddress,
+      end: base + block.endAddress - 1,
       size: block.size,
       filler: block.isFiller,
       color: rom ? getRomColor(rom.colorIndex).value : block.color,

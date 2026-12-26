@@ -8,6 +8,7 @@ import type { SlotLayoutOptions } from "@/tools/character-editor/lib/export/mult
 import { FILLER_BYTE_PRESETS, generateSlotSizeOptions } from "@/tools/character-editor/lib/export/multi";
 import { validateSlotOptions } from "@/tools/character-editor/lib/export/multiValidation";
 import { HelpHint } from "@/tools/character-editor/views/rom-export/components/HelpHint";
+import { BaseAddressField } from "@/tools/character-editor/views/rom-export/components/BaseAddressField";
 
 interface SlotOptionsProps {
   options: SlotLayoutOptions;
@@ -136,6 +137,9 @@ export function SlotOptions({ options, onOptionsChange, roms }: SlotOptionsProps
           </div>
         </div>
       )}
+
+      {/* Base Address: for the last step's address map */}
+      <BaseAddressField value={options.baseAddress} onChange={(baseAddress) => onOptionsChange({ ...options, baseAddress })} />
 
       {/* Addressing Direction */}
       <div>

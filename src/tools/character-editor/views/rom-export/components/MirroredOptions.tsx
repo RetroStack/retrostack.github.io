@@ -8,6 +8,7 @@ import type { MirroredLayoutOptions } from "@/tools/character-editor/lib/export/
 import { formatByteSize, nextPowerOf2, FILLER_BYTE_PRESETS } from "@/tools/character-editor/lib/export/multi";
 import { validateMirroredOptions } from "@/tools/character-editor/lib/export/multiValidation";
 import { HelpHint } from "@/tools/character-editor/views/rom-export/components/HelpHint";
+import { BaseAddressField } from "@/tools/character-editor/views/rom-export/components/BaseAddressField";
 
 interface MirroredOptionsProps {
   options: MirroredLayoutOptions;
@@ -124,6 +125,9 @@ export function MirroredOptions({ options, onOptionsChange, roms }: MirroredOpti
           />
         </div>
       )}
+
+      {/* Base Address: for the last step's address map */}
+      <BaseAddressField value={options.baseAddress} onChange={(baseAddress) => onOptionsChange({ ...options, baseAddress })} />
 
       {/* Truncate Option */}
       <div>
