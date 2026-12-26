@@ -10,6 +10,7 @@ import { resolvePanel } from "@/tools/ide/components/emulator/panel-registry";
 import DebugControlButtons from "@/tools/ide/components/ui/DebugControlButtons";
 import SmallScreenDock from "@/tools/ide/components/layout/SmallScreenDock";
 import { useIsSmallScreen } from "@/core/hooks/useMediaQuery";
+import { useDebugPanelInFront } from "@/tools/ide/components/layout/useDebugPanelInFront";
 import AssembleButton from "@/tools/ide/components/ui/AssembleButton";
 import EmulatorControls from "@/tools/ide/components/ui/EmulatorControls";
 import ProblemsPanel from "@/tools/ide/components/ui/ProblemsPanel";
@@ -311,6 +312,8 @@ function DockableLayoutInner(props: DockableLayoutProps) {
    * No amount of styling makes fourteen columns fit a phone.
    */
   const isSmallScreen = useIsSmallScreen();
+  // The small-screen strip keeps a selection of its own, and tells the debugger itself.
+  useDebugPanelInFront(model, !isSmallScreen);
 
   return (
     <MachineProvider value={machineContext}>

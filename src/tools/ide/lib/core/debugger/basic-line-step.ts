@@ -38,3 +38,39 @@ export function runToNextBasicLine({ step, currentLine, lines, interrupted, limi
   const at = currentLine();
   return lines.has(at) ? at : -1;
 }
+
+/**
+ * BASIC line breakpoints: a run stops when the current-line cell comes to
+ * hold a line that has one.
+ *
+ * It stops on arriving at the line, not for as long as the line runs: the
+ * cell holds the same number for every instruction of the line, and a run
+ * resumed from a breakpoint has to get off it.
+ */
+export class BasicLineBreakpoints {
+  private lines: ReadonlySet<number> = new Set();
+  /** What the cell held when it was last looked at. */
+  private last = -1;
+
+  /**
+   * Replace the breakpoints. `current` is what the cell holds now: a line
+   * given a breakpoint while the program is on it does not stop the run until
+   * the program comes back to it.
+   */
+  set(lines: Iterable<number>, current = -1): void {
+    this.lines = new Set(lines);
+    this.last = current;
+  }
+
+  /** Whether there is anything to look for. With none, the cell is not read at all. */
+  get armed(): boolean {
+    return this.lines.size > 0;
+  }
+
+  /** After an instruction, with what the cell holds: the line just arrived on if it has a breakpoint, or null. */
+  arrivedOn(line: number): number | null {
+    if (line === this.last) return null;
+    this.last = line;
+    return this.lines.has(line) ? line : null;
+  }
+}

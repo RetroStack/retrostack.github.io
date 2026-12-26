@@ -274,7 +274,7 @@ Records interrupt-related events (RST, INT, NMI, RETI, RETN instructions) in a c
 
 ### BASIC Debug Panel
 
-When running a BASIC program, this panel shows the BASIC source listing with the currently executing line highlighted. Click on any line number to set a BASIC-level breakpoint. When a BASIC breakpoint is hit, the emulator pauses so you can inspect variables and step through the BASIC program.
+When running a BASIC program, this panel shows the BASIC source listing with the currently executing line highlighted. Click on any line number to set a BASIC-level breakpoint. When a BASIC breakpoint is hit, the emulator pauses so you can inspect variables and step through the BASIC program. While this panel is the one in front, Step (the toolbar's button and F11) runs one BASIC line where it otherwise runs one instruction.
 
 ### BASIC Variables Panel
 

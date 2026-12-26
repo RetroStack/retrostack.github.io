@@ -39,6 +39,7 @@ import { Page as Home } from "@/tools/ide/views/Page";
 
 const mockManifest = (manifestModule as unknown as { manifestSwitch: ManifestSwitch }).manifestSwitch;
 import { useActionsStore } from "@/tools/ide/store/actions-store";
+import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useMachineOptionsStore } from "@/tools/ide/store/machine-options-store";
@@ -413,6 +414,62 @@ describe("keyboard shortcuts", () => {
     });
 
     expect(commandsOf()).toEqual(["step"]);
+  });
+
+  /*
+   * Step is one BASIC line while the BASIC Debug panel is in front. The
+   * toolbar's button had that branch and F11 went straight to the
+   * instruction step; and nothing said which panel was in front, so the
+   * button never took it either.
+   */
+  describe("F11 in a BASIC program", () => {
+    const MAP = [
+      { basicLineNumber: 10, editorLine: 1, memoryAddress: 0x42e9, memorySize: 8 },
+      { basicLineNumber: 20, editorLine: 2, memoryAddress: 0x42f1, memorySize: 8 },
+    ];
+    async function inBasic(panelInFront: string | null) {
+      await renderPage();
+      await waitFor(() => expect(useEditorStore.getState().basicDialect).toBeTruthy());
+      act(() => {
+        useEditorStore.getState().setEditorMode("basic");
+        useDebuggerStore.setState({ basicSourceMap: MAP, activeDebugPanel: panelInFront });
+      });
+      resetWorkerCalls();
+    }
+    afterEach(() => act(() => useDebuggerStore.setState({ basicSourceMap: null, activeDebugPanel: null, basicBreakpoints: [] })));
+
+    it("steps one line while the BASIC Debug panel is in front", async () => {
+      await inBasic("basic-debug");
+
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "F11" }));
+      });
+
+      expect(workerCalls.map((call) => call.args[0])).toEqual([{ type: "stepBasicLine", lineNumberAddress: 0x40a2, lineNumbers: [10, 20] }]);
+    });
+
+    it("steps one instruction while another panel is", async () => {
+      await inBasic(null);
+
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "F11" }));
+      });
+
+      expect(commandsOf()).toEqual(["step"]);
+    });
+
+    // The gutter toggled breakpoints that were sent nowhere.
+    it("tells the machine of a BASIC breakpoint when the gutter sets one, and when it is taken away", async () => {
+      await inBasic(null);
+
+      act(() => useDebuggerStore.getState().toggleBasicBreakpoint(20));
+      act(() => useDebuggerStore.getState().toggleBasicBreakpoint(20));
+
+      expect(workerCalls.map((call) => call.args[0])).toEqual([
+        { type: "setBasicBreakpoints", lineNumberAddress: 0x40a2, lines: [20] },
+        { type: "setBasicBreakpoints", lineNumberAddress: 0x40a2, lines: [] },
+      ]);
+    });
   });
 });
 

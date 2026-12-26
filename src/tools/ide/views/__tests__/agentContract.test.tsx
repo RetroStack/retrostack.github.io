@@ -932,6 +932,38 @@ runAgentContracts({
 
     ide_edit_breakpoints: [
       {
+        /*
+         * A BASIC breakpoint was kept in the page and told to nobody: the
+         * program ran through it. No BASIC ROM is here to run a program, so
+         * this one does what an interpreter does as far as a breakpoint can
+         * see: it puts 10, 20 and 30 in the current-line cell, round and round.
+         */
+        name: "sets a breakpoint on a BASIC line, and a run stops on arriving at it",
+        input: { op: "add", kind: "basic_line", line: 20 },
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1" })).toMatchObject({ ok: true });
+          const send = useActionsStore.getState().send!;
+          const lines = [10, 20, 30].flatMap((line) => [0x21, line, 0x00, 0x22, 0xa2, 0x40]);
+          act(() => {
+            send({ type: "debugWriteMemory", address: 0x40a2, data: [0xff, 0xff] });
+            send({ type: "debugWriteMemory", address: 0x4200, data: [...lines, 0x18, 0x100 - (lines.length + 2)] });
+            send({ type: "writeRegister", register: "pc", value: 0x4200 });
+          });
+        },
+        assert: async (outcome, { call }) => {
+          expect(result(outcome)).toEqual({ basicBreakpoints: [20] });
+
+          act(() => useActionsStore.getState().send!({ type: "start" }));
+
+          await waitFor(() => expect(emulator().runState).toBe("paused"));
+          expect(result(await call("ide_get_debugger", {})).basic).toMatchObject({ line: 20, breakpoints: [20] });
+          // Taken away again, the program runs through the line.
+          expect(result(await call("ide_edit_breakpoints", { op: "remove", kind: "basic_line", line: 20 }))).toEqual({ basicBreakpoints: [] });
+          act(() => useActionsStore.getState().send!({ type: "start" }));
+          expect(emulator().runState).toBe("running");
+        },
+      },
+      {
         name: "adds an address breakpoint the machine stops at",
         input: { op: "add", kind: "address", address: 2 },
         arrange: built(PROGRAM),

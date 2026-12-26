@@ -31,6 +31,7 @@ import { useTabList } from "@/core/hooks/useTabList";
 import { PANEL_IDS, PANEL_LABELS, DEBUG_PANEL_IDS } from "@/tools/ide/lib/default-layout";
 import DebugControlButtons from "@/tools/ide/components/ui/DebugControlButtons";
 import { useLayoutStore } from "@/tools/ide/store/layout-store";
+import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import AssembleButton from "@/tools/ide/components/ui/AssembleButton";
 import EmulatorControls from "@/tools/ide/components/ui/EmulatorControls";
 
@@ -76,6 +77,11 @@ export default function SmallScreenDock({ model, renderPanel }: SmallScreenDockP
     stripRef.current
       ?.querySelector('[aria-selected="true"]')
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [activeId]);
+
+  // Step is one BASIC line while the BASIC Debug panel is the one shown: this strip is what knows.
+  useEffect(() => {
+    useDebuggerStore.getState().setActiveDebugPanel(activeId === PANEL_IDS.BASIC_DEBUG ? activeId : null);
   }, [activeId]);
 
   const isDebugPanel = (DEBUG_PANEL_IDS as readonly string[]).includes(activeId);

@@ -80,6 +80,8 @@ export type WorkerCommand =
   // BASIC debugging
   /** Run to the program's next line: the cell the interpreter keeps the current line's number in, and the program's line numbers. */
   | { type: "stepBasicLine"; lineNumberAddress: number; lineNumbers: number[] }
+  /** The BASIC lines a run stops on, and the cell the interpreter keeps the current line's number in. An empty list takes them away. */
+  | { type: "setBasicBreakpoints"; lineNumberAddress: number; lines: number[] }
   | ({ type: "readBasicVariables"; varStartAddress: number; varEndAddress: number } & Requested)
   // Watch expressions
   | ({ type: "evalWatchExpressions"; expressions: { id: string; expr: string }[] } & Requested)

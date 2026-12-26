@@ -1569,3 +1569,73 @@ describe("a disk the machine holds can be taken out as a file", () => {
     expect(of("error")).toEqual([{ type: "error", message: "This machine has no floppy drives.", requestId: 43 }]);
   });
 });
+
+/*
+ * A BASIC breakpoint is on a line number, and the interpreter keeps the
+ * number of the line it is running in a cell of its own. The machine was
+ * never told of one. This program is no BASIC: it puts 10, 20 and 30 in the
+ * Level II cell (40A2H) in turn and starts over, which is all a run sees of
+ * an interpreter going from line to line.
+ */
+describe("BASIC line breakpoints stop a run", () => {
+  const CELL = 0x40a2;
+  const PROGRAM = 0x4200;
+  // LD HL,n / LD (40A2H),HL for 10, 20 and 30, then JR back to the start.
+  const LINES = [10, 20, 30].flatMap((line) => [0x21, line, 0x00, 0x22, 0xa2, 0x40]);
+  const LOOP = [...LINES, 0x18, 0x100 - (LINES.length + 2)];
+
+  function machineRunningLines() {
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeMemory", address: CELL, data: [0xff, 0xff] });
+    send({ type: "writeMemory", address: PROGRAM, data: LOOP });
+    send({ type: "writeRegister", register: "pc", value: PROGRAM });
+  }
+  const stops = () => of("basicLinePaused").map((stop) => stop.basicLineNumber);
+
+  it("stops on the line that has one, says which, and pauses as any breakpoint does", () => {
+    machineRunningLines();
+    send({ type: "setBasicBreakpoints", lineNumberAddress: CELL, lines: [20] });
+    events = [];
+
+    send({ type: "start" });
+
+    expect(stops()).toEqual([20]);
+    expect(of("paused").map((pause) => pause.reason)).toEqual(["breakpoint"]);
+    // Just past the instruction that put 20 in the cell.
+    expect(of("basicLinePaused")[0]!.address).toBe(PROGRAM + 12);
+  });
+
+  it("runs on from it, to the next line that has one, and round to the first again", () => {
+    machineRunningLines();
+    send({ type: "setBasicBreakpoints", lineNumberAddress: CELL, lines: [20, 30] });
+    events = [];
+
+    send({ type: "start" });
+    send({ type: "start" });
+    send({ type: "start" });
+
+    expect(stops()).toEqual([20, 30, 20]);
+  });
+
+  it("stops on nothing once they are taken away", () => {
+    machineRunningLines();
+    send({ type: "setBasicBreakpoints", lineNumberAddress: CELL, lines: [20] });
+    send({ type: "setBasicBreakpoints", lineNumberAddress: CELL, lines: [] });
+    events = [];
+
+    runOneFrame();
+
+    expect(stops()).toEqual([]);
+  });
+
+  it("does not survive a machine load", () => {
+    machineRunningLines();
+    send({ type: "setBasicBreakpoints", lineNumberAddress: CELL, lines: [20] });
+    machineRunningLines();
+    events = [];
+
+    runOneFrame();
+
+    expect(stops()).toEqual([]);
+  });
+});

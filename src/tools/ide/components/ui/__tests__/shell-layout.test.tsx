@@ -13,6 +13,7 @@ import { Model } from "flexlayout-react";
 import { useLayoutStore } from "@/tools/ide/store/layout-store";
 import { defaultLayoutJson, PANEL_IDS, PANEL_LABELS } from "@/tools/ide/lib/default-layout";
 import { useProjectStore } from "@/tools/ide/store/project-store";
+import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { registerAllUiPlugins } from "@/tools/ide/components/emulator/register-ui-plugins";
@@ -62,6 +63,23 @@ describe("SmallScreenDock", () => {
     // The panel shown is the selected tab's, and is named by it.
     const panel = screen.getByRole("tabpanel", { name: tabs[1].textContent! });
     expect(tabs[1]).toHaveAttribute("aria-controls", panel.id);
+  });
+
+  // Step is one BASIC line while the BASIC Debug panel is in front; here the strip is what says which panel that is.
+  it("tells the debugger when the BASIC Debug panel is the one shown, and when it no longer is", () => {
+    const model = Model.fromJson(defaultLayoutJson);
+    render(<SmallScreenDock model={model} renderPanel={renderPanel} />);
+    act(() => {
+      useLayoutStore.setState({ model });
+      useLayoutStore.getState().showPanelGroup("basic", [PANEL_IDS.BASIC_DEBUG]);
+    });
+    expect(useDebuggerStore.getState().activeDebugPanel).toBeNull();
+
+    fireEvent.click(screen.getByRole("tab", { name: PANEL_LABELS[PANEL_IDS.BASIC_DEBUG] }));
+    expect(useDebuggerStore.getState().activeDebugPanel).toBe(PANEL_IDS.BASIC_DEBUG);
+
+    fireEvent.click(screen.getByRole("tab", { name: PANEL_LABELS[PANEL_IDS.EDITOR] }));
+    expect(useDebuggerStore.getState().activeDebugPanel).toBeNull();
   });
 
   it("shows one panel at a time", () => {

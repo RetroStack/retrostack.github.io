@@ -11,7 +11,7 @@ import { StepIntoIcon } from "./icons/StepIntoIcon";
 import { StepOverIcon } from "./icons/StepOverIcon";
 import { StepOutIcon } from "./icons/StepOutIcon";
 import { TrackPCIcon } from "./icons/TrackPCIcon";
-import { basicStepCommand } from "@/tools/ide/lib/basic-step";
+import { basicStepInFront } from "@/tools/ide/lib/basic-step";
 import { useIsMac } from "@/core/hooks/useKeyboardShortcuts";
 import { shortcutLabel } from "@/tools/ide/lib/shortcuts";
 
@@ -22,7 +22,6 @@ export default function DebugControlButtons() {
   const setTrackPC = useDebuggerStore((s) => s.setTrackPC);
   const activeDebugPanel = useDebuggerStore((s) => s.activeDebugPanel);
   const editorMode = useEditorStore((s) => s.editorMode);
-  const basicDialect = useEditorStore((s) => s.basicDialect);
   const onMac = useIsMac();
 
   const isRunning = runState === "running";
@@ -30,15 +29,10 @@ export default function DebugControlButtons() {
 
   /** Context-aware step: BASIC line step when BASIC debug panel is active */
   const handleStep = useCallback(() => {
-    if (isBasicDebugActive && send) {
-      const command = basicStepCommand(basicDialect, useDebuggerStore.getState().basicSourceMap);
-      if (command) {
-        send(command);
-        return;
-      }
-    }
-    onStep?.();
-  }, [isBasicDebugActive, send, basicDialect, onStep]);
+    const basicStep = send ? basicStepInFront() : null;
+    if (basicStep) send!(basicStep);
+    else onStep?.();
+  }, [send, onStep]);
 
   return (
     <div className="flex items-center gap-0.5" onDoubleClick={(e) => e.stopPropagation()}>

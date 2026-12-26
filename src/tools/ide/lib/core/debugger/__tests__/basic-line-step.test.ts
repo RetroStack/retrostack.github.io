@@ -8,11 +8,56 @@
  */
 import { basicStepCommand } from "@/tools/ide/lib/basic-step";
 import { getDialect } from "@/tools/ide/lib/core/basic/dialects";
-import { runToNextBasicLine } from "@/tools/ide/lib/core/debugger/basic-line-step";
+import { BasicLineBreakpoints, runToNextBasicLine } from "@/tools/ide/lib/core/debugger/basic-line-step";
 import { Trs80TestHarness } from "@/tools/ide/testing/trs80-harness";
 import { romsPresent } from "@/tools/ide/testing/roms";
 
 const HAS_ROMS = romsPresent("trs80-level2-basic.rom");
+
+/*
+ * The BASIC Debug panel's gutter toggled breakpoints that nothing sent to
+ * the machine and nothing checked. A run stops when the interpreter's
+ * current-line cell comes to hold a line that has one.
+ */
+describe("BASIC line breakpoints", () => {
+  /** The lines the run stopped on, given what the cell held after each instruction. */
+  function stops(breaks: BasicLineBreakpoints, cell: number[]): number[] {
+    return cell.map((line) => breaks.arrivedOn(line)).filter((line): line is number => line !== null);
+  }
+
+  it("stop a run on arriving at the line, once for as long as the line runs", () => {
+    const breaks = new BasicLineBreakpoints();
+    breaks.set([20]);
+
+    expect(stops(breaks, [0xffff, 10, 10, 20, 20, 20, 30])).toEqual([20]);
+  });
+
+  it("stop it again each time the program comes back to the line", () => {
+    const breaks = new BasicLineBreakpoints();
+    breaks.set([20]);
+
+    expect(stops(breaks, [10, 20, 30, 10, 20, 30])).toEqual([20, 20]);
+  });
+
+  it("do not stop a run on the line it is resumed from, or on one that was given a breakpoint while it ran", () => {
+    const breaks = new BasicLineBreakpoints();
+    // Paused on 20, and 20 is given a breakpoint: the run goes on from it.
+    breaks.set([20], 20);
+
+    expect(stops(breaks, [20, 20, 30, 20])).toEqual([20]);
+  });
+
+  it("let every line through when there are none, and say so", () => {
+    const breaks = new BasicLineBreakpoints();
+    expect(breaks.armed).toBe(false);
+    breaks.set([20]);
+    expect(breaks.armed).toBe(true);
+    breaks.set([]);
+
+    expect(breaks.armed).toBe(false);
+    expect(stops(breaks, [10, 20, 30])).toEqual([]);
+  });
+});
 
 describe("running to the next line", () => {
   /** An interpreter whose current-line cell takes these values, an instruction each. */

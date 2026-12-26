@@ -4537,3 +4537,11 @@ Landed early, as the part needed before Phase 2:
   the file they are, and nothing asked. Each drive has a Download
   button, which saves the disk as it is now under the name the drive
   shows. For agents: `ide_use_disk` with `op: "save"`.
+- BASIC breakpoints stop a BASIC program, and Step runs a BASIC line.
+  The BASIC Debug panel's gutter toggled breakpoints that were told to
+  nobody: the program ran through them. The machine now stops a run
+  when the interpreter comes to a line that has one, and the panel
+  shows the line. Step was to run one BASIC line while that panel is
+  in front, and nothing ever said which panel was: the toolbar's
+  button stepped an instruction, and F11 never looked. Both run one
+  line now. An agent's `basic_line` breakpoints reach the machine too.

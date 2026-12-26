@@ -141,10 +141,9 @@ describe("DebugControlButtons", () => {
     expect(screen.getByTitle("Step Into (F11)")).toBeInTheDocument();
   });
 
+  // This case took either outcome as a pass, under a dialect id no dialect has: it could not fail.
   it("sends a BASIC line step rather than a CPU step in a BASIC session", () => {
-    // A registered dialect *and* a source map are both required; without
-    // either, the handler falls back to a plain CPU step.
-    useEditorStore.setState({ editorMode: "basic", basicDialect: "trs80-level2" as never });
+    useEditorStore.setState({ editorMode: "basic", basicDialect: "trs80-l2" });
     useDebuggerStore.getState().setActiveDebugPanel("basic-debug");
     useDebuggerStore.getState().setBasicSourceMap([
       { basicLineNumber: 10, editorLine: 1, memoryAddress: 0x4000, memorySize: 8 },
@@ -153,14 +152,22 @@ describe("DebugControlButtons", () => {
 
     fireEvent.click(screen.getByTitle("Step BASIC Line (F11)"));
 
-    if (actions.send.mock.calls.length > 0) {
-      expect(actions.send.mock.calls[0][0]).toMatchObject({ type: "stepBasicLine" });
-      expect(actions.onStep).not.toHaveBeenCalled();
-    } else {
-      // No dialect registered under that id, so the fallback ran - which is
-      // the behaviour the guard exists for.
-      expect(actions.onStep).toHaveBeenCalled();
-    }
+    // The cell Level II keeps its current line in, and the program's lines.
+    expect(actions.send.mock.calls).toEqual([[{ type: "stepBasicLine", lineNumberAddress: 0x40a2, lineNumbers: [10] }]]);
+    expect(actions.onStep).not.toHaveBeenCalled();
+  });
+
+  it("steps an instruction in a BASIC session until the program is in the machine", () => {
+    // No source map: nothing was compiled and loaded, so there are no lines to step between.
+    useEditorStore.setState({ editorMode: "basic", basicDialect: "trs80-l2" });
+    useDebuggerStore.getState().setActiveDebugPanel("basic-debug");
+    useDebuggerStore.getState().setBasicSourceMap(null);
+    render(<DebugControlButtons />);
+
+    fireEvent.click(screen.getByTitle("Step BASIC Line (F11)"));
+
+    expect(actions.send).not.toHaveBeenCalled();
+    expect(actions.onStep).toHaveBeenCalledTimes(1);
   });
 
   it("tracks the PC by default, and can be switched off", () => {

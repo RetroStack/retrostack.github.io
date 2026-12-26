@@ -15,6 +15,7 @@ import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { isHelpKeyTarget, isMachineKey } from "@/tools/ide/lib/shortcuts";
 import { useDebuggerStore, setWriteMemory, setRefreshMemory, setReadMemory } from "@/tools/ide/store/debugger-store";
+import { basicBreakpointsCommand, basicStepInFront } from "@/tools/ide/lib/basic-step";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useDisplayStore } from "@/tools/ide/store/display-store";
 import { useEmulatorWorker } from "@/tools/ide/lib/use-emulator-worker";
@@ -353,6 +354,29 @@ export function Page() {
     return unsub;
   }, [worker]);
 
+  // BASIC line breakpoints, whenever they or the machine's BASIC change. The
+  // BASIC Debug panel's gutter toggled them, and they were sent nowhere.
+  useEffect(() => {
+    let breakpoints = useDebuggerStore.getState().basicBreakpoints;
+    let dialect = useEditorStore.getState().basicDialect;
+    const tell = () => worker.send(basicBreakpointsCommand(dialect, breakpoints));
+    const unsubscribeDebugger = useDebuggerStore.subscribe((state) => {
+      if (state.basicBreakpoints === breakpoints) return;
+      breakpoints = state.basicBreakpoints;
+      tell();
+    });
+    const unsubscribeEditor = useEditorStore.subscribe((state) => {
+      if (state.basicDialect === dialect) return;
+      dialect = state.basicDialect;
+      // Nothing to say of a machine that has no BASIC and had no breakpoints.
+      if (dialect || breakpoints.length > 0) tell();
+    });
+    return () => {
+      unsubscribeDebugger();
+      unsubscribeEditor();
+    };
+  }, [worker]);
+
   // Sync watchpoints to worker
   useEffect(() => {
     let prev = useDebuggerStore.getState().watchpoints;
@@ -437,7 +461,12 @@ export function Page() {
       if (e.key === "F11") {
         claim(e);
         if (e.shiftKey) worker.stepOut();
-        else worker.step();
+        else {
+          // As the toolbar's Step: one BASIC line while the BASIC Debug panel is in front.
+          const basicStep = basicStepInFront();
+          if (basicStep) worker.send(basicStep);
+          else worker.step();
+        }
       }
       if (e.key === "F10") {
         claim(e);

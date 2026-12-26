@@ -233,6 +233,11 @@ function locatePanel(model: Model, id: string): StashedPanel | null {
   };
 }
 
+/** Whether a panel is the selected tab of its tabset: the one of its tabs that is in front. */
+export function isPanelInFront(model: Model, id: string): boolean {
+  return locatePanel(model, id)?.selected ?? false;
+}
+
 /**
  * Hide a panel group, remembering what was open and what the layout looked like.
  *

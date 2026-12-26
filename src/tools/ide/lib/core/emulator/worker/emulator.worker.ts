@@ -15,7 +15,7 @@ import { isOutputProvider } from "@/tools/ide/lib/types/peripheral-port";
 import { cassetteFormatRegistry } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
 import { disassemble } from "@/tools/ide/lib/core/debugger/disassembler";
 import { isCallInstruction, isReturnInstruction, stackAddress } from "@/tools/ide/lib/core/debugger/instruction-utils";
-import { runToNextBasicLine } from "@/tools/ide/lib/core/debugger/basic-line-step";
+import { BasicLineBreakpoints, runToNextBasicLine } from "@/tools/ide/lib/core/debugger/basic-line-step";
 import { evaluateCondition } from "@/tools/ide/lib/core/debugger/condition-eval";
 import { evaluateWatch } from "@/tools/ide/lib/core/debugger/watch-eval";
 import { defaultRegistry } from "@/tools/ide/lib/core/emulator/registry";
@@ -44,6 +44,9 @@ let running = false;
  * breakpoint on it". The second must still stop.
  */
 let pausedAtBreakpoint: number | null = null;
+/** The BASIC lines a run stops on, and the cell the interpreter keeps the current line's number in. */
+const basicBreakpoints = new BasicLineBreakpoints();
+let basicLineCell = 0;
 
 /** The address `handleStart` agreed to let through once. Consumed by the loop. */
 let resumeSkipAddress: number | null = null;
@@ -132,6 +135,8 @@ function resetWorkerStateForMachine(): void {
   // behind, it would arm the resume skip against an address on the new machine.
   pausedAtBreakpoint = null;
   resumeSkipAddress = null;
+  // A line number means nothing to another machine's interpreter, and its cell is somewhere else.
+  basicBreakpoints.set([]);
 
   watchpointAddresses.clear();
   hasWatchpoints = false;
@@ -1089,6 +1094,15 @@ function handleStepBasicLine(cmd: Cmd<"stepBasicLine">) {
   post({ type: "basicLinePaused", basicLineNumber: line, address: cpu.pc });
 }
 
+/** The word in the interpreter's current-line cell, read as the debugger reads: no watchpoint on it is the program's. */
+const currentBasicLine = () => peek(basicLineCell) | (peek(basicLineCell + 1) << 8);
+
+function handleSetBasicBreakpoints(cmd: Cmd<"setBasicBreakpoints">) {
+  basicLineCell = cmd.lineNumberAddress;
+  // The line the program is on now does not stop it: it stops on coming to a line.
+  basicBreakpoints.set(cmd.lines, machine ? currentBasicLine() : -1);
+}
+
 function handleReadBasicVariables(cmd: Cmd<"readBasicVariables">) {
   if (!machine) return;
   const variables = readBasicVariables(peek, cmd.varStartAddress, cmd.varEndAddress);
@@ -1266,6 +1280,7 @@ const handlers: CommandHandlers = {
   removeComponent: handleRemoveComponent,
   loadBasicProgram: handleLoadBasicProgram,
   stepBasicLine: handleStepBasicLine,
+  setBasicBreakpoints: handleSetBasicBreakpoints,
   readBasicVariables: handleReadBasicVariables,
   saveState: handleSaveState,
   loadState: handleLoadState,
@@ -1425,6 +1440,21 @@ function startEmulationLoop() {
     while (cyclesRun < targetCycles && running) {
       // Check watchpoints from previous instruction's memory accesses
       if (stoppedAtWatchpoint()) return;
+
+      // And whether that instruction brought the interpreter to a line with a breakpoint.
+      if (basicBreakpoints.armed) {
+        const line = basicBreakpoints.arrivedOn(currentBasicLine());
+        if (line !== null) {
+          running = false;
+          pausedAtBreakpoint = null;
+          sendFrame();
+          sendDebugInfo();
+          flushExecutionLog();
+          post({ type: "paused", reason: "breakpoint", address: cpu.pc });
+          post({ type: "basicLinePaused", basicLineNumber: line, address: cpu.pc });
+          return;
+        }
+      }
 
       if (hasBreakpoints && cpu.pc === resumeSkipAddress && breakpointsAt.has(cpu.pc)) {
         // The breakpoint the run was resumed from. Let this one instruction

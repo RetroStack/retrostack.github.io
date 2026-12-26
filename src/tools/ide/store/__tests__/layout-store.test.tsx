@@ -2,12 +2,13 @@
  * Layout persistence, and the props DockableLayout hands its panels.
  */
 import "@/tools/ide/testing/dom-setup";
-import { render, screen, act } from "@testing-library/react";
+import { render, renderHook, screen, act } from "@testing-library/react";
 import { memo, useState } from "react";
 import { Model, Actions } from "flexlayout-react";
 import type { IJsonModel } from "flexlayout-react";
 import {
   useLayoutStore,
+  isPanelInFront,
   hydrateLayoutStore,
   resetLayoutHydration,
   GROUP_DEBUG,
@@ -15,6 +16,8 @@ import {
   GROUP_BASIC,
 } from "@/tools/ide/store/layout-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
+import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
+import { useDebugPanelInFront } from "@/tools/ide/components/layout/useDebugPanelInFront";
 import {
   LAYOUT_STORAGE_KEY,
   LAYOUT_VERSION,
@@ -460,5 +463,58 @@ describe("editor mode panel groups", () => {
       ?.getSelectedNode?.()
       ?.getId();
     expect(selected).toBe(PANEL_IDS.EDITOR);
+  });
+});
+
+/*
+ * Step is one BASIC line while the BASIC Debug panel is in front. The
+ * debugger has a place to be told which panel that is, and nothing told it:
+ * it was null from the first render to the last.
+ */
+describe("the debug panel in front", () => {
+  const inFront = () => useDebuggerStore.getState().activeDebugPanel;
+  /** The page's layout watching the store's model, as the docked layout does. */
+  const watch = (watching = true) => renderHook(() => useDebugPanelInFront(useLayoutStore((state) => state.model), watching));
+
+  beforeEach(() => {
+    act(() => useLayoutStore.getState().resetLayout());
+    useDebuggerStore.setState({ activeDebugPanel: null });
+  });
+
+  it("is the BASIC Debug panel while that is the selected tab of its tabset", () => {
+    watch();
+    expect(inFront()).toBeNull();
+
+    act(() => useLayoutStore.getState().showPanelGroup(GROUP_BASIC, BASIC_PANEL_IDS));
+    act(() => useLayoutStore.getState().selectPanel(PANEL_IDS.BASIC_DEBUG));
+
+    expect(isPanelInFront(useLayoutStore.getState().model, PANEL_IDS.BASIC_DEBUG)).toBe(true);
+    expect(inFront()).toBe(PANEL_IDS.BASIC_DEBUG);
+  });
+
+  it("is none once another tab of that tabset is picked, or the panel is hidden", () => {
+    watch();
+    act(() => useLayoutStore.getState().showPanelGroup(GROUP_BASIC, BASIC_PANEL_IDS));
+    act(() => useLayoutStore.getState().selectPanel(PANEL_IDS.BASIC_DEBUG));
+    const tabset = useLayoutStore.getState().model.getNodeById(PANEL_IDS.BASIC_DEBUG)!.getParent()!;
+    const other = tabset.getChildren().find((tab) => tab.getId() !== PANEL_IDS.BASIC_DEBUG)!;
+
+    act(() => useLayoutStore.getState().selectPanel(other.getId()));
+    expect(inFront()).toBeNull();
+
+    act(() => useLayoutStore.getState().selectPanel(PANEL_IDS.BASIC_DEBUG));
+    expect(inFront()).toBe(PANEL_IDS.BASIC_DEBUG);
+    act(() => useLayoutStore.getState().hidePanelGroup(GROUP_BASIC, BASIC_PANEL_IDS));
+    expect(inFront()).toBeNull();
+  });
+
+  // On a small screen the strip of tabs keeps its own selection, and says so itself.
+  it("leaves it to the small-screen strip while that is what is shown", () => {
+    useDebuggerStore.setState({ activeDebugPanel: PANEL_IDS.BASIC_DEBUG });
+    watch(false);
+
+    act(() => useLayoutStore.getState().showPanelGroup(GROUP_BASIC, BASIC_PANEL_IDS));
+
+    expect(inFront()).toBe(PANEL_IDS.BASIC_DEBUG);
   });
 });
