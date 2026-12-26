@@ -16,7 +16,7 @@ type ToolName = SurfaceToolName<typeof AGENT_SURFACES>;
 
 type ConverterAction = ActionsOf<ConverterState>;
 
-type ConverterFeature = "examples" | "copy-output" | "clear-source" | "detect-on-paste" | "status" | "syntax-lists";
+type ConverterFeature = "examples" | "copy-output" | "download-output" | "open-source-file" | "clear-source" | "detect-on-paste" | "status" | "syntax-lists";
 
 const STORE_ACTIONS: AgentCoverageMap<ConverterAction, ToolName> = {
   setInputSource: { tool: "asmconv_convert", op: "source" },
@@ -32,6 +32,8 @@ const STORE_ACTIONS: AgentCoverageMap<ConverterAction, ToolName> = {
 const FEATURES: AgentCoverageMap<ConverterFeature, ToolName> = {
   examples: { tool: "asmconv_load_example" },
   "copy-output": { tool: "asmconv_get_text", op: "output" },
+  "download-output": { tool: "asmconv_export_output" },
+  "open-source-file": { tool: "asmconv_convert", op: "file" },
   "clear-source": { tool: "asmconv_convert", op: 'source: ""' },
   "detect-on-paste": { tool: "asmconv_convert", op: "from: auto" },
   status: { tool: "asmconv_convert" },

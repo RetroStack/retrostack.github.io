@@ -4826,3 +4826,8 @@ Landed early, as the part needed before Phase 2:
   was replaced too. A file named only by its path is asked about
   when either program is the user's, and the call looks again
   once the file is read.
+- The Assembly Converter reads a file and writes one: Open puts a
+  source file in the source pane, and Download saves the converted
+  output as `converted-<syntax>.asm`. It was paste in and copy out.
+  For agents: `asmconv_convert` takes `file`, and
+  `asmconv_export_output` is new.

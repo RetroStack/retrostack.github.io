@@ -14,6 +14,7 @@ import { formatCount } from "@/core/lib/utils/formatting";
 import { copyToClipboard } from "@/tools/ide/lib/clipboard";
 import ToastContainer from "@/tools/ide/components/ui/ToastContainer";
 import { CONVERTER_EXAMPLES, loadConverterExample } from "@/tools/ide/lib/converter-examples";
+import { downloadConverted, openConverterFile } from "@/tools/ide/lib/converter-files";
 import { useAssemblyConverterAgentTools } from "@/tools/ide/views/assembly-converter/useAssemblyConverterAgentTools";
 // Ensure CPUs are registered on load
 registerAllCpus();
@@ -25,6 +26,8 @@ registerAllCpus();
 export function Page() {
   const store = useConverterStore();
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
+  /** The file input behind Open. */
+  const sourcePickerRef = useRef<HTMLInputElement>(null);
   useAssemblyConverterAgentTools();
   const availableVariants = getAvailableVariants();
 
@@ -234,13 +237,35 @@ export function Page() {
           <div className="flex flex-col flex-1 min-h-0 border-r border-retro-grid/50">
             <div className="flex items-center justify-between px-3 py-1 bg-retro-navy/50 border-b border-retro-grid/50">
               <span className="text-xs text-text-muted uppercase tracking-wider">Source</span>
-              <button
-                onClick={() => store.setInputSource("")}
-                className="text-xs text-text-muted hover:text-text-primary px-1 transition-colors"
-                title="Clear input"
-              >
-                Clear
-              </button>
+              <div className="flex items-center gap-1">
+                {/* A file from the user's own disk: the pane was paste-in alone. */}
+                <button
+                  onClick={() => sourcePickerRef.current?.click()}
+                  className="text-xs text-text-muted hover:text-text-primary px-1 transition-colors"
+                  title="Open a source file from this device"
+                >
+                  Open
+                </button>
+                <input
+                  ref={sourcePickerRef}
+                  type="file"
+                  accept=".asm,.s,.a,.inc,.z80,.a80,.a65,.txt,text/plain"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    // The picker forgets its choice, so that the same file can be opened again after an edit.
+                    e.target.value = "";
+                    if (file) void openConverterFile(file);
+                  }}
+                />
+                <button
+                  onClick={() => store.setInputSource("")}
+                  className="text-xs text-text-muted hover:text-text-primary px-1 transition-colors"
+                  title="Clear input"
+                >
+                  Clear
+                </button>
+              </div>
             </div>
             <textarea
               value={store.inputSource}
@@ -260,14 +285,25 @@ export function Page() {
           <div className="flex flex-col flex-1 min-h-0">
             <div className="flex items-center justify-between px-3 py-1 bg-retro-navy/50 border-b border-retro-grid/50">
               <span className="text-xs text-text-muted uppercase tracking-wider">Output</span>
-              <button
-                onClick={handleCopyOutput}
-                className="text-xs text-text-muted hover:text-text-primary px-1 transition-colors"
-                title="Copy output to clipboard"
-                disabled={!store.outputSource}
-              >
-                Copy
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={handleCopyOutput}
+                  className="text-xs text-text-muted hover:text-text-primary px-1 transition-colors disabled:opacity-40"
+                  title="Copy output to clipboard"
+                  disabled={!store.outputSource}
+                >
+                  Copy
+                </button>
+                {/* The converted program as a file: it was copy-out alone. */}
+                <button
+                  onClick={downloadConverted}
+                  className="text-xs text-text-muted hover:text-text-primary px-1 transition-colors disabled:opacity-40"
+                  title="Save the output as a file"
+                  disabled={!store.outputSource}
+                >
+                  Download
+                </button>
+              </div>
             </div>
             <textarea
               value={store.outputSource}

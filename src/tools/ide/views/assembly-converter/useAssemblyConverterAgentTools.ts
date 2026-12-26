@@ -8,9 +8,12 @@
  * @module tools/ide/views/assembly-converter/useAssemblyConverterAgentTools
  */
 
+import { useRef } from "react";
 import { quoteName } from "@/core/agent/lib/confirmText";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
-import { pageText } from "@/core/agent/lib/files";
+import { pageText, readFileArgument, textOutput } from "@/core/agent/lib/files";
+import { convertedFileName, downloadConverted } from "@/tools/ide/lib/converter-files";
+import { sourceFileText } from "@/tools/ide/lib/source-file";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { ASMCONV_SPECS } from "@/tools/ide/lib/agent/asmconv/specs";
 import { CONVERTER_EXAMPLES, loadConverterExample } from "@/tools/ide/lib/converter-examples";
@@ -54,13 +57,21 @@ function converted(paging: Paging) {
  * changed can be loaded again - the IDE's rule for a program that is
  * disposable.
  */
-function typedSourceWouldBeLost(next: string): boolean {
+function typedSourceWouldBeLost(next: string | null): boolean {
   const current = useConverterStore.getState().inputSource;
   if (current.trim() === "" || current === next) return false;
   return !CONVERTER_EXAMPLES.some((example) => example.code === current);
 }
 
 export function useAssemblyConverterAgentTools(): void {
+  /**
+   * The file calls the user was asked about, by their input. A file is read
+   * between the question and the write, and the pane can come to hold typed
+   * text in that time. A call that was not asked looks again before it
+   * writes, and one this does not hold is taken as not asked.
+   */
+  const askedAbout = useRef(new WeakSet<object>());
+
   useAgentTools(ASMCONV_SPECS, {
     asmconv_list_syntaxes: () => {
       const state = useConverterStore.getState();
@@ -75,7 +86,21 @@ export function useAssemblyConverterAgentTools(): void {
       };
     },
     asmconv_convert: {
-      run: ({ source, from, to, offset, limit }) => {
+      run: async (input, ctx) => {
+        const { source: given, file, from, to, offset, limit } = input;
+        if (given !== undefined && file !== undefined) throw new AgentToolError("invalid-input", "Give the source as source or as file, not both.");
+        let source = given;
+        if (file !== undefined) {
+          const { name, bytes } = await readFileArgument(file);
+          const read = sourceFileText(name, bytes);
+          if (!read.ok) throw new AgentToolError("invalid-input", read.reason);
+          source = read.text;
+          // Looked at again, now that the file is read: nothing awaits between this and the write.
+          if (!askedAbout.current.has(input) && typedSourceWouldBeLost(source)) {
+            throw new AgentToolError("conflict", "The source pane has changed since this call was checked. Call again, and the user is asked first.");
+          }
+        }
+        return ctx.commit(() => {
         const state = useConverterStore.getState();
         const text = source ?? state.inputSource;
         // Work out both sides first, so a refused pair leaves the page untouched.
@@ -96,8 +121,25 @@ export function useAssemblyConverterAgentTools(): void {
         }
         useConverterStore.getState().doConvert();
         return converted({ offset, limit });
+        });
       },
-      needsConfirm: ({ source }) => source !== undefined && typedSourceWouldBeLost(source),
+      needsConfirm: (input) => {
+        const { source, file } = input;
+        if (file === undefined) return source !== undefined && typedSourceWouldBeLost(source);
+        // Both is a call that fails, and is not put to the user.
+        if (source !== undefined) return false;
+        // A file's text is not known until it is read: it is taken to differ from what is there.
+        const ask = typedSourceWouldBeLost(null);
+        if (ask) askedAbout.current.add(input);
+        return ask;
+      },
+    },
+    asmconv_export_output: ({ download, offset, limit }) => {
+      const text = useConverterStore.getState().outputSource;
+      if (!text) throw new AgentToolError("conflict", "There is no converted output yet; asmconv_convert makes it.");
+      // The page's own Download, where the file is to be saved.
+      if (download) downloadConverted();
+      return { ...textOutput(text, { name: convertedFileName(), offset, limit }), downloaded: download ?? false };
     },
     asmconv_get_text: ({ which, offset, limit }) => {
       const state = useConverterStore.getState();

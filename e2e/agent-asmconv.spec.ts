@@ -5,7 +5,7 @@ import { chromiumOnly } from "./support/projects";
 
 /** The Assembly Converter's agent tools in the browser, through WebMCP. */
 
-const TOOLS = ["asmconv_convert", "asmconv_get_text", "asmconv_list_syntaxes", "asmconv_load_example", "asmconv_swap"];
+const TOOLS = ["asmconv_convert", "asmconv_export_output", "asmconv_get_text", "asmconv_list_syntaxes", "asmconv_load_example", "asmconv_swap"];
 const Z80 = "START:  LD      A,(HL)\n        INC     HL\n        JP      START\n";
 
 test.beforeEach(async ({ page }, testInfo) => {
@@ -49,4 +49,15 @@ test("loads an example with its syntax", async ({ page }) => {
   const loaded = await callAgentTool(page, "asmconv_load_example", { name: "6502 Standard — Add Bytes" });
   expect(loaded).toMatchObject({ ok: true, result: { from: { cpu: "m6502" }, to: { cpu: "m6502" } } });
   await expect(page.getByRole("textbox").first()).toHaveValue(/ADC {5}\$11/);
+});
+
+test("exports the converted output as the file Download saves", async ({ page }) => {
+  await callAgentTool(page, "asmconv_convert", { source: Z80, from: "z80-zilog", to: "i8080-intel" });
+
+  const exported = await callAgentTool(page, "asmconv_export_output");
+
+  expect(exported).toMatchObject({
+    ok: true,
+    result: { name: "converted-i8080-intel.asm", text: "START:\tMOV A,M\n\tINX H\n\tJMP START", downloaded: false },
+  });
 });

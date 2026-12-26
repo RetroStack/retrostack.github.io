@@ -9,7 +9,7 @@
  */
 
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
-import { pageArguments } from "@/core/agent/lib/files";
+import { downloadArgument, fileArgument, pageArguments } from "@/core/agent/lib/files";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import { CONVERTER_EXAMPLES } from "@/tools/ide/lib/converter-examples";
@@ -46,6 +46,7 @@ export const asmconvConvert = defineAgentTool({
     'Convert assembly source from one syntax to another, on the page. Fields left out keep what the page has; from "auto" detects the source\'s syntax, as Detect does. Returns the output (paged) with any warnings. Asks first when source would replace text the user typed.',
   inputSchema: s.object({
     source: s.string({ description: "The assembly source; replaces the source pane", maxLength: 1_000_000 }),
+    file: fileArgument("A source file to convert, in place of source"),
     from: s.enumOf([...CONVERTER_SYNTAXES, "auto"], { description: "The source's syntax, or auto to detect it" }),
     to: s.enumOf(CONVERTER_SYNTAXES, { description: "The syntax to convert to" }),
     ...pageArguments,
@@ -61,6 +62,15 @@ export const asmconvGetText = defineAgentTool({
   description: "Read the source pane or the converted output, a page at a time. The output is what Copy copies.",
   inputSchema: s.object({ which: s.enumOf(["source", "output"]), ...pageArguments }, { required: ["which"] }),
   effect: "read",
+  untrustedOutput: true,
+});
+
+export const asmconvExportOutput = defineAgentTool({
+  name: "asmconv_export_output",
+  title: "Export the output",
+  description: "Export the converted output as an .asm file, as Download does. Returns its text (paged); download: true saves it.",
+  inputSchema: s.object({ download: downloadArgument, ...pageArguments }),
+  effect: "export",
   untrustedOutput: true,
 });
 
@@ -84,6 +94,6 @@ export const asmconvSwap = defineAgentTool({
   untrustedOutput: true,
 });
 
-export const ASMCONV_SPECS = [asmconvListSyntaxes, asmconvConvert, asmconvGetText, asmconvLoadExample, asmconvSwap] as const;
+export const ASMCONV_SPECS = [asmconvListSyntaxes, asmconvConvert, asmconvGetText, asmconvExportOutput, asmconvLoadExample, asmconvSwap] as const;
 
 export const AGENT_SURFACES = { "/tools/assembly-converter": ASMCONV_SPECS } satisfies AgentSurfaces;

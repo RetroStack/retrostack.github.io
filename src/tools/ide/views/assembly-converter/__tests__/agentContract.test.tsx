@@ -2,15 +2,19 @@
  * The Assembly Converter's agent tools, run against the real page and store.
  */
 import "@/tools/ide/testing/dom-setup";
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import { runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { ASMCONV_SPECS } from "@/tools/ide/lib/agent/asmconv/specs";
 import { CONVERTER_EXAMPLES } from "@/tools/ide/lib/converter-examples";
 import { useConverterStore } from "@/tools/ide/store/converter-store";
 import { Page } from "@/tools/ide/views/assembly-converter/Page";
+import { downloads } from "@/core/lib/__tests__/moduleMocks";
+import { FileSystem } from "@/core/vfs/lib/FileSystem";
+import { getFileSystem } from "@/core/vfs/lib/instance";
 
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
+jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 
 const Z80 = "START:  LD      A,(HL)\n        INC     HL\n        JP      START\n";
 const AS_8080 = "START:\tMOV A,M\n\tINX H\n\tJMP START";
@@ -25,6 +29,17 @@ const typed = async ({ call }: AgentContractContext) => {
   // Over an empty pane, so this asks nothing itself.
   expect(await call("asmconv_convert", { source: MINE, from: "z80-zilog", to: "z80-modern" })).toMatchObject({ ok: true });
 };
+
+beforeEach(() => {
+  downloads.length = 0;
+});
+
+/** Puts back a Files read that a case slowed down. */
+let restoreRead: (() => void) | null = null;
+afterEach(() => {
+  restoreRead?.();
+  restoreRead = null;
+});
 
 runAgentContracts({
   surface: "/tools/assembly-converter",
@@ -60,6 +75,73 @@ runAgentContracts({
           expect(output(result)).toBe(AS_8080);
           expect(panes()[0].value).toBe(Z80);
         },
+      },
+      {
+        // The page was paste in, copy out: a file had no way in but as text typed into the call.
+        name: "converts a source file, in place of source: its lines however they end",
+        input: { file: { name: "loop.asm", text: Z80.replace(/\n/g, "\r\n") }, from: "z80-zilog", to: "i8080-intel" },
+        confirm: false,
+        assert: (result) => {
+          expect(output(result)).toBe(AS_8080);
+          expect(panes()[0].value).toBe(Z80);
+        },
+      },
+      {
+        name: "asks before a file replaces source the user typed",
+        input: { file: { name: "loop.asm", base64: Buffer.from(Z80).toString("base64") }, from: "z80-zilog", to: "i8080-intel" },
+        confirm: false,
+        arrange: typed,
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "declined" } });
+          expect(panes()[0].value).toBe(MINE);
+        },
+      },
+      {
+        // A file is read between the question and the write: the pane was empty when the call was checked.
+        name: "does not replace what the user typed while the file was being read: the call is refused, to be asked about next time",
+        input: { file: { path: "/Programs/loop.asm" }, from: "z80-zilog", to: "i8080-intel" },
+        confirm: false,
+        arrange: async () => {
+          const fs = await getFileSystem();
+          await fs.ensureFolder("/Programs");
+          await fs.writeFile("/Programs/loop.asm", { encoding: "text", data: Z80 });
+          const read = FileSystem.prototype.readFile;
+          const spy = jest.spyOn(FileSystem.prototype, "readFile").mockImplementation(async function (this: FileSystem, path: string) {
+            act(() => useConverterStore.getState().setInputSource(MINE));
+            return read.call(this, path);
+          });
+          restoreRead = () => spy.mockRestore();
+        },
+        assert: (result) => {
+          expect(result).toEqual({
+            ok: false,
+            error: { code: "conflict", message: "The source pane has changed since this call was checked. Call again, and the user is asked first." },
+          });
+          expect(panes()[0].value).toBe(MINE);
+        },
+      },
+      {
+        name: "converts a file from Files, by its path, into an empty pane without asking",
+        input: { file: { path: "/Programs/plain.asm" }, from: "z80-zilog", to: "i8080-intel" },
+        confirm: false,
+        arrange: async () => {
+          const fs = await getFileSystem();
+          await fs.ensureFolder("/Programs");
+          await fs.writeFile("/Programs/plain.asm", { encoding: "text", data: Z80 });
+        },
+        assert: (result) => expect(output(result)).toBe(AS_8080),
+      },
+      {
+        name: "refuses a file that is not text, in the page's words",
+        input: { file: { name: "game.bin", base64: Buffer.from([0x3e, 0x00, 0xc9]).toString("base64") } },
+        confirm: false,
+        assert: (result) => expect(result).toEqual({ ok: false, error: { code: "invalid-input", message: '"game.bin" is not a text file, so it is not opened as a program.' } }),
+      },
+      {
+        name: "wants the source one way: as text, or as a file",
+        input: { source: Z80, file: { name: "loop.asm", text: Z80 } },
+        confirm: false,
+        assert: (result) => expect(result).toEqual({ ok: false, error: { code: "invalid-input", message: "Give the source as source or as file, not both." } }),
       },
       {
         name: "asks nothing to convert again what is already there",
@@ -109,6 +191,36 @@ runAgentContracts({
           expect(result).toMatchObject({ ok: false, error: { code: "conflict" } });
           expect(useConverterStore.getState()).toMatchObject({ inputSource: "", fromVariant: "z80-zilog", toVariant: "z80-modern" });
         },
+      },
+    ],
+    asmconv_export_output: [
+      {
+        name: "returns the converted output as the file Download saves, without saving it",
+        input: {},
+        arrange: async ({ call }) => {
+          expect(await call("asmconv_convert", { source: Z80, from: "z80-zilog", to: "i8080-intel" })).toMatchObject({ ok: true });
+        },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: true, result: { name: "converted-i8080-intel.asm", text: AS_8080, downloaded: false, nextOffset: null } });
+          expect(downloads).toEqual([]);
+        },
+      },
+      {
+        name: "saves it when asked to",
+        input: { download: true },
+        arrange: async ({ call }) => {
+          expect(await call("asmconv_convert", { source: Z80, from: "z80-zilog", to: "i8080-intel" })).toMatchObject({ ok: true });
+        },
+        assert: async (result) => {
+          expect(result).toMatchObject({ ok: true, result: { name: "converted-i8080-intel.asm", downloaded: true } });
+          expect(downloads.map((download) => download.name)).toEqual(["converted-i8080-intel.asm"]);
+          expect(await downloads[0]!.blob.text()).toBe(AS_8080);
+        },
+      },
+      {
+        name: "says there is nothing to export before anything has been converted",
+        input: {},
+        assert: (result) => expect(result).toEqual({ ok: false, error: { code: "conflict", message: "There is no converted output yet; asmconv_convert makes it." } }),
       },
     ],
     asmconv_get_text: [

@@ -203,6 +203,7 @@ A dedicated tool (at `/tools/assembly-converter`) for translating assembly sourc
 - **Auto-detection** — The converter can detect the source CPU and syntax variant from the code, with confidence scoring to handle ambiguous cases.
 - **Comment and label preservation** — Labels, comments, and program structure are preserved during conversion; only the syntax changes.
 - **Bidirectional** — Convert in any direction between supported variants. Useful for reading code written in an unfamiliar syntax or adapting published code to your preferred assembler.
+- **Files in and out** — Open reads a source file from your own disk into the source pane and detects its syntax, as a paste does; line endings of any kind are read, and a file that is not text is refused with the reason. Download saves the converted output as `converted-<syntax>.asm`.
 
 ---
 

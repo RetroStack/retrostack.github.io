@@ -21,6 +21,7 @@ import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
 import { shareLinkFor, type ShareData, type ShareLink } from "@/tools/ide/lib/url-share";
 import { copyToClipboard } from "@/tools/ide/lib/clipboard";
 import { readFileBytes, reportFileReadError } from "@/tools/ide/lib/read-file";
+import { sourceFileText } from "@/tools/ide/lib/source-file";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { URL_LENGTH_MESSAGES } from "@/core/lib/storage/sharingUtils";
 import { useEditorStore, type EditorMode } from "@/tools/ide/store/editor-store";
@@ -52,9 +53,6 @@ export function saveProgramAs(name: string): StorageResult {
   return result;
 }
 
-/** The most a file is read as a program: far past any, and short of what would stall the editor. */
-export const MAX_SOURCE_FILE_BYTES = 1024 * 1024;
-
 /** Which program a source file is, by its name: a `.bas` is a BASIC listing, and anything else is assembly. */
 export const sourceModeOf = (fileName: string): EditorMode => (/\.bas$/i.test(fileName) ? "basic" : "assembly");
 
@@ -64,14 +62,13 @@ export const sourceModeOf = (fileName: string): EditorMode => (/\.bas$/i.test(fi
  * Mac's.
  */
 export function sourceTextOf(name: string, bytes: Uint8Array): { ok: true; text: string } | { ok: false; reason: string } {
-  if (bytes.length > MAX_SOURCE_FILE_BYTES) return { ok: false, reason: `"${name}" is too large to open as a program: 1 MB is the most.` };
-  // A zero byte is in no text file, and in nearly every binary: a ROM picked by mistake fills the editor with noise.
-  if (bytes.includes(0)) return { ok: false, reason: `"${name}" is not a text file, so it is not opened as a program.` };
+  const source = sourceFileText(name, bytes);
+  if (!source.ok) return source;
   // The editor leaves BASIC on a machine that has none: a listing opened there would be put away unseen.
   if (sourceModeOf(name) === "basic" && !useEditorStore.getState().basicDialect) {
     return { ok: false, reason: `"${name}" is a BASIC program, and this machine has no BASIC.` };
   }
-  return { ok: true, text: new TextDecoder().decode(bytes).replace(/\r\n?/g, "\n") };
+  return source;
 }
 
 /**

@@ -11,7 +11,6 @@ import {
   builtBinaryFile,
   downloadBuiltBinary,
   downloadProgram,
-  MAX_SOURCE_FILE_BYTES,
   openSavedProgram,
   openSourceFile,
   openShare,
@@ -21,6 +20,7 @@ import {
   sourceModeOf,
 } from "@/tools/ide/lib/programs";
 import { useToastStore } from "@/tools/ide/store/toast-store";
+import { MAX_SOURCE_FILE_BYTES } from "@/tools/ide/lib/source-file";
 import { downloadBinary, downloadSource, loadNamedSource, saveNamedSource, saveSource } from "@/tools/ide/lib/persistence";
 import { decodeShareUrl } from "@/tools/ide/lib/url-share";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
