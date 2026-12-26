@@ -736,6 +736,8 @@ export function Page() {
           onSelect={editor.toggleBatchSelection}
           onAddCharacter={editor.addCharacter}
           onDeleteSelected={askToDeleteCharacters}
+          onInvertSelected={editor.invertSelected}
+          onDuplicateSelected={editor.duplicateSelected}
           onContextMenu={showContextMenu}
           foregroundColor={colors.foreground}
           backgroundColor={colors.background}

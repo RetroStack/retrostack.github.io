@@ -243,13 +243,13 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "long-press",
         title: "Long-Press Selection (Touch)",
         description:
-          "On touch devices, long-press (hold for about 500ms) on any character to enter selection mode. Once in selection mode, tap characters to toggle their selection. A floating action bar appears with batch operations.",
+          "On touch devices, long-press (hold for about 500ms) on any character to enter selection mode. Once in selection mode, tap characters to toggle their selection. A bar appears under the list with what can be done to them.",
       },
       {
         id: "selection-bar",
         title: "Selection Mode Bar",
         description:
-          "When multiple characters are selected, a floating bar appears showing the selection count and quick action buttons. Use it to apply transforms, copy, delete, or clear your selection. Press Escape to exit selection mode.",
+          "In selection mode, a bar under the character list shows how many characters are selected. Use All and None to change the selection, and invert, duplicate or delete the selected characters from it. Choose Done or press Escape to leave selection mode.",
         image: "/images/tips/selection/selection-bar.png",
         imageAlt: "Selection mode bar showing selection count and action buttons",
       },

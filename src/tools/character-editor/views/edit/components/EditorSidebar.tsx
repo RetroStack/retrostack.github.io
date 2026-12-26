@@ -17,12 +17,13 @@
 "use client";
 
 import { formatCount } from "@/core/lib/utils/formatting";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { InteractiveCharacterGrid } from "@/tools/character-editor/components/character/InteractiveCharacterGrid";
 import { CharacterSetOverview } from "./CharacterSetOverview";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { useSelectionMode } from "@/tools/character-editor/hooks/useSelectionMode";
-import { SelectionModeBar } from "@/core/components/SelectionModeBar";
+import { SelectionModeBar, type SelectionModeAction } from "@/core/components/SelectionModeBar";
+import { DeleteIcon, DuplicateIcon, InvertIcon } from "@/core/components/icons/ActionIcons";
 import { CheckboxIcon } from "@/core/components/icons/EditorIcons";
 import { ChevronDownIcon } from "@/core/components/icons/NavigationIcons";
 import { CheckmarkFilledIcon } from "@/core/components/icons/StatusIcons";
@@ -42,6 +43,10 @@ export interface EditorSidebarProps {
   onAddCharacter?: () => void;
   /** Callback to delete selected character(s) */
   onDeleteSelected?: () => void;
+  /** Inverts the selected character(s); with it the selection bar offers Invert */
+  onInvertSelected?: () => void;
+  /** Duplicates the selected character(s); with it the selection bar offers Duplicate */
+  onDuplicateSelected?: () => void;
   /** Callback for right-click context menu */
   onContextMenu?: (x: number, y: number, index: number) => void;
   /** Whether to show add button */
@@ -65,6 +70,8 @@ export function EditorSidebar({
   onSelect,
   onAddCharacter,
   onDeleteSelected,
+  onInvertSelected,
+  onDuplicateSelected,
   onContextMenu,
   showAddButton = true,
   foregroundColor = "#ffffff",
@@ -82,6 +89,18 @@ export function EditorSidebar({
     batchSelection,
     onSelect,
   });
+
+  // What the bar under the list does with the selection: the page's own actions, each offered where the page gave one.
+  const selectionActions = useMemo<SelectionModeAction[]>(
+    () => [
+      ...(onInvertSelected ? [{ id: "invert", label: "Invert", icon: <InvertIcon className="w-4 h-4" />, onClick: onInvertSelected }] : []),
+      ...(onDuplicateSelected ? [{ id: "duplicate", label: "Duplicate", icon: <DuplicateIcon className="w-4 h-4" />, onClick: onDuplicateSelected }] : []),
+      ...(onDeleteSelected
+        ? [{ id: "delete", label: "Delete", icon: <DeleteIcon className="w-4 h-4" />, onClick: onDeleteSelected, variant: "danger" as const }]
+        : []),
+    ],
+    [onInvertSelected, onDuplicateSelected, onDeleteSelected],
+  );
 
   // The arrow keys are the grid's own: it moves by a column or a row. Ctrl+A is the
   // page's shortcut. Handling either here as well made one press do two things.
@@ -198,6 +217,7 @@ export function EditorSidebar({
         onClearSelection={selectionMode.clearSelection}
         minSelection={1}
         onExitMode={selectionMode.exitSelectionMode}
+        actions={selectionActions}
         fixed
       />
     </div>

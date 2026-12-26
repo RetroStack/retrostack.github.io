@@ -15,7 +15,8 @@
  */
 "use client";
 
-import { useCallback, useState, useMemo } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
+import { isInsideModal } from "@/core/hooks/useKeyboardShortcuts";
 
 export interface UseSelectionModeOptions {
   /** Total number of items that can be selected */
@@ -37,7 +38,7 @@ export interface UseSelectionModeResult {
   /** Enter selection mode, optionally with an initial item selected */
   enterSelectionMode: (initialIndex?: number) => void;
 
-  /** Exit selection mode (clears batch selection) */
+  /** Exit selection mode (clears batch selection). Escape does the same while the mode is on. */
   exitSelectionMode: () => void;
 
   /** Toggle selection mode on/off */
@@ -135,6 +136,23 @@ export function useSelectionMode({
     // Clear batch selection when exiting
     onSelect(selectedIndex, false, false);
   }, [selectedIndex, onSelect, onSelectionModeChange]);
+
+  /*
+   * Escape leaves selection mode, as Done does. A press something else took
+   * is left alone, and so is one made in a dialog over the page, which is the
+   * dialog's to close. The press is taken here in turn: the page's own Escape
+   * cancels a pixel selection, and one press does one thing.
+   */
+  useEffect(() => {
+    if (!isSelectionMode) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || isInsideModal(event.target)) return;
+      event.preventDefault();
+      exitSelectionMode();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isSelectionMode, exitSelectionMode]);
 
   const toggleSelectionMode = useCallback(() => {
     if (isSelectionMode) {

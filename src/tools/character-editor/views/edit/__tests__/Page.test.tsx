@@ -49,7 +49,7 @@ jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 
 import { RESET_QUESTION } from "@/tools/character-editor/lib/messages";
-import { act, configure, render, screen, waitFor, within } from "@testing-library/react";
+import { act, configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
 import { ToolProvider } from "@/core/hooks/useToolContext";
@@ -530,6 +530,44 @@ describe("Delete with every character selected", () => {
 
     expect(await screen.findByText("Delete Character?")).toBeInTheDocument();
     expect(toasts.filter((toast) => toast.kind === "error")).toEqual([]);
+  });
+});
+
+/*
+ * Selection mode is how a touch screen selects several characters, and its
+ * bar had nothing to do with them: Delete and the transforms are in a toolbar
+ * a phone keeps in another sheet.
+ */
+describe("the selection bar under the character list", () => {
+  it("deletes the selected characters, once the question is answered", async () => {
+    seed("a", "Alpha");
+    const user = await open("a");
+    const before = screen.getAllByRole("option").length;
+    await user.click(screen.getByTitle("Enter selection mode"));
+    // In selection mode a click adds to the selection: the third character beside the first.
+    // A bare click: the list follows a pointer to drag-select, with geometry jsdom does not have.
+    fireEvent.click(screen.getAllByRole("option")[2]);
+    const bar = within(screen.getByRole("toolbar", { name: "Selection actions" }));
+    expect(bar.getByText("2")).toBeInTheDocument();
+
+    await user.click(bar.getByRole("button", { name: "Delete" }));
+    const question = await screen.findByRole("alertdialog");
+    expect(within(question).getByText("Delete Characters?")).toBeInTheDocument();
+    await user.click(within(question).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(before - 2));
+  });
+
+  it("inverts the selected characters, as the toolbar's button does", async () => {
+    seed("a", "Alpha");
+    const user = await open("a");
+    expect(screen.getByRole("button", { name: /^Undo$/ })).toBeDisabled();
+    await user.click(screen.getByTitle("Enter selection mode"));
+
+    await user.click(within(screen.getByRole("toolbar", { name: "Selection actions" })).getByRole("button", { name: "Invert" }));
+
+    // An edit like any other: it can be undone.
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Undo$/ })).toBeEnabled());
   });
 });
 

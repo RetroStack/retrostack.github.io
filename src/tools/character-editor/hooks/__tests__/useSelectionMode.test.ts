@@ -591,4 +591,78 @@ describe("useSelectionMode", () => {
       expect(result.current.isSelectionMode).toBe(true);
     });
   });
+
+  /*
+   * The tips say Escape leaves selection mode. Nothing listened for it: the
+   * only ways out were the Select button and, on paper, a Done button the
+   * bar did not draw.
+   */
+  describe("Escape", () => {
+    const press = (target: EventTarget = document.body, init: KeyboardEventInit = {}) => {
+      const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true, ...init });
+      act(() => void target.dispatchEvent(event));
+      return event;
+    };
+
+    it("leaves selection mode, and lets go of the batch as Done does", () => {
+      const onSelect = jest.fn();
+      const { result } = renderHook(() => useSelectionMode(createDefaultOptions({ selectedIndex: 2, batchSelection: new Set([4, 5]), onSelect })));
+      act(() => result.current.enterSelectionMode());
+
+      const event = press();
+
+      expect(result.current.isSelectionMode).toBe(false);
+      expect(onSelect).toHaveBeenCalledWith(2, false, false);
+      // Taken: the page's own Escape, which cancels a pixel selection, does not act on the same press.
+      expect(event.defaultPrevented).toBe(true);
+    });
+
+    it("is not this hook's outside selection mode", () => {
+      const onSelect = jest.fn();
+      renderHook(() => useSelectionMode(createDefaultOptions({ onSelect })));
+
+      const event = press();
+
+      expect(onSelect).not.toHaveBeenCalled();
+      expect(event.defaultPrevented).toBe(false);
+    });
+
+    it("leaves alone a press something else already took", () => {
+      const { result } = renderHook(() => useSelectionMode(createDefaultOptions()));
+      act(() => result.current.enterSelectionMode());
+      // The page's shortcut cancelled a pixel selection with it: one press does one thing.
+      const taken = (event: Event) => event.preventDefault();
+      document.body.addEventListener("keydown", taken);
+
+      press();
+
+      document.body.removeEventListener("keydown", taken);
+      expect(result.current.isSelectionMode).toBe(true);
+    });
+
+    it("leaves alone a press made in a dialog over the page, which is the dialog's to close", () => {
+      const { result } = renderHook(() => useSelectionMode(createDefaultOptions()));
+      act(() => result.current.enterSelectionMode());
+      const dialog = document.createElement("div");
+      dialog.setAttribute("aria-modal", "true");
+      const field = dialog.appendChild(document.createElement("button"));
+      document.body.appendChild(dialog);
+
+      press(field);
+
+      dialog.remove();
+      expect(result.current.isSelectionMode).toBe(true);
+    });
+
+    it("stops listening once selection mode is left", () => {
+      const onSelect = jest.fn();
+      const { result } = renderHook(() => useSelectionMode(createDefaultOptions({ onSelect })));
+      act(() => result.current.enterSelectionMode());
+      act(() => result.current.exitSelectionMode());
+      onSelect.mockClear();
+
+      expect(press().defaultPrevented).toBe(false);
+      expect(onSelect).not.toHaveBeenCalled();
+    });
+  });
 });

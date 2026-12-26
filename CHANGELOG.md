@@ -4503,3 +4503,10 @@ Landed early, as the part needed before Phase 2:
   vendor's reading", which opens the part in Datasheets. For agents:
   `tier`, `tierNote` and `datasheets` on the socket and on each
   substitute.
+- The selection bar has its Done button, and the character editor's
+  does something with the selection. The bar took a handler for
+  leaving selection mode and drew no button for it. Under the
+  character list it offered All and None and nothing else, while the
+  tips promised transforms, copy, delete and Escape. It now has Done,
+  and Invert, Duplicate and Delete for the selected characters, and
+  Escape leaves selection mode. The two tips say what the bar offers.

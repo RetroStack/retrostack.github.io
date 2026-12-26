@@ -362,6 +362,16 @@ describe("SelectionModeBar", () => {
     expect(screen.getByRole("button", { name: "Copy" })).toBeDisabled();
   });
 
+  // The bar's own description promised a Done button. It took the handler for it and threw it away.
+  it("leaves selection mode from Done", () => {
+    const onExitMode = jest.fn();
+    render(<SelectionModeBar {...props} onExitMode={onExitMode} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+
+    expect(onExitMode).toHaveBeenCalledTimes(1);
+  });
+
   it("renders nothing while selection mode is off", () => {
     const { container } = render(<SelectionModeBar {...props} isVisible={false} />);
 

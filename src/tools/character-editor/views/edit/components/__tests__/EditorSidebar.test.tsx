@@ -6,7 +6,7 @@
  * ArrowDown in a grid of eight columns asked for the character eight on and
  * then for the one after the old selection, and the second answer stood.
  */
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
 import { createMockCharacters } from "@/tools/character-editor/lib/__tests__/testUtils";
 import type { CharacterSetConfig } from "@/tools/character-editor/lib/types";
@@ -74,6 +74,60 @@ describe("the arrow keys in the character list", () => {
  * hook, so the answer was always nothing and the grid always had its least
  * number of columns: eight in the sidebar, however wide the sidebar was.
  */
+/*
+ * Selection mode is how a touch screen selects several characters, and its
+ * bar offered All and None and nothing to do with what was selected: the
+ * transforms and Delete are in a toolbar a phone keeps in another sheet.
+ */
+describe("the bar under the list in selection mode", () => {
+  function mountWithActions() {
+    const handlers = { onSelect: jest.fn(), onDeleteSelected: jest.fn(), onInvertSelected: jest.fn(), onDuplicateSelected: jest.fn() };
+    render(<EditorSidebar characters={createMockCharacters(8, 8, 8)} config={CONFIG} selectedIndex={1} batchSelection={new Set([3])} {...handlers} />);
+    fireEvent.click(screen.getByTitle("Enter selection mode"));
+    return { ...handlers, bar: within(screen.getByRole("toolbar", { name: "Selection actions" })) };
+  }
+
+  it("inverts, duplicates and deletes what is selected, with the page's own actions", () => {
+    const { bar, onInvertSelected, onDuplicateSelected, onDeleteSelected } = mountWithActions();
+
+    fireEvent.click(bar.getByRole("button", { name: "Invert" }));
+    fireEvent.click(bar.getByRole("button", { name: "Duplicate" }));
+    fireEvent.click(bar.getByRole("button", { name: "Delete" }));
+
+    expect(onInvertSelected).toHaveBeenCalledTimes(1);
+    expect(onDuplicateSelected).toHaveBeenCalledTimes(1);
+    expect(onDeleteSelected).toHaveBeenCalledTimes(1);
+  });
+
+  it("is left with Done, which lets go of the batch", () => {
+    const { bar, onSelect } = mountWithActions();
+
+    fireEvent.click(bar.getByRole("button", { name: "Done" }));
+
+    expect(screen.queryByRole("toolbar", { name: "Selection actions" })).toBeNull();
+    expect(onSelect).toHaveBeenLastCalledWith(1, false, false);
+  });
+
+  it("is left with Escape", () => {
+    mountWithActions();
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+
+    expect(screen.queryByRole("toolbar", { name: "Selection actions" })).toBeNull();
+  });
+
+  it("offers only what the page gave it an action for", () => {
+    render(<EditorSidebar characters={createMockCharacters(8, 8, 8)} config={CONFIG} selectedIndex={1} batchSelection={new Set()} onSelect={jest.fn()} />);
+    fireEvent.click(screen.getByTitle("Enter selection mode"));
+    const bar = within(screen.getByRole("toolbar", { name: "Selection actions" }));
+
+    expect(bar.queryByRole("button", { name: "Invert" })).toBeNull();
+    expect(bar.queryByRole("button", { name: "Duplicate" })).toBeNull();
+    expect(bar.queryByRole("button", { name: "Delete" })).toBeNull();
+    expect(bar.getByRole("button", { name: "Done" })).toBeInTheDocument();
+  });
+});
+
 describe("the character list's columns", () => {
   it("are as many as the list's width holds, up to its most", () => {
     const realRect = Element.prototype.getBoundingClientRect;

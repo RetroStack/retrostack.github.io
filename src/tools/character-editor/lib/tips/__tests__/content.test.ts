@@ -104,6 +104,17 @@ describe("what the tips say the editor does", () => {
     expect(tip("similar-sets").description).not.toMatch(/similar dimensions/);
   });
 
+  // The bar was said to appear "when multiple characters are selected" and to "apply transforms, copy": it is selection mode's, and offers these.
+  it("says what the selection bar offers, and both ways out of selection mode", () => {
+    const bar = tip("selection-bar").description;
+    expect(bar).toMatch(/In selection mode/);
+    expect(bar).toMatch(/All and None/);
+    expect(bar).toMatch(/invert, duplicate or delete/);
+    expect(bar).toMatch(/Done or press Escape/);
+    expect(bar).not.toMatch(/apply transforms, copy|When multiple characters are selected/);
+    expect(tip("long-press").description).not.toMatch(/batch operations/);
+  });
+
   it("removes the overlay when its button is clicked again", () => {
     expect(tip("toggle-overlay").description).toMatch(/removes it/);
     expect(tip("toggle-overlay").description).not.toMatch(/toggle it on and off|settings are preserved/);

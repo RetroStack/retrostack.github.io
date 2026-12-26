@@ -86,15 +86,12 @@ export function SelectionModeBar({
   totalItems,
   onSelectAll,
   onClearSelection,
-  onExitMode: _onExitMode,
+  onExitMode,
   actions = [],
   fixed = false,
   minSelection = 0,
   className = "",
 }: SelectionModeBarProps) {
-  // Reserved for future use - part of the interface
-  void _onExitMode;
-
   if (!isVisible) return null;
 
   const allSelected = selectionCount >= totalItems;
@@ -106,7 +103,7 @@ export function SelectionModeBar({
         bg-retro-navy/95 backdrop-blur-sm
         border-t border-retro-cyan/50
         px-3 py-2
-        flex items-center justify-between gap-2
+        flex flex-wrap items-center justify-between gap-x-2 gap-y-1
         animate-slide-up
         safe-bottom
         z-10
@@ -168,6 +165,12 @@ export function SelectionModeBar({
             <span className="hidden sm:inline">{action.label}</span>
           </button>
         ))}
+        <button
+          onClick={onExitMode}
+          className="px-2.5 py-1.5 rounded text-xs font-medium bg-retro-cyan/20 text-retro-cyan hover:bg-retro-cyan/30 transition-colors"
+        >
+          Done
+        </button>
       </div>
     </div>
   );
