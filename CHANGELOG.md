@@ -4188,3 +4188,10 @@ Landed early, as the part needed before Phase 2:
   a row that is not hex bytes is reported with its line. It is a card
   on the Import page, the last format Auto-Detect tries, and a
   `format` of `binrom_import_file`.
+- Shift constrains the Character ROM Editor's shape tools. The
+  tooltips have always said "Shift for 45°", "Shift for square" and
+  "Shift for circle", and the drawing code could do all three, but
+  nothing told it the key was down. The key is now followed while
+  the editor is open: pressed before a drag or in the middle of one,
+  the preview and the shape drawn are held to the constraint, and
+  releasing it, or leaving the window with it down, lets go.

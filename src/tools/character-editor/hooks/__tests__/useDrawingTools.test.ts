@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, fireEvent, renderHook } from "@testing-library/react";
 import { useDrawingTools } from "@/tools/character-editor/hooks/useDrawingTools";
 import type { DrawingTool } from "@/core/lib/drawing/types";
 import type { Character } from "@/core/lib/rom/types";
@@ -841,3 +841,116 @@ describe("a pencil or brush stroke moved faster than a pixel at a time", () => {
   });
 });
 
+
+/*
+ * The shape tools' tooltips say "Shift for 45°", "Shift for square" and
+ * "Shift for circle", and the hook has always known how to constrain. Nothing
+ * told it the key was down: only its tests ever did.
+ */
+describe("the Shift key", () => {
+  const shift = (down: boolean) =>
+    act(() => {
+      fireEvent[down ? "keyDown" : "keyUp"](window, { key: "Shift", shiftKey: down });
+    });
+  /** How far the lit pixels reach, down and across. */
+  function extent(character: Character) {
+    const keys = [...litPixels(character)];
+    const rows = keys.map((key) => Number(key.split(",")[0]));
+    const cols = keys.map((key) => Number(key.split(",")[1]));
+    return { rows: Math.max(...rows) - Math.min(...rows), cols: Math.max(...cols) - Math.min(...cols) };
+  }
+  /** Drag from the corner to two down and six across: wide, unless something makes it a square of the longer side. */
+  function dragWide(result: HookResult) {
+    down(result, 0, 0);
+    move(result, 2, 6);
+    up(result);
+  }
+
+  it("makes a rectangle a square while it is down", () => {
+    const { model, result } = setup();
+    withTool(result, "rectangle");
+
+    shift(true);
+    dragWide(result);
+
+    expect(extent(model.character)).toEqual({ rows: 6, cols: 6 });
+  });
+
+  it("makes an ellipse a circle, and holds a line to the nearest 45 degrees", () => {
+    const ellipse = setup();
+    withTool(ellipse.result, "ellipse");
+    shift(true);
+    dragWide(ellipse.result);
+    const round = extent(ellipse.model.character);
+    expect(round.rows).toBe(round.cols);
+
+    const line = setup();
+    withTool(line.result, "line");
+    shift(true);
+    down(line.result, 0, 0);
+    move(line.result, 1, 5);
+    up(line.result);
+    // Eleven degrees is nearest to none: the line stays on its row.
+    expect(extent(line.model.character)).toEqual({ rows: 0, cols: 5 });
+  });
+
+  it("takes hold in the middle of a drag, in what the preview shows and in what is drawn", () => {
+    const { model, result } = setup();
+    withTool(result, "rectangle");
+    down(result, 0, 0);
+    move(result, 2, 6);
+    const lowest = () => Math.max(...result.current.getPreview().map((point) => point.row));
+    expect(lowest()).toBe(2);
+
+    shift(true);
+
+    expect(lowest()).toBe(6);
+    up(result);
+    expect(extent(model.character)).toEqual({ rows: 6, cols: 6 });
+  });
+
+  it("lets go when the key is released", () => {
+    const { model, result } = setup();
+    withTool(result, "rectangle");
+    shift(true);
+
+    shift(false);
+    dragWide(result);
+
+    expect(extent(model.character)).toEqual({ rows: 2, cols: 6 });
+  });
+
+  // The key-up goes to whichever window has the keyboard by then.
+  it("lets go when the window loses the keyboard with the key still down", () => {
+    const { model, result } = setup();
+    withTool(result, "rectangle");
+    shift(true);
+
+    act(() => {
+      fireEvent.blur(window);
+    });
+    dragWide(result);
+
+    expect(extent(model.character)).toEqual({ rows: 2, cols: 6 });
+  });
+
+  it("is told by any key pressed with it, and stops listening when the editor is left", () => {
+    const { model, result } = setup();
+    withTool(result, "rectangle");
+    act(() => {
+      fireEvent.keyDown(window, { key: "A", shiftKey: true });
+    });
+    dragWide(result);
+    expect(extent(model.character)).toEqual({ rows: 6, cols: 6 });
+
+    const added = jest.spyOn(window, "addEventListener");
+    const removed = jest.spyOn(window, "removeEventListener");
+    const second = renderHook(() => useDrawingTools(editorModel().options));
+    second.unmount();
+    const listened = (spy: jest.SpyInstance) => spy.mock.calls.map(([type]) => type as string).filter((type) => ["keydown", "keyup", "blur"].includes(type)).sort();
+    expect(listened(added)).toEqual(["blur", "keydown", "keyup"]);
+    expect(listened(removed)).toEqual(["blur", "keydown", "keyup"]);
+    added.mockRestore();
+    removed.mockRestore();
+  });
+});

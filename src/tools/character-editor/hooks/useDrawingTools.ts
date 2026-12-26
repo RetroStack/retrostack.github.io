@@ -5,7 +5,7 @@
  * Supports: pencil, brush, line, rectangle, ellipse, flood fill, and selection.
  */
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import {
   DrawingTool,
   BrushSize,
@@ -168,6 +168,24 @@ export function useDrawingTools(options: UseDrawingToolsOptions): UseDrawingTool
   const [fillMode, setFillModeState] = useState<ShapeFillMode>("outline");
   const [drawValue, setDrawValueState] = useState(true);
   const [shiftHeld, setShiftHeld] = useState(false);
+
+  // Shift constrains the shape tools, as their tooltips say. The key is
+  // followed on the window: the canvas does not hold the keyboard, and it may
+  // go down or up in the middle of a drag. Every key event says whether it is
+  // down. One that goes to another window says nothing, so losing the keyboard
+  // counts as letting go.
+  useEffect(() => {
+    const follow = (event: KeyboardEvent) => setShiftHeld(event.shiftKey);
+    const letGo = () => setShiftHeld(false);
+    window.addEventListener("keydown", follow);
+    window.addEventListener("keyup", follow);
+    window.addEventListener("blur", letGo);
+    return () => {
+      window.removeEventListener("keydown", follow);
+      window.removeEventListener("keyup", follow);
+      window.removeEventListener("blur", letGo);
+    };
+  }, []);
 
   // Shape drawing state
   const [startPoint, setStartPoint] = useState<Point | null>(null);
