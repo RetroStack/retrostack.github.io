@@ -44,6 +44,20 @@ export const BINARY_EDITOR_SNAPSHOTS_STORE = BINARY_EDITOR_STORES.snapshots;
 export const MAX_SNAPSHOTS_PER_DOCUMENT = DEFAULT_MAX_SNAPSHOTS;
 
 // =============================================================================
+// The file store
+// =============================================================================
+
+/** The type a document is stored under, and the tool that wrote it. */
+export const BINARY_DOCUMENT_TYPE_ID = "binary-rom";
+export const BINARY_DOCUMENT_TOOL_ID = "binary-editor";
+
+/**
+ * Where a new document is put: the Binary ROM type's own folder in Files.
+ * A document saved before goes back to wherever its file is now.
+ */
+export const BINARY_DOCUMENTS_FOLDER = "/Binary ROMs";
+
+// =============================================================================
 // localStorage Keys
 // =============================================================================
 
