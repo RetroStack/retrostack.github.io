@@ -331,7 +331,7 @@ Optional hardware peripherals that can be added to machine configurations for ex
 | **Screen Printer** | A virtual printer that prints the current contents of video RAM as text. Plugging it in docks the Printer Output panel, whose Print Screen button puts what the screen shows onto the paper; block graphics print as spaces. It has no port a program can reach. |
 | **Votrax SC-01** | A 64-phoneme speech synthesizer chip. Programs write phoneme codes to the Votrax port and hear synthesized speech through the browser's Web Audio API. Used by TRS-80 speech software. |
 | **Orchestra-85** | A two-channel 8-bit DAC stereo sound card. Programs write audio sample values to left and right channel ports for music and sound effect playback. |
-| **Joystick** | An Alpha Products-style analog joystick with ADC (analog-to-digital converter). Returns position values when the joystick port is read. Used by TRS-80 games that support analog joystick input. |
+| **Joystick** | The Alpha Products interface for an Atari-type joystick. A program reads the stick at port 0, each bit low while held: up 1, down 2, left 4, right 8, fire 16 (`A=255-INP(0)`). Plugging it in docks the Joystick panel, whose buttons hold the stick; a gamepad holds it too, by its stick or direction pad and any face button. |
 | **Exatron Stringy Floppy** | A continuous-loop tape cartridge drive — faster than cassette but slower than floppy disk. Used as an intermediate storage device for TRS-80 programs and data. |
 
 ---

@@ -1771,3 +1771,50 @@ describe("the Screen Printer, plugged into a running machine", () => {
     expect(printed()).toEqual([]);
   });
 });
+
+/*
+ * The joystick interface could be plugged in, and nothing ever told it where
+ * the stick was: a program reading its port saw a stick nobody held.
+ */
+describe("the joystick, plugged into a running machine", () => {
+  const PROGRAM = 0x4200;
+  const SEEN = 0x4300;
+  // IN A,(00H) / LD (4300H),A / JR back to the IN.
+  const READING = [0xdb, 0x00, 0x32, 0x00, 0x43, 0x18, 0xf9];
+  const RELEASED = { up: false, down: false, left: false, right: false, fire: false };
+
+  function machineReadingThePort(pluggedIn = true) {
+    send({ type: "loadMachine", configJson: trs80 });
+    if (pluggedIn) send({ type: "addComponent", componentType: "trs80-joystick", componentId: "joystick", config: { port: 0x00 } });
+    send({ type: "writeMemory", address: PROGRAM, data: READING });
+    send({ type: "writeRegister", register: "pc", value: PROGRAM });
+  }
+  /** What the program last read from port 0. */
+  function seen(): number {
+    runOneFrame();
+    events = [];
+    send({ type: "readMemory", address: SEEN, length: 1, requestId: 9 });
+    return new Uint8Array(of("memoryData")[0]!.data)[0]!;
+  }
+
+  it("is read by the program as it is held: nothing, then up with fire, then nothing again", () => {
+    machineReadingThePort();
+    expect(seen()).toBe(255);
+
+    send({ type: "joystickState", ...RELEASED, up: true, fire: true });
+    expect(255 - seen()).toBe(1 + 16);
+
+    send({ type: "joystickState", ...RELEASED });
+    expect(seen()).toBe(255);
+  });
+
+  it("says nothing, and breaks nothing, on a machine that has no joystick", () => {
+    machineReadingThePort(false);
+    events = [];
+
+    send({ type: "joystickState", ...RELEASED, up: true });
+
+    expect(of("error")).toEqual([]);
+    expect(seen()).toBe(255);
+  });
+});

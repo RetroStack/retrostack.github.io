@@ -60,10 +60,12 @@ const PERIPHERALS: PeripheralPlugin[] = [
   {
     id: "trs80-joystick",
     name: "Joystick Interface",
-    description: "Alpha Products-style analog joystick with comparator ADC",
+    description: "Alpha Products interface for an Atari-type joystick, read at port 0",
     compatibleMachines: TRS80_ALL_MACHINES,
     category: "input",
     component: { type: "trs80-joystick", id: "joystick", config: { port: 0x00 } },
+    // The stick itself: buttons to hold, which a gamepad holds too.
+    panel: { id: "joystick", label: "Joystick" },
   },
   {
     id: "orchestra-85",

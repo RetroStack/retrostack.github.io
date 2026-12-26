@@ -4599,3 +4599,10 @@ Landed early, as the part needed before Phase 2:
   through, and nothing asked it to print. Plugging it in docks the
   Printer Output panel, which has a Print Screen button. For agents:
   `ide_print_screen`.
+- The IDE's joystick works, and is the joystick TRS-80 programs
+  read. It could be plugged in and nothing told it where the stick
+  was; and it compared analog positions with a threshold the program
+  wrote, where the Alpha Products interface put an Atari-type stick's
+  five switches on port 0, each bit low while held. It reads that way
+  now. Plugging it in docks a Joystick panel with buttons to hold,
+  and a gamepad holds the stick too. For agents: `ide_set_joystick`.

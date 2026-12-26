@@ -65,6 +65,8 @@ export type WorkerCommand =
   | { type: "diskEject"; drive: number }
   /** Ask for the disk in a drive as the file it is now. Answered with `diskData`, or an `error` where there is none. */
   | ({ type: "diskSave"; drive: number } & Requested)
+  /** Which of the joystick's five switches are closed now. A machine with no joystick takes no notice. */
+  | { type: "joystickState"; up: boolean; down: boolean; left: boolean; right: boolean; fire: boolean }
   /** Print what the screen shows onto the printer's paper, as the Screen Printer peripheral does. Answered with the text. */
   | ({ type: "screenCapture" } & Requested)
   // Peripheral bus commands

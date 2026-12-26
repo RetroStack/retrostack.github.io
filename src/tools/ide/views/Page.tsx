@@ -34,6 +34,8 @@ import { createLogger } from "@/core/lib/log";
 import { loadMachineConfig } from "@/tools/ide/lib/machine-manifest";
 import { charRomForChoice, loadCharRomBank, type CharRomBank } from "@/tools/ide/lib/char-rom-bank";
 import { useMachineOptionsStore } from "@/tools/ide/store/machine-options-store";
+import { getEnabledPeripherals } from "@/tools/ide/lib/peripherals";
+import { useGamepadJoystick } from "@/tools/ide/lib/use-gamepad-joystick";
 import { AgentPrograms, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
 import { useIdeDebugAgentTools } from "@/tools/ide/views/useIdeDebugAgentTools";
 import { useIdeDeviceAgentTools } from "@/tools/ide/views/useIdeDeviceAgentTools";
@@ -52,6 +54,11 @@ export function Page() {
   // A running emulator is not an idle page - someone is watching it. Without
   // this the screensaver drops over a machine mid-run after five minutes.
   useScreensaverInhibit("ide-emulator", runState === "running");
+  // A gamepad is the machine's joystick while the machine has one plugged in.
+  const peripheralsVersion = useMachineOptionsStore((s) => s.peripheralsVersion);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the version is the signal that what is plugged in changed
+  const hasJoystick = useMemo(() => getEnabledPeripherals(machineId).has("trs80-joystick"), [machineId, peripheralsVersion]);
+  useGamepadJoystick(hasJoystick);
   const missingRoms = useEmulatorStore((s) => s.missingRoms);
   const worker = useEmulatorWorker();
   const [machineConfig, setMachineConfig] = useState<MachineConfig | null>(null);

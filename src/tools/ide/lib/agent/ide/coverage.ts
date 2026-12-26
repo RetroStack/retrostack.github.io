@@ -93,6 +93,7 @@ const WORKER_COMMANDS: AgentCoverageMap<WorkerCommand["type"], ToolName> = {
   diskEject: { tool: "ide_use_disk", op: "eject" },
   diskSave: { tool: "ide_use_disk", op: "save" },
   screenCapture: { tool: "ide_print_screen" },
+  joystickState: { tool: "ide_set_joystick" },
   connectPorts: { tool: "ide_configure_machine", op: "peripherals" },
   disconnectPort: { excluded: "no part of the IDE disconnects a port; a peripheral taken out goes with its ports" },
   getAvailablePorts: { excluded: "no part of the IDE asks for the ports; peripherals declare their own wiring" },
@@ -218,6 +219,7 @@ type IdeFeature =
   | "terminal-copy"
   | "printer-clear"
   | "printer-print-screen"
+  | "joystick-stick"
   | "breakpoint-add"
   | "breakpoint-enable"
   | "breakpoint-condition"
@@ -309,6 +311,7 @@ const FEATURES: AgentCoverageMap<IdeFeature, ToolName> = {
   "terminal-copy": { tool: "ide_read_output", op: "terminal" },
   "printer-clear": { tool: "ide_clear_output", op: "printer" },
   "printer-print-screen": { tool: "ide_print_screen" },
+  "joystick-stick": { tool: "ide_set_joystick" },
   "breakpoint-add": { tool: "ide_edit_breakpoints", op: "add" },
   "breakpoint-enable": { tool: "ide_edit_breakpoints", op: "enable" },
   "breakpoint-condition": { tool: "ide_edit_breakpoints", op: "set_condition" },

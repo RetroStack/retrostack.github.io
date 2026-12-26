@@ -21,6 +21,7 @@ import { evaluateWatch } from "@/tools/ide/lib/core/debugger/watch-eval";
 import { defaultRegistry } from "@/tools/ide/lib/core/emulator/registry";
 import { readBasicVariables } from "@/tools/ide/lib/core/basic/variable-reader";
 import { getDialect } from "@/tools/ide/lib/core/basic/dialects";
+import type { JoystickSwitches } from "@/tools/ide/lib/core/emulator/components/peripherals/trs80-joystick";
 import type { CpuType } from "@/tools/ide/lib/types/machine-config";
 import { errorMessage } from "@/core/lib/errors";
 import { createLogger } from "@/core/lib/log";
@@ -989,6 +990,14 @@ function handleDiskSave(cmd: Cmd<"diskSave">) {
   post({ type: "diskData", drive: cmd.drive, data: bytes.slice().buffer, requestId: cmd.requestId });
 }
 
+/** Where the stick is held, for the joystick interface to show a program at its port. */
+function handleJoystickState(cmd: Cmd<"joystickState">) {
+  for (const comp of machine?.bus.getComponents() ?? []) {
+    // The interface takes the five switches from what it is handed, and nothing else of it.
+    if ("setJoystickState" in comp && typeof comp.setJoystickState === "function") (comp as BusComponent & { setJoystickState(held: JoystickSwitches): void }).setJoystickState(cmd);
+  }
+}
+
 /** The Screen Printer has no port a program can reach: it prints the screen when it is asked to. */
 function handleScreenCapture(cmd: Cmd<"screenCapture">) {
   if (!machine) return;
@@ -1292,6 +1301,7 @@ const handlers: CommandHandlers = {
   diskEject: handleDiskEject,
   diskSave: handleDiskSave,
   screenCapture: handleScreenCapture,
+  joystickState: handleJoystickState,
   connectPorts: handleConnectPorts,
   disconnectPort: handleDisconnectPort,
   getAvailablePorts: handleGetAvailablePorts,

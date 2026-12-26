@@ -7,9 +7,13 @@
  */
 
 import type { UiPlugin } from "./ui-plugin";
+import JoystickPanel from "./JoystickPanel";
 import PrinterOutputPanel from "./PrinterOutputPanel";
 
 export const peripheralUiPlugin: UiPlugin = {
   id: "peripherals",
-  panels: [{ id: "printer-output", label: "Printer Output", component: PrinterOutputPanel }],
+  panels: [
+    { id: "printer-output", label: "Printer Output", component: PrinterOutputPanel },
+    { id: "joystick", label: "Joystick", component: JoystickPanel },
+  ],
 };

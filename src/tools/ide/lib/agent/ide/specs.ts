@@ -449,6 +449,22 @@ export const idePrintScreen = defineAgentTool({
   untrustedOutput: true,
 });
 
+export const ideSetJoystick = defineAgentTool({
+  name: "ide_set_joystick",
+  title: "Hold the joystick",
+  description:
+    "Hold or let go of the joystick's directions and its fire button. Each stays as it is set until it is set again, so let go when done. The machine needs the Joystick Interface plugged in: ide_configure_machine does it. A program reads the stick at port 0, each bit low while held: up 1, down 2, left 4, right 8, fire 16.",
+  inputSchema: s.object({
+    up: s.boolean({ description: "true holds it, false lets go; left out, it stays as it is" }),
+    down: s.boolean(),
+    left: s.boolean(),
+    right: s.boolean(),
+    fire: s.boolean(),
+  }),
+  effect: "edit",
+  untrustedOutput: false,
+});
+
 export const ideTypeKeys = defineAgentTool({
   name: "ide_type_keys",
   title: "Type on the machine",
@@ -649,6 +665,7 @@ export const IDE_DEVICE_SPECS = [
   ideReadOutput,
   ideClearOutput,
   idePrintScreen,
+  ideSetJoystick,
   ideTypeKeys,
   ideUseCassette,
   ideUseDisk,

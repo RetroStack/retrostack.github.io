@@ -1,21 +1,37 @@
 import type { BusComponent } from "@/tools/ide/lib/types/emulator";
 
+/** The five switches of an Atari-type joystick: whether each is closed. */
+export interface JoystickSwitches {
+  up: boolean;
+  down: boolean;
+  left: boolean;
+  right: boolean;
+  fire: boolean;
+}
+
 /**
- * TRS-80 Joystick Interface (Alpha Products style).
+ * TRS-80 joystick interface, as Alpha Products sold it for the Model I.
  *
- * Uses a comparator-based analog-to-digital conversion scheme.
- * The CPU writes a threshold value and reads back whether each axis
- * exceeds that threshold.
+ * It takes an Atari-type joystick, which is five switches, and puts them on
+ * one input port. Nothing is written to it. A bit is low while its switch is
+ * closed, so an idle stick reads 255, and the maker's instructions read it
+ * with `A=255-INP(0)`:
  *
- * I/O port (configurable, default 0x00):
- *   Write: Set comparator threshold (0-255)
- *   Read:  Bit 0 = X axis > threshold
- *          Bit 1 = Y axis > threshold
- *          Bit 2 = Button 1 pressed
- *          Bit 3 = Button 2 pressed
+ *   Bit 0 (1)  — up
+ *   Bit 1 (2)  — down
+ *   Bit 2 (4)  — left
+ *   Bit 3 (8)  — right
+ *   Bit 4 (16) — fire
  *
- * The main thread sends joystick position updates from the Gamepad API.
- * X and Y are 0-255 values (128 = center).
+ * The port is 0 (configurable here). The earlier STICK-80 had no line for
+ * fire and signalled it as up and down together; the Alpha Joystick's switch
+ * chose between that and a bit of its own. This is the bit of its own.
+ *
+ * Sources: the Alpha Products instruction sheet for the Alpha Joystick, and
+ * trs-80.org on the STICK-80 and the Alpha Joystick.
+ *
+ * The main thread says which switches are closed: from the on-screen stick, a
+ * gamepad, or an agent.
  */
 export class Trs80Joystick implements BusComponent {
   readonly id: string;
@@ -23,11 +39,7 @@ export class Trs80Joystick implements BusComponent {
   readonly category = "io" as const;
   readonly ioPortRange: { start: number; end: number };
 
-  private threshold = 0;
-  private posX = 128; // center
-  private posY = 128; // center
-  private button1 = false;
-  private button2 = false;
+  private held: JoystickSwitches = { up: false, down: false, left: false, right: false, fire: false };
 
   constructor(id: string, config: Record<string, unknown>) {
     this.id = id;
@@ -38,43 +50,25 @@ export class Trs80Joystick implements BusComponent {
   ioRead(port: number): number | undefined {
     if (port !== this.ioPortRange.start) return undefined;
 
-    let value = 0;
-    if (this.posX > this.threshold) value |= 0x01;
-    if (this.posY > this.threshold) value |= 0x02;
-    if (this.button1) value |= 0x04;
-    if (this.button2) value |= 0x08;
+    let value = 0xff;
+    if (this.held.up) value &= ~0x01;
+    if (this.held.down) value &= ~0x02;
+    if (this.held.left) value &= ~0x04;
+    if (this.held.right) value &= ~0x08;
+    if (this.held.fire) value &= ~0x10;
     return value;
   }
 
-  ioWrite(port: number, value: number): boolean {
-    if (port !== this.ioPortRange.start) return false;
-    this.threshold = value & 0xff;
-    return true;
-  }
-
   reset(): void {
-    this.threshold = 0;
-    this.posX = 128;
-    this.posY = 128;
-    this.button1 = false;
-    this.button2 = false;
+    this.held = { up: false, down: false, left: false, right: false, fire: false };
   }
 
   getState(): Record<string, unknown> {
-    return {
-      threshold: this.threshold,
-      posX: this.posX,
-      posY: this.posY,
-      button1: this.button1,
-      button2: this.button2,
-    };
+    return { ...this.held };
   }
 
-  /** Update joystick state — called by worker when receiving state from main thread */
-  setJoystickState(x: number, y: number, buttons: number): void {
-    this.posX = Math.max(0, Math.min(255, x));
-    this.posY = Math.max(0, Math.min(255, y));
-    this.button1 = !!(buttons & 0x01);
-    this.button2 = !!(buttons & 0x02);
+  /** Which switches are closed now, as the main thread reports them. */
+  setJoystickState(held: JoystickSwitches): void {
+    this.held = { up: !!held.up, down: !!held.down, left: !!held.left, right: !!held.right, fire: !!held.fire };
   }
 }

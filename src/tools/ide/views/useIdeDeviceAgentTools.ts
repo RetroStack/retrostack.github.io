@@ -35,7 +35,9 @@ import { useToastStore } from "@/tools/ide/store/toast-store";
 import { expectAnswer, hex, loadedMachine, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
 import { errorMessage } from "@/core/lib/errors";
 import { createBlankDisk, ejectCassette, ejectDisk, loadCassette, loadDisk, diskProblem, readDisk } from "@/tools/ide/lib/media-actions";
-import { printScreen } from "@/tools/ide/lib/peripheral-actions";
+import { holdJoystick, printScreen } from "@/tools/ide/lib/peripheral-actions";
+import { getEnabledPeripherals } from "@/tools/ide/lib/peripherals";
+import { useJoystickStore } from "@/tools/ide/store/joystick-store";
 import { useLatest } from "@/core/hooks/useLatest";
 
 /** What an agent is asked before leaving with edits the autosave has not written yet. */
@@ -124,6 +126,15 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
           throw new AgentToolError("conflict", `${errorMessage(e)} ide_configure_machine plugs a peripheral in.`);
         }
         return { text, lines: text.split("\n").length };
+      },
+
+      ide_set_joystick: (switches) => {
+        loadedMachine(latest.current);
+        if (!getEnabledPeripherals(useEditorStore.getState().machineId).has("trs80-joystick")) {
+          throw new AgentToolError("conflict", "The Joystick Interface is not plugged in. ide_configure_machine plugs a peripheral in.");
+        }
+        holdJoystick(switches);
+        return { held: useJoystickStore.getState().held };
       },
 
       ide_clear_output: {

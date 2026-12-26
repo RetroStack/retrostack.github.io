@@ -142,47 +142,64 @@ describe("VotraxSC01", () => {
 // Joystick
 // ---------------------------------------------------------------------------
 
+/*
+ * The Alpha Products joystick interface took an Atari-type stick: five
+ * switches, read at port 0 with nothing written, each bit low while its
+ * switch is closed. Its instructions read it with A=255-INP(0), where up,
+ * down, left and right are bits 0 to 3 and fire is 16.
+ *
+ * The component compared two analog positions with a threshold the program
+ * wrote, which is no joystick a TRS-80 program was written for.
+ */
 describe("Trs80Joystick", () => {
-  it("reads center position by default", () => {
-    const j = new Trs80Joystick("joy", { port: 0x00 });
-    // Threshold 0 → both axes (128) exceed → bits 0,1 set
-    j.ioWrite(0x00, 0);
-    expect(j.ioRead(0x00)! & 0x03).toBe(0x03);
+  const stick = () => new Trs80Joystick("joy", { port: 0x00 });
+  const RELEASED = { up: false, down: false, left: false, right: false, fire: false };
+
+  it("reads 255 while nothing is pressed", () => {
+    expect(stick().ioRead(0x00)).toBe(255);
   });
 
-  it("threshold comparison works", () => {
-    const j = new Trs80Joystick("joy", { port: 0x00 });
-    j.setJoystickState(100, 200, 0);
-    // Threshold 150: X(100) < 150 → bit 0 clear, Y(200) > 150 → bit 1 set
-    j.ioWrite(0x00, 150);
-    expect(j.ioRead(0x00)! & 0x01).toBe(0); // X not exceeded
-    expect(j.ioRead(0x00)! & 0x02).toBe(0x02); // Y exceeded
+  it.each([
+    ["up", 254],
+    ["down", 253],
+    ["left", 251],
+    ["right", 247],
+    ["fire", 239],
+  ] as const)("reads %s as its own bit, low: %i", (which, value) => {
+    const j = stick();
+
+    j.setJoystickState({ ...RELEASED, [which]: true });
+
+    expect(j.ioRead(0x00)).toBe(value);
+    // As the instructions read it.
+    expect(255 - j.ioRead(0x00)!).toBe(255 - value);
   });
 
-  it("button state", () => {
-    const j = new Trs80Joystick("joy", { port: 0x00 });
-    j.setJoystickState(128, 128, 0x03);
-    j.ioWrite(0x00, 0);
-    expect(j.ioRead(0x00)! & 0x04).toBe(0x04); // button 1
-    expect(j.ioRead(0x00)! & 0x08).toBe(0x08); // button 2
+  it("reads a diagonal with fire as three bits low", () => {
+    const j = stick();
+
+    j.setJoystickState({ ...RELEASED, up: true, left: true, fire: true });
+
+    expect(255 - j.ioRead(0x00)!).toBe(1 + 4 + 16);
   });
 
-  it("clamps position to 0-255", () => {
-    const j = new Trs80Joystick("joy", { port: 0x00 });
-    j.setJoystickState(-10, 300, 0);
-    j.ioWrite(0x00, 0);
-    // -10 clamped to 0 → 0 > 0 is false → bit 0 clear
-    expect(j.ioRead(0x00)! & 0x01).toBe(0);
-    // 300 clamped to 255 → 255 > 0 → bit 1 set
-    expect(j.ioRead(0x00)! & 0x02).toBe(0x02);
+  it("is read at its own port and no other, and takes no writes: another device may listen there", () => {
+    const j = new Trs80Joystick("joy", { port: 0x40 });
+
+    expect(j.ioRead(0x40)).toBe(255);
+    expect(j.ioRead(0x00)).toBeUndefined();
+    expect("ioWrite" in j).toBe(false);
   });
 
-  it("reset returns to center", () => {
-    const j = new Trs80Joystick("joy", { port: 0x00 });
-    j.setJoystickState(0, 0, 3);
+  it("lets go of everything on a reset, and says what is held", () => {
+    const j = stick();
+    j.setJoystickState({ ...RELEASED, down: true, fire: true });
+    expect(j.getState()).toEqual({ ...RELEASED, down: true, fire: true });
+
     j.reset();
-    j.ioWrite(0x00, 127);
-    expect(j.ioRead(0x00)! & 0x01).toBe(0x01); // 128 > 127
+
+    expect(j.ioRead(0x00)).toBe(255);
+    expect(j.getState()).toEqual(RELEASED);
   });
 });
 

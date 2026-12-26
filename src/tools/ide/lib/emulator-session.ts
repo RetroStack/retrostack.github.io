@@ -12,6 +12,7 @@ import { createLogger } from "@/core/lib/log";
 import type { WorkerCommand, WorkerEvent } from "@/tools/ide/lib/core/emulator/worker/protocol";
 import type { ProgramSegment } from "@/tools/ide/lib/types/assembler";
 import { WorkerRequests, type WorkerRequest } from "@/tools/ide/lib/worker-requests";
+import { useJoystickStore } from "@/tools/ide/store/joystick-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useLayoutStore } from "@/tools/ide/store/layout-store";
@@ -244,6 +245,8 @@ export class EmulatorSession {
         // TRS-80 to KIM-1 the deck still said Playing and the drives stayed
         // loaded, with Eject enabled.
         useCassetteStore.getState().reset();
+        // The new machine's joystick, if it has one, starts with nothing held.
+        useJoystickStore.getState().release();
         useDiskStore.getState().reset();
         useTerminalStore.getState().resetTerminal();
         this.lastFrame = null;

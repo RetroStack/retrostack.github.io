@@ -1452,6 +1452,45 @@ runAgentContracts({
       },
     ],
 
+    ide_set_joystick: [
+      {
+        // The joystick interface could be plugged in, and nothing told it where the stick was.
+        name: "holds the stick, and a program reads it at port 0",
+        input: { up: true, fire: true },
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1" })).toMatchObject({ ok: true });
+          expect(await call("ide_configure_machine", { peripherals: [{ id: "trs80-joystick", enabled: true }] })).toMatchObject({ ok: true });
+          // IN A,(00H) / LD (4300H),A / JR back to the IN.
+          act(() => {
+            const send = useActionsStore.getState().send!;
+            send({ type: "debugWriteMemory", address: 0x4200, data: [0xdb, 0x00, 0x32, 0x00, 0x43, 0x18, 0xf9] });
+            send({ type: "writeRegister", register: "pc", value: 0x4200 });
+          });
+        },
+        assert: async (outcome, { call }) => {
+          expect(result(outcome)).toEqual({ held: { up: true, down: false, left: false, right: false, fire: true } });
+          // Started as it stands: Run would build the editor's program over this one.
+          act(() => useActionsStore.getState().send!({ type: "start" }));
+          await call("ide_control", { op: "pause" });
+          // 255 less up (1) and fire (16).
+          expect(String(result(await call("ide_read_memory", { address: 0x4300, length: 1 })).rows[0])).toMatch(/^4300\b.*\bEE\b/);
+
+          // Let go of fire alone: up is as it was.
+          expect(result(await call("ide_set_joystick", { fire: false }))).toEqual({ held: { up: true, down: false, left: false, right: false, fire: false } });
+        },
+      },
+      {
+        name: "says the Joystick Interface is not plugged in",
+        input: { up: true },
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1" })).toMatchObject({ ok: true });
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("The Joystick Interface is not plugged in.") } });
+        },
+      },
+    ],
+
     ide_configure_machine: [
       {
         name: "refuses a lowercase mod on a machine without video RAM",
