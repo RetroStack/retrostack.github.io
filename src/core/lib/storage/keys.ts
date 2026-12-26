@@ -55,3 +55,11 @@ export const ROM_HANDOFF_SESSION_KEY_PENDING_ADDRESSES = "binary-editor-pending-
  * before a deploy.
  */
 export const ROM_HANDOFF_SESSION_KEY_CHARACTER_REGION = "binary-editor-to-char-editor";
+
+/**
+ * A file the library does not hold, kept while a region of it is in the
+ * character editor so that "Back to Binary Editor" has a file to come back
+ * to. Apart from the pending-file keys on purpose: a file kept for a way back
+ * that was never taken must not open in place of the next new document.
+ */
+export const ROM_HANDOFF_SESSION_KEY_RETURN_FILE = "binary-editor-return-file";

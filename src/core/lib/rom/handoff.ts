@@ -8,6 +8,10 @@
  * - A detected character-ROM region is sent from the binary editor to the
  *   character editor's binary-import route (`setCharacterEditorNavData` /
  *   `getCharacterEditorNavData`), which opens it as a new set.
+ * - That route leads back to the document and the region it was handed
+ *   (`binaryEditorReturnHref`): by the document's id, or, for a file the
+ *   library does not hold, to the file kept for it (`setReturnFile` /
+ *   `takeReturnFile`).
  *
  * It lives in core because each side is owned by a different page or tool.
  * While the region hand-off sat in `binary-editor/lib/utils/crossNavigation.ts`,
@@ -30,7 +34,7 @@ import {
   ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
   ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
 } from "@/core/lib/storage/keys";
-import { ROM_HANDOFF_SESSION_KEY_CHARACTER_REGION } from "@/core/lib/storage/keys";
+import { ROM_HANDOFF_SESSION_KEY_CHARACTER_REGION, ROM_HANDOFF_SESSION_KEY_RETURN_FILE } from "@/core/lib/storage/keys";
 
 const log = createLogger("storage");
 
@@ -122,10 +126,56 @@ export interface CharacterEditorNavData {
   height: number;
   /** Start offset in original file */
   sourceOffset: number;
-  /** End offset in original file */
+  /** End offset in original file: the first byte after the region */
   sourceEndOffset: number;
-  /** Original file path (for back navigation) */
-  sourceFile?: string;
+  /** The library document the region is from, for the way back. Absent for a file the library does not hold. */
+  documentId?: string;
+  /** Whether that file was kept for the way back (`setReturnFile`), where there is no document to come back to. */
+  fileKept?: boolean;
+}
+
+/**
+ * Where "Back to Binary Editor" leads from a region's import: to the document
+ * the region is from, with the region's bytes named so the editor shows them.
+ * `highlight` names the first and the last byte. With no document and no
+ * file kept, it leads to the library: the editor's bare address is an empty
+ * document, which is no way back.
+ */
+export function binaryEditorReturnHref(navData: Pick<CharacterEditorNavData, "documentId" | "fileKept" | "sourceOffset" | "sourceEndOffset">): string {
+  const hex = (offset: number) => `0x${offset.toString(16).toUpperCase()}`;
+  const highlight = `highlight=${hex(navData.sourceOffset)}-${hex(Math.max(navData.sourceOffset, navData.sourceEndOffset - 1))}`;
+  if (navData.documentId) return `/tools/binary-rom-editor/edit/?id=${encodeURIComponent(navData.documentId)}&${highlight}`;
+  if (navData.fileKept) return `/tools/binary-rom-editor/edit/?return=1&${highlight}`;
+  return "/tools/binary-rom-editor/";
+}
+
+/**
+ * Keep a file the library does not hold for the way back from the character
+ * editor. False when the browser refuses the write: the region is handed
+ * over all the same, and the way back leads to the library.
+ */
+export function setReturnFile(file: PendingFile): boolean {
+  try {
+    sessionStorage.setItem(ROM_HANDOFF_SESSION_KEY_RETURN_FILE, JSON.stringify(file));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Read and consume the file kept for the way back, or null when there is none that can be read. */
+export function takeReturnFile(): PendingFile | null {
+  try {
+    const stored = sessionStorage.getItem(ROM_HANDOFF_SESSION_KEY_RETURN_FILE);
+    if (!stored) return null;
+    sessionStorage.removeItem(ROM_HANDOFF_SESSION_KEY_RETURN_FILE);
+    const file = JSON.parse(stored) as Partial<PendingFile>;
+    if (typeof file.data !== "string" || typeof file.fileName !== "string") return null;
+    const addresses = readAddresses(file.addresses ? JSON.stringify(file.addresses) : null);
+    return { data: file.data, fileName: file.fileName, ...(addresses && { addresses }) };
+  } catch {
+    return null;
+  }
 }
 
 /**

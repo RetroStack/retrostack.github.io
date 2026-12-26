@@ -19,6 +19,7 @@ import {
   type CharacterRomRegion,
 } from "@/tools/binary-editor/lib/analysis/characterRom";
 import { navigateToCharacterEditor } from "@/tools/binary-editor/lib/utils/crossNavigation";
+import type { RomLoadAddresses } from "@/core/lib/rom/handoff";
 import { formatOffsetHex } from "@/tools/binary-editor/lib/utils/conversion";
 import { handoffTooLargeMessage } from "@/tools/binary-editor/lib/storage/keys";
 import { useToast } from "@/core/components/toast/useToast";
@@ -41,6 +42,8 @@ export interface CharacterRomPanelProps {
   onSelectRegion?: (startOffset: number, endOffset: number) => void;
   /** Currently highlighted region */
   highlightedRegion?: { start: number; end: number } | null;
+  /** What "Back to Binary Editor" leads to from a region's import: the library's document, or the file kept for it. */
+  returnsTo?: { documentId?: string; addresses?: RomLoadAddresses };
 }
 
 /**
@@ -64,7 +67,7 @@ function getConfidenceBadgeClass(confidence: number): string {
 /**
  * Character ROM Detection Panel
  */
-export function CharacterRomPanel({ data, fileName, onSelectRegion, highlightedRegion }: CharacterRomPanelProps) {
+export function CharacterRomPanel({ data, fileName, onSelectRegion, highlightedRegion, returnsTo }: CharacterRomPanelProps) {
   const toast = useToast();
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [regions, setRegions] = useState<CharacterRomRegion[] | null>(null);
@@ -100,13 +103,13 @@ export function CharacterRomPanel({ data, fileName, onSelectRegion, highlightedR
   // Handle opening a region in the Character Editor
   const handleOpenInCharEditor = useCallback(
     (region: CharacterRomRegion) => {
-      if (!navigateToCharacterEditor(data, region, fileName)) {
+      if (!navigateToCharacterEditor(data, region, fileName, undefined, returnsTo)) {
         toast.error(
           handoffTooLargeMessage(),
         );
       }
     },
-    [data, fileName, toast],
+    [data, fileName, returnsTo, toast],
   );
 
   // Handle selecting a region for highlighting

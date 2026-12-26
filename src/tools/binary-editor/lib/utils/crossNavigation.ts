@@ -1,13 +1,12 @@
 /**
  * Cross-Navigation - write side
  *
- * Sends a detected character-ROM region to the character editor. The payload
- * shape and the storage protocol live in `@/core/lib/rom/handoff`, because
+ * Sends a detected character-ROM region to the character editor's binary
+ * import, with what that page needs to lead back here: the document the
+ * region is from, or the whole file where the library holds none. The
+ * payload's shape, the storage protocol, the way back's address and the
+ * `highlight` parameter it carries are in `@/core/lib/rom/handoff`, because
  * the character editor needs them too and cannot import from this tool.
- *
- * Hands a detected character ROM region from the Binary Editor to the
- * Character Editor's binary import through sessionStorage, and parses the
- * highlight parameter a hand-typed editor URL can carry.
  *
  * @module lib/binary-editor/utils/crossNavigation
  */
@@ -16,7 +15,7 @@ import type { CharacterRomRegion } from "@/tools/binary-editor/lib/analysis/char
 import { toCharacterSetConfig } from "@/tools/binary-editor/lib/analysis/characterRom";
 import { bytesToBase64 } from "./conversion";
 import { SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
-import { setCharacterEditorNavData, type CharacterEditorNavData } from "@/core/lib/rom/handoff";
+import { setCharacterEditorNavData, setReturnFile, type CharacterEditorNavData, type RomLoadAddresses } from "@/core/lib/rom/handoff";
 
 /**
  * Store navigation data and navigate to the Character Editor's binary import.
@@ -30,6 +29,8 @@ import { setCharacterEditorNavData, type CharacterEditorNavData } from "@/core/l
  * @param region - Detected character ROM region
  * @param fileName - Original filename
  * @param navigate - Performs the navigation; defaults to assigning location.href (injectable for tests)
+ * @param from - What the way back leads to: the library's document by its id. Without one the whole
+ *   file is kept for it, with where its bytes go, when it is small enough and the browser takes it.
  */
 export function navigateToCharacterEditor(
   sourceData: Uint8Array,
@@ -37,7 +38,8 @@ export function navigateToCharacterEditor(
   fileName: string,
   navigate: (url: string) => void = (url) => {
     window.location.href = url;
-  }
+  },
+  from: { documentId?: string; addresses?: RomLoadAddresses } = {},
 ): boolean {
   // Extract region data
   const regionData = sourceData.slice(region.startOffset, region.endOffset);
@@ -53,6 +55,9 @@ export function navigateToCharacterEditor(
     height: config.height,
     sourceOffset: region.startOffset,
     sourceEndOffset: region.endOffset,
+    ...(from.documentId
+      ? { documentId: from.documentId }
+      : { fileKept: sourceData.length <= SESSION_TRANSFER_LIMIT && setReturnFile({ data: bytesToBase64(sourceData), fileName, addresses: from.addresses }) }),
   };
 
   if (!setCharacterEditorNavData(navData)) {

@@ -14,6 +14,9 @@ import {
   takePendingFile,
   setCharacterEditorNavData,
   getCharacterEditorNavData,
+  binaryEditorReturnHref,
+  setReturnFile,
+  takeReturnFile,
 } from "@/core/lib/rom/handoff";
 import { ROM_HANDOFF_SESSION_KEY_CHARACTER_REGION } from "@/core/lib/storage/keys";
 import {
@@ -208,5 +211,57 @@ describe("character editor region hand-off", () => {
     expect(setCharacterEditorNavData(navData)).toBe(false);
     jest.restoreAllMocks();
     expect(getCharacterEditorNavData()).toBeNull();
+  });
+});
+
+/*
+ * "Back to Binary Editor" led to the editor's bare address. The file handed
+ * over had been consumed by then, so the way back opened an empty document.
+ */
+describe("the way back from a region's import", () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+
+  it("leads to the document the region is from, with the region's bytes named, the last one included", () => {
+    // Sixteen bytes from 0x10: the end the editor hands over is the first byte after them.
+    expect(binaryEditorReturnHref({ documentId: "doc 1", sourceOffset: 0x10, sourceEndOffset: 0x20 })).toBe("/tools/binary-rom-editor/edit/?id=doc%201&highlight=0x10-0x1F");
+  });
+
+  it("leads to the file that was kept for it, where the library holds no document", () => {
+    expect(binaryEditorReturnHref({ fileKept: true, sourceOffset: 0, sourceEndOffset: 0x800 })).toBe("/tools/binary-rom-editor/edit/?return=1&highlight=0x0-0x7FF");
+  });
+
+  it("leads to the library when there is neither: an empty editor is no way back", () => {
+    expect(binaryEditorReturnHref({ sourceOffset: 0, sourceEndOffset: 8 })).toBe("/tools/binary-rom-editor/");
+  });
+
+  it("keeps a file for the way back, and gives it out once", () => {
+    expect(setReturnFile({ data: "AAEC", fileName: "rom.bin", addresses: { baseAddress: 0xc000 } })).toBe(true);
+
+    expect(takeReturnFile()).toEqual({ data: "AAEC", fileName: "rom.bin", addresses: { baseAddress: 0xc000 } });
+    expect(takeReturnFile()).toBeNull();
+  });
+
+  // The landing page stages a file under its own keys; a file kept for a way back never taken must not open in its place.
+  it("is kept apart from a file staged for the editor", () => {
+    setReturnFile({ data: "AAEC", fileName: "kept.bin" });
+
+    expect(takePendingFile()).toBeNull();
+    setPendingFile("AQID", "staged.bin");
+    expect(takeReturnFile()).toEqual({ data: "AAEC", fileName: "kept.bin" });
+    expect(takePendingFile()).toMatchObject({ data: "AQID", fileName: "staged.bin" });
+  });
+
+  it("says so when the file could not be kept, and has none to give", () => {
+    jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("quota", "QuotaExceededError");
+    });
+    expect(setReturnFile({ data: "AAEC", fileName: "rom.bin" })).toBe(false);
+    jest.restoreAllMocks();
+    expect(takeReturnFile()).toBeNull();
+
+    sessionStorage.setItem("binary-editor-return-file", "{not json");
+    expect(takeReturnFile()).toBeNull();
   });
 });

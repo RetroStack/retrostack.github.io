@@ -8,6 +8,7 @@ import { navigateToCharacterEditor } from "../crossNavigation";
 import {
   getCharacterEditorNavData,
   getNavDataBytes,
+  takeReturnFile,
 } from "@/core/lib/rom/handoff";
 import { ROM_HANDOFF_SESSION_KEY_CHARACTER_REGION } from "@/core/lib/storage/keys";
 import type { CharacterRomRegion } from "@/tools/binary-editor/lib/analysis/characterRom";
@@ -46,6 +47,43 @@ describe("navigateToCharacterEditor", () => {
     expect(navData).not.toBeNull();
     expect(Array.from(getNavDataBytes(navData!) ?? [])).toEqual(Array.from(source.subarray(16, 32)));
     expect(sessionStorage.getItem(ROM_HANDOFF_SESSION_KEY_CHARACTER_REGION)).toBeNull();
+  });
+
+  /*
+   * The region went without a word of where it was from, so the import page's
+   * "Back to Binary Editor" could only lead to an empty editor.
+   */
+  describe("the way back", () => {
+    const source = Uint8Array.from({ length: 64 }, (_, i) => i);
+
+    it("names the library document the region is from", () => {
+      expect(navigateToCharacterEditor(source, region(16, 32), "rom.bin", navigate, { documentId: "doc-1" })).toBe(true);
+
+      expect(getCharacterEditorNavData()).toMatchObject({ documentId: "doc-1", sourceOffset: 16, sourceEndOffset: 32 });
+      // The document is in the library: there is nothing to keep beside it.
+      expect(takeReturnFile()).toBeNull();
+    });
+
+    it("keeps the whole file where the library holds no document, with where its bytes go", () => {
+      expect(navigateToCharacterEditor(source, region(16, 32), "rom.hex", navigate, { addresses: { baseAddress: 0xc000 } })).toBe(true);
+
+      const navData = getCharacterEditorNavData();
+      expect(navData).toMatchObject({ fileKept: true });
+      expect(navData).not.toHaveProperty("documentId");
+      const kept = takeReturnFile();
+      expect(kept).toMatchObject({ fileName: "rom.hex", addresses: { baseAddress: 0xc000 } });
+      expect(Array.from(atob(kept!.data), (char) => char.charCodeAt(0))).toEqual(Array.from(source));
+    });
+
+    it("still hands the region over when the file is too large to keep, and says it was not kept", () => {
+      const large = new Uint8Array(SESSION_TRANSFER_LIMIT + 64);
+
+      expect(navigateToCharacterEditor(large, region(0, 64), "large.bin", navigate)).toBe(true);
+
+      expect(getCharacterEditorNavData()).toMatchObject({ fileKept: false });
+      expect(takeReturnFile()).toBeNull();
+      expect(navigate).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("refuses a region over the session transfer limit without writing or navigating", () => {

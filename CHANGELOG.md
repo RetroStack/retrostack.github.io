@@ -4444,3 +4444,13 @@ Landed early, as the part needed before Phase 2:
   file in Files (a browser with no IndexedDB keeps documents in
   localStorage) the editor says so and stays. For agents:
   `binrom_open_rom_export`.
+- "Back to Binary Editor" leads back to where a region came from. The
+  import of a region handed over by the Binary ROM Editor linked to
+  the editor's bare address, which was an empty document by then. The
+  link now names the document and the region's bytes, and the editor
+  selects them once the document is open. A link may name bytes to
+  show for any document: `?highlight=<first>-<last>` was read only for
+  a handed-over file, and nothing wrote it. A file the library does
+  not hold is kept for the way back, and for no other visit; where it
+  could not be kept, the link leads to the library. The import's
+  subtitle names the region's last byte, where it named the one after.

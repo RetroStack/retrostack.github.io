@@ -34,6 +34,7 @@ import { detectCharacterRomRegions, PANEL_DETECTION_OPTIONS } from "@/tools/bina
 import type { BinaryDocumentMetadata, ByteSelection, DataInspectorValues } from "@/tools/binary-editor/lib/types";
 import { bytesFromClipboardText, hexForClipboard } from "@/tools/binary-editor/lib/utils/clipboard";
 import { navigateToCharacterEditor } from "@/tools/binary-editor/lib/utils/crossNavigation";
+import type { RomLoadAddresses } from "@/core/lib/rom/handoff";
 import { bytesToAscii } from "@/tools/binary-editor/lib/utils/formatting";
 import { handoffTooLargeMessage } from "@/tools/binary-editor/lib/storage/keys";
 import { orNull, resolveByIdOrName, watchForNewEntry } from "@/core/agent/lib/lookup";
@@ -94,6 +95,8 @@ export interface EditAgentState {
   leaveWarning: AgentConfirmation;
   /** Whether the library holds the open document: false for a file opened from disk and not saved yet. */
   inLibrary: boolean;
+  /** What the way back from a region's import leads to: the library's document, or the file kept for it. */
+  regionReturnsTo: { documentId?: string; addresses?: RomLoadAddresses };
   /** The built-in ROM templates that fit the open file. */
   templateFits: TemplateFit[];
   push(href: string): void;
@@ -411,7 +414,7 @@ export function useEditAgentTools(state: EditAgentState): void {
         const { editor: open, push } = latest.current;
         let href = "";
         const fileName = open.document!.metadata.fileName || open.document!.name;
-        if (!navigateToCharacterEditor(open.data, found, fileName, (url) => (href = url))) {
+        if (!navigateToCharacterEditor(open.data, found, fileName, (url) => (href = url), latest.current.regionReturnsTo)) {
           throw new AgentToolError("conflict", handoffTooLargeMessage());
         }
         return navigateAfterCall(push, href);

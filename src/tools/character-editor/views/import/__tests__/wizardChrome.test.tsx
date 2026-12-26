@@ -87,16 +87,46 @@ describe.each([
 });
 
 describe("the binary wizard, opened from the Binary ROM Editor", () => {
+  // Sixty-four bytes from 0xD000, as the editor hands a region over: the end is the first byte after it.
+  const region = { data: btoa(String.fromCharCode(...new Array(64).fill(0xaa))), fileName: "kernal.bin", width: 8, height: 8, sourceOffset: 0xd000, sourceEndOffset: 0xd040 };
+
+  /*
+   * The link led to the editor's bare address. The file had been consumed on
+   * the way here, so the way back opened an empty document.
+   */
+  it("leads back to the document the region is from, with the region's bytes named", async () => {
+    searchParams = new URLSearchParams("source=binary-editor");
+    setCharacterEditorNavData({ ...region, documentId: "doc-1" });
+    renderPage(<BinaryImport />);
+    const main = screen.getByRole("main");
+
+    const back = await within(main).findByRole("link", { name: "Back to Binary Editor" });
+    // The slash before the query is the exported site's; Next's link writes it there, and leaves it out under test.
+    expect(back.getAttribute("href")).toMatch(/^\/tools\/binary-rom-editor\/edit\/?\?id=doc-1&highlight=0xD000-0xD03F$/);
+  });
+
+  it("leads back to the file that was kept, for a file the library does not hold, and to the library when none was", async () => {
+    searchParams = new URLSearchParams("source=binary-editor");
+    setCharacterEditorNavData({ ...region, fileKept: true });
+    const kept = renderPage(<BinaryImport />);
+    expect((await screen.findByRole("link", { name: "Back to Binary Editor" })).getAttribute("href")).toMatch(/^\/tools\/binary-rom-editor\/edit\/?\?return=1&highlight=0xD000-0xD03F$/);
+    kept.unmount();
+
+    setCharacterEditorNavData(region);
+    renderPage(<BinaryImport />);
+    expect((await screen.findByRole("link", { name: "Back to Binary Editor" })).getAttribute("href")).toMatch(/^\/tools\/binary-rom-editor\/?$/);
+  });
+
   it("leads back to that editor, in its colour, and says which region it was handed", async () => {
     searchParams = new URLSearchParams("source=binary-editor");
-    setCharacterEditorNavData({ data: btoa(String.fromCharCode(...new Array(64).fill(0xaa))), fileName: "kernal.bin", width: 8, height: 8, sourceOffset: 0xd000, sourceEndOffset: 0xd03f });
+    setCharacterEditorNavData(region);
     renderPage(<BinaryImport />);
     const main = screen.getByRole("main");
 
     await waitFor(() => expect(within(main).getByRole("heading", { level: 1, name: "Import from Binary Editor" })).toBeInTheDocument());
 
     const back = within(main).getByRole("link", { name: "Back to Binary Editor" });
-    expect(back).toHaveAttribute("href", "/tools/binary-rom-editor/edit");
+    expect(back.getAttribute("href")).toMatch(/^\/tools\/binary-rom-editor\/?$/);
     expect(back.className).toContain("hover:text-retro-pink");
     expect(back.className).not.toContain("hover:text-retro-cyan");
     expect(within(main).queryByRole("link", { name: "Back to Import" })).toBeNull();

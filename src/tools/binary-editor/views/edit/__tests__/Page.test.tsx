@@ -554,6 +554,69 @@ describe("edit page document load", () => {
     await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("Could not open this document: it no longer exists.", "error"));
   }, PAGE_RENDER_TIMEOUT_MS);
 
+  /*
+   * `highlight` was read only for a file handed over, and nothing wrote it. The
+   * way back from a region's import carries it now, for a document by its id.
+   */
+  describe("a link that names bytes to show", () => {
+    const stored = () => mockGetById.mockImplementation(async () => createDocumentFromFile({ name: "kernal.rom" } as File, ramp(0x400)));
+
+    it("selects them once the document is open, the last byte included", async () => {
+      stored();
+      mockSearchParams = new URLSearchParams("id=doc-1&highlight=0x100-0x1FF");
+
+      render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+
+      // 0x100 to 0x1FF is 256 bytes.
+      await waitFor(() => expect(screen.getByText("Selected:").parentElement).toHaveTextContent(/256 bytes/));
+      // The cursor is at the region's first byte, so the grid shows it.
+      expect(screen.getByText("Offset:").parentElement).toHaveTextContent(/100/);
+    }, PAGE_RENDER_TIMEOUT_MS);
+
+    it("stops at the document's end, and selects nothing that lies past it", async () => {
+      stored();
+      mockSearchParams = new URLSearchParams("id=doc-1&highlight=0x3F0-0x4FF");
+      const wrap = (ui: React.ReactElement) => <ToolProvider config={binaryEditorConfig}>{ui}</ToolProvider>;
+      const { unmount } = render(wrap(<Page />));
+      await waitFor(() => expect(screen.getByText("Selected:").parentElement).toHaveTextContent(/16 bytes/));
+      unmount();
+
+      mockSearchParams = new URLSearchParams("id=doc-1&highlight=0x800-0x8FF");
+      render(wrap(<Page />));
+      await waitFor(() => expect(hexCell(0)).not.toBeNull());
+      expect(screen.queryByText("Selected:")).toBeNull();
+    }, PAGE_RENDER_TIMEOUT_MS);
+
+    it("does not select them again when the user has selected something else", async () => {
+      stored();
+      mockSearchParams = new URLSearchParams("id=doc-1&highlight=0x100-0x1FF");
+      render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+      await waitFor(() => expect(screen.getByText("Selected:").parentElement).toHaveTextContent(/256 bytes/));
+
+      fireEvent.click(hexCell(0) as HTMLElement);
+
+      await waitFor(() => expect(screen.getByText("Selected:").parentElement).not.toHaveTextContent(/256 bytes/));
+    }, PAGE_RENDER_TIMEOUT_MS);
+
+    it("opens the file that was kept for the way back, with its region, and leaves it alone on any other visit", async () => {
+      sessionStorage.setItem("binary-editor-return-file", JSON.stringify({ data: btoa(String.fromCharCode(...ramp(64))), fileName: "dropped.bin" }));
+      const wrap = (ui: React.ReactElement) => <ToolProvider config={binaryEditorConfig}>{ui}</ToolProvider>;
+
+      // A bare visit is a new, empty document: the file was kept for the way back, not for this.
+      const bare = render(wrap(<Page />));
+      await screen.findByText("No file loaded");
+      expect(hexCell(0)).toBeNull();
+      bare.unmount();
+
+      mockSearchParams = new URLSearchParams("return=1&highlight=0x10-0x1F");
+      render(wrap(<Page />));
+
+      await waitFor(() => expect(hexCell(0x10)?.textContent).toBe("10"));
+      await waitFor(() => expect(screen.getByText("Selected:").parentElement).toHaveTextContent(/16 bytes/));
+      expect(sessionStorage.getItem("binary-editor-return-file")).toBeNull();
+    }, PAGE_RENDER_TIMEOUT_MS);
+  });
+
   it("loads the document named by the route, and a different one when the route changes", async () => {
     mockGetById.mockImplementation(async (id) =>
       id === "doc-1"

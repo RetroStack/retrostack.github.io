@@ -37,7 +37,7 @@ import { undecodedFileMessage } from "@/tools/binary-editor/lib/import/openFile"
 import { base64ToBytes } from "@/tools/binary-editor/lib/utils/conversion";
 import {
 } from "@/tools/binary-editor/lib/utils/crossNavigation";
-import { parseHighlightParams, takePendingFile } from "@/core/lib/rom/handoff";
+import { parseHighlightParams, takePendingFile, takeReturnFile, type RomLoadAddresses } from "@/core/lib/rom/handoff";
 import { HexDataGrid } from "@/tools/binary-editor/views/edit/components/HexDataGrid";
 import { CharacterRomPanel } from "@/tools/binary-editor/views/edit/components/CharacterRomPanel";
 import { SearchResultsPanel } from "@/tools/binary-editor/views/edit/components/SearchResultsPanel";
@@ -311,7 +311,8 @@ export function Page() {
         // A file staged by the landing page or library; consumed on read so a
         // refresh does not re-import it. Not when the URL names a document.
         if (!pendingDocumentRef.current && !charSetId && !docId) {
-          const pending = takePendingFile();
+          // The way back from a region's import says so: the file was kept for it, and for no other visit.
+          const pending = (searchParams.get("return") ? takeReturnFile() : null) ?? takePendingFile();
           if (pending) {
             const bytes = base64ToBytes(pending.data);
             if (!bytes) {
@@ -323,12 +324,6 @@ export function Page() {
 
         if (pendingDocumentRef.current) {
           setInitialDocument(pendingDocumentRef.current);
-
-          // Check for highlight params in URL
-          const highlightParams = parseHighlightParams(searchParams);
-          if (highlightParams) {
-            setHighlightedRegion(highlightParams);
-          }
         } else {
           // Check for character set ID in URL params (from character editor link)
           if (charSetId) {
@@ -397,6 +392,27 @@ export function Page() {
     },
     [editor],
   );
+
+  /*
+   * A link may name bytes to show: `highlight=<first>-<last>`, which the way
+   * back from a region's import carries. They are selected once the document
+   * is open, whichever way it was opened, and once: what the user selects
+   * afterwards is theirs. It was read only for a file handed over, where
+   * nothing wrote it, and after `loadDocument` had been asked to select
+   * against the length of the document before.
+   */
+  const highlightShown = useRef<string | null>(null);
+  const documentId = editor.document?.id;
+  const dataLength = editor.data.length;
+  useEffect(() => {
+    const asked = searchParams.get("highlight");
+    if (!asked || !documentId || dataLength === 0 || isInitialLoading) return;
+    const shown = `${documentId}|${asked}`;
+    if (highlightShown.current === shown) return;
+    highlightShown.current = shown;
+    const range = parseHighlightParams(searchParams);
+    if (range && range.start < dataLength) handleSelectRegion(range.start, Math.min(range.end, dataLength - 1) + 1);
+  }, [searchParams, documentId, dataLength, isInitialLoading, handleSelectRegion]);
 
   /**
    * Commit one byte typed into the hex grid.
@@ -610,6 +626,20 @@ export function Page() {
   // A file with bytes that the library does not hold: Save takes it there, changed or not.
   const notInLibrary = editor.document !== null && editor.data.length > 0 && !inLibrary;
 
+  /*
+   * What "Back to Binary Editor" leads to from the import of one of this
+   * document's regions: the document, where the library holds it. A file it
+   * does not hold is kept whole for the way back, with where its bytes go.
+   */
+  const openMetadata = editor.document?.metadata;
+  const regionReturnsTo = useMemo<{ documentId?: string; addresses?: RomLoadAddresses }>(() => {
+    if (!openMetadata) return {};
+    if (inLibrary) return { documentId: openMetadata.id };
+    const { baseAddress, entryPoint, header } = openMetadata;
+    const addresses = { ...(baseAddress !== undefined && { baseAddress }), ...(entryPoint !== undefined && { entryPoint }), ...(header !== undefined && { header }) };
+    return Object.keys(addresses).length > 0 ? { addresses } : {};
+  }, [openMetadata, inLibrary]);
+
   /**
    * Where the open document's exporter is, or null when there is none to go
    * to. The exporter reads the library's copy, so unsaved changes are saved
@@ -801,6 +831,7 @@ export function Page() {
     },
     leaveWarning,
     inLibrary,
+    regionReturnsTo,
     templateFits,
     push: router.push,
   });
@@ -1156,6 +1187,7 @@ export function Page() {
                   fileName={editor.document.metadata.fileName || editor.document.name}
                   onSelectRegion={handleSelectRegion}
                   highlightedRegion={highlightedRegion}
+                  returnsTo={regionReturnsTo}
                 />
               </div>
             )}

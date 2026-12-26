@@ -38,7 +38,7 @@ jest.mock("@/tools/binary-editor/hooks/useBinaryLibrary", () => ({ useBinaryLibr
 import { screen, waitFor, within } from "@testing-library/react";
 import { resultOf, runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { ToolProvider } from "@/core/hooks/useToolContext";
-import { getCharacterEditorNavData } from "@/core/lib/rom/handoff";
+import { binaryEditorReturnHref, getCharacterEditorNavData, takeReturnFile } from "@/core/lib/rom/handoff";
 import { deleteAllSnapshotsForDocument, getSnapshotsForDocument, indexedDBSnapshotStorage } from "@/tools/binary-editor/lib/storage/snapshots";
 import { BINARY_EDITOR_STORAGE_KEY_DISPLAY } from "@/tools/binary-editor/lib/storage/keys";
 import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/documents";
@@ -499,6 +499,35 @@ runAgentContracts({
           expect(outcome).toMatchObject({ ok: true, result: { navigatingTo: expect.stringContaining("/tools/character-rom-editor/") } });
           expect(getCharacterEditorNavData()).toMatchObject({ width: 8, height: 8, sourceOffset: 0 });
           await waitFor(() => expect(push).toHaveBeenCalled());
+        },
+      },
+      {
+        // The import page's "Back to Binary Editor" led to an empty editor: the region went without a word of where it was from.
+        name: "says which document the region is from, so the import leads back to it and to those bytes",
+        input: { region: 0 },
+        arrange: async ({ call }) => {
+          await call("binrom_select_bytes", { all: true });
+          await call("binrom_paste_bytes", { text: Buffer.from(fontBytes()).toString("hex") });
+        },
+        assert: () => {
+          const handed = getCharacterEditorNavData();
+          expect(handed).toMatchObject({ documentId: "doc-1", sourceOffset: 0, sourceEndOffset: 2048 });
+          expect(binaryEditorReturnHref(handed!)).toBe("/tools/binary-rom-editor/edit/?id=doc-1&highlight=0x0-0x7FF");
+          // The library holds the document: no copy of the file is kept beside it.
+          expect(takeReturnFile()).toBeNull();
+        },
+      },
+      {
+        name: "keeps a file the library does not hold, for the way back",
+        input: { region: 0 },
+        arrange: async ({ call }) => {
+          expect(await call("binrom_load_file", { file: { name: "font.bin", base64: Buffer.from(fontBytes()).toString("base64") } })).toMatchObject({ ok: true });
+        },
+        assert: () => {
+          const handed = getCharacterEditorNavData();
+          expect(handed).toMatchObject({ fileKept: true });
+          expect(binaryEditorReturnHref(handed!)).toBe("/tools/binary-rom-editor/edit/?return=1&highlight=0x0-0x7FF");
+          expect(takeReturnFile()).toMatchObject({ fileName: "font.bin" });
         },
       },
       {

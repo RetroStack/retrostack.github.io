@@ -31,6 +31,7 @@ import {
   getCharacterEditorNavData,
   getNavDataBytes,
   isFromBinaryEditor,
+  binaryEditorReturnHref,
 } from "@/core/lib/rom/handoff";
 import { errorMessage } from "@/core/lib/errors";
 import { ImportWizardLayout } from "@/tools/character-editor/components/import/ImportWizardLayout";
@@ -74,7 +75,10 @@ export function Page() {
   const [fromBinaryEditor, setFromBinaryEditor] = useState(false);
   const [sourceInfo, setSourceInfo] = useState<{
     offset: number;
+    /** The first byte after the region. */
     endOffset: number;
+    /** Where "Back to Binary Editor" leads: the document and the region this was. */
+    returnHref: string;
   } | null>(null);
 
   // What the Binary ROM Editor sent, kept for the agent's import call
@@ -116,6 +120,7 @@ export function Page() {
           setSourceInfo({
             offset: navData.sourceOffset,
             endOffset: navData.sourceEndOffset,
+            returnHref: binaryEditorReturnHref(navData),
           });
 
           // Pre-fill dimensions from detected config
@@ -248,12 +253,12 @@ export function Page() {
       title={fromBinaryEditor ? "Import from Binary Editor" : "Import Binary ROM"}
       subtitle={
         fromBinaryEditor && sourceInfo
-          ? `Region at offset 0x${sourceInfo.offset.toString(16).toUpperCase()} - 0x${sourceInfo.endOffset.toString(16).toUpperCase()}`
+          ? `Region at offset 0x${sourceInfo.offset.toString(16).toUpperCase()} - 0x${Math.max(sourceInfo.offset, sourceInfo.endOffset - 1).toString(16).toUpperCase()}`
           : undefined
       }
       currentStep={step}
       stepLabels={STEP_LABELS}
-      backUrl={fromBinaryEditor ? "/tools/binary-rom-editor/edit" : importHubUrl}
+      backUrl={fromBinaryEditor ? (sourceInfo?.returnHref ?? "/tools/binary-rom-editor/") : importHubUrl}
       backText={fromBinaryEditor ? "Back to Binary Editor" : undefined}
       backAccent={fromBinaryEditor ? "pink" : "cyan"}
     >
