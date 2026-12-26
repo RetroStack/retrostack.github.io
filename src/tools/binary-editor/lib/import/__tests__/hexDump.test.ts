@@ -34,6 +34,21 @@ describe("parseHexDump", () => {
     expect(text(parseHexDump(halves).data)).toBe("Hello, World!\n");
   });
 
+  // The text was told by its length alone, and a third byte is as long as the text beside two.
+  it("does not take bytes set two spaces apart for the text beside the ones before them", () => {
+    expect(Array.from(parseHexDump("0000: AA  BB  CC").data)).toEqual([0xaa, 0xbb, 0xcc]);
+    expect(Array.from(parseHexDump("0000: 41  20  20").data)).toEqual([0x41, 0x20, 0x20]);
+    expect(Array.from(parseHexDump("0000: 00  01  02  03  04  05  06  07").data)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  it("takes for the text only what the bytes before it spell, a full stop for each that cannot be printed", () => {
+    // "41" is what the bytes 34 31 spell: this is xxd's row for them.
+    expect(Array.from(parseHexDump("00000000: 3431  41").data)).toEqual([0x34, 0x31]);
+    expect(Array.from(parseHexDump("00000000: 00ff 4142  ..AB").data)).toEqual([0x00, 0xff, 0x41, 0x42]);
+    // Not what they spell, and not hex bytes either.
+    expect(() => parseHexDump("00000000: 00ff 4142  ..AZ")).toThrow("Hex dump parse error at line 1: '..AZ' is not hex bytes");
+  });
+
   it("puts a monitor's listing at the addresses it names", () => {
     const result = parseHexDump("FF00: A9 00 8D 00 02\nFF05: 60\n");
 
@@ -108,5 +123,41 @@ describe("isHexDump", () => {
     expect(isHexDump("A9 00\nsee the manual\n")).toBe(false);
     // An Intel HEX record starts with the colon, not with an address.
     expect(isHexDump(":04000000DEADBEEFC4\n")).toBe(false);
+  });
+});
+
+/*
+ * A row's text was looked for after every gap by reading the row again from
+ * its start: a long row cost the square of its length, on the page's thread,
+ * and Auto-Detect asks every text file whether it is a hex dump.
+ */
+describe("what a long row costs", () => {
+  // Each of these took seconds to minutes. The limits are generous: one pass takes a few milliseconds.
+  const within = (milliseconds: number, work: () => void) => {
+    const started = performance.now();
+    work();
+    expect(performance.now() - started).toBeLessThan(milliseconds);
+  };
+
+  it("is one pass for a row of 20,000 bytes set two spaces apart", () => {
+    const row = `0000: ${"AA  ".repeat(20_000)}`;
+
+    within(500, () => expect(parseHexDump(row).data).toHaveLength(20_000));
+    within(500, () => expect(isHexDump(row)).toBe(true));
+  });
+
+  it("is one pass for a row made to look, at every gap, like bytes with their text", () => {
+    // The first bytes spell "20  20  ...", which is also how the row goes on: each gap's text matches for a long way.
+    const spelled = "32  30  20  20  ".repeat(2_000);
+    const row = `0000: ${spelled}21  ${"20  ".repeat(12_000)}`.trimEnd();
+
+    within(500, () => expect(parseHexDump(row).data).toHaveLength(8_000 + 1 + 12_000));
+  });
+
+  it("names a group that is not hex bytes by its start, however long it is", () => {
+    const row = `0000: ${"G".repeat(2_000_000)}`;
+
+    within(500, () => expect(() => parseHexDump(row)).toThrow(`Hex dump parse error at line 1: '${"G".repeat(24)}…' is not hex bytes`));
+    within(500, () => expect(isHexDump(row)).toBe(false));
   });
 });

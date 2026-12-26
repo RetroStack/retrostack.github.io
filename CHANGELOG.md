@@ -4181,8 +4181,9 @@ Landed early, as the part needed before Phase 2:
   "FF00: A9 00" listing and a bare list of bytes matched no importer,
   and Auto-Detect brought each in as its own text. The new Hex Dump
   format reads rows of whole hex bytes, with or without an address;
-  the text `xxd` prints beside the bytes is told from data by its
-  length, since it can be all hex digits itself. Rows go to the
+  the text `xxd` prints beside the bytes is told from data by being
+  what those bytes spell, since it can be all hex digits itself.
+  Every row is read once, however long it is. Rows go to the
   addresses they name, the first address becomes the document's, and
   a row that is not hex bytes is reported with its line. It is a card
   on the Import page, the last format Auto-Detect tries, and a

@@ -9,6 +9,9 @@
  * close with the bytes again as text, which is not data. A row without an
  * address carries on from the byte before it.
  *
+ * Every row is read once, from left to right: this runs on the page's thread,
+ * on files of megabytes, and for every text file Auto-Detect is asked about.
+ *
  * @module tools/binary-editor/lib/import/hexDump
  */
 
@@ -49,46 +52,65 @@ interface BadRow {
   bad: string;
 }
 
-/** The bytes of groups of hex digits separated by spaces. */
-function bytesOf(text: string): number[] | BadRow {
-  const bytes: number[] = [];
-  for (const group of text.split(/\s+/)) {
-    if (group === "") continue;
-    if (!WHOLE_BYTES.test(group)) return { bad: group };
-    for (let i = 0; i < group.length; i += 2) bytes.push(parseInt(group.slice(i, i + 2), 16));
+/**
+ * The widest row a dump is written in with its text beside it: xxd stops at
+ * 256 bytes. A row with more is bytes alone, which is also what keeps the
+ * search for the text from being made at every gap of a row of any length.
+ */
+const WIDEST_ROW_WITH_TEXT = 256;
+
+/** A byte as a dump shows it beside the row: itself where it can be printed, a full stop where it cannot. */
+const shownAs = (byte: number) => (byte >= 0x20 && byte <= 0x7e ? String.fromCharCode(byte) : ".");
+
+/**
+ * Whether what follows `from` in `line` is the text of `bytes`.
+ *
+ * It cannot be told by what it holds alone ("ABCD" beside 41 42 43 44 is all
+ * hex digits), nor by its length alone (a third byte set two spaces off is as
+ * long as the text of the two before it). It is the text when it is what the
+ * bytes spell, one character to a byte. An editor may have taken spaces off
+ * its end: those stood for bytes that are spaces, `endingSpaces` of them.
+ */
+function isTextOf(bytes: number[], endingSpaces: number, line: string, from: number): boolean {
+  const length = line.length - from;
+  const missing = bytes.length - length;
+  if (missing < 0 || missing > endingSpaces) return false;
+  for (let i = 0; i < length; i++) {
+    if (line[from + i] !== shownAs(bytes[i]!)) return false;
   }
-  return bytes;
+  return true;
 }
 
-/** One row: its address when it gives one, and its bytes. */
+/** One row, read once from left to right: its address when it gives one, and its bytes. */
 function parseRow(line: string): { address?: number; bytes: number[] } | BadRow {
   const prefix = ADDRESS.exec(line);
-  if (!prefix) {
-    const bytes = bytesOf(line);
-    return Array.isArray(bytes) ? { bytes } : bytes;
-  }
-  const address = parseInt(prefix[1]!, 16);
-  const rest = line.slice(prefix[0].length);
+  const address = prefix ? parseInt(prefix[1]!, 16) : undefined;
+  const bytes: number[] = [];
+  /** How many of the last bytes read are spaces. */
+  let endingSpaces = 0;
 
-  /*
-   * The text beside the bytes. It cannot be told by what it holds: "ABCD"
-   * beside the bytes 41 42 43 44 is all hex digits. It is told by its length,
-   * one character to a byte, after a gap of two spaces or more. An editor may
-   * have taken spaces off its end, which stood for bytes that are spaces.
-   */
-  const gap = /\s{2,}/g;
-  for (let found = gap.exec(rest); found; found = gap.exec(rest)) {
-    const before = bytesOf(rest.slice(0, found.index));
-    if (!Array.isArray(before)) break;
-    const beside = rest.slice(found.index + found[0].length);
-    const missing = before.length - beside.length;
-    if (before.length > 0 && missing >= 0 && before.slice(before.length - missing).every((byte) => byte === 0x20)) {
-      return { address, bytes: before };
+  const part = /(\s+)|(\S+)/g;
+  part.lastIndex = prefix ? prefix[0].length : 0;
+  for (let found = part.exec(line); found; found = part.exec(line)) {
+    const group = found[2];
+    if (group === undefined) {
+      // Only a row that gives its address has the bytes again as text, after a gap of two spaces or more.
+      const textMayFollow = prefix && found[0].length >= 2 && bytes.length > 0 && bytes.length <= WIDEST_ROW_WITH_TEXT;
+      if (textMayFollow && isTextOf(bytes, endingSpaces, line, part.lastIndex)) break;
+      continue;
+    }
+    if (!WHOLE_BYTES.test(group)) return { bad: group };
+    for (let i = 0; i < group.length; i += 2) {
+      const byte = parseInt(group.slice(i, i + 2), 16);
+      bytes.push(byte);
+      endingSpaces = byte === 0x20 ? endingSpaces + 1 : 0;
     }
   }
-  const bytes = bytesOf(rest);
-  return Array.isArray(bytes) ? { address, bytes } : bytes;
+  return { ...(address !== undefined && { address }), bytes };
 }
+
+/** A group named in a message: its start, when it is longer than anyone would read. */
+const named = (group: string) => (group.length > 24 ? `${group.slice(0, 24)}…` : group);
 
 const linesOf = (content: string) => content.split("\n").map((line) => line.replace(/\r$/, ""));
 
@@ -108,7 +130,7 @@ export function parseHexDump(content: string): HexDumpParseResult {
   for (const [index, line] of linesOf(content).entries()) {
     if (line.trim() === "") continue;
     const row = parseRow(line);
-    if ("bad" in row) throw new HexDumpParseError(`'${row.bad}' is not hex bytes`, index + 1, line);
+    if ("bad" in row) throw new HexDumpParseError(`'${named(row.bad)}' is not hex bytes`, index + 1, line);
     if (row.address !== undefined) addressed = true;
     const address = row.address ?? next;
     next = address + row.bytes.length;
