@@ -21,7 +21,7 @@ Still dead, still deliberately left:
 
 | Module | Note |
 |---|---|
-| `core/components/SnapshotsModal/` (4 files) | Zero external importers. The type split of item 4 is closed, so nothing in the types blocks it; what is left is the port itself, which changes how each tool's dialog looks and needs a look in a browser. |
+| `core/components/SnapshotsModal/` (4 files) | One importer: Chiptune Studio's snapshots dialog, which had none of its own to keep. The character and binary editors still have theirs. The type split of item 4 is closed, so nothing in the types blocks them; what is left is each port, which changes how that tool's dialog looks and needs a look in a browser. |
 
 The binary editor's settings keep ROM templates of the user's own
 (`getUserTemplates`, `setUserTemplates`, under `retrostack-binary-editor-templates`),
@@ -515,9 +515,9 @@ left it.
   but reuse has to be asked for and there is no palette to drag from), section
   marker *editing* (they render and seed from templates; nothing adds one), the
   overview mini-map, an arrangement-level loop region, copy/paste/duplicate, the
-  velocity lane toggle, metronome/count-in/tap tempo, and the snapshots UI —
-  `lib/storage/snapshots.ts` and the `chiptune-snapshots` store both exist and
-  are tested, but no hook and no button reach them.
+  velocity lane toggle, and metronome/count-in/tap tempo. The snapshots UI,
+  which was on this list, is built: the toolbar's Snapshots opens the shared
+  snapshots dialog over `lib/storage/snapshots.ts`.
 - **The tracker hex grid was dropped on purpose.** The plan's blend is DAW
   outside, tracker instruments inside; the hex effect column is the part that
   makes trackers unapproachable and it is not coming back.

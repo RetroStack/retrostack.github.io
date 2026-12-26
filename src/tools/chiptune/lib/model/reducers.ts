@@ -385,6 +385,14 @@ export function setMasterVolume(song: Song, volume: number): SongEdit {
   return edit({ ...song, master: { ...song.master, volume: clamped } }, "Changed master volume");
 }
 
+/**
+ * Take the song back to a snapshot of it: everything the snapshot holds, as
+ * the song it is now. An edit like any other, so Undo has what was replaced.
+ */
+export function restoreSong(song: Song, from: Song, snapshotName: string): SongEdit {
+  return edit({ ...from, metadata: { ...from.metadata, id: song.metadata.id, createdAt: song.metadata.createdAt } }, `Restored snapshot ${snapshotName}`);
+}
+
 export function renameSong(song: Song, name: string): SongEdit {
   return edit({ ...song, metadata: { ...song.metadata, name } }, `Renamed to ${name}`);
 }

@@ -28,6 +28,7 @@ import { makeClip, makeNote, makePattern, makeSong } from "@/tools/chiptune/lib/
 import { findPreset } from "@/tools/chiptune/lib/audio/instruments/presets";
 import { createStorageDouble, toStored } from "@/tools/chiptune/views/__tests__/storageDouble";
 import type { Instrument, Song } from "@/tools/chiptune/lib/types";
+import type { ISongSnapshotStorage } from "@/tools/chiptune/lib/storage/interfaces";
 import { navigation, toasts } from "@/core/lib/__tests__/moduleMocks";
 const { push } = navigation;
 
@@ -45,6 +46,18 @@ jest.mock("@/tools/chiptune/lib/storage/storage", () => ({
 
 jest.mock("@/core/hooks/useFocusTrap", () => ({ useFocusTrap: () => ({ current: null }) }));
 
+/** The songs' snapshots, in memory: a new store for each test. */
+const snapshotStoreRef: { current: ISongSnapshotStorage | null } = { current: null };
+jest.mock("@/tools/chiptune/lib/storage/snapshots", () => {
+  const actual = jest.requireActual("@/tools/chiptune/lib/storage/snapshots");
+  return {
+    ...actual,
+    get songSnapshotStorage() {
+      return (snapshotStoreRef.current ??= actual.createMemorySnapshotStorage());
+    },
+  };
+});
+
 beforeAll(() => {
   HTMLCanvasElement.prototype.getContext = jest.fn(() => null) as unknown as HTMLCanvasElement["getContext"];
 });
@@ -53,6 +66,7 @@ beforeEach(() => {
   push.mockClear();
   toasts.length = 0;
   window.localStorage.clear();
+  snapshotStoreRef.current = null;
 });
 
 /**
@@ -341,6 +355,94 @@ describe("the studio", () => {
  * nothing was open, and the Sound tab offered the other chip's presets, each
  * of which rewrites every note of the open pattern.
  */
+/*
+ * The snapshot store was complete and tested, and only its tests used it: the
+ * editor did not offer Snapshots.
+ */
+describe("snapshots", () => {
+  jest.setTimeout(30_000);
+
+  /** Open the Snapshots dialog, wherever the toolbar has put its button. */
+  async function openSnapshots() {
+    const direct = screen.queryByRole("button", { name: "Snapshots" });
+    if (direct) fireEvent.click(direct);
+    else {
+      fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+      fireEvent.click(await screen.findByRole("menuitem", { name: "Snapshots" }));
+    }
+    return screen.findByRole("dialog", { name: "Snapshots" });
+  }
+  const tempoBox = () => screen.getByLabelText("Tempo in beats per minute") as HTMLInputElement;
+  async function saveSnapshot(dialog: HTMLElement, name: string) {
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: name } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await within(dialog).findByText(name);
+  }
+
+  it("saves the song under a name, and restoring it is one step that Undo takes back", async () => {
+    await open();
+    const before = tempoBox().value;
+    const dialog = await openSnapshots();
+    expect(within(dialog).getByText("No snapshots yet")).toBeInTheDocument();
+
+    await saveSnapshot(dialog, "Before the change");
+    // What a list can say of a song: its tracks and notes.
+    expect(within(dialog).getByText(/1 track · 4 notes/)).toBeInTheDocument();
+    expect(toasts).toEqual([{ kind: "success", message: 'Snapshot "Before the change" created' }]);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Snapshots" })).toBeNull());
+
+    enterTempo("90");
+    expect(tempoBox().value).toBe("90");
+
+    const again = await openSnapshots();
+    // Nothing is restored until a snapshot is chosen.
+    expect(within(again).getByRole("button", { name: "Restore" })).toBeDisabled();
+    fireEvent.click(await within(again).findByText("Before the change"));
+    fireEvent.click(within(again).getByRole("button", { name: "Restore" }));
+
+    await waitFor(() => expect(tempoBox().value).toBe(before));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Snapshots" })).toBeNull());
+    expect(toasts.at(-1)).toEqual({ kind: "success", message: 'Restored "Before the change". Not saved yet.' });
+
+    // The restore is an edit like any other: Undo has the tempo that was typed.
+    fireEvent.keyDown(document, { key: "z", ctrlKey: true });
+    await waitFor(() => expect(tempoBox().value).toBe("90"));
+  });
+
+  it("renames a snapshot, and deletes one once its own question is answered", async () => {
+    await open();
+    const dialog = await openSnapshots();
+    await saveSnapshot(dialog, "First");
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Rename" }));
+    const box = within(dialog).getByDisplayValue("First");
+    fireEvent.change(box, { target: { value: "Opening" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await within(dialog).findByText("Opening");
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    // The row asks, in place: Delete or Cancel.
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    await within(dialog).findByText("No snapshots yet");
+    expect(toasts.at(-1)).toEqual({ kind: "success", message: "Snapshot deleted" });
+  });
+
+  it("does not offer snapshots of a built-in song, which is not edited", async () => {
+    const song = audibleSong();
+    await open({ ...song, metadata: { ...song.metadata, isBuiltIn: true } });
+
+    // Neither on the toolbar nor in what it has folded away.
+    expect(screen.queryByRole("button", { name: "Snapshots" })).toBeNull();
+    const more = screen.queryByRole("button", { name: "More actions" });
+    if (more) fireEvent.click(more);
+    expect(screen.queryByRole("menuitem", { name: "Snapshots" })).toBeNull();
+    // An action it does keep is there, so the toolbar was looked at.
+    expect(screen.queryByRole("button", { name: "Share" }) ?? screen.queryByRole("menuitem", { name: "Share" })).not.toBeNull();
+  });
+});
+
 describe("a track's menu on the page", () => {
   jest.setTimeout(30_000);
 

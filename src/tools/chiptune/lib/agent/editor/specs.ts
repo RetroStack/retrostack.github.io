@@ -387,6 +387,58 @@ export const chiptuneRecover = defineAgentTool({
       : { title: "Discard the unsaved changes?", message: "The version a previous session left unsaved is deleted for good.", confirmLabel: "Discard" },
 });
 
+const SNAPSHOT = s.string({ minLength: 1, maxLength: 200, description: "A snapshot's id, or its exact name" });
+const SNAPSHOT_NAME = s.string({ minLength: 1, maxLength: 100 });
+
+export const chiptuneListSnapshots = defineAgentTool({
+  name: "chiptune_list_snapshots",
+  title: "List the snapshots",
+  description: "List the song's snapshots, newest first, as the Snapshots dialog does. A built-in song has none.",
+  inputSchema: s.object({}),
+  effect: "read",
+  untrustedOutput: true,
+});
+
+export const chiptuneCreateSnapshot = defineAgentTool({
+  name: "chiptune_create_snapshot",
+  title: "Save a snapshot",
+  description: "Save the song as it is as a named snapshot. Ten are kept for a song.",
+  inputSchema: s.object({ name: SNAPSHOT_NAME }, { required: ["name"] }),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
+export const chiptuneRestoreSnapshot = defineAgentTool({
+  name: "chiptune_restore_snapshot",
+  title: "Restore a snapshot",
+  description: "Take the song back to a snapshot. One step that undo takes back, and unsaved until saved.",
+  inputSchema: s.object({ id: SNAPSHOT }, { required: ["id"] }),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
+export const chiptuneRenameSnapshot = defineAgentTool({
+  name: "chiptune_rename_snapshot",
+  title: "Rename a snapshot",
+  description: "Rename a snapshot.",
+  inputSchema: s.object({ id: SNAPSHOT, name: SNAPSHOT_NAME }, { required: ["id", "name"] }),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
+export const chiptuneDeleteSnapshot = defineAgentTool({
+  name: "chiptune_delete_snapshot",
+  title: "Delete a snapshot",
+  description: "Delete a snapshot, or all of the song's. Undo cannot bring them back. Give id or all.",
+  inputSchema: s.object({ id: SNAPSHOT, all: s.boolean({ description: "Every snapshot of the song" }) }),
+  effect: "destructive",
+  untrustedOutput: true,
+  confirm: ({ all }) =>
+    all
+      ? { title: "Delete All Snapshots?", message: "Every snapshot of this song is deleted. Undo cannot bring them back.", confirmLabel: "Delete All" }
+      : { title: "Delete Snapshot?", message: "Undo cannot bring it back.", confirmLabel: "Delete" },
+});
+
 export const EDITOR_SPECS = [
   chiptuneGetSong,
   chiptuneGetPattern,
@@ -404,6 +456,11 @@ export const EDITOR_SPECS = [
   chiptuneChoosePreset,
   chiptuneHistory,
   chiptuneClearHistory,
+  chiptuneListSnapshots,
+  chiptuneCreateSnapshot,
+  chiptuneRestoreSnapshot,
+  chiptuneRenameSnapshot,
+  chiptuneDeleteSnapshot,
   chiptuneSave,
   chiptuneSaveFile,
   chiptuneShareLink,

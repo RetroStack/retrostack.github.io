@@ -73,6 +73,7 @@ const REDUCERS: AgentCoverageMap<keyof typeof Reducers, EditorToolName> = {
   clearChords: { excluded: NO_CONTROL },
   setMasterVolume: { tool: "chiptune_set_song", op: "masterVolume" },
   renameSong: { excluded: NO_CONTROL },
+  restoreSong: { tool: "chiptune_restore_snapshot" },
   upsertInstrument: { tool: "chiptune_set_instrument" },
 };
 
@@ -125,7 +126,7 @@ const TOOLBAR: AgentCoverageMap<DocumentActionId, EditorToolName> = {
   editMetadata: { excluded: NOT_OFFERED },
   notes: { excluded: NOT_OFFERED },
   reset: { excluded: NOT_OFFERED },
-  snapshots: { excluded: NOT_OFFERED },
+  snapshots: { tool: "chiptune_list_snapshots", op: "with create, restore, rename and delete as tools of their own" },
   import: { excluded: NOT_OFFERED },
   tips: { excluded: NOT_OFFERED },
 };

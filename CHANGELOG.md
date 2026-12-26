@@ -4853,3 +4853,12 @@ Landed early, as the part needed before Phase 2:
   showed them, though the README said they reach the panel. They
   are found from the song, so they are listed before it is played,
   and `chiptune_get_issues` has them.
+- Chiptune Studio has snapshots: the toolbar's Snapshots saves the
+  song under a name and takes it back to one. A restore is one
+  undo step. The store was complete and only its tests used it.
+  Ten are kept for a song, a built-in song has none, and deleting
+  a song now deletes its snapshots, which stayed in the browser
+  with nothing to list them. It is the first tool on the shared
+  snapshots dialog. For agents: `chiptune_list_snapshots`,
+  `chiptune_create_snapshot`, `chiptune_restore_snapshot`,
+  `chiptune_rename_snapshot` and `chiptune_delete_snapshot`.

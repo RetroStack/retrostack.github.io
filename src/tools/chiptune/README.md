@@ -107,6 +107,11 @@ export page names each one it must leave out and why.
   `core/lib/audio` and `core/lib/errors.ts`.
 - **Reducers carry a human label.** The history slider shows them, so "Moved clip to bar 9"
   reads as a history you can navigate.
+- **Snapshots are whole songs, and a restore is an edit.** `useSongSnapshots` wraps the
+  shared snapshot hook around `lib/storage/snapshots.ts`, and the toolbar's Snapshots opens
+  the shared dialog (`core/components/SnapshotsModal`). Restore goes through `restoreSong`,
+  so Undo has what it replaced; ten are kept for a song, a built-in has none, and deleting
+  a song in the library deletes its snapshots.
 - **A track's menu edits through the reducers.** Rename, Move Up, Move Down and Delete in
   the rail are `updateTrack`, `moveTrack` and `removeTrack`, one undo step each. Delete asks
   first, and what was selected on the track is let go of (`forgetTrack`), which the agent's

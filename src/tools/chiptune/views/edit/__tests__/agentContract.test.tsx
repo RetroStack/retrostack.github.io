@@ -14,6 +14,7 @@ import { ZOOM_LEVELS, DEFAULT_ZOOM_INDEX } from "@/tools/chiptune/lib/arrangemen
 import { findPreset } from "@/tools/chiptune/lib/audio/instruments/presets";
 import { makeClip, makeNote, makePattern, makeSong, makeTrack } from "@/tools/chiptune/lib/model/__tests__/fixtures";
 import type { Instrument, Song } from "@/tools/chiptune/lib/types";
+import type { ISongSnapshotStorage } from "@/tools/chiptune/lib/storage/interfaces";
 import { Page } from "@/tools/chiptune/views/edit/Page";
 import { createStorageDouble, toStored } from "@/tools/chiptune/views/__tests__/storageDouble";
 import { navigation } from "@/core/lib/__tests__/moduleMocks";
@@ -66,6 +67,18 @@ jest.mock("@/tools/chiptune/lib/playback/audition", () => ({
 }));
 
 jest.mock("@/core/hooks/useFocusTrap", () => ({ useFocusTrap: () => ({ current: null }) }));
+
+/** The songs' snapshots, in memory: a new store for each test. */
+const snapshotStoreRef: { current: ISongSnapshotStorage | null } = { current: null };
+jest.mock("@/tools/chiptune/lib/storage/snapshots", () => {
+  const actual = jest.requireActual("@/tools/chiptune/lib/storage/snapshots");
+  return {
+    ...actual,
+    get songSnapshotStorage() {
+      return (snapshotStoreRef.current ??= actual.createMemorySnapshotStorage());
+    },
+  };
+});
 jest.mock("@/core/lib/download", () => ({ triggerDownload: jest.fn() }));
 
 beforeAll(() => {
@@ -126,6 +139,7 @@ type Described = { notes: { id: string; pitch: string; startRow: number; lengthR
 jest.setTimeout(30_000);
 
 beforeEach(() => {
+  snapshotStoreRef.current = null;
   push.mockClear();
   jest.mocked(triggerDownload).mockClear();
   mockAuditioned.length = 0;
@@ -485,6 +499,120 @@ runAgentContracts({
         name: "refuses a preset for the other chip",
         input: { presetId: "sid-pulse-lead", patternId: "p1" },
         assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+    ],
+    chiptune_list_snapshots: [
+      {
+        name: "lists the song's snapshots with what each holds, and how many are kept",
+        input: {},
+        arrange: async ({ call }) => {
+          await call("chiptune_create_snapshot", { name: "First take" });
+        },
+        assert: (result) =>
+          expect(result).toEqual({
+            ok: true,
+            result: { max: 10, snapshots: [{ id: expect.any(String), name: "First take", tracks: 2, notes: 2, created: expect.stringMatching(/^\d{4}-\d\d-\d\dT/) }] },
+          }),
+      },
+      {
+        name: "lists none for a song that has none",
+        input: {},
+        assert: (result) => expect(result).toEqual({ ok: true, result: { max: 10, snapshots: [] } }),
+      },
+    ],
+    chiptune_create_snapshot: [
+      {
+        name: "saves the song as it is under a name, as the Snapshots dialog does",
+        input: { name: "Before the bridge" },
+        assert: async (result, { call }) => {
+          const { id } = resultOf<{ id: string; name: string }>(result);
+          expect(result).toEqual({ ok: true, result: { id, name: "Before the bridge" } });
+          expect((await snapshotStoreRef.current!.getForSong("duet")).map((snapshot) => [snapshot.id, snapshot.name, snapshot.song.tempo.bpm])).toEqual([[id, "Before the bridge", 120]]);
+          expect(await call("chiptune_list_snapshots")).toMatchObject({ result: { snapshots: [{ id, name: "Before the bridge" }] } });
+        },
+      },
+      {
+        name: "says so when the song already has all the snapshots it may keep",
+        input: { name: "One too many" },
+        arrange: async ({ call }) => {
+          for (let take = 1; take <= 10; take++) expect(await call("chiptune_create_snapshot", { name: `Take ${take}` })).toMatchObject({ ok: true });
+        },
+        assert: (result) => expect(result).toEqual({ ok: false, error: { code: "conflict", message: "The song has its 10 snapshots; delete one first." } }),
+      },
+    ],
+    chiptune_restore_snapshot: [
+      {
+        name: "takes the song back to a snapshot, by its name, as one step that undo takes back",
+        input: { id: "At 120" },
+        arrange: async ({ call }) => {
+          await call("chiptune_create_snapshot", { name: "At 120" });
+          await call("chiptune_set_song", { bpm: 150 });
+          expect(tempo()).toHaveValue(150);
+        },
+        assert: async (result, { call }) => {
+          expect(result).toEqual({ ok: true, result: { restored: "At 120", unsavedChanges: true } });
+          expect(tempo()).toHaveValue(120);
+          expect(await call("chiptune_get_song")).toMatchObject({ result: { history: { entries: expect.arrayContaining(["Restored snapshot At 120"]) } } });
+
+          await call("chiptune_history", { action: "undo" });
+          expect(tempo()).toHaveValue(150);
+        },
+      },
+      {
+        name: "says which snapshots there are when asked for one that is not there",
+        input: { id: "Nothing" },
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "not-found" } }),
+      },
+    ],
+    chiptune_rename_snapshot: [
+      {
+        name: "renames a snapshot",
+        input: { id: "Draft", name: "Verse one" },
+        arrange: async ({ call }) => {
+          await call("chiptune_create_snapshot", { name: "Draft" });
+        },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({ ok: true, result: { name: "Verse one" } });
+          expect(await call("chiptune_list_snapshots")).toMatchObject({ result: { snapshots: [{ name: "Verse one" }] } });
+        },
+      },
+    ],
+    chiptune_delete_snapshot: [
+      {
+        name: "deletes a snapshot once the user confirms",
+        input: { id: "Draft" },
+        arrange: async ({ call }) => {
+          await call("chiptune_create_snapshot", { name: "Draft" });
+          await call("chiptune_create_snapshot", { name: "Kept" });
+        },
+        assert: async (result, { call }) => {
+          expect(result).toEqual({ ok: true, result: { deleted: expect.any(String) } });
+          expect(await call("chiptune_list_snapshots")).toMatchObject({ result: { snapshots: [{ name: "Kept" }] } });
+        },
+      },
+      {
+        name: "deletes all of the song's snapshots, and says how many",
+        input: { all: true },
+        arrange: async ({ call }) => {
+          await call("chiptune_create_snapshot", { name: "One" });
+          await call("chiptune_create_snapshot", { name: "Two" });
+        },
+        assert: async (result, { call }) => {
+          expect(result).toEqual({ ok: true, result: { deletedCount: 2 } });
+          expect(await call("chiptune_list_snapshots")).toMatchObject({ result: { snapshots: [] } });
+        },
+      },
+      {
+        name: "asks nothing where there is nothing to delete",
+        input: { all: true },
+        confirm: false,
+        assert: (result) => expect(result).toEqual({ ok: true, result: { deletedCount: 0 } }),
+      },
+      {
+        name: "wants one snapshot or all of them",
+        input: {},
+        confirm: false,
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "invalid-input", message: "Give id or all." } }),
       },
     ],
     chiptune_history: [
@@ -930,6 +1058,15 @@ describe("an AY's shared generators", () => {
 });
 
 describe("agent tools on a built-in song", () => {
+  it("keep no snapshots of it: none is listed, and none is saved", async () => {
+    storageRef.current = createStorageDouble([toStored(duet({ isBuiltIn: true }))]);
+    navigation.searchParams = new URLSearchParams("id=duet");
+    const { ctx } = await mountAgentSurface(<Page />, { surface: "/tools/chiptune-studio/edit" });
+
+    expect(await ctx.call("chiptune_list_snapshots", {})).toEqual({ ok: true, result: { max: 10, snapshots: [] } });
+    expect(await ctx.call("chiptune_create_snapshot", { name: "Mine" })).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringMatching(/built-in song/) } });
+  });
+
   it("refuse every change, as its disabled controls do", async () => {
     storageRef.current = createStorageDouble([toStored(duet({ isBuiltIn: true }))]);
     navigation.searchParams = new URLSearchParams("id=duet");

@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { Song, SongMetadata } from "@/tools/chiptune/lib/types";
-import type { IChiptuneStorage, SerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
+import type { IChiptuneStorage, ISongSnapshotStorage, SerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
+import { songSnapshotStorage } from "@/tools/chiptune/lib/storage/snapshots";
 import { toSerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
 import { StorageInitError } from "@/core/lib/storage/database";
 import { chiptuneStorage } from "@/tools/chiptune/lib/storage/storage";
@@ -22,6 +23,8 @@ export interface UseChiptuneLibraryOptions {
   kvStorage?: IKeyValueStorage;
   /** Turn off seeding, for tests that want an empty library. */
   seedBuiltins?: boolean;
+  /** Where songs' snapshots are kept, which a deleted song's leave. Injected for tests. */
+  snapshotStorage?: ISongSnapshotStorage;
 }
 
 export interface UseChiptuneLibraryResult {
@@ -50,6 +53,7 @@ export interface UseChiptuneLibraryResult {
  */
 export function useChiptuneLibrary(options: UseChiptuneLibraryOptions = {}): UseChiptuneLibraryResult {
   const storage = useMemo(() => options.storage ?? chiptuneStorage, [options.storage]);
+  const snapshotStorage = useMemo(() => options.snapshotStorage ?? songSnapshotStorage, [options.snapshotStorage]);
   const kvStorage = useMemo(() => options.kvStorage ?? createLocalStorageWrapper(), [options.kvStorage]);
   const seedBuiltins = options.seedBuiltins !== false;
 
@@ -108,24 +112,41 @@ export function useChiptuneLibrary(options: UseChiptuneLibraryOptions = {}): Use
     [storage, refresh],
   );
 
-  const deleteSong = useCallback(
+  /**
+   * Delete a song, and the snapshots kept of it: whole copies under its id,
+   * which nothing could list once it was gone. A song whose snapshots cannot
+   * be cleared is deleted all the same.
+   */
+  const deleteWithSnapshots = useCallback(
     async (id: string) => {
       await storage.delete(id);
+      try {
+        await snapshotStorage.deleteAllForSong(id);
+      } catch (caught) {
+        log.warn(`could not clear the snapshots of the deleted song "${id}":`, caught);
+      }
+    },
+    [storage, snapshotStorage],
+  );
+
+  const deleteSong = useCallback(
+    async (id: string) => {
+      await deleteWithSnapshots(id);
       await refresh();
     },
-    [storage, refresh],
+    [deleteWithSnapshots, refresh],
   );
 
   const deleteMany = useCallback(
     async (ids: string[]) => {
       try {
-        for (const id of ids) await storage.delete(id);
+        for (const id of ids) await deleteWithSnapshots(id);
       } finally {
         // Also when one of them fails: the ones before it are gone, and the list has to say so.
         await refresh();
       }
     },
-    [storage, refresh],
+    [deleteWithSnapshots, refresh],
   );
 
   const updateMetadata = useCallback(

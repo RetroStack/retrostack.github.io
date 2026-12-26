@@ -32,6 +32,8 @@ import { chiptuneGoTo } from "@/tools/chiptune/lib/agent/navigation";
 import { goToBinding } from "@/tools/chiptune/lib/agent/navigation";
 import { ALL_PRESETS, findPreset, presetsForChip } from "@/tools/chiptune/lib/audio/instruments/presets";
 import type { UsePlaybackResult } from "@/tools/chiptune/hooks/usePlayback";
+import type { UseSongSnapshotsResult } from "@/tools/chiptune/hooks/useSongSnapshots";
+import { resolveByIdOrName, watchForNewEntry } from "@/core/agent/lib/lookup";
 import { resolveSongTimeline } from "@/tools/chiptune/lib/model/arrangement";
 import { pitchesSoundingAt, voicesInUseAt } from "@/tools/chiptune/lib/model/sounding";
 import type { UseSongEditorResult } from "@/tools/chiptune/hooks/useSongEditor";
@@ -105,6 +107,16 @@ export interface EditorAgentState {
   selectClip(id: string | null): void;
   /** What the page does about its selection when a track is deleted. */
   forgetTrack(id: TrackId): void;
+  /** The song's snapshots, as the Snapshots dialog lists them. */
+  snapshots: Pick<UseSongSnapshotsResult, "snapshots" | "loading" | "maxSnapshots" | "isAtCapacity" | "lastActionError">;
+  /** What the Snapshots dialog does with them. */
+  snapshotActions: {
+    create(name: string): Promise<boolean>;
+    restore(snapshotId: string): Promise<boolean>;
+    remove(snapshotId: string): Promise<boolean>;
+    removeAll(): Promise<boolean>;
+    rename(snapshotId: string, name: string): Promise<boolean>;
+  };
   /** The instrument the open clip draws new notes with. */
   defaultInstrumentId: string | null;
   /** The pattern toolbar's note length. */
@@ -214,6 +226,30 @@ export function useEditorAgentTools(state: EditorAgentState): void {
     latest.current.editor.edit((current) => (made = produce(current)));
     if (!made) throw new AgentToolError("conflict", "No song is open.");
     return made;
+  };
+
+  /** A built-in song is not edited, so nothing of it is kept or gone back to. */
+  const writable = () => {
+    song();
+    if (latest.current.editor.isReadOnly) {
+      throw new AgentToolError("conflict", "This is a built-in song, so it keeps no snapshots. Duplicate it in the library (chiptune_duplicate_song) and work on the copy.");
+    }
+  };
+  const snapshotOf = (ref: string) =>
+    resolveByIdOrName(latest.current.snapshots.snapshots, ref, {
+      id: (entry) => entry.id,
+      name: (entry) => entry.name,
+      one: "snapshot",
+      many: "snapshots",
+      listTool: "chiptune_list_snapshots",
+    });
+  const loadedSnapshots = (ctx: { waitFor(predicate: () => boolean, options?: { what?: string }): Promise<void> }) => {
+    song();
+    return ctx.waitFor(() => !latest.current.snapshots.loading, { what: "the snapshots" });
+  };
+  /** A write the store did not take, with its reason: that ten are kept, that storage is full. */
+  const snapshotFailed = (what: string): never => {
+    throw new AgentToolError("failed", latest.current.snapshots.lastActionError() ?? `Could not ${what}.`);
   };
 
   const patternIdOf = (given: string | undefined): string => {
@@ -411,6 +447,60 @@ export function useEditorAgentTools(state: EditorAgentState): void {
         );
         const changed = made.song.tracks.find((entry) => entry.id === track.id);
         return { trackId: track.id, name: changed?.name, change: made.label, volume: changed?.volume, pan: changed?.pan, muted: changed?.muted, soloed: changed?.soloed };
+      },
+      chiptune_list_snapshots: async (_input, ctx) => {
+        await loadedSnapshots(ctx);
+        const { snapshots, maxSnapshots } = latest.current.snapshots;
+        return {
+          max: maxSnapshots,
+          snapshots: snapshots.map(({ id, name, trackCount, noteCount, createdAt }) => ({ id, name, tracks: trackCount, notes: noteCount, created: new Date(createdAt).toISOString() })),
+        };
+      },
+      chiptune_create_snapshot: async ({ name }, ctx) => {
+        writable();
+        await loadedSnapshots(ctx);
+        if (latest.current.snapshots.isAtCapacity) throw new AgentToolError("conflict", `The song has its ${latest.current.snapshots.maxSnapshots} snapshots; delete one first.`);
+        // The new one is the one that was not there before: an older snapshot may have its name.
+        const added = watchForNewEntry(() => latest.current.snapshots.snapshots);
+        if (!(await latest.current.snapshotActions.create(name))) return snapshotFailed("create the snapshot");
+        return { id: (await added(ctx, "the new snapshot")).id, name };
+      },
+      chiptune_restore_snapshot: async ({ id }, ctx) => {
+        writable();
+        await loadedSnapshots(ctx);
+        const found = snapshotOf(id);
+        if (!(await latest.current.snapshotActions.restore(found.id))) return snapshotFailed("restore the snapshot");
+        const label = `Restored snapshot ${found.name}`;
+        await ctx.waitFor(() => latest.current.editor.history[latest.current.editor.historyIndex]?.label === label, { what: "the restored song" });
+        return { restored: found.name, unsavedChanges: latest.current.editor.isDirty };
+      },
+      chiptune_rename_snapshot: async ({ id, name }, ctx) => {
+        await loadedSnapshots(ctx);
+        const found = snapshotOf(id);
+        if (!(await latest.current.snapshotActions.rename(found.id, name))) return snapshotFailed("rename the snapshot");
+        return { id: found.id, name };
+      },
+      chiptune_delete_snapshot: {
+        run: async ({ id, all }, ctx) => {
+          if ((id === undefined) === !all) throw new AgentToolError("invalid-input", "Give id or all.");
+          await loadedSnapshots(ctx);
+          if (all) {
+            const deletedCount = latest.current.snapshots.snapshots.length;
+            // With none there is nothing to delete, and nothing was asked.
+            if (deletedCount > 0 && !(await latest.current.snapshotActions.removeAll())) return snapshotFailed("delete the snapshots");
+            return { deletedCount };
+          }
+          const found = snapshotOf(id!);
+          if (!(await latest.current.snapshotActions.remove(found.id))) return snapshotFailed("delete the snapshot");
+          return { deleted: found.id };
+        },
+        // Asked unless the loaded list shows the call deletes nothing, or is one that fails: while the list loads, ask.
+        needsConfirm: ({ id, all }) => {
+          if ((id === undefined) === !all) return false;
+          const { snapshots, loading } = latest.current.snapshots;
+          if (loading) return true;
+          return all ? snapshots.length > 0 : snapshots.some((snapshot) => snapshot.id === id || snapshot.name === id);
+        },
       },
       chiptune_edit_chords: ({ op, chordId, root, quality }) => {
         const pitchClass = root === undefined ? undefined : NOTE_NAMES.indexOf(root);

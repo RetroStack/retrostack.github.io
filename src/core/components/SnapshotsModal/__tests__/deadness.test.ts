@@ -1,18 +1,17 @@
 /**
- * `core/components/SnapshotsModal/` has no consumers.
+ * Who uses `core/components/SnapshotsModal/`.
  *
- * Three files, ~485 lines, a complete snapshots UI — and every tool that has
- * snapshots (character editor, binary editor) built its own modal instead. The
- * behaviour is now covered by `core/components/__tests__/overlays.test.tsx`,
- * which is worth having only if the deadness is a fact rather than a comment,
- * because the day someone wires it up is the day those tests start mattering.
+ * Three files, a complete snapshots UI, and for a long time no consumer: the
+ * character editor and the binary editor each built a dialog of their own.
+ * Chiptune Studio, which had no snapshots dialog to keep, is the first to use
+ * it. The other two still have theirs: porting one changes what it looks
+ * like, and waits for that to be looked at in a browser.
  *
  * A type divergence was the reason nobody could adopt it as it stood:
- * `ISnapshotStorageBase` — what every tool's storage layer actually produces —
+ * `ISnapshotStorageBase`, which is what every tool's storage layer produces,
  * stores `createdAt` as an epoch number, while this folder's own `SnapshotBase`
  * declared `string | Date`. The folder now takes the stores' type and declares
- * none of its own, which the second test holds it to. The modal is still
- * unused: porting a tool's dialog onto it changes what that dialog looks like.
+ * none of its own, which the second test holds it to.
  */
 import { globSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -27,14 +26,14 @@ function sourceFiles(): string[] {
 }
 
 describe("the shared snapshots modal", () => {
-  it("is imported by nothing outside its own folder", () => {
+  it("is used by Chiptune Studio's snapshots dialog, and by no other tool yet", () => {
     const importers = sourceFiles().filter((file) =>
       /from\s+["'][^"']*components\/SnapshotsModal/.test(readFileSync(path.join(root, file), "utf8")),
     );
 
-    // Not an assertion that it *should* stay dead — an assertion that the
-    // moment it stops being dead, someone reads this file.
-    expect(importers).toEqual([]);
+    // Not an assertion that the others should stay away: the day one of them
+    // moves onto it, whoever moves it reads this file.
+    expect(importers).toEqual([path.join("src", "tools", "chiptune", "views", "edit", "modals", "SongSnapshotsModal.tsx")]);
   });
 
   it("takes the snapshot type the tools' stores keep, and declares none of its own", () => {

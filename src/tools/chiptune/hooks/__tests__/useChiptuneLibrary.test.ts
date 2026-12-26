@@ -11,7 +11,8 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { useChiptuneLibrary } from "@/tools/chiptune/hooks/useChiptuneLibrary";
 import { createSong } from "@/tools/chiptune/lib/model/defaults";
 import { addTrack } from "@/tools/chiptune/lib/model/reducers";
-import { toSerializedSong, type IChiptuneStorage, type SerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
+import { toSerializedSong, type IChiptuneStorage, type ISongSnapshotStorage, type SerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
+import { createMemorySnapshotStorage, createSongSnapshot } from "@/tools/chiptune/lib/storage/snapshots";
 import { StorageInitError } from "@/core/lib/storage/database";
 import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { builtinSongs } from "@/tools/chiptune/lib/content/builtinSongs";
@@ -64,10 +65,11 @@ function memoryStorage(seed: SerializedSong[] = []): IChiptuneStorage & { record
 }
 
 /** Seeding is off by default here; the tests that care about it turn it on. */
-async function renderLibrary(storage: IChiptuneStorage, options: { seedBuiltins?: boolean } = {}) {
+async function renderLibrary(storage: IChiptuneStorage, options: { seedBuiltins?: boolean; snapshotStorage?: ISongSnapshotStorage } = {}) {
   const kv = memoryKv();
+  const snapshotStorage = options.snapshotStorage ?? createMemorySnapshotStorage();
   const view = renderHook(() =>
-    useChiptuneLibrary({ storage, kvStorage: kv, seedBuiltins: options.seedBuiltins ?? false }),
+    useChiptuneLibrary({ storage, kvStorage: kv, seedBuiltins: options.seedBuiltins ?? false, snapshotStorage }),
   );
   await waitFor(() => expect(view.result.current.loading).toBe(false));
   return view;
@@ -138,6 +140,70 @@ describe("useChiptuneLibrary", () => {
     });
 
     expect(result.current.songs).toEqual([]);
+  });
+
+  /*
+   * A song's snapshots are whole copies of it, kept under its id. Deleting the
+   * song left them in the browser for good, with nothing that could list them.
+   */
+  describe("a deleted song's snapshots", () => {
+    async function withSnapshots(names: string[]) {
+      const songs = names.map((name) => makeSerialized(name));
+      const snapshotStorage = createMemorySnapshotStorage();
+      for (const song of songs) {
+        await snapshotStorage.save(createSongSnapshot(song.metadata.id, "First take", createSong(song.metadata.name)));
+        await snapshotStorage.save(createSongSnapshot(song.metadata.id, "Second take", createSong(song.metadata.name)));
+      }
+      const storage = memoryStorage(songs);
+      const { result } = await renderLibrary(storage, { snapshotStorage });
+      const kept = async () => Promise.all(songs.map(async (song) => (await snapshotStorage.getForSong(song.metadata.id)).length));
+      return { songs, snapshotStorage, storage, result, kept };
+    }
+
+    it("go with it, and another song's stay", async () => {
+      const { songs, result, kept } = await withSnapshots(["A", "B"]);
+
+      await act(async () => {
+        await result.current.deleteSong(songs[0].metadata.id);
+      });
+
+      expect(await kept()).toEqual([0, 2]);
+    });
+
+    it("go with each of several songs deleted in one pass", async () => {
+      const { songs, result, kept } = await withSnapshots(["A", "B", "C"]);
+
+      await act(async () => {
+        await result.current.deleteMany([songs[0].metadata.id, songs[2].metadata.id]);
+      });
+
+      expect(await kept()).toEqual([0, 2, 0]);
+    });
+
+    it("stay where the song could not be deleted", async () => {
+      const { songs, storage, result, kept } = await withSnapshots(["A"]);
+      jest.spyOn(storage, "delete").mockRejectedValue(new Error("The disk is full."));
+
+      await act(async () => {
+        await result.current.deleteSong(songs[0].metadata.id).catch(() => undefined);
+      });
+
+      expect(await kept()).toEqual([2]);
+    });
+
+    it("do not keep the song from being deleted when they cannot be cleared: it is logged, and the song goes", async () => {
+      const { songs, snapshotStorage, result } = await withSnapshots(["A"]);
+      jest.spyOn(snapshotStorage, "deleteAllForSong").mockRejectedValue(new Error("The store is closed."));
+      const warned = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+
+      await act(async () => {
+        await result.current.deleteSong(songs[0].metadata.id);
+      });
+
+      expect(result.current.songs).toEqual([]);
+      expect(warned.mock.calls.flat().join(" ")).toMatch(/snapshots of the deleted song/);
+      warned.mockRestore();
+    });
   });
 
   it("deletes several songs in one pass", async () => {

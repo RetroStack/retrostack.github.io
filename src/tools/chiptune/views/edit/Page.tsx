@@ -22,6 +22,7 @@ import { useChiptuneShortcuts } from "@/tools/chiptune/hooks/useChiptuneShortcut
 import { usePlayback } from "@/tools/chiptune/hooks/usePlayback";
 import { deleteTrackMessage } from "@/tools/chiptune/lib/model/trackName";
 import { useSoundingNow } from "@/tools/chiptune/hooks/useSoundingNow";
+import { useSongSnapshots } from "@/tools/chiptune/hooks/useSongSnapshots";
 import { useSongEditor } from "@/tools/chiptune/hooks/useSongEditor";
 import { readQualityPreference, QUALITY_LABELS } from "@/tools/chiptune/lib/playback/quality";
 import {
@@ -39,6 +40,7 @@ import {
   updateTrack,
   moveTrack,
   removeTrack,
+  restoreSong,
 } from "@/tools/chiptune/lib/model/reducers";
 import {
   addClipWithNewPattern,
@@ -64,6 +66,7 @@ import { IssuesButton, IssuesPanel } from "@/tools/chiptune/views/edit/component
 import { Mixer } from "@/tools/chiptune/views/edit/components/Mixer";
 import { Scope } from "@/tools/chiptune/views/edit/components/Scope";
 import { ShareModal } from "@/tools/chiptune/views/edit/modals/ShareModal";
+import { SongSnapshotsModal } from "@/tools/chiptune/views/edit/modals/SongSnapshotsModal";
 import { encodeSongFile, SONG_FILE_EXTENSION, SONG_FILE_MIME } from "@/tools/chiptune/lib/export/songFile";
 import { toFileName } from "@/tools/chiptune/lib/export/renderJob";
 import { downloadText } from "@/core/lib/downloadFile";
@@ -199,6 +202,7 @@ export function Page() {
   const [isAddingChord, setIsAddingChord] = useState(false);
   const [mixerOpen, setMixerOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [snapshotsOpen, setSnapshotsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("clip");
 
@@ -626,6 +630,50 @@ export function Page() {
 
   useAgentLeaveGuard(isDirty, UNSAVED_WARNING);
 
+  // Named saves of the song. A built-in is not edited, and has none.
+  const snapshots = useSongSnapshots(isReadOnly ? null : songId);
+
+  /** What the Snapshots dialog does, and an agent's snapshot tools with it: each says how it went. */
+  const snapshotActions = useMemo(() => {
+    const couldNot = (what: string) => snapshots.lastActionError() ?? `Could not ${what} the snapshot.`;
+    return {
+      create: async (name: string) => {
+        const created = song !== null && (await snapshots.createSnapshot(name, song));
+        if (created) toast.success(`Snapshot "${name}" created`);
+        else toast.error(couldNot("create"));
+        return created;
+      },
+      restore: async (snapshotId: string) => {
+        const name = snapshots.snapshots.find((snapshot) => snapshot.id === snapshotId)?.name ?? "";
+        const restored = await snapshots.restoreSnapshot(snapshotId);
+        if (!restored) {
+          toast.error(couldNot("restore"));
+          return false;
+        }
+        edit((current) => restoreSong(current, restored, name));
+        toast.success(`Restored "${name}". Not saved yet.`);
+        return true;
+      },
+      remove: async (snapshotId: string) => {
+        const deleted = await snapshots.deleteSnapshot(snapshotId);
+        if (deleted) toast.success("Snapshot deleted");
+        else toast.error(couldNot("delete"));
+        return deleted;
+      },
+      removeAll: async () => {
+        const deleted = await snapshots.deleteAllSnapshots();
+        if (deleted) toast.success("All snapshots deleted");
+        else toast.error(snapshots.lastActionError() ?? "Could not delete the snapshots.");
+        return deleted;
+      },
+      rename: async (snapshotId: string, name: string) => {
+        const renamed = await snapshots.renameSnapshot(snapshotId, name);
+        if (!renamed) toast.error(couldNot("rename"));
+        return renamed;
+      },
+    };
+  }, [snapshots, song, edit, toast]);
+
   useEditorAgentTools({
     editor,
     clipLocation,
@@ -633,6 +681,8 @@ export function Page() {
     selectTrack: setSelectedTrackId,
     selectClip: setSelectedClipId,
     forgetTrack,
+    snapshots,
+    snapshotActions,
     defaultInstrumentId,
     defaultNoteLength,
     rememberInstrumentChoice: setChosenInstrument,
@@ -707,12 +757,14 @@ export function Page() {
       export: () => router.push(`${CHIPTUNE_BASE_PATH}/export/?id=${songId}`),
       saveAs: handleSaveFile,
       share: () => setShareOpen(true),
+      // A built-in is not edited, so there is nothing of it to keep or to go back to.
+      ...(isReadOnly ? {} : { snapshots: () => setSnapshotsOpen(true) }),
       keyboardShortcuts: () => setHelpOpen(true),
     },
     labelOverrides: { saveAs: "Save as file", export: "Export audio" },
-    // The catalogue's keys for these three are not the studio's: two do nothing
+    // The catalogue's keys for these are not the studio's: they do nothing
     // here, and E picks the eraser. A tooltip names a key only if it works.
-    shortcutOverrides: { saveAs: "", export: "", share: "" },
+    shortcutOverrides: { saveAs: "", export: "", share: "", snapshots: "" },
     tooltipOverrides: {
       saveAs: `Save a .${SONG_FILE_EXTENSION} file you can keep or send`,
       export: "Render this song to WAV",
@@ -1074,6 +1126,20 @@ export function Page() {
       />
 
       <ShareModal song={song} isOpen={shareOpen} onClose={() => setShareOpen(false)} onSaveFile={handleSaveFile} />
+
+      <SongSnapshotsModal
+        isOpen={snapshotsOpen}
+        onClose={() => setSnapshotsOpen(false)}
+        snapshots={snapshots.snapshots}
+        loading={snapshots.loading}
+        loadError={snapshots.loadError}
+        maxSnapshots={snapshots.maxSnapshots}
+        isAtCapacity={snapshots.isAtCapacity}
+        onCreate={snapshotActions.create}
+        onRestore={snapshotActions.restore}
+        onDelete={snapshotActions.remove}
+        onRename={snapshotActions.rename}
+      />
 
       <ConfirmDialog
         isOpen={deleting !== null}
