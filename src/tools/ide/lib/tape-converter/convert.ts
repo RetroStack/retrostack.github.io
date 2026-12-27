@@ -55,8 +55,8 @@ export function detectAndParse(data: Uint8Array, filename: string): {
   try {
     const warnings: string[] = [];
     const transitions = format.toTransitions(data, clockHz, warnings);
-    // A file that is its format and holds no signal: a 24-bit WAV, which is
-    // not read, or a UEF that did not inflate. It was opened as a tape of no
+    // A file that is its format and holds no signal: a WAV of silence, or one
+    // whose sound is compressed, which is not read, or a UEF that did not inflate. It was opened as a tape of no
     // transitions, and Convert & Download saved a file of no bytes. The
     // emulator refuses the same file, in these words.
     if (transitions.length === 0) {

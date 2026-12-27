@@ -377,7 +377,7 @@ These are file formats that store tape data on disk:
 | **UEF** | The BBC Micro and Acorn Electron tape format. Chunk-based with optional gzip compression. |
 | **DDP** | The Coleco Adam digital data pack format, using 256 x 1024-byte blocks for the Adam's proprietary tape drive. The file is the pack's data, not a recording of it, so the converter shows its bytes with no encoding chosen; the signal it draws and saves as audio is the converter's own, which no Adam reads. |
 | **CSW** | Compressed Square Wave — a cross-platform format that stores tape signals as RLE-encoded transitions. Compact representation of any tape signal. |
-| **WAV** | Standard PCM audio files. The converter can read tape data from audio recordings using zero-crossing detection, and generate audio files using square wave synthesis for playback on real hardware. |
+| **WAV** | Standard audio files. The converter can read tape data from audio recordings using zero-crossing detection, and generate audio files using square wave synthesis for playback on real hardware. It reads PCM at 8, 16, 24 and 32 bits and floating point at 32 and 64, with a plain header or the "extensible" one, from the first channel; a compressed WAV (ADPCM, A-law, mu-law) is not read. A recording made quietly, or one whose signal sits off centre, is read by levels taken from its own swing. It writes 16-bit PCM. |
 
 Where a tape holds a BASIC program, the converter lists it, in nine dialects: TRS-80 Level II, ZX Spectrum, Commodore, Applesoft, MSX, BBC, Color BASIC, Dragon and BASICODE. A program is looked for as its machine writes it to tape: behind the three D3s and the name of a TRS-80's CSAVE, behind the header block of an MSX's, and in the blocks a BBC Micro cuts a file into.
 

@@ -5311,3 +5311,12 @@ Landed early, as the part needed before Phase 2:
   shown with no encoding chosen, and the source-encoding choice
   says so ("None: the file is its data"). The reader's notes no
   longer call that signal the Adam's.
+- A WAV recording of a tape is read at the depths recorders write:
+  24- and 32-bit PCM and floating point, as well as 8 and 16 bits,
+  and with the "extensible" header that anything above 16 bits is
+  meant to have. Each of these opened as a tape of nothing. So did
+  a recording made quietly (below about -26 dBFS) or one sitting
+  off centre, which never crossed the reader's fixed levels: it is
+  now read by levels taken from its own swing. A recording the
+  fixed levels read is read exactly as it was, in the Tape
+  Converter and on the emulator's cassette deck alike.

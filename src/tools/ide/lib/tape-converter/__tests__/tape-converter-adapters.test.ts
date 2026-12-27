@@ -246,10 +246,28 @@ describe("the container formats", () => {
       return file;
     }
 
-    it("is refused, and said to have decoded to no audio: a 24-bit WAV, which is not read", () => {
-      const result = detectAndParse(wav(24), "tape.wav");
+    const NO_AUDIO = { error: expect.stringMatching(/^"tape\.wav" was detected as WAV.* but decoded to no audio\.$/) };
 
-      expect(result).toEqual({ error: expect.stringMatching(/^"tape\.wav" was detected as WAV.* but decoded to no audio\.$/) });
+    it("is refused, and said to have decoded to no audio: a recording of silence", () => {
+      const silent = wav(16);
+      silent.fill(0, 44);
+
+      expect(detectAndParse(silent, "tape.wav")).toEqual(NO_AUDIO);
+    });
+
+    it("is refused in the same words where its sound is compressed, which is not read", () => {
+      const compressed = wav(16);
+      new DataView(compressed.buffer).setUint16(20, 2, true); // ADPCM
+
+      expect(detectAndParse(compressed, "tape.wav")).toEqual(NO_AUDIO);
+    });
+
+    // This was the example of a file with no signal: a recorder's 24 bits were not read.
+    it("is opened at 24 bits, to the tone the 16-bit file has", () => {
+      const deep = detectAndParse(wav(24), "tape.wav");
+      const plain = detectAndParse(wav(16), "tape.wav");
+
+      expect("error" in deep ? deep.error : deep.transitions).toEqual("error" in plain ? plain.error : plain.transitions);
     });
 
     it("is still opened when it holds a signal: the same tone at 16 bits", () => {
