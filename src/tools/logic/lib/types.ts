@@ -384,12 +384,21 @@ export type SerializeOptions = {
   includeState?: boolean;
 };
 
+/** Invalid as a snapshot writes it (SAVED_INVALID in snapshot-values). */
+export type SavedInvalid = "<invalid>";
+
+/**
+ * A pin's value as a snapshot holds it. JSON has no `undefined`, so Invalid
+ * is a word there; a snapshot that never left memory may hold it as it is.
+ */
+export type SavedSignalValue = SignalValue | SavedInvalid | Record<string, LogicValue | SavedInvalid>;
+
 /**
  * Serialized device state
  */
 export type SerializedDeviceState = {
-  input: Record<PinName, SignalValue>;
-  output: Record<PinName, SignalValue>;
+  input: Record<PinName, SavedSignalValue>;
+  output: Record<PinName, SavedSignalValue>;
   state: Record<string, unknown>;
 };
 

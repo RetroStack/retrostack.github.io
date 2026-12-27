@@ -12,9 +12,10 @@
  */
 
 import { errorMessage } from "@/core/lib/errors";
+import { isRecord } from "@/core/lib/guards";
 import { getDeviceDefinition, oversizedConfig } from "@/tools/logic/lib/devices/index";
 import { NOT_A_SCHEMATIC_MESSAGE, unwrapRuntime } from "@/tools/logic/lib/saved-schematic";
-import type { DeviceId, SerializedRuntime } from "@/tools/logic/lib/types";
+import type { DeviceId, SerializedDeviceState, SerializedRuntime } from "@/tools/logic/lib/types";
 
 /**
  * Parsed sheet device info
@@ -150,4 +151,66 @@ function parseSchematicText(schematicJson: string): ParsedSchematicConfig {
       serializedRuntime: null,
     };
   }
+}
+
+/**
+ * The key of a Schematic device's state under which a snapshot keeps the
+ * state of the circuit inside it. It has no "$": it is for the file. The
+ * live circuit itself stays under a "$" key and still reaches no file.
+ */
+export const SHEET_STATE_KEY = "sheetState";
+
+/** A short mark of a sheet's text, to tell the sheet some state was taken from. */
+function markOf(schematicJson: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < schematicJson.length; i++) hash = Math.imul(hash ^ schematicJson.charCodeAt(i), 0x01000193);
+  return `${schematicJson.length}:${(hash >>> 0).toString(16)}`;
+}
+
+/**
+ * What a snapshot keeps of the circuit inside a sheet: each device's state
+ * under its id and type, and the tick the circuit was at. `inside` is that
+ * circuit serialized with its state. The circuit itself is not kept twice:
+ * it is the sheet's text, which the device already carries.
+ */
+export function sheetStateOf(schematicJson: string, inside: SerializedRuntime): unknown {
+  return {
+    of: markOf(schematicJson),
+    tickCount: inside.tickCount ?? 0,
+    devices: inside.devices.flatMap((device) => (device.state ? [{ id: device.id, type: device.type, state: device.state }] : [])),
+  };
+}
+
+/**
+ * A sheet's circuit with the state a snapshot kept for it, to build the
+ * circuit from where it was and not from power-on.
+ *
+ * `kept` comes from a file and is believed in nothing. Only state is taken
+ * from it, never a device or a wire, and only for a device the sheet's own
+ * text has under that id and of that type. State kept for another sheet
+ * (the user chose a different one after opening the snapshot) is passed
+ * over whole, and so is anything that has not the shape. What is passed
+ * over starts at power-on, as all of it did.
+ */
+export function withSheetState(schematicJson: string, circuit: SerializedRuntime, kept: unknown): SerializedRuntime {
+  if (!isRecord(kept) || kept.of !== markOf(schematicJson) || !Array.isArray(kept.devices)) return circuit;
+
+  const states = new Map<string, { type: string; state: SerializedDeviceState }>();
+  for (const entry of kept.devices as unknown[]) {
+    if (!isRecord(entry) || typeof entry.id !== "string" || typeof entry.type !== "string" || !isRecord(entry.state)) continue;
+    const { input, output, state } = entry.state;
+    if (!isRecord(input) || !isRecord(output) || !isRecord(state)) continue;
+    // Pin values are taken as written, as the file reader takes a device's.
+    states.set(entry.id, { type: entry.type, state: { input: input as SerializedDeviceState["input"], output: output as SerializedDeviceState["output"], state } });
+  }
+
+  const restored: SerializedRuntime = {
+    ...circuit,
+    devices: circuit.devices.map((device) => {
+      const found = states.get(device.id);
+      return found && found.type === device.type ? { ...device, state: found.state } : device;
+    }),
+  };
+  if (typeof kept.tickCount === "number" && Number.isFinite(kept.tickCount)) restored.tickCount = kept.tickCount;
+  return restored;
 }

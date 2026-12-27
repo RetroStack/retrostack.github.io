@@ -5364,3 +5364,12 @@ Landed early, as the part needed before Phase 2:
   junction counted as loose, so the pin sat on the wire's end and
   nothing was connected. The junction goes when the end is taken
   by a pin; one where wires meet is left alone, as before.
+- A Logic Simulator snapshot keeps Invalid values and what is
+  inside a sheet. An Invalid pin, bus line or state value was
+  dropped on the way to the file and came back as a new device's;
+  it is written as a word now. A sheet's own circuit was rebuilt at
+  power-on, so a counter in a sheet saved at five reopened at
+  nought beside outputs that still said five; a snapshot now keeps
+  the state of every device in the sheet, at any depth, and only
+  for the sheet it was taken from. Snapshots saved before open as
+  they did.

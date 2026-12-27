@@ -25,8 +25,19 @@
  * kind - a "circuit" carries no runtime state: every device starts from its
  * power-on values when the file is opened. A "snapshot" also carries each
  * device's pin values, internal state and the tick count, and opening one
- * resumes exactly where it was saved. State keys starting with "$" are
+ * goes on from what was saved. State keys starting with "$" are
  * runtime-only and never reach a file (LogicRuntime.isTransientStateKey).
+ *
+ * In a snapshot's state, Invalid is the word "<invalid>" on a pin, on a bus
+ * line and anywhere in a state value (snapshot-values): JSON has no
+ * undefined, and a key that held it was dropped. A snapshot written before
+ * has no such word and opens as it did, those values at a new device's.
+ *
+ * A Schematic device's state has "sheetState" in a snapshot: the state of
+ * the circuit inside the sheet, each device's under its id and type, with
+ * the tick that circuit was at and a mark of the sheet's text (sub-sheet).
+ * The circuit itself is the device's "schematicJson" and is not kept twice.
+ * A sheet inside the sheet keeps its own in the same way.
  *
  * History:
  *   1 - { version: 1, runtime, positions?, wires?, junctions?, decorations?,

@@ -19,7 +19,7 @@ import type {
   DeviceLayout,
 } from "@/tools/logic/lib/devices/device-definition";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
-import { parseSchematicConfig } from "@/tools/logic/lib/sub-sheet";
+import { SHEET_STATE_KEY, parseSchematicConfig, sheetStateOf, withSheetState } from "@/tools/logic/lib/sub-sheet";
 import { getDisplayValueColor } from "@/tools/logic/lib/utils";
 import { InputPinLine } from "@/tools/logic/lib/devices/shared/InputPinLine";
 import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";
@@ -286,7 +286,12 @@ export const SCHEMATIC_DEFINITION: DeviceDefinition = {
 
     if (!internal || internal.json !== schematicJson) {
       try {
-        internal = { json: schematicJson!, runtime: LogicRuntime.fromSerialized(serializedRuntime) };
+        // A snapshot kept the state of the circuit in here. It is taken once,
+        // and by the sheet it was taken from; the circuit was built at
+        // power-on, beside outputs on the parent that were where they had been.
+        const kept = context.state.get(SHEET_STATE_KEY);
+        context.state.delete(SHEET_STATE_KEY);
+        internal = { json: schematicJson!, runtime: LogicRuntime.fromSerialized(withSheetState(schematicJson!, serializedRuntime, kept)) };
         context.state.set("$internalRuntime", internal);
       } catch (e) {
         const outputs: Record<string, SignalValue> = {};
@@ -325,6 +330,14 @@ export const SCHEMATIC_DEFINITION: DeviceDefinition = {
     }
 
     return [{ ticks: 0, output: outputs }];
+  },
+
+  // For a snapshot: the state of the circuit in here, which is live and so
+  // reaches no file by itself. A sheet inside this one adds its own in the
+  // same way, so a snapshot keeps every depth.
+  getSnapshotState: (context: DeviceContext): Record<string, unknown> => {
+    const internal = context.state.get("$internalRuntime") as InternalRuntime | null | undefined;
+    return internal ? { [SHEET_STATE_KEY]: sheetStateOf(internal.json, internal.runtime.serialize({ includeState: true })) } : {};
   },
 
   // What went wrong in the circuit this device stands for: its devices that

@@ -21,6 +21,11 @@ Served at `/tools/logic` (the editor, opened on a blank sheet) and
   `lib/drag-companions.ts`), and a wire between two devices that both move is moved whole
   A plain click on a member of a group selects the whole group (`groupItems`), so it moves,
   aligns, duplicates and deletes as one; with Shift or Ctrl the click is for the one item
+- `lib/snapshot-values.ts` — Invalid on its way into a snapshot and out of it. It is
+  `undefined`, which JSON drops, so a snapshot writes it as a word. With it, `sub-sheet.ts`
+  keeps the state of the circuit inside a sheet (`sheetStateOf`, `withSheetState`), which
+  the Schematic device hands to a snapshot through `getSnapshotState` and takes back at its
+  first compute. Only state is taken from the file, for devices the sheet's own text has
 - `lib/port-labels.ts` — a Truth Table Input's letter and a Sheet Input's or Sheet Output's
   label are the sheet's own: each names a column of the truth table or the sheet test, and
   a pin of the sheet as a device. One placed, pasted or duplicated beside another is given

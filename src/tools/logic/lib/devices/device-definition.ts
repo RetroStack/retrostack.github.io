@@ -216,6 +216,16 @@ export type DeviceDefinition = {
    */
   getDiagnostics?: (context: DeviceContext) => string[];
 
+  /**
+   * State for a snapshot that the device keeps where a file cannot reach. A
+   * device that runs a circuit of its own holds it live, under a "$" key,
+   * and a snapshot that left it out reopened with that circuit at power-on.
+   * What this returns is written with the device's state, and the device
+   * finds it there, under the same keys, at its first compute after the
+   * snapshot is opened.
+   */
+  getSnapshotState?: (context: DeviceContext) => Record<string, unknown>;
+
   // Rendering - required
   Component: ComponentType<DeviceComponentProps>;
 

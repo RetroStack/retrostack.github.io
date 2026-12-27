@@ -46,6 +46,7 @@ import {
 import { getDeviceDefinition, savedConfig } from "@/tools/logic/lib/devices/index";
 import type { DeviceDefinition, DeviceLayout } from "@/tools/logic/lib/devices/device-definition";
 import { formatId, nextIdFrom } from "@/tools/logic/lib/id-generators";
+import { restoredSignal, restoredValue, savedSignals, savedState } from "@/tools/logic/lib/snapshot-values";
 import { validateGraph } from "@/tools/logic/lib/runtime-validation";
 import {
   applySignalInversion,
@@ -302,15 +303,16 @@ export class LogicRuntime {
 
       // Restore state if present
       if (device.state) {
+        // Invalid is a word in a snapshot (snapshot-values) and is read back here.
         for (const [pinName, value] of Object.entries(device.state.input)) {
-          context.input.set(pinName, value);
+          context.input.set(pinName, restoredSignal(value));
         }
         for (const [pinName, value] of Object.entries(device.state.output)) {
-          context.output.set(pinName, value);
+          context.output.set(pinName, restoredSignal(value));
         }
         for (const [key, value] of Object.entries(device.state.state)) {
           if (isTransientStateKey(key)) continue; // never in a file; belt and braces
-          context.state.set(key, value);
+          context.state.set(key, restoredValue(value));
         }
       }
 
@@ -1980,12 +1982,16 @@ export class LogicRuntime {
       };
 
       if (includeState) {
+        // Invalid goes in as a word: as `undefined` it was dropped on the way
+        // to the file, and the pin or the state came back as a new device's.
+        // A device that keeps state where a file cannot reach adds it here.
         entry.state = {
-          input: Object.fromEntries(device.context.input),
-          output: Object.fromEntries(device.context.output),
-          state: Object.fromEntries(
-            Array.from(device.context.state).filter(([key]) => !isTransientStateKey(key))
-          ),
+          input: savedSignals(device.context.input),
+          output: savedSignals(device.context.output),
+          state: savedState({
+            ...Object.fromEntries(Array.from(device.context.state).filter(([key]) => !isTransientStateKey(key))),
+            ...device.definition.getSnapshotState?.(device.context),
+          }),
         };
       }
 
