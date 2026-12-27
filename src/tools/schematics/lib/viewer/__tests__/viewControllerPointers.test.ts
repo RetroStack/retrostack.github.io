@@ -37,11 +37,18 @@ function paint() {
   for (const frame of waiting) frame();
 }
 
+/** What the controller asked to be told of: the element, and what it does when that changes size. */
+let watched: { target: unknown; changed: () => void } | null = null;
+
 beforeAll(() => {
   Object.assign(globalThis, {
     window: { devicePixelRatio: 1, setTimeout: () => 0, clearTimeout: () => undefined },
+    // Node has no ResizeObserver. This one keeps what it was given, so a test can change the canvas's size.
     ResizeObserver: class {
-      observe() {}
+      constructor(private readonly changed: () => void) {}
+      observe(target: unknown) {
+        watched = { target, changed: this.changed };
+      }
       disconnect() {}
     },
     matchMedia: () => ({ addEventListener: () => undefined, removeEventListener: () => undefined }),
@@ -186,6 +193,24 @@ describe("two pointers", () => {
     send("pointerdown", 3, [200, 150]);
     send("pointerup", 3, [200, 150]);
     expect(picks).toEqual([["U1", "replace"]]);
+  });
+});
+
+describe("a canvas that changes size", () => {
+  it("is drawn again at once at its new size, with the camera as wide as the canvas now is", () => {
+    const { canvas, camera } = mount();
+    expect(watched?.target).toBe(canvas);
+    mockRenderer.resize.mockClear();
+    mockRenderer.render.mockClear();
+
+    canvas.clientWidth = 400;
+    canvas.clientHeight = 300;
+    watched!.changed();
+
+    expect(mockRenderer.resize).toHaveBeenCalledWith(400, 300, 1);
+    // Resizing clears a canvas: the picture is painted then, not on the next frame.
+    expect(mockRenderer.render).toHaveBeenCalledTimes(1);
+    expect(camera()).toMatchObject({ width: 400, height: 300 });
   });
 });
 
