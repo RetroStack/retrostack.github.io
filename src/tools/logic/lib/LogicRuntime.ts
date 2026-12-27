@@ -1898,6 +1898,18 @@ export class LogicRuntime {
   }
 
   /**
+   * The breakpoints whose condition holds now, in the order of the sheet's
+   * devices: what a free run in Debug mode stops at.
+   */
+  getTriggeredBreakpoints(): DeviceId[] {
+    const triggered: DeviceId[] = [];
+    for (const [deviceId, device] of this.devices) {
+      if (device.definition.role?.kind === "breakpoint" && device.context.state.get("triggered") === true) triggered.push(deviceId);
+    }
+    return triggered;
+  }
+
+  /**
    * Get all SHEET_INPUT devices with their labels
    * Returns array of { deviceId, label } sorted by label
    */

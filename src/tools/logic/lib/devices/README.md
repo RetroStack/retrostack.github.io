@@ -403,7 +403,7 @@ getConfigMetadata: (): ConfigMetadata => ({
 ### Config Field Types
 | Type | Description | UI Control |
 |------|-------------|------------|
-| `"string"` | Text value | Text input |
+| `"string"` | Text value | Text input, or a list when the field has `choices` |
 | `"number"` | Decimal number | Number input |
 | `"integer"` | Whole number | Number input (step=1) |
 | `"boolean"` | True/false | Toggle switch |
@@ -427,6 +427,11 @@ A `"string-array"` holds names that key pins or bus lines, so the panel and the
 agent's tools refuse an entry that is not spelled as a name or that another
 entry has already. `reserved: ["BUS"]` names the device's pins that the list
 does not hold, which no entry may take either.
+
+A `"string"` that takes one of a few values names them in `choices`
+(`choices: ["level", "edge"]`): the panel shows a list of them and the agent's
+tools refuse any other. A saved file is not refused for an older value; the
+device reads it as it always did.
 
 ### Dependent Config Updates (onConfigChange)
 When one config field depends on another (e.g., pin names depending on pin count), use `onConfigChange`:
@@ -538,7 +543,8 @@ const switch2Clicked = context.input.get("<CLICK:switch2>");
 
 A handful of devices mean something to the runtime itself: net labels join
 every label with the same name into one net, sheet ports are the boundary of
-a sub-schematic, and pull resistors are weak drivers. The runtime recognises
+a sub-schematic, pull resistors are weak drivers, and a breakpoint stops a
+run in Debug mode. The runtime recognises
 them by the optional `role` on the definition — never by the registry key —
 so renaming a device or adding a second device with the same role needs no
 runtime change.
@@ -548,6 +554,7 @@ role: { kind: "net-label", pin: "P" }   // REFERENCE_POINT
 role: { kind: "sheet-input" }            // SHEET_INPUT
 role: { kind: "sheet-output" }           // SHEET_OUTPUT
 role: { kind: "weak-driver" }            // PULL_UP_RESISTOR, PULL_DOWN_RESISTOR
+role: { kind: "breakpoint" }             // BREAKPOINT
 ```
 
 Each role fixes a small contract the device must honour:
@@ -558,6 +565,7 @@ Each role fixes a small contract the device must honour:
 | `sheet-input` | Config key `label` names the port; the runtime drives it by writing state key `value`, which `compute` echoes to its output. |
 | `sheet-output` | Config key `label` names the port; `compute` captures its input into state key `capturedValue`, which the runtime reads. |
 | `weak-driver` | Its output only wins on a net when no strong driver is driving (see "Multiple Drivers" under TTL Device Features). |
+| `breakpoint` | State key `triggered` is true while its condition holds. A free run in Debug mode stops, and goes back to stepping, when it becomes true (`LogicRuntime.getTriggeredBreakpoints`); Run mode runs through it. |
 
 Ordinary devices omit `role`.
 

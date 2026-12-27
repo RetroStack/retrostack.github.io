@@ -115,3 +115,32 @@ describe("a slider field", () => {
     expect(screen.getByLabelText("Duty Cycle")).toHaveAttribute("type", "range");
   });
 });
+
+/*
+ * A Breakpoint's trigger mode was a text field that took anything, and the
+ * device read whatever was not "edge" as level.
+ */
+describe("a setting that takes one of a few values", () => {
+  const MODE = { type: "string" as const, label: "Trigger Mode", choices: ["level", "edge"] };
+
+  it("is a list of those values, found by its label, showing the one in use", () => {
+    render(<ConfigRow label="edgeMode" value="edge" onChange={jest.fn()} metadata={MODE} />);
+
+    const list = screen.getByRole("button", { name: "Trigger Mode" });
+    expect(list).toHaveTextContent("edge");
+    expect(screen.queryByRole("textbox")).toBeNull();
+
+    fireEvent.click(list);
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["level", "edge"]);
+  });
+
+  it("sets the value chosen", () => {
+    const onChange = jest.fn();
+    render(<ConfigRow label="edgeMode" value="level" onChange={onChange} metadata={MODE} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Trigger Mode" }));
+    fireEvent.click(screen.getByRole("option", { name: "edge" }));
+
+    expect(onChange).toHaveBeenCalledWith("edge");
+  });
+});

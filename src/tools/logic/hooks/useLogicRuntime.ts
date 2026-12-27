@@ -33,7 +33,12 @@ import {
 export interface UseLogicRuntimeOptions {
   /** Initial tick interval in milliseconds */
   tickInterval?: number;
+  /** Told the breakpoints a free run has just stopped at. */
+  onBreakpoint?: (deviceIds: DeviceId[]) => void;
 }
+
+/** No breakpoint: one array, so that publishing it again changes nothing. */
+const NO_BREAKPOINTS: readonly DeviceId[] = [];
 
 export interface UseLogicRuntimeReturn {
   /** The underlying LogicRuntime instance */
@@ -65,6 +70,11 @@ export interface UseLogicRuntimeReturn {
   setTickInterval: (interval: number) => void;
   /** Toggle step mode */
   setStepMode: (enabled: boolean) => void;
+  /**
+   * Whether a free run stops when a breakpoint's condition becomes true. The
+   * editor arms them in Debug mode; a circuit in Run mode runs through them.
+   */
+  setBreakOnBreakpoints: (enabled: boolean) => void;
 
   // Device management
   /** Add a device to the runtime */
@@ -106,7 +116,7 @@ export function useLogicRuntime(
   initialData?: SerializedRuntime,
   options?: UseLogicRuntimeOptions
 ): UseLogicRuntimeReturn {
-  const { tickInterval: initialTickInterval = DEFAULT_TICK_INTERVAL_MS } = options ?? {};
+  const { tickInterval: initialTickInterval = DEFAULT_TICK_INTERVAL_MS, onBreakpoint } = options ?? {};
 
   // Create runtime instance (stable reference)
   const [runtime] = useState(() => (initialData ? LogicRuntime.fromSerialized(initialData) : new LogicRuntime()));
@@ -124,6 +134,7 @@ export function useLogicRuntime(
       actualHz: 0,
       configVersion: 0,
       diagnosticsVersion: runtime.getDiagnosticsVersion(),
+      stoppedAt: NO_BREAKPOINTS,
     })
   );
 
@@ -147,6 +158,15 @@ export function useLogicRuntime(
   const isRunningRef = useRef(false);
   // Ref to track tick interval synchronously
   const tickIntervalRef = useRef(initialTickInterval);
+  // Whether a free run stops at a breakpoint (Debug mode)
+  const breakOnBreakpointsRef = useRef(false);
+  // The breakpoints whose condition held after the run's last tick: one that is not among them has just become true
+  const triggeredRef = useRef<ReadonlySet<DeviceId>>(new Set());
+  // Who is told where the run stopped: the latest callback, for a loop that outlives renders
+  const onBreakpointRef = useRef(onBreakpoint);
+  useEffect(() => {
+    onBreakpointRef.current = onBreakpoint;
+  }, [onBreakpoint]);
 
   // Publish the runtime's counters after anything that may have moved them
   const updateState = useCallback(() => {
@@ -163,6 +183,25 @@ export function useLogicRuntime(
     store.set({ configVersion: store.getSnapshot().configVersion + 1 });
   }, [store]);
 
+  /** Stop whichever timer is live and zero the measured Hz. Safe to call when none is. */
+  const clearTimers = useCallback(() => {
+    maxSpeedRunningRef.current = false;
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+    if (hzIntervalRef.current) {
+      clearInterval(hzIntervalRef.current);
+      hzIntervalRef.current = null;
+    }
+    tickTimestampsRef.current = [];
+    store.set({ actualHz: 0 });
+  }, [store]);
+
   // Process one tick and record timestamp for Hz calculation
   const processTick = useCallback(() => {
     if (runtimeRef.current) {
@@ -177,8 +216,24 @@ export function useLogicRuntime(
       while (tickTimestampsRef.current.length > 0 && tickTimestampsRef.current[0] < oneSecondAgo) {
         tickTimestampsRef.current.shift();
       }
+
+      // A breakpoint whose condition has just become true stops the run
+      // where it stands, as Pause does: the loop ends and the circuit is
+      // stepped from here. One that held already does not stop it again.
+      if (breakOnBreakpointsRef.current) {
+        const triggered = runtimeRef.current.getTriggeredBreakpoints();
+        const reached = triggered.filter((deviceId) => !triggeredRef.current.has(deviceId));
+        triggeredRef.current = new Set(triggered);
+        if (reached.length > 0) {
+          clearTimers();
+          isRunningRef.current = false;
+          isStepModeRef.current = true;
+          store.set({ isRunning: false, isStepMode: true, stoppedAt: reached });
+          onBreakpointRef.current?.(reached);
+        }
+      }
     }
-  }, [updateState]);
+  }, [updateState, clearTimers, store]);
 
   // Publish actual Hz from recorded timestamps
   const publishActualHz = useCallback(() => {
@@ -207,29 +262,12 @@ export function useLogicRuntime(
     loop();
   }, [processTick]);
 
-  /** Stop whichever timer is live and zero the measured Hz. Safe to call when none is. */
-  const clearTimers = useCallback(() => {
-    maxSpeedRunningRef.current = false;
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-      timeoutRef.current = null;
-    }
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-    if (hzIntervalRef.current) {
-      clearInterval(hzIntervalRef.current);
-      hzIntervalRef.current = null;
-    }
-    tickTimestampsRef.current = [];
-    store.set({ actualHz: 0 });
-  }, [store]);
-
   /** Start ticking, clearing any existing timer first so none is orphaned. */
   const startTimers = useCallback(
     (interval: number) => {
       clearTimers();
+      // A run stops at a breakpoint that becomes true during it, not at one that holds as it starts
+      triggeredRef.current = new Set(runtimeRef.current?.getTriggeredBreakpoints());
       if (interval === 0) {
         maxSpeedRunningRef.current = true;
         runMaxSpeedLoop();
@@ -246,13 +284,14 @@ export function useLogicRuntime(
     // Use ref for synchronous check
     if (isStepModeRef.current) {
       // In step mode, just mark as running but don't start interval
-      store.set({ isRunning: true });
+      store.set({ isRunning: true, stoppedAt: NO_BREAKPOINTS });
       return;
     }
 
-    startTimers(tickIntervalRef.current);
+    // Published before the first tick, which at interval 0 runs at once and may stop at a breakpoint
     isRunningRef.current = true;
-    store.set({ isRunning: true });
+    store.set({ isRunning: true, stoppedAt: NO_BREAKPOINTS });
+    startTimers(tickIntervalRef.current);
   }, [startTimers, store]);
 
   // Stop simulation
@@ -265,8 +304,9 @@ export function useLogicRuntime(
   // Reset runtime
   const reset = useCallback(() => {
     runtimeRef.current?.reset();
+    store.set({ stoppedAt: NO_BREAKPOINTS });
     updateState();
-  }, [updateState]);
+  }, [updateState, store]);
 
   // Loading and clearing both change the device set rather than just pin
   // values, so they bump configVersion as well as refreshing tick state.
@@ -275,26 +315,29 @@ export function useLogicRuntime(
   const loadRuntime = useCallback(
     (data: SerializedRuntime) => {
       runtimeRef.current?.loadSerialized(data);
+      store.set({ stoppedAt: NO_BREAKPOINTS });
       updateState();
       bumpConfigVersion();
     },
-    [updateState, bumpConfigVersion]
+    [updateState, bumpConfigVersion, store]
   );
 
   const clearRuntime = useCallback(() => {
     runtimeRef.current?.clear();
+    store.set({ stoppedAt: NO_BREAKPOINTS });
     updateState();
     bumpConfigVersion();
-  }, [updateState, bumpConfigVersion]);
+  }, [updateState, bumpConfigVersion, store]);
 
   // Single step: one propagation level. The runtime completes the tick
   // (clocks, tick counter) only once the level drained the ready queue.
   const step = useCallback(() => {
     if (runtimeRef.current) {
       runtimeRef.current.loop({ maxPasses: 1 });
+      store.set({ stoppedAt: NO_BREAKPOINTS });
       updateState();
     }
-  }, [updateState]);
+  }, [updateState, store]);
 
   // Set tick interval
   const setTickInterval = useCallback(
@@ -324,6 +367,10 @@ export function useLogicRuntime(
     },
     [clearTimers, startTimers, store]
   );
+
+  const setBreakOnBreakpoints = useCallback((enabled: boolean) => {
+    breakOnBreakpointsRef.current = enabled;
+  }, []);
 
   // Device management
   const addDevice = useCallback(
@@ -451,6 +498,7 @@ export function useLogicRuntime(
       step,
       setTickInterval,
       setStepMode: setStepModeCallback,
+      setBreakOnBreakpoints,
       addDevice,
       removeDevice,
       addConnection,
@@ -474,6 +522,7 @@ export function useLogicRuntime(
       step,
       setTickInterval,
       setStepModeCallback,
+      setBreakOnBreakpoints,
       addDevice,
       removeDevice,
       addConnection,

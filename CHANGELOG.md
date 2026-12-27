@@ -5015,3 +5015,9 @@ Landed early, as the part needed before Phase 2:
   the whole group, and `logic_select` does the same. Groups were
   made, saved and taken apart, and nothing asked which group an
   item was in: a click selected the one item.
+- The Logic Simulator's Breakpoint device pauses a run in Debug
+  mode when its condition becomes true, and a notice names it. It
+  was described as a breakpoint and only drove an output. Its
+  trigger mode is a list of the two modes, and
+  `logic_control_runtime` and `logic_get_state` say which
+  breakpoints a run stopped at.

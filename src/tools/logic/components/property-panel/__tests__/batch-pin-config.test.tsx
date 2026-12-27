@@ -33,6 +33,7 @@ function hookFor(runtime: LogicRuntime): UseLogicRuntimeReturn {
     actualHz: 0,
     configVersion: 0,
     diagnosticsVersion: 0,
+    stoppedAt: [],
   });
   return {
     runtime,

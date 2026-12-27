@@ -12,6 +12,7 @@ const INITIAL: RuntimeStatus = {
   actualHz: 0,
   configVersion: 0,
   diagnosticsVersion: 0,
+  stoppedAt: [],
 };
 
 describe("runtime status store", () => {

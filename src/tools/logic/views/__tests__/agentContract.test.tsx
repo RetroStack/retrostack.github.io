@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import type { AgentResult } from "@/core/agent/lib/registry";
 import type { AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { callOk, resultOf, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
@@ -486,6 +486,18 @@ runAgentContracts({
         },
       },
       {
+        // The panel's list offers the two modes; a call is told them.
+        name: "refuses a value a setting does not take, and names the ones it does",
+        input: { device: "D0", config: [{ key: "edgeMode", value: "sometimes" }] },
+        arrange: async (ctx) => {
+          await place(ctx, "BREAKPOINT", 200, 40);
+        },
+        assert: async (result, ctx) => {
+          expect(result).toEqual({ ok: false, error: { code: "invalid-input", message: 'edgeMode is level or edge, not "sometimes".' } });
+          expect(await callOk(ctx, "logic_configure_device", { device: "D0", config: [{ key: "edgeMode", value: "edge" }] })).toMatchObject({ config: { edgeMode: "edge" } });
+        },
+      },
+      {
         name: "leaves a wire on the sheet, loose at that end, when its pin is configured away",
         input: { device: "D1", config: [{ key: "inputCount", value: "2" }] },
         arrange: async (ctx) => {
@@ -919,6 +931,44 @@ runAgentContracts({
         assert: (result) => {
           expect(start.queue).toBe(0);
           expect(result).toMatchObject({ ok: true, result: { tick: start.tick + 3 } });
+        },
+      },
+      {
+        /*
+         * A Breakpoint was a device that drove an output: nothing paused on
+         * it. A run in debug mode stops when its condition becomes true.
+         */
+        name: "plays a circuit in debug mode until a breakpoint's condition becomes true, and says which stopped it",
+        input: { op: "play" },
+        arrange: async (ctx) => {
+          const toggle = await place(ctx, "VALUE_TOGGLE", 40, 40);
+          const breakpoint = await place(ctx, "BREAKPOINT", 200, 40);
+          await connect(ctx, `${toggle}.OUT`, `${breakpoint}.COND`);
+          await callOk(ctx, "logic_set_mode", { mode: "debug" });
+          await callOk(ctx, "logic_control_runtime", { op: "set_clock", intervalMs: 5 });
+          // Stepped until the circuit has settled: a toggle starts high, so the breakpoint's condition holds.
+          await callOk(ctx, "logic_control_runtime", { op: "step", steps: 5 });
+          expect((await signals(ctx, "D1")).TRIGGERED).toBe("1");
+        },
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: true, result: { mode: "debug", running: true } });
+          // The condition held as the run began: that does not stop it.
+          expect(resultOf<{ stoppedAt?: string[] }>(result).stoppedAt).toBeUndefined();
+
+          // Low, and once the breakpoint has seen it, high again.
+          await callOk(ctx, "logic_click_device", { device: "D0" });
+          await waitFor(async () => expect((await signals(ctx, "D1")).COND).toBe("0"));
+          expect(await callOk(ctx, "logic_get_state")).toMatchObject({ runtime: { running: true } });
+          await callOk(ctx, "logic_click_device", { device: "D0" });
+
+          await waitFor(async () =>
+            expect(await callOk(ctx, "logic_get_state")).toMatchObject({
+              runtime: { running: false, stepping: true, stoppedAt: ["D1"] },
+              notice: { kind: "warning", title: "Paused at breakpoint D1" },
+            }),
+          );
+          // A step on from it: the circuit is no longer where the breakpoint stopped it.
+          expect((await callOk<{ stoppedAt?: string[] }>(ctx, "logic_control_runtime", { op: "step" })).stoppedAt).toBeUndefined();
         },
       },
       {

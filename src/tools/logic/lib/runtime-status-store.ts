@@ -9,6 +9,8 @@
  * state is what stops every context consumer from re-rendering on each tick.
  */
 
+import type { DeviceId } from "@/tools/logic/lib/types";
+
 export interface RuntimeStatus {
   /** Ticks completed since the runtime was created or last reset */
   tickCount: number;
@@ -26,6 +28,8 @@ export interface RuntimeStatus {
   configVersion: number;
   /** Mirrors LogicRuntime.getDiagnosticsVersion() */
   diagnosticsVersion: number;
+  /** The breakpoints a free run stopped at; empty once the circuit is played, stepped, reset or replaced. */
+  stoppedAt: readonly DeviceId[];
 }
 
 export interface RuntimeStatusStore {

@@ -145,7 +145,7 @@ export function useLogicEditAgentTools({ getSvg, viewportRef }: LogicEditAgentTo
           sniffers: s.debug.sniffers.size,
         },
         selection: selectedIds(s.selection.selection),
-        runtime: { tick: s.runtime.runtime.runtime.getTickCount(), queue: s.runtime.runtime.runtime.getQueueSize(), running: status.isRunning, stepping: status.isStepMode, intervalMs: status.tickInterval, hz: status.actualHz },
+        runtime: { tick: s.runtime.runtime.runtime.getTickCount(), queue: s.runtime.runtime.runtime.getQueueSize(), running: status.isRunning, stepping: status.isStepMode, intervalMs: status.tickInterval, hz: status.actualHz, ...(status.stoppedAt.length > 0 && { stoppedAt: [...status.stoppedAt] }) },
         canUndo: s.file.canUndo,
         canRedo: s.file.canRedo,
         unsavedChanges: s.file.isDirty,

@@ -124,6 +124,8 @@ export function configValue(definition: DeviceDefinition, current: unknown, key:
     return value;
   }
   if (type === "string-array") return nameList(key, current, text, field);
+  // The panel's list offers these and nothing else.
+  if (field?.choices && !field.choices.includes(text)) throw refuse(field.choices.join(" or "));
   // The panel's Ref field: its rule, and its capitals. An empty value clears it, as there.
   if ((key === "ref" || type === "ref") && text.trim() !== "") {
     if (!isValidRef(text.trim())) throw refuse(REF_SHAPE);

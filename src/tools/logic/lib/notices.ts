@@ -5,7 +5,7 @@
  */
 
 import { formatFileSize } from "@/core/lib/utils/formatting";
-import type { ConnectResult, EditorNotice, LoadResult, PinName } from "@/tools/logic/lib/types";
+import type { ConnectResult, DeviceId, EditorNotice, LoadResult, PinName } from "@/tools/logic/lib/types";
 
 /** The notice for a refused file; null when the file opened. */
 export function loadFailureNotice(result: LoadResult): EditorNotice | null {
@@ -53,5 +53,16 @@ export function detachedWiresNotice(result: { removedPins: readonly PinName[]; d
       `The device no longer has ${result.removedPins.length === 1 ? "pin" : "pins"} ${pins}. ` +
       `${count === 1 ? "The wire that ended there is" : "The wires that ended there are"} still on the sheet: ` +
       `drag ${count === 1 ? "its" : "each"} loose end to another pin, or delete ${count === 1 ? "it" : "them"}.`,
+  };
+}
+
+/** The notice for a run in Debug mode that stopped at a breakpoint: which, and how to go on. */
+export function breakpointNotice(deviceIds: readonly DeviceId[]): EditorNotice {
+  const several = deviceIds.length > 1;
+  const named = several ? `${deviceIds.slice(0, -1).join(", ")} and ${deviceIds[deviceIds.length - 1]}` : deviceIds[0];
+  return {
+    kind: "warning",
+    title: `Paused at ${several ? "breakpoints" : "breakpoint"} ${named}`,
+    detail: `${several ? "Their conditions" : "Its condition"} became true. Play runs on from here, and Step goes on a level at a time.`,
   };
 }

@@ -51,7 +51,15 @@ export function useLogicRunBindings(prefix: Prefix): LogicRunBindings {
     const { runtime } = state().runtime;
     const now = runtime.status.getSnapshot();
     // The tick and queue from the runtime itself: the status store catches up a frame later.
-    return { mode: state().mode.mode, tick: runtime.runtime.getTickCount(), queue: runtime.runtime.getQueueSize(), running: now.isRunning, intervalMs: now.tickInterval };
+    return {
+      mode: state().mode.mode,
+      tick: runtime.runtime.getTickCount(),
+      queue: runtime.runtime.getQueueSize(),
+      running: now.isRunning,
+      intervalMs: now.tickInterval,
+      // The breakpoints a run in debug mode stopped at, until it is played, stepped or reset.
+      ...(now.stoppedAt.length > 0 && { stoppedAt: [...now.stoppedAt] }),
+    };
   };
 
   return {

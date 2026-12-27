@@ -3,7 +3,9 @@
 /**
  * Breakpoint device definition
  * Monitors a condition input and triggers when condition becomes true
- * Useful for debugging circuits - outputs TRIGGERED when condition is met
+ * Useful for debugging circuits - outputs TRIGGERED when condition is met,
+ * and a free run in Debug mode stops there (role "breakpoint"; see "Device
+ * Roles" in README.md)
  */
 
 import type {
@@ -79,9 +81,11 @@ function BreakpointComponent({ x, y, mode, context }: DeviceComponentProps) {
 
 export const BREAKPOINT_DEFINITION: DeviceDefinition = {
   displayName: "Breakpoint",
-  description: "Debug breakpoint that triggers on condition",
+  description: "Pauses a run in Debug mode when its condition becomes true",
   isBasic: false,
   category: "debug",
+  // The run loop stops at it: the runtime reads state key `triggered`.
+  role: { kind: "breakpoint" },
 
   getLayout: () => {
     const pins: PinConfiguration = {
@@ -102,7 +106,7 @@ export const BREAKPOINT_DEFINITION: DeviceDefinition = {
 
   getConfigMetadata: (): ConfigMetadata => ({
     ...TICK_DRIVEN_METADATA,
-    edgeMode: { type: "string", label: "Trigger Mode", description: "level: while high, edge: on rising edge" },
+    edgeMode: { type: "string", label: "Trigger Mode", description: "level: while high, edge: on rising edge", choices: ["level", "edge"] },
   }),
 
   getInitialState: () => ({

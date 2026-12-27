@@ -62,7 +62,7 @@ import {
 } from "@/tools/logic/lib/wire-utils";
 import { getDeviceDefinition } from "@/tools/logic/lib/devices/index";
 import { translateDecoration } from "@/tools/logic/lib/decoration-geometry";
-import { connectionFailureNotice } from "@/tools/logic/lib/notices";
+import { breakpointNotice, connectionFailureNotice } from "@/tools/logic/lib/notices";
 import { formatId, nextIdFrom } from "@/tools/logic/lib/id-generators";
 import { DEFAULT_DEVICE_OFFSET } from "@/tools/logic/lib/constants";
 import { createLogger } from "@/core/lib/log";
@@ -252,8 +252,14 @@ export function useSchematicState(
   // Bezier editing mode state (normal, add point, remove point)
   const [bezierEditMode, setBezierEditMode] = useState<BezierEditMode>("normal");
 
+  // A message for the user: a refused file, a wire the runtime would not accept, a breakpoint a run stopped at.
+  const [notice, setNotice] = useState<EditorNotice | null>(null);
+  const showNotice = useCallback((next: EditorNotice) => setNotice(next), []);
+  const dismissNotice = useCallback(() => setNotice(null), []);
+  const sayBreakpoint = useCallback((deviceIds: DeviceId[]) => setNotice(breakpointNotice(deviceIds)), []);
+
   // Runtime hook
-  const runtime = useLogicRuntime(schematicData.runtime, { tickInterval });
+  const runtime = useLogicRuntime(schematicData.runtime, { tickInterval, onBreakpoint: sayBreakpoint });
   // Config edits must reach every consumer (property panels, lists showing
   // refs), so this one counter is part of the context; ticks are not.
   const configVersion = useRuntimeStatus(runtime.status, (s) => s.configVersion);
@@ -347,10 +353,6 @@ export function useSchematicState(
   const { collection: decorationCollection, restoreDecoration, replaceDecorations } = useDecorationCollection(schematicData);
   const { decorations, nextDecorationId, addDecoration, removeDecoration, updateDecoration, defaultDecorationStyle } = decorationCollection;
 
-  // A message for the user: a refused file, a wire the runtime would not accept.
-  const [notice, setNotice] = useState<EditorNotice | null>(null);
-  const showNotice = useCallback((next: EditorNotice) => setNotice(next), []);
-  const dismissNotice = useCallback(() => setNotice(null), []);
   // The draw gesture (tool, first click to release)
   const decorationDrawing = useDecorationDrawing({ defaultDecorationStyle, addDecoration, setSelection });
   // The resize gesture on a selected decoration's handles
@@ -375,6 +377,9 @@ export function useSchematicState(
         runtime.setTickInterval(0);
         runtime.start();
       }
+
+      // A run stops at a breakpoint in Debug mode, and runs through it elsewhere
+      runtime.setBreakOnBreakpoints(entered === "debug");
 
       if (entered === "debug") {
         // Debug mode: keep state, start paused with 1 Hz default

@@ -103,6 +103,8 @@ export type ConfigFieldMetadata = {
   label?: string;
   /** Description/tooltip text */
   description?: string;
+  /** The values a string may take: the panel lists them, and nothing else is set. */
+  choices?: readonly string[];
   /**
    * Names no entry of a string-array may take: the device's pins that the
    * list does not name, such as a Bus Maker's BUS. The entries are pins, and
@@ -145,7 +147,9 @@ export type DeviceRole =
   /** Boundary output of a sub-schematic, captured into state key `capturedValue`. */
   | { kind: "sheet-output" }
   /** A weak driver (pull-up/pull-down) that yields to any strong driver on the same net. */
-  | { kind: "weak-driver" };
+  | { kind: "weak-driver" }
+  /** A breakpoint: state key `triggered` is true while its condition holds, and a free run in Debug mode stops when it becomes so. */
+  | { kind: "breakpoint" };
 
 /** Definition of a device type in the registry */
 export type DeviceDefinition = {

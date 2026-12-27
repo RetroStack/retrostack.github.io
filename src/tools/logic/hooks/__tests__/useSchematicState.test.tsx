@@ -13,6 +13,7 @@ import * as path from "path";
 import { useSchematicState } from "@/tools/logic/hooks/useSchematicState";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { buildSavedSchematic } from "@/tools/logic/lib/saved-schematic";
+import { playRuntime } from "@/tools/logic/lib/runtime-controls";
 import type { DeviceId, LoadResult, SavedSchematic, SchematicData } from "@/tools/logic/lib/types";
 
 /** jsdom's File has no text(); the browser's does. */
@@ -253,6 +254,59 @@ describe("useSchematicState notices", () => {
  * placed, which is right; but the placement stayed on, with a preview that
  * no click could put down or end.
  */
+describe("useSchematicState: a breakpoint", () => {
+  /** A toggle, low, into a breakpoint. */
+  function withBreakpoint() {
+    const runtime = new LogicRuntime();
+    const toggle = runtime.addDevice("VALUE_TOGGLE");
+    // Low first: a toggle starts on the first of its values.
+    runtime.setConfig(toggle, "enabledValues", [false, true]);
+    const breakpoint = runtime.addDevice("BREAKPOINT");
+    runtime.addConnection({ deviceId: toggle, pinName: "OUT" }, { deviceId: breakpoint, pinName: "COND" });
+    const data: SchematicData = { version: 1, runtime: runtime.serialize(), positions: new Map([[toggle, { x: 40, y: 40 }], [breakpoint, { x: 200, y: 40 }]]) };
+    return { data, toggle, breakpoint };
+  }
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it("pauses a run in Debug mode when its condition becomes true, and says which breakpoint", () => {
+    const { data, toggle, breakpoint } = withBreakpoint();
+    const { result } = renderHook(() => useSchematicState(data));
+    const runtime = () => result.current.runtime.runtime;
+    act(() => result.current.mode.setMode("debug"));
+    act(() => runtime().setTickInterval(10));
+    act(() => playRuntime(runtime()));
+    act(() => void jest.advanceTimersByTime(35));
+    expect(runtime().status.getSnapshot().isRunning).toBe(true);
+
+    act(() => runtime().triggerClick(toggle));
+    act(() => void jest.advanceTimersByTime(25));
+
+    expect(runtime().status.getSnapshot()).toMatchObject({ isRunning: false, isStepMode: true, stoppedAt: [breakpoint] });
+    expect(result.current.file.notice).toEqual({
+      kind: "warning",
+      title: `Paused at breakpoint ${breakpoint}`,
+      detail: "Its condition became true. Play runs on from here, and Step goes on a level at a time.",
+    });
+    expect(result.current.mode.mode).toBe("debug");
+  });
+
+  it("does not stop a circuit in Run mode", () => {
+    const { data, toggle } = withBreakpoint();
+    const { result } = renderHook(() => useSchematicState(data));
+    const runtime = () => result.current.runtime.runtime;
+    act(() => result.current.mode.setMode("run"));
+    act(() => void jest.advanceTimersByTime(20));
+
+    act(() => runtime().triggerClick(toggle));
+    act(() => void jest.advanceTimersByTime(40));
+
+    expect(runtime().status.getSnapshot()).toMatchObject({ isRunning: true, stoppedAt: [] });
+    expect(result.current.file.notice).toBeNull();
+  });
+});
+
 describe("useSchematicState: placing a device type that does not exist", () => {
   it("places nothing and ends the placement", () => {
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});

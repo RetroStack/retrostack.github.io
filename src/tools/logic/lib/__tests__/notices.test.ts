@@ -4,7 +4,7 @@
  * silently).
  */
 
-import { connectionFailureNotice, detachedWiresNotice, loadFailureNotice } from "@/tools/logic/lib/notices";
+import { breakpointNotice, connectionFailureNotice, detachedWiresNotice, loadFailureNotice } from "@/tools/logic/lib/notices";
 
 describe("loadFailureNotice", () => {
   it("names the file and carries the reader's reason", () => {
@@ -58,6 +58,24 @@ describe("detachedWiresNotice", () => {
       kind: "warning",
       title: "3 wires are no longer attached",
       detail: "The device no longer has pins IN2, IN3. The wires that ended there are still on the sheet: drag each loose end to another pin, or delete them.",
+    });
+  });
+});
+
+describe("breakpointNotice", () => {
+  it("names the breakpoint the run stopped at, and says how to go on", () => {
+    expect(breakpointNotice(["D4"])).toEqual({
+      kind: "warning",
+      title: "Paused at breakpoint D4",
+      detail: "Its condition became true. Play runs on from here, and Step goes on a level at a time.",
+    });
+  });
+
+  it("names several", () => {
+    expect(breakpointNotice(["D4", "D7", "D9"])).toEqual({
+      kind: "warning",
+      title: "Paused at breakpoints D4, D7 and D9",
+      detail: "Their conditions became true. Play runs on from here, and Step goes on a level at a time.",
     });
   });
 });

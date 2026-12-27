@@ -6,7 +6,7 @@
  * - number: number input
  * - integer: integer input
  * - percentage: slider (0-100% displayed, 0-1 stored)
- * - string: text input
+ * - string: text input, or a list when the field takes one of a few values (`choices`)
  * - ref: reference designator input with validation
  * - readonly: display only
  *
@@ -14,6 +14,7 @@
  */
 
 import { memo, useId, useState, useCallback } from "react";
+import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/tools/logic/components/property-panel/ToggleSwitch";
 import type { ConfigFieldMetadata, ConfigFieldType } from "@/tools/logic/lib/devices/device-definition";
 import { constrainNumber, numberRule } from "@/tools/logic/lib/config-values";
@@ -356,6 +357,25 @@ function ConfigRowComponent({
             {note}
           </div>
         )}
+      </div>
+    );
+  }
+
+  // One of a few values: a list of them, so that nothing else can be set
+  if (effectiveType === "string" && metadata?.choices) {
+    const { choices } = metadata;
+    return (
+      <div style={styles.row}>
+        <span style={styles.label}>{displayLabel}</span>
+        <SingleSelectDropdown
+          // A value from an older file that is none of them shows as none chosen
+          value={choices.includes(String(value)) ? String(value) : ""}
+          onChange={onChange}
+          options={choices.map((choice) => ({ value: choice, label: choice }))}
+          preserveOrder
+          ariaLabel={displayLabel}
+          className="w-[120px]"
+        />
       </div>
     );
   }

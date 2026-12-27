@@ -335,7 +335,9 @@ export const logicSetMode = defineAgentTool({
 export const logicControlRuntime = defineAgentTool({
   name: "logic_control_runtime",
   title: "Play, pause or step",
-  description: "Play, pause, reset or step the simulation, or set its clock, as the Runtime panel does. Step records the sniffers after each step.",
+  description:
+    "Play, pause, reset or step the simulation, or set its clock, as the Runtime panel does. Step records the sniffers after each step. " +
+    "In debug mode a run stops by itself when a Breakpoint device's condition becomes true: running is then false and stoppedAt names the breakpoints, here and in logic_get_state.",
   inputSchema: s.object(
     {
       op: s.enumOf(["play", "pause", "reset", "step", "set_clock"]),
