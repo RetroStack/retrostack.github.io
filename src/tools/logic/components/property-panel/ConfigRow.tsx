@@ -6,7 +6,10 @@
  * - number: number input
  * - integer: integer input
  * - percentage: slider (0-100% displayed, 0-1 stored)
- * - string: text input, or a list when the field takes one of a few values (`choices`)
+ * - string: text input
+ * - select: a list of the field's options
+ *
+ * A field that has a description shows it under itself, and as the row's tooltip.
  * - ref: reference designator input with validation
  * - readonly: display only
  *
@@ -123,6 +126,13 @@ const styles = {
     textAlign: "right" as const,
     paddingBottom: 6,
   },
+  /** Under a field: what the setting is for, from the device's own words. */
+  help: {
+    fontSize: 11,
+    lineHeight: 1.3,
+    color: "var(--text-muted)",
+    paddingBottom: 6,
+  },
   /** Under a field: why it will not take what is typed. */
   problem: {
     fontSize: 11,
@@ -148,7 +158,22 @@ function getEffectiveType(
   return "string";
 }
 
-function ConfigRowComponent({
+/**
+ * The row, and under it what the setting is for. Some thirty devices say so,
+ * and it was shown to agents and to nobody at the panel.
+ */
+function ConfigRowComponent(props: ConfigRowProps) {
+  const description = props.metadata?.description;
+  if (!description) return <ConfigField {...props} />;
+  return (
+    <div title={description}>
+      <ConfigField {...props} />
+      <div style={styles.help}>{description}</div>
+    </div>
+  );
+}
+
+function ConfigField({
   label,
   value,
   onChange,
@@ -362,16 +387,17 @@ function ConfigRowComponent({
   }
 
   // One of a few values: a list of them, so that nothing else can be set
-  if (effectiveType === "string" && metadata?.choices) {
-    const { choices } = metadata;
+  if (effectiveType === "select") {
+    const options = metadata?.options ?? [];
     return (
       <div style={styles.row}>
         <span style={styles.label}>{displayLabel}</span>
         <SingleSelectDropdown
           // A value from an older file that is none of them shows as none chosen
-          value={choices.includes(String(value)) ? String(value) : ""}
+          value={options.includes(String(value)) ? String(value) : ""}
           onChange={onChange}
-          options={choices.map((choice) => ({ value: choice, label: choice }))}
+          options={options.map((option) => ({ value: option, label: option }))}
+          placeholder="Choose"
           preserveOrder
           ariaLabel={displayLabel}
           className="w-[120px]"

@@ -106,7 +106,7 @@ export const BREAKPOINT_DEFINITION: DeviceDefinition = {
 
   getConfigMetadata: (): ConfigMetadata => ({
     ...TICK_DRIVEN_METADATA,
-    edgeMode: { type: "string", label: "Trigger Mode", description: "level: while high, edge: on rising edge", choices: ["level", "edge"] },
+    edgeMode: { type: "select", options: ["level", "edge"], label: "Trigger Mode", description: "level: while high, edge: on rising edge" },
   }),
 
   getInitialState: () => ({

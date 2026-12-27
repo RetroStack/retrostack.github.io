@@ -6,6 +6,8 @@
  */
 import { fireEvent, render, screen } from "@testing-library/react";
 import { ConfigRow } from "@/tools/logic/components/property-panel/ConfigRow";
+import { StringArrayConfigRow } from "@/tools/logic/components/property-panel/StringArrayConfigRow";
+import { getDeviceDefinition } from "@/tools/logic/lib/devices/index";
 import { REF_RULE, isValidRef, normalizeRef } from "@/tools/logic/lib/config-values";
 
 function refRow(onChange = jest.fn()) {
@@ -117,30 +119,72 @@ describe("a slider field", () => {
 });
 
 /*
- * A Breakpoint's trigger mode was a text field that took anything, and the
- * device read whatever was not "edge" as level.
+ * A setting that takes one of a few values was a text field that took
+ * anything: an Edge Detector's mode typed as "rise" never fired. And what
+ * each setting is for, which some thirty devices say, was shown to agents
+ * and to nobody at the panel.
  */
 describe("a setting that takes one of a few values", () => {
-  const MODE = { type: "string" as const, label: "Trigger Mode", choices: ["level", "edge"] };
+  const MODE = getDeviceDefinition("EDGE_DETECTOR")!.getConfigMetadata!().mode;
 
-  it("is a list of those values, found by its label, showing the one in use", () => {
-    render(<ConfigRow label="edgeMode" value="edge" onChange={jest.fn()} metadata={MODE} />);
+  it("is a list of them with its description under it: the Edge Detector's three modes", () => {
+    render(<ConfigRow label="mode" value="falling" onChange={jest.fn()} metadata={MODE} />);
 
-    const list = screen.getByRole("button", { name: "Trigger Mode" });
-    expect(list).toHaveTextContent("edge");
+    const list = screen.getByRole("button", { name: "Edge Type" });
+    expect(list).toHaveTextContent("falling");
     expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByText("rising = LOW→HIGH, falling = HIGH→LOW, both = either")).toBeVisible();
 
     fireEvent.click(list);
-    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["level", "edge"]);
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["rising", "falling", "both"]);
   });
 
   it("sets the value chosen", () => {
     const onChange = jest.fn();
-    render(<ConfigRow label="edgeMode" value="level" onChange={onChange} metadata={MODE} />);
+    render(<ConfigRow label="mode" value="rising" onChange={onChange} metadata={MODE} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Trigger Mode" }));
-    fireEvent.click(screen.getByRole("option", { name: "edge" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edge Type" }));
+    fireEvent.click(screen.getByRole("option", { name: "both" }));
 
-    expect(onChange).toHaveBeenCalledWith("edge");
+    expect(onChange).toHaveBeenCalledWith("both");
+  });
+
+  it("shows none chosen for a value that is not one of them, as an older file may hold", () => {
+    render(<ConfigRow label="mode" value="rise" onChange={jest.fn()} metadata={MODE} />);
+
+    expect(screen.getByRole("button", { name: "Edge Type" })).toHaveTextContent("Choose");
+  });
+});
+
+describe("a setting's description", () => {
+  it("is under a text, a number and a switch alike, and is the row's tooltip", () => {
+    const { container } = render(
+      <>
+        <ConfigRow label="name" value="A" onChange={jest.fn()} metadata={{ type: "string", description: "What the net is called" }} />
+        <ConfigRow label="period" value={4} onChange={jest.fn()} metadata={{ type: "integer", min: 2, description: "Ticks in one cycle" }} />
+        <ConfigRow label="latched" value={true} onChange={jest.fn()} metadata={{ type: "boolean", description: "Holds its value until reset" }} />
+      </>,
+    );
+
+    for (const description of ["What the net is called", "Ticks in one cycle", "Holds its value until reset"]) {
+      expect(screen.getByText(description)).toBeVisible();
+      expect(container.querySelector(`[title="${description}"]`)).toContainElement(screen.getByText(description));
+    }
+    // The field is still found by its label, and is inside the row the tooltip is on.
+    expect(container.querySelector('[title="Ticks in one cycle"]')).toContainElement(screen.getByLabelText("Period"));
+  });
+
+  it("is not made up for a setting that has none", () => {
+    const { container } = render(<ConfigRow label="period" value={4} onChange={jest.fn()} metadata={{ type: "integer", min: 2 }} />);
+
+    expect(container.querySelector("[title]")).toBeNull();
+    expect(container.textContent).toBe("Period");
+  });
+
+  it("is under a list of names as well", () => {
+    const { container } = render(<StringArrayConfigRow label="pinNames" value={["A", "B"]} onChange={jest.fn()} metadata={{ type: "string-array", description: "One name for each line of the bus" }} />);
+
+    expect(screen.getByText("One name for each line of the bus")).toBeVisible();
+    expect(container.querySelector('[title="One name for each line of the bus"]')).not.toBeNull();
   });
 });

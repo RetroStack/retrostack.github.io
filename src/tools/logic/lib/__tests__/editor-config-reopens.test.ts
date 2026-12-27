@@ -5,8 +5,8 @@
  * its saved config is one it accepts. Three devices refused values their own
  * controls offer: the two clocks a duty cycle of 0 % or 100 %, the ends of
  * the slider; and the Truth Table Input any label but one of A to H, where
- * its field takes any text. One such value and the sheet could be saved and
- * never opened again.
+ * its field took any text (it is a list of the eight now). One such value
+ * and the sheet could be saved and never opened again.
  */
 import { applyDeviceConfigChange, type ConfigWriter } from "@/tools/logic/lib/apply-device-config-change";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
@@ -26,6 +26,8 @@ function panelExtremes(field: ConfigFieldMetadata): unknown[] {
       return [true, false];
     case "string":
       return ["z", "Carry in", undefined]; // free text, and the field cleared
+    case "select":
+      return [...(field.options ?? [])]; // each entry of the list
     default:
       return [];
   }

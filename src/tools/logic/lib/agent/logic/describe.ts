@@ -124,8 +124,14 @@ export function configValue(definition: DeviceDefinition, current: unknown, key:
     return value;
   }
   if (type === "string-array") return nameList(key, current, text, field);
-  // The panel's list offers these and nothing else.
-  if (field?.choices && !field.choices.includes(text)) throw refuse(field.choices.join(" or "));
+  if (type === "select") {
+    // The panel's list offers these and nothing else. A call may write one
+    // in other capitals; it is set as the list spells it.
+    const options = field?.options ?? [];
+    const chosen = options.find((option) => option === text) ?? options.find((option) => option.toLowerCase() === text.trim().toLowerCase());
+    if (chosen === undefined) throw refuse(options.length > 1 ? `${options.slice(0, -1).join(", ")} or ${options[options.length - 1]}` : String(options[0]));
+    return chosen;
+  }
   // The panel's Ref field: its rule, and its capitals. An empty value clears it, as there.
   if ((key === "ref" || type === "ref") && text.trim() !== "") {
     if (!isValidRef(text.trim())) throw refuse(REF_SHAPE);

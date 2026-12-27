@@ -5038,3 +5038,9 @@ Landed early, as the part needed before Phase 2:
   and an image frame's picture, in place. An agent could resize
   a rectangle only by drawing another, which lost its id, its
   place in the stack, its lock and its group.
+- The Logic Simulator's Properties panel shows each setting's
+  description under its row, and a setting that takes one of a
+  few values is a list: an Edge Detector's mode, a Breakpoint's
+  trigger mode, a Truth Table Input's label. They were text
+  fields, and an Edge Detector whose mode was mistyped never
+  fired.

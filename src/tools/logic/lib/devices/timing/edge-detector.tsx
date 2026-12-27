@@ -89,7 +89,8 @@ export const EDGE_DETECTOR_DEFINITION: DeviceDefinition = {
   getConfigMetadata: (): ConfigMetadata => ({
     ...TICK_DRIVEN_METADATA,
     mode: {
-      type: "string",
+      type: "select",
+      options: ["rising", "falling", "both"],
       label: "Edge Type",
       description: "rising = LOW→HIGH, falling = HIGH→LOW, both = either",
     },

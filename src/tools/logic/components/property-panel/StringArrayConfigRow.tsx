@@ -31,6 +31,13 @@ const styles = {
     fontSize: 12,
     color: "var(--text-secondary)",
   },
+  /** Under the label: what the list is for. */
+  help: {
+    fontSize: 11,
+    lineHeight: 1.3,
+    color: "var(--text-muted)",
+    marginBottom: 6,
+  },
   itemsContainer: {
     display: "flex" as const,
     flexDirection: "column" as const,
@@ -183,10 +190,12 @@ function StringArrayConfigRowComponent({
       .trim();
 
   return (
-    <div style={styles.container}>
+    <div style={styles.container} title={metadata?.description}>
       <div style={styles.header}>
         <span style={styles.label}>{displayLabel}</span>
       </div>
+      {/* What the list is for, from the device's own words */}
+      {metadata?.description && <div style={styles.help}>{metadata.description}</div>}
       <div style={styles.itemsContainer}>
         {localValues.map((item, index) => (
           <div key={index} style={styles.itemRow}>

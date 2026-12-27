@@ -403,12 +403,13 @@ getConfigMetadata: (): ConfigMetadata => ({
 ### Config Field Types
 | Type | Description | UI Control |
 |------|-------------|------------|
-| `"string"` | Text value | Text input, or a list when the field has `choices` |
+| `"string"` | Text value | Text input |
 | `"number"` | Decimal number | Number input |
 | `"integer"` | Whole number | Number input (step=1) |
 | `"boolean"` | True/false | Toggle switch |
 | `"percentage"` | 0-1 stored, 0-100% displayed | Slider |
 | `"string-array"` | Array of distinct names (e.g., pin names) | List of text inputs |
+| `"select"` | One of the field's `options` | Dropdown list |
 | `"readonly"` | Display only | Static text |
 
 ### Config Field Options
@@ -428,10 +429,15 @@ agent's tools refuse an entry that is not spelled as a name or that another
 entry has already. `reserved: ["BUS"]` names the device's pins that the list
 does not hold, which no entry may take either.
 
-A `"string"` that takes one of a few values names them in `choices`
-(`choices: ["level", "edge"]`): the panel shows a list of them and the agent's
-tools refuse any other. A saved file is not refused for an older value; the
-device reads it as it always did.
+A setting that takes one of a few values is a `"select"` and names them in
+`options` (`{ type: "select", options: ["rising", "falling", "both"] }`): the
+panel shows a list of them, and the agent's tools take one in any capitals and
+refuse anything else. A saved file is not refused for an older value; the
+device reads it as it always did, and the list shows none chosen.
+
+A field's `description` is shown under its row in the panel and as the row's
+tooltip, so write it for the person setting the field: what the setting does,
+in a line.
 
 ### Dependent Config Updates (onConfigChange)
 When one config field depends on another (e.g., pin names depending on pin count), use `onConfigChange`:

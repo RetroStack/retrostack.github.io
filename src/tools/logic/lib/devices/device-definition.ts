@@ -76,6 +76,7 @@ export type ShowcaseSchematic = {
  * - 'percentage': Slider 0-100% (stored as 0-1)
  * - 'ref': Reference designator (e.g., U1, IC0)
  * - 'string-array': Editable list of strings (e.g., pin names)
+ * - 'select': One of the field's `options`, chosen from a list
  * - 'readonly': Display only, not editable
  */
 export type ConfigFieldType =
@@ -86,6 +87,7 @@ export type ConfigFieldType =
   | "percentage"
   | "ref"
   | "string-array"
+  | "select"
   | "readonly";
 
 /**
@@ -103,8 +105,8 @@ export type ConfigFieldMetadata = {
   label?: string;
   /** Description/tooltip text */
   description?: string;
-  /** The values a string may take: the panel lists them, and nothing else is set. */
-  choices?: readonly string[];
+  /** What a 'select' takes: the panel lists them, and nothing else is set. */
+  options?: readonly string[];
   /**
    * Names no entry of a string-array may take: the device's pins that the
    * list does not name, such as a Bus Maker's BUS. The entries are pins, and

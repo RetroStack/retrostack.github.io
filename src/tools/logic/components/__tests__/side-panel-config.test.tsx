@@ -129,7 +129,8 @@ describe("a field that is only focused and left", () => {
   const fields = () => [...screen.queryAllByRole("textbox"), ...screen.queryAllByRole("spinbutton"), ...screen.queryAllByRole("slider")];
 
   // Between them: the ref, whole numbers, a percentage, text, a text that is a net's name, and lists of names.
-  it.each(["AND", "BUS_MAKER", "FREE_CLOCK", "REFERENCE_POINT", "RAM", "EDGE_DETECTOR", "ROM"])("leaves a %s as it was, and the sheet saved", (type) => {
+  // (The text is a Sheet Input's label; an Edge Detector's mode was one until it became a list.)
+  it.each(["AND", "BUS_MAKER", "FREE_CLOCK", "REFERENCE_POINT", "RAM", "SHEET_INPUT", "ROM"])("leaves a %s as it was, and the sheet saved", (type) => {
     const { state, config } = mountProbed(type);
     const before = { ...state() };
     const configBefore = config();

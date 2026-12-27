@@ -119,16 +119,16 @@ export const TRUTH_TABLE_INPUT_DEFINITION: DeviceDefinition = {
   }),
 
   getConfigMetadata: (): ConfigMetadata => ({
-    label: { type: "string", label: "Input Label" },
+    label: { type: "select", options: VALID_LABELS, label: "Input Label" },
     value: { type: "readonly", label: "Current Value" },
   }),
 
   getInitialState: () => ({}),
 
-  // The label field takes any text, and a file was refused for a label that
-  // was not one of A to H: the sheet could be saved and not opened again. An
-  // edit is brought to one of the eight letters here, and a file is taken
-  // with whatever label it has (the table goes by the labels as they are).
+  // The label is chosen from the eight letters. A file was refused for a
+  // label that was not one of them, and could be saved and not opened again:
+  // a file is taken with whatever label it has (the table goes by the labels
+  // as they are), and anything else that sets one is brought to a letter here.
   onConfigChange: (key, value) => {
     if (key !== "label") return undefined;
     const typed = typeof value === "string" ? value.toUpperCase() : "";

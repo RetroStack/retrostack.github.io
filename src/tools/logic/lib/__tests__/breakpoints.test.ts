@@ -43,7 +43,7 @@ describe("the Breakpoint device", () => {
   });
 
   it("takes level or edge for its trigger mode, and nothing else", () => {
-    expect(definition.getConfigMetadata?.().edgeMode).toMatchObject({ type: "string", choices: ["level", "edge"] });
+    expect(definition.getConfigMetadata?.().edgeMode).toMatchObject({ type: "select", options: ["level", "edge"] });
   });
 });
 
