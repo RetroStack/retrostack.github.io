@@ -18,6 +18,8 @@ Vocabulary, outside in: **Song** → **Track** (one lane, one chip, three voices
   allocation, diagnostics, the chord track
 - `lib/export/` — WAV via `core/lib/audio/wav`, MIDI, VGM, the register dump, the
   `.rsong.json` file format and the share-link codec
+- `lib/import/` — the Standard MIDI File reader (`midiImport.ts`): formats 0 and 1 into a
+  song, with what did not fit a chip song reported as issues
 - `lib/playback/` — the `AudioEngine`: chunk queue, scheduling, audition
 - `lib/content/` — the authoring DSL, the three built-in songs, the new-song templates
 - `lib/help/` — the glossary and the shortcut list

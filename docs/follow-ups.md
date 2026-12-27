@@ -498,6 +498,15 @@ left it.
 
 ### Formats
 
+- **A MIDI import takes the notes, the tempo and the time signature.** Not
+  read: the key signature (an imported song has no key), a track's volume and
+  pan controllers, program changes, pitch bend, and a tempo map (the first
+  tempo is used, and the changes are counted). General MIDI percussion comes
+  in as pitches on an ordinary track; mapping kit pieces to the drum grid's
+  lanes is not built. Every part is an AY track unless its name says SID,
+  since MIDI does not say and a track's chip cannot be changed afterwards.
+  Notes past three at once on a part are dropped and counted, not moved to a
+  second track.
 - **VGM cannot carry SID, and that is permanent.** The VGM 1.71 chip list has no
   6581 or 8580. The register dump exists so those tracks are not silently
   missing, and an AY track the VGM has no room for gets one too; a real C64
