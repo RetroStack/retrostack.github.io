@@ -4,6 +4,7 @@ import { Page } from "../Page";
 import { ToastProvider } from "@/core/components/toast/ToastProvider";
 import { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { navigation } from "@/core/lib/__tests__/moduleMocks";
+import { getFileType } from "@/core/vfs/lib/fileTypes";
 import { createMemoryFileSystem } from "@/core/vfs/lib/instance";
 import { unzipSync } from "fflate";
 const { push } = navigation;
@@ -627,6 +628,14 @@ describe("the Files browser", () => {
 
     describe("a file whose tool does not read Files yet", () => {
       const note = "Assembly IDE does not open files from Files yet. This goes to the tool; the file is not loaded.";
+
+      // Every registered type's tool reads Files now. What Files says of one that does not is kept
+      // for the next type that arrives unwired, and is shown here by making a type say so.
+      let unwired: { restore(): void } | null = null;
+      beforeEach(() => {
+        unwired = jest.replaceProperty(getFileType("assembly")!, "opensFiles", false);
+      });
+      afterEach(() => unwired?.restore());
 
       async function selectDecoder() {
         const fs = await makeFileSystem();

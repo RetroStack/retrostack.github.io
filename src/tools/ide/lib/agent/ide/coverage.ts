@@ -165,6 +165,7 @@ type IdeFeature =
   | "files-save"
   | "files-save-as"
   | "files-open-file-name"
+  | "files-link"
   | "settings"
   | "mode-assembly"
   | "mode-basic"
@@ -274,6 +275,7 @@ const FEATURES: AgentCoverageMap<IdeFeature, ToolName> = {
   "files-save": { tool: "ide_save_file" },
   "files-save-as": { tool: "ide_save_file", op: "path" },
   "files-open-file-name": { tool: "ide_get_state", op: "editor.file" },
+  "files-link": { excluded: "A link from Files (?file=) is how a person arrives; an agent opens the same file with ide_write_source and its path" },
   settings: { tool: "ide_set_settings" },
   "mode-assembly": { tool: "ide_set_options", op: "mode" },
   "mode-basic": { tool: "ide_set_options", op: "mode" },

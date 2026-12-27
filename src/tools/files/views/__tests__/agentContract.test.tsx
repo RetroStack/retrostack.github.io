@@ -9,6 +9,7 @@ import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { FILES_SPECS } from "@/tools/files/lib/agent/specs";
 import { downloads, navigation } from "@/core/lib/__tests__/moduleMocks";
+import { getFileType } from "@/core/vfs/lib/fileTypes";
 import { createMemoryFileSystem } from "@/core/vfs/lib/instance";
 import { unzipSync } from "fflate";
 const { push } = navigation;
@@ -34,8 +35,19 @@ beforeEach(async () => {
   await fs.writeFile("/Songs/notes.txt", { encoding: "text", data: "Remember the bridge." });
 });
 
-/** A file whose tool does not read Files yet, for the cases that are about one. */
+/**
+ * A file whose tool does not read Files yet, for the cases that are about one.
+ * Every registered type's tool reads Files now: what the tools say of one that
+ * does not is kept for the next type that arrives unwired, and is asked for
+ * here by making a type say so.
+ */
+let unwired: { restore(): void } | null = null;
+afterEach(() => {
+  unwired?.restore();
+  unwired = null;
+});
 const withAssembly = async () => {
+  unwired = jest.replaceProperty(getFileType("assembly")!, "opensFiles", false);
   await fs.writeFile("/Assembly/boot.asm", { encoding: "text", data: "        org $8000" }, { typeId: "assembly", createParents: true });
 };
 

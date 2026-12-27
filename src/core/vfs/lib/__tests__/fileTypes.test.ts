@@ -236,7 +236,8 @@ describe("which tools load a file from Files", () => {
 
   it("says so only for the tools that read the link's file", () => {
     const loading = VFS_FILE_TYPES.filter((type) => type.opensFiles).map((type) => type.id);
-    expect(loading).toEqual(["character-rom", "binary-rom", "machine-rom", "song", "gal-source", "schematic", "kicad-project"]);
+    // Every type's tool, now. One whose tool does not is listed by leaving it out here.
+    expect(loading).toEqual(["character-rom", "binary-rom", "machine-rom", "song", "assembly", "gal-source", "schematic", "kicad-project"]);
   });
 
   it("names each type's tool as the navigation does, at the navigation's address", () => {
@@ -256,11 +257,22 @@ describe("which tools load a file from Files", () => {
   });
 
   it("only goes to the tool, and says the file is not loaded, for a tool that does not", () => {
-    expect(openActionFor({ id: "abc", typeId: "assembly" })).toEqual({
-      href: "/tools/ide/",
-      label: "Go to Assembly IDE",
-      note: "Assembly IDE does not open files from Files yet. This goes to the tool; the file is not loaded.",
-    });
+    // No registered type's tool is one of those any more. The answer stays for the next type whose
+    // tool is not wired to Files yet, and is asked for here by making one say so.
+    const unwired = jest.replaceProperty(getFileType("assembly")!, "opensFiles", false);
+    try {
+      expect(openActionFor({ id: "abc", typeId: "assembly" })).toEqual({
+        href: "/tools/ide/",
+        label: "Go to Assembly IDE",
+        note: "Assembly IDE does not open files from Files yet. This goes to the tool; the file is not loaded.",
+      });
+    } finally {
+      unwired.restore();
+    }
+  });
+
+  it("opens an assembly source in the Assembly IDE, which takes the file the link names as its program", () => {
+    expect(openActionFor({ id: "abc", typeId: "assembly" })).toEqual({ href: "/tools/ide/?file=abc", label: "Open", note: null });
   });
 
   it("opens a schematic in the Logic Simulator, which takes the file the link names as its sheet", () => {

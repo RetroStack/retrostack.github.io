@@ -3,7 +3,8 @@
  *
  * A program was kept in the browser, per machine, and went anywhere else only
  * as a download. The strip under the toolbar is where it meets Files: Open
- * reads an assembly source there, and Save and Save As write the program. It
+ * reads an assembly source there, Save and Save As write the program, and a
+ * link from Files opens the file it names. It
  * runs here on a file store held in memory, over the real editor store, and
  * what it wrote is read back from the file store as Files would read it.
  */
@@ -11,6 +12,7 @@ import "@/tools/ide/testing/dom-setup";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ToastProvider } from "@/core/components/toast/ToastProvider";
+import { navigation } from "@/core/lib/__tests__/moduleMocks";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { createMemoryFileSystem, setFileSystem } from "@/core/vfs/lib/instance";
 import SourceFileStrip from "@/tools/ide/components/ui/SourceFileStrip";
@@ -209,6 +211,79 @@ describe("opening a source from Files", () => {
     await waitFor(() => expect(toasts()).toEqual([["error", '"rom.asm" is not a text file, so it is not opened as a program.']]));
     expect(editor().source).toBe(WELCOME_SOURCE);
     expect(stripName()).toBe("Untitled source");
+  });
+});
+
+describe("a link from Files", () => {
+  /** Arrive as Files' Open sends a visitor: with the file's id in the address. */
+  function arriveAt(id: string) {
+    window.history.replaceState(null, "", `/tools/ide/?file=${id}`);
+    navigation.searchParams = new URLSearchParams(window.location.search);
+  }
+
+  afterEach(() => {
+    window.history.replaceState(null, "", "/tools/ide/");
+    navigation.searchParams = new URLSearchParams();
+  });
+
+  it("opens the file it names, and is taken off the address", async () => {
+    const node = await inFiles("/Assembly/blink.asm", BLINK);
+    arriveAt(node.id);
+
+    await open();
+
+    await waitFor(() => expect(editor().source).toBe(BLINK));
+    expect(stripName()).toBe("blink.asm");
+    // A request made once: a reload does not open the file over later work.
+    expect(window.location.search).toBe("");
+  });
+
+  it("shows the assembly program when it arrives while the editor shows the BASIC one", async () => {
+    const node = await inFiles("/Assembly/blink.asm", BLINK);
+    act(() => editor().setEditorMode("basic"));
+    arriveAt(node.id);
+
+    render(
+      <ToastProvider>
+        <Host />
+      </ToastProvider>,
+    );
+
+    await waitFor(() => expect(editor().source).toBe(BLINK));
+    expect(editor().editorMode).toBe("assembly");
+    expect(stripName()).toBe("blink.asm");
+  });
+
+  it("asks before its file replaces a program somebody wrote", async () => {
+    const node = await inFiles("/Assembly/blink.asm", BLINK);
+    act(() => editor().setSource(MINE));
+    arriveAt(node.id);
+
+    await open();
+
+    const question = await screen.findByRole("alertdialog");
+    await userEvent.click(within(question).getByRole("button", { name: "Cancel" }));
+    expect(editor().source).toBe(MINE);
+    expect(stripName()).toBe("Untitled source");
+  });
+
+  it("refuses a file that is no assembly source, whatever link named it: Save would write a program into it", async () => {
+    const song = await fs.writeFile("/Songs/intro.rsong.json", { encoding: "json", data: { bpm: 120 } }, { typeId: "song", createParents: true });
+    arriveAt(song.id);
+
+    await open();
+
+    await waitFor(() => expect(toasts()).toEqual([["error", '"intro.rsong.json" is not an assembly source.']]));
+    expect(editor().source).toBe(WELCOME_SOURCE);
+    expect(stripName()).toBe("Untitled source");
+  });
+
+  it("says so for a link to a file that is gone", async () => {
+    arriveAt("no-such-file");
+
+    await open();
+
+    await waitFor(() => expect(toasts()).toEqual([["error", "That file no longer exists."]]));
   });
 });
 

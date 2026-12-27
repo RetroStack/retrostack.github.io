@@ -153,7 +153,7 @@ export const VFS_FILE_TYPES: readonly VfsFileType[] = [
     defaultFolder: "/Assembly",
     openRoute: "/tools/ide",
     openParam: "file",
-    opensFiles: false,
+    opensFiles: true,
     toolLabel: "Assembly IDE",
     toolHref: "/tools/ide",
     icon: "assembly",

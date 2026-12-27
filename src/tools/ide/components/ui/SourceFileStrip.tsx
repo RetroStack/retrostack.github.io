@@ -6,13 +6,15 @@
  *
  * Shown while the editor shows the assembly program and that program is the
  * machine's own. A BASIC program has no file type in Files, and a project's
- * file is saved in its project.
+ * file is saved in its project. A link from Files (`?file=`) opens the file
+ * it names whatever the editor shows.
  */
 
 import { useCallback, useEffect, useState } from "react";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
 import { useLatest } from "@/core/hooks/useLatest";
 import { DocumentFileBar } from "@/core/vfs/components/DocumentFileBar";
+import { FileFromLink } from "@/core/vfs/components/FileFromLink";
 import { describeVfsError } from "@/core/vfs/lib/errors";
 import { REPLACE_PROGRAM_QUESTION } from "@/tools/ide/lib/confirm-questions";
 import { isStockProgram } from "@/tools/ide/lib/programs";
@@ -37,7 +39,8 @@ export default function SourceFileStrip({ file, machineConfig }: SourceFileStrip
   const { read, take, save } = file;
 
   /**
-   * Open a source from Files in place of the assembly program. Asked about
+   * Open a source from Files in place of the assembly program, from the
+   * strip's Open or a link. Asked about
    * first where that program is somebody's and is held nowhere else: not a
    * project's file, which its project holds, and not a program its file in
    * Files holds as it is.
@@ -78,6 +81,8 @@ export default function SourceFileStrip({ file, machineConfig }: SourceFileStrip
           />
         </div>
       )}
+      {/* Outside the strip: a link from Files is read whatever the editor shows, and its file shown. */}
+      <FileFromLink onFile={(id) => void requestOpen(id)} />
       <ConfirmDialog
         isOpen={pending !== null}
         {...REPLACE_PROGRAM_QUESTION}

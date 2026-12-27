@@ -5168,8 +5168,10 @@ Landed early, as the part needed before Phase 2:
   in Files as the sheet's file.
 - The Assembly IDE opens and saves its assembly program in Files.
   A strip under the toolbar names the program's file and marks an
-  edit the file does not have, with Open, Save and Save As there.
-  The file is the program's until another program is put in the
+  edit the file does not have, with Open, Save and Save As there;
+  Open on an assembly source in Files puts it in the editor. With
+  that, every kind of file Files knows opens in its tool. The
+  file is the program's until another program is put in the
   editor: a machine switch, an example, a saved program, a share
   link, a project's file or a file from this device leaves it with
   no file, so Save cannot write them over the one that was. The

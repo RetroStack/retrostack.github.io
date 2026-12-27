@@ -97,6 +97,31 @@ test.describe("the Files browser", () => {
     await expect(page.getByLabel("Unsaved changes")).toHaveCount(0);
   });
 
+  test("keeps an assembly source saved from the IDE, and Open restores it there", async ({ page }) => {
+    // A program was kept in the browser, per machine, and went anywhere else only as a
+    // download. The strip under the IDE's toolbar saves it to Files; before, /Assembly
+    // stayed empty and Open only went to the tool.
+    await gotoSettled(page, "/tools/ide");
+    await page.getByRole("button", { name: "Save As", exact: true }).click();
+    await page.getByLabel("File name").fill("round-trip");
+    await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("round-trip.asm", { exact: true }).first()).toBeVisible();
+
+    await openFiles(page);
+    await listing(page).getByRole("option", { name: /Assembly/ }).dblclick();
+    await settle(page);
+    const file = listing(page).getByRole("option", { name: /round-trip\.asm/ });
+    await expect(file).toBeVisible();
+
+    await file.click();
+    await details(page).getByRole("button", { name: "Open", exact: true }).click();
+
+    // The link is a request made once: it is taken off the address, and the file is the program's.
+    await expect(page).toHaveURL(/\/tools\/ide\/$/);
+    await expect(page.locator("[data-ide-file-strip]").getByText("round-trip.asm", { exact: true })).toBeVisible();
+    await expect(page.locator("[data-ide-file-strip]").getByLabel("Unsaved changes")).toHaveCount(0);
+  });
+
   test("keeps a schematic saved from the Logic Simulator, and Open restores it there", async ({ page }) => {
     // A sheet was kept nowhere but in a download. The strip under the simulator's
     // file toolbar saves it to Files; before, /Schematics stayed empty and Open
