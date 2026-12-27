@@ -6,8 +6,9 @@
  * VCD has to name one, so the timescale says a nanosecond and a comment says
  * what it stands for.
  *
- * A sniffer on a single line is one signal. A bus whose lines are numbered is
- * one vector; a bus whose lines are named is a signal for each line.
+ * A sniffer on a single line is one signal. A bus whose lines are numbered
+ * from 0 up, with none left out, is one vector; any other bus is a signal for
+ * each of its lines, by the line's name.
  */
 
 import { isBusValue, SINGLE_BIT_KEY, type BusValue, type LogicValue, type SignalValue, type SnifferData } from "@/tools/logic/lib/types";
@@ -43,15 +44,22 @@ function identifierCode(index: number): string {
  * in it would be read as the next field, or as the end of the declaration.
  */
 function reference(name: string, fallback: string): string {
-  const word = name.replace(/[^A-Za-z0-9_]/g, "_");
-  if (!/[A-Za-z0-9]/.test(word)) return fallback;
+  const word = wordOf(name);
+  if (word === null) return fallback;
   return /^[0-9]/.test(word) ? `_${word}` : word;
 }
 
-/** One signal of the file: how many lines it has, what it is declared as, and its value in a sample. */
+/** A text's letters, digits and underscores, with an underscore for anything else; null when it has no letter or digit. */
+function wordOf(text: string): string | null {
+  const word = text.replace(/[^A-Za-z0-9_]/g, "_");
+  return /[A-Za-z0-9]/.test(word) ? word : null;
+}
+
+/** One signal of the file: its name, how many lines it has, what it is declared as, and its value in a sample. */
 interface Signal {
+  name: string;
   width: number;
-  declaration: (code: string) => string;
+  declaration: (code: string, name: string) => string;
   read: (value: SignalValue) => string | ((code: string) => string);
 }
 
@@ -59,28 +67,33 @@ interface Signal {
 const lineOf = (value: SignalValue, key: string): LogicValue => (isBusValue(value) ? (value as BusValue)[key] : (value as LogicValue));
 
 /** The signals a sniffer is written as: one, or one for each named line of its bus. */
-function signalsOf({ sniffer, samples }: SnifferData, name: string): Signal[] {
+function signalsOf({ samples }: SnifferData, name: string): Signal[] {
   const keys: string[] = [];
   for (const { value } of samples) {
     if (!isBusValue(value)) continue;
     for (const key of Object.keys(value)) if (!keys.includes(key)) keys.push(key);
   }
-  const scalar = (reference_: string, key: string | null): Signal => ({
+  const scalar = (signalName: string, key: string | null): Signal => ({
+    name: signalName,
     width: 1,
-    declaration: (code) => `$var wire 1 ${code} ${reference_} $end`,
+    declaration: (code, as) => `$var wire 1 ${code} ${as} $end`,
     read: (value) => LEVEL(key === null ? (value as LogicValue) : lineOf(value, key)),
   });
 
   // A single line, or a bus that wraps one.
   if (keys.length === 0) return [scalar(name, null)];
   if (keys.length === 1 && keys[0] === SINGLE_BIT_KEY) return [scalar(name, SINGLE_BIT_KEY)];
-  // Numbered lines are one vector, its highest line first.
-  if (keys.every((key) => /^\d+$/.test(key))) {
-    const width = Math.max(...keys.map(Number)) + 1;
+  // Lines numbered 0 up with none left out are one vector, its highest line
+  // first. The width is how many lines there are, never what one is called:
+  // a line's name is the config's, which a file sets, and a line named
+  // 4000000000 would have been that many bits.
+  if (keys.every((key) => /^(0|[1-9]\d*)$/.test(key) && Number(key) < keys.length)) {
+    const width = keys.length;
     return [
       {
+        name,
         width,
-        declaration: (code) => `$var wire ${width} ${code} ${name} [${width - 1}:0] $end`,
+        declaration: (code, as) => `$var wire ${width} ${code} ${as} [${width - 1}:0] $end`,
         read: (value) => {
           let bits = "";
           for (let line = width - 1; line >= 0; line--) bits += LEVEL(lineOf(value, String(line)));
@@ -89,8 +102,8 @@ function signalsOf({ sniffer, samples }: SnifferData, name: string): Signal[] {
       },
     ];
   }
-  // Named lines are a signal each.
-  return keys.map((key) => scalar(`${name}_${reference(key, sniffer.id)}`, key));
+  // Any other lines are a signal each, by name.
+  return keys.map((key, index) => scalar(`${name}_${wordOf(key) ?? index}`, key));
 }
 
 /** The dump of these sniffers' samples. */
@@ -107,8 +120,7 @@ export function snifferTracesToVcd(traces: Iterable<SnifferData>): string {
   const signals: { code: string; width: number; declaration: string; changes: Map<number, string> }[] = [];
   const ticks = new Set<number>();
   for (const data of traces) {
-    const name = unique(reference(data.sniffer.name, data.sniffer.id));
-    for (const signal of signalsOf(data, name)) {
+    for (const signal of signalsOf(data, reference(data.sniffer.name, data.sniffer.id))) {
       const code = identifierCode(signals.length);
       const changes = new Map<number, string>();
       let last: string | undefined;
@@ -120,7 +132,7 @@ export function snifferTracesToVcd(traces: Iterable<SnifferData>): string {
         if (line !== last) changes.set(tick, line);
         last = line;
       }
-      signals.push({ code, width: signal.width, declaration: signal.declaration(code), changes });
+      signals.push({ code, width: signal.width, declaration: signal.declaration(code, unique(signal.name)), changes });
     }
   }
 

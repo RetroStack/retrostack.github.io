@@ -90,6 +90,27 @@ describe("snifferTracesToVcd", () => {
     expect(vcd.slice(-6)).toEqual(["$dumpvars", "b1001 !", "$end", "#1", "bxz10 !", "#2"]);
   });
 
+  /*
+   * A bus's lines are named by its device's config, which a file sets. The
+   * vector was as wide as its highest number: one line named 4000000000 was
+   * four thousand million bits, written again for every sample.
+   */
+  it("takes numbers for line numbers only where they are every line from 0 up: any other is a name", () => {
+    const one = trace(0, "WIDE", [[0, { "4000000000": true }]]);
+    const sparse = trace(1, "SPARSE", [[0, { "0": true, "5": false }]]);
+    const padded = trace(2, "PADDED", [[0, { "00": true, "01": false }]]);
+
+    const vcd = lines(snifferTracesToVcd([one, sparse, padded]));
+    expect(vcd.filter((line) => line.startsWith("$var"))).toEqual([
+      "$var wire 1 ! WIDE_4000000000 $end",
+      '$var wire 1 " SPARSE_0 $end',
+      "$var wire 1 # SPARSE_5 $end",
+      "$var wire 1 $ PADDED_00 $end",
+      "$var wire 1 % PADDED_01 $end",
+    ]);
+    expect(vcd.slice(-9)).toEqual(["#0", "$dumpvars", "1!", '1"', "0#", "1$", "0%", "$end", "#1"]);
+  });
+
   it("writes a bus with named lines as a signal for each, and a single line as a bit", () => {
     const named = trace(0, "CTRL", [
       [0, { RD: true, WR: false }],
@@ -116,6 +137,13 @@ describe("snifferTracesToVcd", () => {
 
     const vars = lines(snifferTracesToVcd([hostile, numbered, blank])).filter((line) => line.startsWith("$var"));
     expect(vars).toEqual(["$var wire 1 ! x__end__var_wire_1___clk__end $end", '$var wire 1 " _74LS00_pin_3 $end', "$var wire 1 # S2 $end"]);
+  });
+
+  it("tells two lines of a bus apart where their names come to the same word, and names one that has no word by its place", () => {
+    const bus = trace(0, "BUS", [[0, { "a b": true, a_b: false, $: false }]]);
+
+    const vars = lines(snifferTracesToVcd([bus])).filter((line) => line.startsWith("$var"));
+    expect(vars).toEqual(["$var wire 1 ! BUS_a_b $end", '$var wire 1 " BUS_a_b_2 $end', "$var wire 1 # BUS_2 $end"]);
   });
 
   it("tells two sniffers of one name apart", () => {
