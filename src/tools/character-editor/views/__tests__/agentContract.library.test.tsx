@@ -121,6 +121,14 @@ runAgentContracts({
   cases: {
     charrom_list_sets: [
       {
+        name: "pages through the sets by nextOffset, to the end",
+        input: { limit: 2 },
+        assert: async (outcome, { call }) => {
+          expect(outcome).toMatchObject({ ok: true, result: { matched: 3, offset: 0, nextOffset: 2, sets: [{ id: "pet" }, { id: "stock" }] } });
+          expect(await call("charrom_list_sets", { limit: 2, offset: 2 })).toMatchObject({ ok: true, result: { offset: 2, nextOffset: null, sets: [{ id: "trs80" }] } });
+        },
+      },
+      {
         name: "lists the sets by name, with their size and details",
         input: {},
         assert: (outcome) =>

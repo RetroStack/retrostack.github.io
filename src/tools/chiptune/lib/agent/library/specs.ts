@@ -7,7 +7,7 @@
 
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
 import { downloadArgument, fileArgument } from "@/core/agent/lib/files";
-import { deleteConfirm, directionArgument, libraryViewArguments, listPageArguments, namesArgument, pinnedArgument } from "@/core/agent/lib/libraryArguments";
+import { deleteConfirm, directionArgument, libraryViewArguments, listFilterArguments, listPageArguments, namesArgument, pinnedArgument } from "@/core/agent/lib/libraryArguments";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import { chiptuneDuplicateSong } from "@/tools/chiptune/lib/agent/duplicate";
@@ -40,6 +40,7 @@ export const chiptuneListSongs = defineAgentTool({
   description: "List the songs in the library, filtered and sorted like the library page. Returns each song's id for the other tools.",
   inputSchema: s.object({
     ...libraryQuery,
+    ...listFilterArguments,
     ...listPageArguments("Songs"),
   }),
   effect: "read",

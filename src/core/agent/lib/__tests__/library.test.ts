@@ -61,7 +61,36 @@ describe("listPage", () => {
   });
 
   it("lists its counts before its items, the order a caller reads them in", () => {
-    expect(Object.keys(listPage(all, matched, {}, describeItem))).toEqual(["total", "matched", "offset", "items"]);
+    expect(Object.keys(listPage(all, matched, {}, describeItem))).toEqual(["total", "matched", "offset", "nextOffset", "items"]);
+  });
+
+  /*
+   * A caller had the counts and had to work out where the next page began,
+   * and whether there was one. The text tools already say: `nextOffset`.
+   */
+  it("says where the next page starts, and that there is none after the last", () => {
+    expect(listPage(all, matched, {}, describeItem).nextOffset).toBe(50);
+    expect(listPage(all, matched, { offset: 50, limit: 20 }, describeItem).nextOffset).toBe(70);
+    // The last ten of the eighty that matched: nothing follows, though forty more are in the library.
+    expect(listPage(all, matched, { offset: 70, limit: 20 }, describeItem).nextOffset).toBeNull();
+    expect(listPage(all, matched, { offset: 30, limit: 50 }, describeItem).nextOffset).toBeNull();
+  });
+
+  it("has no next page for a start past the end, or for a list of nothing", () => {
+    expect(listPage(all, matched, { offset: 200 }, describeItem)).toMatchObject({ nextOffset: null, items: [] });
+    expect(listPage(all, [], {}, describeItem)).toMatchObject({ matched: 0, nextOffset: null, items: [] });
+  });
+
+  it("reads the whole of what matched when each page is asked for at the last one's nextOffset", () => {
+    const read: string[] = [];
+    let offset: number | null = 0;
+    while (offset !== null) {
+      const page: { items: string[]; nextOffset: number | null } = listPage(all, matched, { offset, limit: 30 }, describeItem);
+      read.push(...page.items);
+      offset = page.nextOffset;
+    }
+
+    expect(read).toEqual(matched.map(describeItem));
   });
 });
 

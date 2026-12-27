@@ -21,10 +21,21 @@ export function pinnedFiltersFrom<V extends string>(value: string | undefined, c
   return value === undefined ? current : value === "any" ? [] : [value as V];
 }
 
-/** One page of a list, with the counts a caller needs to ask for the next: fifty items from the start unless asked otherwise. */
+/**
+ * One page of a list, with the counts and where the next page starts: fifty
+ * items from the start unless asked otherwise. `nextOffset` is the offset to
+ * ask for next, and null once the last of what matched has been given.
+ */
 export function listPage<T, D>(all: readonly T[], matched: readonly T[], input: { offset?: number; limit?: number }, describe: (item: T) => D) {
   const offset = input.offset ?? 0;
-  return { total: all.length, matched: matched.length, offset, items: matched.slice(offset, offset + (input.limit ?? 50)).map(describe) };
+  const end = offset + (input.limit ?? 50);
+  return {
+    total: all.length,
+    matched: matched.length,
+    offset,
+    nextOffset: end < matched.length ? end : null,
+    items: matched.slice(offset, end).map(describe),
+  };
 }
 
 /** The details a library item may carry. Any of them may be blank. */

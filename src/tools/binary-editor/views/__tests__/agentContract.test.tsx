@@ -147,6 +147,23 @@ runAgentContracts({
         },
       },
       {
+        name: "pages through the documents by nextOffset, to the end",
+        input: { sort: "name", direction: "asc", limit: 3 },
+        assert: async (outcome, { call }) => {
+          // The character ROMs arrive with a second load; read until they have.
+          let first = outcome;
+          await waitFor(async () => {
+            first = await call("binrom_list_documents", { sort: "name", direction: "asc", limit: 3 });
+            expect(resultOf<{ total: number }>(first).total).toBe(4);
+          });
+          expect(first).toMatchObject({ ok: true, result: { matched: 4, offset: 0, nextOffset: 3 } });
+          const last = await call("binrom_list_documents", { sort: "name", direction: "asc", limit: 3, offset: 3 });
+          expect(last).toMatchObject({ ok: true, result: { offset: 3, nextOffset: null } });
+          const ids = [first, last].flatMap((page) => resultOf<{ documents: { id: string }[] }>(page).documents.map((doc) => doc.id));
+          expect(new Set(ids).size).toBe(4);
+        },
+      },
+      {
         name: "sorts and pages",
         input: { sort: "name", direction: "asc", offset: 1, limit: 1, clearFilters: true },
         assert: (outcome) => {

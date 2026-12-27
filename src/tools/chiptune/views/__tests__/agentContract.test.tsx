@@ -128,6 +128,65 @@ runAgentContracts({
         },
       },
       {
+        // The binding read clearFilters and the schema refused it: an agent could not list past the page's filters.
+        name: "lists past the filters the page has set, and leaves them set",
+        input: { clearFilters: true, limit: 100 },
+        arrange: async ({ call }) => {
+          await call("chiptune_set_library_view", { chips: ["sid"] });
+          expect(screen.queryByText("Neon Drive")).toBeNull();
+        },
+        assert: async (result, { call }) => {
+          expect(resultOf<{ matched: number; songs: Listed }>(result)).toMatchObject({ matched: 25 });
+          expect(resultOf<{ songs: Listed }>(result).songs.map((song) => song.name)).toContain("Neon Drive");
+          // The page is as the user left it, and a list without the flag still reads through its filters.
+          expect(screen.queryByText("Neon Drive")).toBeNull();
+          expect(resultOf<{ matched: number }>(await call("chiptune_list_songs"))).toMatchObject({ matched: 1 });
+        },
+      },
+      {
+        name: "applies the filters given with clearFilters over none",
+        input: { clearFilters: true, chips: ["ay"], limit: 100 },
+        arrange: async ({ call }) => {
+          await call("chiptune_set_library_view", { chips: ["sid"] });
+        },
+        assert: (result) => {
+          const names = resultOf<{ songs: Listed }>(result).songs.map((song) => song.name);
+          expect(names).toContain("Factory Tune");
+          expect(names).not.toContain("Slow Lullaby");
+        },
+      },
+      {
+        name: "pages through the library by nextOffset, to the end",
+        input: { limit: 10 },
+        assert: async (result, { call }) => {
+          type Page = { matched: number; offset: number; nextOffset: number | null; songs: Listed };
+          const first = resultOf<Page>(result);
+          expect(first).toMatchObject({ matched: 25, offset: 0, nextOffset: 10 });
+          const second = resultOf<Page>(await call("chiptune_list_songs", { limit: 10, offset: first.nextOffset }));
+          expect(second).toMatchObject({ offset: 10, nextOffset: 20 });
+          const last = resultOf<Page>(await call("chiptune_list_songs", { limit: 10, offset: second.nextOffset }));
+          expect(last).toMatchObject({ offset: 20, nextOffset: null });
+          // Twenty-five songs, each once.
+          expect(new Set([...first.songs, ...second.songs, ...last.songs].map((song) => song.id)).size).toBe(25);
+        },
+      },
+      {
+        name: "says what each filter can be set to, when asked",
+        input: { filterValues: true, limit: 1 },
+        arrange: async ({ call }) => {
+          await call("chiptune_update_song", { id: "neon-drive", author: "Ada", tags: ["night", "synthwave"] });
+        },
+        assert: async (result, { call }) => {
+          const { filterValues } = resultOf<{ filterValues: { chips: string[]; tags: string[]; authors: string[] } }>(result);
+          expect(filterValues.tags).toEqual(["night", "synthwave"]);
+          expect(filterValues.authors).toEqual(["Ada"]);
+          // The chip combinations the library holds, as the chips filter takes them.
+          expect(filterValues.chips).toEqual(expect.arrayContaining(["ay", "sid"]));
+          // Not unless asked: the list stays short.
+          expect(resultOf<object>(await call("chiptune_list_songs", { limit: 1 }))).not.toHaveProperty("filterValues");
+        },
+      },
+      {
         name: "reads the library again after it failed, as Retry does",
         input: {},
         arrange: async ({ call }) => {

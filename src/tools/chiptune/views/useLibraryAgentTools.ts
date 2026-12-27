@@ -22,6 +22,9 @@ import { chiptunePageHref, goToBinding } from "@/tools/chiptune/lib/agent/naviga
 import {
   createEmptySongFilters,
   filterAndSortSongs,
+  getAvailableAuthors,
+  getAvailableChipOptions,
+  getAvailableTags,
   type SongFilterState,
   type SongSortField,
 } from "@/tools/chiptune/lib/library/filters";
@@ -109,7 +112,16 @@ export function useLibraryAgentTools(state: LibraryAgentState): void {
           (input.direction as SortDirection | undefined) ?? sortDirection,
         );
         const { items, ...counts } = listPage(songs, matched, input, describeSongItem);
-        return { ...counts, storage: storageBackend, songs: items };
+        const values = (options: { value: string }[]) => options.map((option) => option.value);
+        return {
+          ...counts,
+          storage: storageBackend,
+          songs: items,
+          // What the filter bar offers: the chips, tags and authors the library holds.
+          ...(input.filterValues && {
+            filterValues: { chips: values(getAvailableChipOptions(songs)), tags: values(getAvailableTags(songs)), authors: values(getAvailableAuthors(songs)) },
+          }),
+        };
       },
       chiptune_set_library_view: (input, ctx) => {
         // A new filter sends the page back to page 1, so a page asked for in

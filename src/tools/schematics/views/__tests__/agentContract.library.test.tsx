@@ -82,6 +82,40 @@ runAgentContracts({
           expect(cards()).toHaveLength(10);
         },
       },
+      {
+        // The binding read clearFilters and the schema refused it: an agent could not list past the page's filters.
+        name: "lists past the filters the page has set, and leaves them set",
+        input: { clearFilters: true },
+        arrange: async ({ call }) => {
+          await call("kicad_set_library_view", { origin: ["imported"] });
+          expect(cards()).toEqual(["Mini fixture"]);
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { matched: 10 } });
+          expect(cards()).toEqual(["Mini fixture"]);
+        },
+      },
+      {
+        name: "pages through the projects by nextOffset, to the end",
+        input: { limit: 4 },
+        assert: async (outcome, { call }) => {
+          expect(outcome).toMatchObject({ ok: true, result: { matched: 10, offset: 0, nextOffset: 4 } });
+          const second = await call("kicad_list_projects", { limit: 4, offset: 4 });
+          expect(second).toMatchObject({ ok: true, result: { offset: 4, nextOffset: 8 } });
+          const last = await call("kicad_list_projects", { limit: 4, offset: 8 });
+          expect(last).toMatchObject({ ok: true, result: { offset: 8, nextOffset: null } });
+          expect(new Set([...listed(outcome), ...listed(second), ...listed(last)].map((project) => project.id)).size).toBe(10);
+        },
+      },
+      {
+        name: "says what the origin and board filters can be set to, when asked",
+        input: { filterValues: true, limit: 1 },
+        assert: async (outcome, { call }) => {
+          expect(outcome).toMatchObject({ ok: true, result: { filterValues: { origin: ["built-in", "imported"], board: ["with-pcb", "schematic-only"] } } });
+          const plain = await call("kicad_list_projects", { limit: 1 });
+          expect(plain.ok && plain.result).not.toHaveProperty("filterValues");
+        },
+      },
     ],
     kicad_set_library_view: [
       {

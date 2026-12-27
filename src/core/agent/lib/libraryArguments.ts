@@ -26,9 +26,18 @@ export const directionArgument = s.enumOf(["asc", "desc"]);
 
 /** Which part of a list to return. `nouns` is what the list holds, capitalised: "Songs". */
 export const listPageArguments = (nouns: string) => ({
-  offset: s.integer({ minimum: 0 }),
+  offset: s.integer({ minimum: 0, description: "Where to start: the last call's nextOffset, for the page after it" }),
   limit: s.integer({ minimum: 1, maximum: 100, description: `${nouns} to return (default 50)` }),
 });
+
+/**
+ * What a `list` call takes beside its filters: reading past the filters the
+ * page has set, which stay set, and asking what each filter can be set to.
+ */
+export const listFilterArguments = {
+  clearFilters: s.boolean({ description: "Start from no filters; filters given here still apply. The page keeps its own" }),
+  filterValues: s.boolean({ description: "Also return the values each filter can take" }),
+};
 
 /** Where the library page is, and how it is laid out. */
 export const libraryLayoutArguments = {

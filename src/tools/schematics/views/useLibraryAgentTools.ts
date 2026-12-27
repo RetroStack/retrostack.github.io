@@ -20,8 +20,10 @@ import type { PageSize } from "@/core/lib/pagination/paginationUtils";
 import { kicadGoToBinding } from "@/tools/schematics/lib/agent/navigation";
 import { LIBRARY_SPECS } from "@/tools/schematics/lib/agent/specs";
 import {
+  BOARD_OPTIONS,
   createEmptyProjectFilters,
   filterAndSortProjects,
+  ORIGIN_OPTIONS,
   type ProjectBoardFilter,
   type ProjectFilterState,
   type ProjectOriginFilter,
@@ -143,6 +145,10 @@ export function useLibraryAgentTools(state: KicadLibraryAgentState): void {
           ...counts,
           projects: page,
           ...(hostedProblem && { hostedProblem: hostedProblemText(hostedProblem) }),
+          // The two filters are fixed lists, the same for every library.
+          ...(input.filterValues && {
+            filterValues: { origin: ORIGIN_OPTIONS.map((option) => option.value), board: BOARD_OPTIONS.map((option) => option.value) },
+          }),
         };
       },
       kicad_set_library_view: (input, ctx) => {

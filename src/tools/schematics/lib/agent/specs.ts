@@ -12,7 +12,7 @@
 
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
 import { fileArgument, pageArguments } from "@/core/agent/lib/files";
-import { deleteConfirm, directionArgument, libraryViewArguments, listPageArguments, pinnedArgument } from "@/core/agent/lib/libraryArguments";
+import { deleteConfirm, directionArgument, libraryViewArguments, listFilterArguments, listPageArguments, pinnedArgument } from "@/core/agent/lib/libraryArguments";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import { BOARD_OPTIONS, ORIGIN_OPTIONS, PROJECT_SORT_OPTIONS } from "@/tools/schematics/lib/library/filters";
@@ -46,6 +46,7 @@ export const kicadListProjects = defineAgentTool({
     "List the KiCad projects in the library, filtered and sorted like the library page. Returns each one's id, title, revision, origin, board and counts.",
   inputSchema: s.object({
     ...libraryQuery,
+    ...listFilterArguments,
     ...listPageArguments("Projects"),
   }),
   effect: "read",

@@ -4968,3 +4968,9 @@ Landed early, as the part needed before Phase 2:
   Duplicate on a song of the user's own, whose copy keeps the
   changes not yet saved. `chiptune_duplicate_song` is on the
   editor's page too.
+- The four libraries' list tools say where the next page starts:
+  `nextOffset`, null after the last. `chiptune_list_songs` and
+  `kicad_list_projects` take `clearFilters`, which their bindings
+  read and their schemas refused, so an agent could not list past
+  the filters the page had set; and `filterValues`, for what each
+  filter can be set to.
