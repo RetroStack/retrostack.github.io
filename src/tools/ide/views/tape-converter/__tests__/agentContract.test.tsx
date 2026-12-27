@@ -101,6 +101,24 @@ runAgentContracts({
         },
       },
       {
+        // A block's checksum was taken off and never looked at: a damaged recording decoded as clean data.
+        name: "decodes a tape whose checksum fails, and says so beside the bytes, as the page does",
+        input: { file: { name: "damaged.tap", base64: Buffer.from([5, 0, 0xff, 0x10, 0x20, 0x30, 0x00]).toString("base64") } },
+        assert: (outcome) => {
+          const problem = "Block 1 of 1 fails its checksum: the tape has 00 where the block's bytes make FF.";
+          expect(outcome).toMatchObject({ ok: true, result: { encoding: "zx-spectrum", decodedBytes: 3, decodeError: null, decodeProblems: [problem] } });
+          expect(within(screen.getByRole("list", { name: "What the tape's own checks say" })).getByText(problem)).toBeInTheDocument();
+        },
+      },
+      {
+        name: "says nothing of a tape whose checksum holds",
+        input: { file: { name: "sound.tap", base64: Buffer.from([5, 0, 0xff, 0x10, 0x20, 0x30, 0xff]).toString("base64") } },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { encoding: "zx-spectrum", decodedBytes: 3, decodeProblems: [] } });
+          expect(screen.queryByRole("list", { name: "What the tape's own checks say" })).toBeNull();
+        },
+      },
+      {
         name: "says why a file is not a tape, as the page does",
         input: { file: { name: "notes.tap", text: "not a tape" } },
         assert: (outcome) => {
@@ -147,7 +165,7 @@ runAgentContracts({
         input: { encoding: "kcs" },
         arrange: openKcs,
         assert: (outcome) => {
-          expect(outcome).toMatchObject({ ok: true, result: { encoding: "kcs", decodedBytes: 16, decodeError: null, tabs: ["waveform", "hex"] } });
+          expect(outcome).toMatchObject({ ok: true, result: { encoding: "kcs", decodedBytes: 16, decodeError: null, decodeProblems: [], tabs: ["waveform", "hex"] } });
           expect(Array.from(useTapeConverterStore.getState().decodedBytes ?? [])).toEqual(Array.from(PAYLOAD));
           expect(screen.getByRole("tab", { name: "Hex Dump" })).toBeInTheDocument();
         },

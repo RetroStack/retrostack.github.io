@@ -30,6 +30,7 @@ import {
   measureHalfCycles,
   bitsToBytes,
 } from "./fsk-utils";
+import { checksumProblem, type CheckedDecode } from "./checked-decode";
 
 const HEADER_FREQ = 770;
 const ZERO_FREQ = 2000;
@@ -100,7 +101,24 @@ export function apple2Encode(data: Uint8Array, clockHz: number): Transition[] {
  * Decode Apple II FSK transitions back to raw bytes.
  */
 export function apple2Decode(transitions: Transition[], clockHz: number): Uint8Array {
-  if (transitions.length < 4) return new Uint8Array(0);
+  return apple2DecodeChecked(transitions, clockHz).bytes;
+}
+
+/**
+ * A record as it is on the tape, its checksum last: the bytes before it, and
+ * what the checksum says of them. It used to be dropped unread.
+ */
+export function apple2Record(onTape: Uint8Array): CheckedDecode {
+  if (onTape.length <= 1) return { bytes: new Uint8Array(0), problems: [] };
+  const bytes = onTape.slice(0, onTape.length - 1);
+  const made = bytes.reduce((xor, byte) => xor ^ byte, CHECKSUM_SEED);
+  return { bytes, problems: checksumProblem("The record", "its", onTape[onTape.length - 1], made) };
+}
+
+/** The same bytes, and what the record's checksum says of them. */
+export function apple2DecodeChecked(transitions: Transition[], clockHz: number): CheckedDecode {
+  const none: CheckedDecode = { bytes: new Uint8Array(0), problems: [] };
+  if (transitions.length < 4) return none;
 
   const zeroHalf = halfPeriodTStates(clockHz, ZERO_FREQ);
   const oneHalf = halfPeriodTStates(clockHz, ONE_FREQ);
@@ -123,7 +141,7 @@ export function apple2Decode(transitions: Transition[], clockHz: number): Uint8A
       break;
     } else run = 0;
   }
-  if (sync < 0) return new Uint8Array(0);
+  if (sync < 0) return none;
 
   // Each bit = 2 half-cycles (1 full cycle), after the sync bit's two.
   // Short half-cycles → "0" bit (high frequency = 2000 Hz)
@@ -133,10 +151,6 @@ export function apple2Decode(transitions: Transition[], clockHz: number): Uint8A
     bits.push(durations[i] + durations[i + 1] > threshold * 2);
   }
 
-  // Assemble the bits into bytes (MSB first), excluding checksum
-  const allBytes = bitsToBytes(bits, 0, "msb");
-  if (allBytes.length <= 1) return new Uint8Array(0);
-
-  // Last byte is checksum — return data without it
-  return allBytes.slice(0, allBytes.length - 1);
+  // Assemble the bits into bytes (MSB first). The last is the checksum.
+  return apple2Record(bitsToBytes(bits, 0, "msb"));
 }

@@ -27,7 +27,8 @@
  */
 
 import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
-import { encodeCycle } from "./fsk-utils";
+import { encodeCycle, parityBit } from "./fsk-utils";
+import { counted, type CheckedDecode } from "./checked-decode";
 
 /**
  * Pulse durations in microseconds (platform-independent reference): whole
@@ -125,26 +126,27 @@ export function c64Encode(data: Uint8Array, clockHz: number): Transition[] {
   return transitions;
 }
 
-/**
- * Decode Commodore pulse-width transitions back to raw bytes.
- *
- * Classifies pulses as S/M/L, finds bit pairs, strips framing.
- */
-export function c64Decode(transitions: Transition[], clockHz: number): Uint8Array {
-  if (transitions.length < 4) return new Uint8Array(0);
+/** A byte as it was read off the tape, and whether its parity bit agrees with it. */
+export interface C64Frame {
+  byte: number;
+  parityOk: boolean;
+}
 
+type Pulse = "S" | "M" | "L";
+
+/**
+ * Classify all pulses. A pulse runs from one falling edge to the next, as
+ * the datasette's read line is measured; the first one starts with the tape.
+ */
+function pulsesOf(transitions: Transition[], clockHz: number): Pulse[] {
   const S = usToTStates(SHORT_US, clockHz);
   const M = usToTStates(MEDIUM_US, clockHz);
   const L = usToTStates(LONG_US, clockHz);
-
   // Thresholds between S/M and M/L
   const smThreshold = (S + M) / 2;
   const mlThreshold = (M + L) / 2;
 
-  // Classify all pulses. A pulse runs from one falling edge to the next, as
-  // the datasette's read line is measured; the first one starts with the tape.
-  type PulseType = "S" | "M" | "L";
-  const pulses: PulseType[] = [];
+  const pulses: Pulse[] = [];
   let lastFall = 0;
   for (const edge of transitions) {
     if (edge.level) continue;
@@ -154,11 +156,13 @@ export function c64Decode(transitions: Transition[], clockHz: number): Uint8Arra
     else if (dur < mlThreshold) pulses.push("M");
     else pulses.push("L");
   }
+  return pulses;
+}
 
-  // Find bit pairs and decode bytes
-  const bytes: number[] = [];
-  let i = 0;
-
+/** One copy of the data, from `from` to its end marker: its bytes with their parity, and where the next copy would start. */
+function readCopy(pulses: Pulse[], from: number): { frames: C64Frame[]; next: number } {
+  const frames: C64Frame[] = [];
+  let i = from;
   while (i < pulses.length - 1) {
     const p1 = pulses[i];
     const p2 = pulses[i + 1];
@@ -171,31 +175,79 @@ export function c64Decode(transitions: Transition[], clockHz: number): Uint8Arra
 
       let byte = 0;
       for (let bit = 0; bit < 8; bit++) {
-        const b1 = pulses[i];
-        const b2 = pulses[i + 1];
-        if (b1 === "M" && b2 === "S") {
-          byte |= 1 << bit; // "1"
-        }
-        // else S + M = "0", byte bit stays 0
+        // M + S is a 1; S + M is a 0, and the bit stays 0.
+        if (pulses[i] === "M" && pulses[i + 1] === "S") byte |= 1 << bit;
         i += 2;
       }
-      i += 2; // skip parity bit-pair
-      bytes.push(byte);
+      // The parity bit, odd, which used to be stepped over unread.
+      const parity = pulses[i] === "M" && pulses[i + 1] === "S";
+      i += 2;
+      frames.push({ byte, parityOk: parity === parityBit(byte, "odd") });
       continue;
     }
 
-    // End marker: L + S — stop decoding this copy
+    // End marker: L + S. This copy stops here.
     if (p1 === "L" && p2 === "S") {
+      i += 2;
       break;
     }
 
     i++;
   }
-
   // Skip the 9 sync bytes if present
-  const syncLen = 9;
-  if (bytes.length > syncLen) {
-    return new Uint8Array(bytes.slice(syncLen));
-  }
-  return new Uint8Array(bytes);
+  return { frames: frames.length > SYNC_BYTES ? frames.slice(SYNC_BYTES) : frames, next: i };
+}
+
+/** The countdown before each copy of the data. */
+const SYNC_BYTES = 9;
+
+/**
+ * Decode Commodore pulse-width transitions back to raw bytes: the first copy
+ * of the data, as it was read.
+ */
+export function c64Decode(transitions: Transition[], clockHz: number): Uint8Array {
+  if (transitions.length < 4) return new Uint8Array(0);
+  return Uint8Array.from(readCopy(pulsesOf(transitions, clockHz), 0).frames, (frame) => frame.byte);
+}
+
+/**
+ * The same bytes where the tape is sound. The data is on the tape twice, each
+ * byte with a parity bit: the parity was never read, and the decoder stopped
+ * before the second copy. A byte that fails its parity in the first copy is
+ * now taken from the second.
+ */
+export function c64DecodeChecked(transitions: Transition[], clockHz: number): CheckedDecode {
+  if (transitions.length < 4) return { bytes: new Uint8Array(0), problems: [] };
+  const pulses = pulsesOf(transitions, clockHz);
+  const first = readCopy(pulses, 0);
+  const second = readCopy(pulses, first.next);
+  return c64Copies(first.frames, second.frames.length > 0 ? second.frames : null);
+}
+
+/** The data from its two copies, the second null where the tape has only one. */
+export function c64Copies(first: C64Frame[], second: C64Frame[] | null): CheckedDecode {
+  const bytes = Uint8Array.from(first, (frame) => frame.byte);
+  const mended: number[] = [];
+  const lost: number[] = [];
+  const alone: number[] = [];
+  const differ: number[] = [];
+  first.forEach((frame, at) => {
+    const other = second?.[at];
+    if (frame.parityOk) {
+      if (other?.parityOk && other.byte !== frame.byte) differ.push(at);
+    } else if (other?.parityOk) {
+      bytes[at] = other.byte;
+      mended.push(at);
+    } else (other ? lost : alone).push(at);
+  });
+
+  const one = (list: number[]) => list.length === 1;
+  const at = (list: number[]) => `(the first at offset ${list[0]})`;
+  const problems: string[] = [];
+  if (mended.length > 0) problems.push(`${counted(mended.length, "byte")} failed ${one(mended) ? "its" : "their"} parity check in the first copy and ${one(mended) ? "was" : "were"} taken from the second ${at(mended)}.`);
+  if (lost.length > 0) problems.push(`${counted(lost.length, "byte")} ${one(lost) ? "fails its" : "fail their"} parity check in both copies ${at(lost)}.`);
+  if (alone.length > 0) problems.push(`${counted(alone.length, "byte")} ${one(alone) ? "fails its" : "fail their"} parity check, and the tape has no second copy to take ${one(alone) ? "it" : "them"} from ${at(alone)}.`);
+  if (differ.length > 0) problems.push(`The two copies differ at ${counted(differ.length, "byte")} that ${one(differ) ? "passes its" : "pass their"} parity check in both ${at(differ)}.`);
+  if (second && second.length !== first.length) problems.push(`The two copies are of different lengths: ${counted(first.length, "byte")} and ${second.length.toLocaleString("en-US")}.`);
+  return { bytes, problems };
 }

@@ -5263,3 +5263,11 @@ Landed early, as the part needed before Phase 2:
   decks and the interface had the select, and nothing told the one
   of the other. The select is still where the emulated interface
   has it, on port E0.
+- The Tape Converter says what a tape's own checks say of it.
+  The ZX Spectrum's, the Apple II's and BASICODE's checksums, the
+  parity bit on each byte of a Commodore or COSMAC tape and the
+  second copy on a Commodore or TI-99 tape were taken off and
+  never looked at, so a damaged recording decoded as clean data.
+  What fails is listed beside the decoded bytes and in what agents
+  read (`decodeProblems`), and a Commodore byte or a TI-99 record
+  damaged in its first copy is taken from its second.

@@ -45,6 +45,7 @@ function tapeInfo() {
     encoding: state.sourceEncodingId,
     decodedBytes: state.decodedBytes?.length ?? null,
     decodeError: state.decodeError,
+    decodeProblems: state.decodeProblems,
     basic: state.basicVariant,
     tabs: state.formatId ? tabs() : [],
     tab: state.activeTab,

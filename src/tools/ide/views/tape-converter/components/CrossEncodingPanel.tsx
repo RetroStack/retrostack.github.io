@@ -12,6 +12,7 @@ export default function CrossEncodingPanel() {
   const setSourceEncoding = useTapeConverterStore((s) => s.setSourceEncoding);
   const decodedBytes = useTapeConverterStore((s) => s.decodedBytes);
   const decodeError = useTapeConverterStore((s) => s.decodeError);
+  const decodeProblems = useTapeConverterStore((s) => s.decodeProblems);
   const formatId = useTapeConverterStore((s) => s.formatId);
 
   const needsManualSelection = formatId === "csw" || formatId === "wav";
@@ -78,6 +79,15 @@ export default function CrossEncodingPanel() {
             {" "}({decodedBytes.length.toLocaleString()} bytes)
           </span>
         </div>
+      )}
+
+      {/* What the tape's checksums, parity bits and second copies say of the bytes above: they are given all the same. */}
+      {decodeProblems.length > 0 && (
+        <ul aria-label="What the tape's own checks say" className="mb-4 space-y-1 rounded border border-status-warn/40 bg-status-warn/10 px-3 py-2 text-xs text-status-warn">
+          {decodeProblems.map((problem) => (
+            <li key={problem}>{problem}</li>
+          ))}
+        </ul>
       )}
 
       {/* Target encoding table */}

@@ -23,6 +23,7 @@
 
 import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 import { encodePulse, scaleTStates } from "./fsk-utils";
+import { checksumProblem, type CheckedDecode } from "./checked-decode";
 
 /** Standard ROM timing constants (at 3.5 MHz reference) */
 const REF_CLOCK = 3500000;
@@ -180,6 +181,14 @@ export function spectrumDecodeBlocks(transitions: Transition[], clockHz: number)
  * checksums. A tape with no data block gives what its other blocks hold.
  */
 export function spectrumDecode(transitions: Transition[], clockHz: number): Uint8Array {
+  return spectrumDecodeChecked(transitions, clockHz).bytes;
+}
+
+/**
+ * The same bytes, and what each block's checksum says of it. The checksum
+ * was taken off every block and never looked at.
+ */
+export function spectrumDecodeChecked(transitions: Transition[], clockHz: number): CheckedDecode {
   // A Spectrum block is flag + payload + XOR checksum.
   const blocks = spectrumDecodeBlocks(transitions, clockHz).filter((block) => block.length >= 2);
   const data = blocks.filter((block) => block[0] >= 0x80);
@@ -191,5 +200,9 @@ export function spectrumDecode(transitions: Transition[], clockHz: number): Uint
     bytes.set(payload, at);
     at += payload.length;
   }
-  return bytes;
+  // The checksum is the XOR of the flag and everything after it, header blocks' too.
+  const problems = blocks.flatMap((block, index) =>
+    checksumProblem(`Block ${index + 1} of ${blocks.length}`, "the block's", block[block.length - 1], block.subarray(0, block.length - 1).reduce((xor, byte) => xor ^ byte, 0)),
+  );
+  return { bytes, problems };
 }

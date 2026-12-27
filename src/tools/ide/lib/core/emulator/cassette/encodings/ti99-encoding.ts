@@ -36,6 +36,7 @@ import {
   bitsFromRuns,
   bitsToBytes,
 } from "./fsk-utils";
+import { counted, type CheckedDecode } from "./checked-decode";
 
 const ONE_FREQ = 1379;    // Hz
 const ZERO_FREQ = 689.5;  // Hz (half of one frequency)
@@ -103,7 +104,59 @@ export function ti99Encode(data: Uint8Array, clockHz: number): Transition[] {
  * Decode TI-99/4 FSK transitions back to raw bytes.
  */
 export function ti99Decode(transitions: Transition[], clockHz: number): Uint8Array {
-  if (transitions.length < 2) return new Uint8Array(0);
+  return ti99Read(transitions, clockHz, firstCopies);
+}
+
+/**
+ * The same bytes where the tape is sound. Each record is on the tape twice,
+ * with a checksum each time, and only the first copy was ever read: a record
+ * whose first copy fails its checksum is now taken from its second.
+ */
+export function ti99DecodeChecked(transitions: Transition[], clockHz: number): CheckedDecode {
+  return ti99Read(transitions, clockHz, ti99Records);
+}
+
+const BLOCK = 64;
+/** A record and its checksum, and that again. */
+const PAIR = (BLOCK + 1) * 2;
+
+/** Every record's first copy, as it is: what the decoder always gave. */
+function firstCopies(afterSync: Uint8Array): Uint8Array {
+  const data: number[] = [];
+  for (let offset = 0; offset + PAIR <= afterSync.length; offset += PAIR) {
+    for (let j = 0; j < BLOCK; j++) data.push(afterSync[offset + j]);
+  }
+  return new Uint8Array(data);
+}
+
+/**
+ * The records of a tape, from the bytes after its sync byte: each from its
+ * first copy where that passes its checksum, from its second where only that
+ * does, and from its first where neither does.
+ */
+export function ti99Records(afterSync: Uint8Array): CheckedDecode {
+  const data: number[] = [];
+  const mended: number[] = [];
+  const lost: number[] = [];
+  const differ: number[] = [];
+  const sound = (at: number) => afterSync.subarray(at, at + BLOCK).reduce((sum, byte) => (sum + byte) & 0xff, 0) === afterSync[at + BLOCK];
+  for (let offset = 0, record = 1; offset + PAIR <= afterSync.length; offset += PAIR, record++) {
+    const second = offset + BLOCK + 1;
+    const [firstSound, secondSound] = [sound(offset), sound(second)];
+    const from = !firstSound && secondSound ? second : offset;
+    if (!firstSound) (secondSound ? mended : lost).push(record);
+    else if (secondSound && afterSync.subarray(offset, offset + BLOCK).some((byte, j) => byte !== afterSync[second + j])) differ.push(record);
+    for (let j = 0; j < BLOCK; j++) data.push(afterSync[from + j]);
+  }
+  const problems: string[] = [];
+  if (mended.length > 0) problems.push(`${counted(mended.length, "record")} ${mended.length === 1 ? "was damaged in its first copy and was taken from its second" : "were damaged in their first copy and were taken from their second"} (the first is record ${mended[0]}).`);
+  if (lost.length > 0) problems.push(`${counted(lost.length, "record")} ${lost.length === 1 ? "is" : "are"} damaged in both copies (the first is record ${lost[0]}): ${lost.length === 1 ? "its" : "their"} bytes are as the first copy has them.`);
+  if (differ.length > 0) problems.push(`${counted(differ.length, "record")} ${differ.length === 1 ? "has" : "have"} two copies that pass their checksums and differ (the first is record ${differ[0]}): the first copy is given.`);
+  return { bytes: new Uint8Array(data), problems };
+}
+
+function ti99Read<T extends Uint8Array | CheckedDecode>(transitions: Transition[], clockHz: number, records: (afterSync: Uint8Array) => T): T {
+  if (transitions.length < 2) return records(new Uint8Array(0));
 
   const oneHalf = halfPeriodTStates(clockHz, ONE_FREQ);
   const zeroHalf = halfPeriodTStates(clockHz, ZERO_FREQ);
@@ -139,22 +192,8 @@ export function ti99Decode(transitions: Transition[], clockHz: number): Uint8Arr
     }
   }
 
-  if (syncIdx < 0) return new Uint8Array(0);
+  if (syncIdx < 0) return records(new Uint8Array(0));
 
-  // Assemble bytes after sync (MSB first)
-  const allBytes = bitsToBytes(bits, syncIdx, "msb");
-
-  // Extract data from doubled blocks: take first copy of each 65-byte block
-  const blockSize = 64;
-  const blockWithChecksum = blockSize + 1;
-  const doubledBlock = blockWithChecksum * 2;
-  const dataBytes: number[] = [];
-
-  for (let offset = 0; offset + doubledBlock <= allBytes.length; offset += doubledBlock) {
-    for (let j = 0; j < blockSize; j++) {
-      dataBytes.push(allBytes[offset + j]);
-    }
-  }
-
-  return new Uint8Array(dataBytes);
+  // Assemble bytes after sync (MSB first): the records, each with its checksum, each twice.
+  return records(bitsToBytes(bits, syncIdx, "msb"));
 }

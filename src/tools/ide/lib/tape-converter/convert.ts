@@ -13,6 +13,7 @@ import { casFile } from "@/tools/ide/lib/core/emulator/components/trs80/cas-enco
 import { casTrs80Format } from "./cas-trs80-format";
 import { encodingAdapters, getEncodingAdapter } from "./encoding-adapters";
 import { DEFAULT_PARSE_CLOCK, FORMAT_TO_ENCODING, REFERENCE_CLOCKS } from "./constants";
+import type { CheckedDecode } from "@/tools/ide/lib/core/emulator/cassette/encodings/checked-decode";
 
 // Ensure formats are registered (idempotent)
 let formatsRegistered = false;
@@ -83,17 +84,28 @@ export function transitionsToCsw(transitions: Transition[], clockHz: number): Ui
   return cswFormat.fromTransitions!(transitions, clockHz);
 }
 
-/** Decode transitions using a specific encoding → raw bytes */
+/** Decode transitions using a specific encoding → raw bytes: `decodeTape`'s, without what it says of them. */
 export function decodeWithEncoding(
   transitions: Transition[],
   encodingId: string,
   clockHz: number,
 ): Uint8Array | { error: string } {
+  const decoded = decodeTape(transitions, encodingId, clockHz);
+  return "error" in decoded ? decoded : decoded.bytes;
+}
+
+/**
+ * Decode transitions with an encoding, with what the tape's own checks say
+ * of the result: a checksum that fails, bytes that fail their parity,
+ * records taken from their second copy. An encoding with nothing to check by
+ * has no problems to give.
+ */
+export function decodeTape(transitions: Transition[], encodingId: string, clockHz: number): CheckedDecode | { error: string } {
   const adapter = getEncodingAdapter(encodingId);
   if (!adapter) return { error: `Unknown encoding: ${encodingId}` };
 
   try {
-    return adapter.decode(transitions, clockHz);
+    return adapter.decodeChecked?.(transitions, clockHz) ?? { bytes: adapter.decode(transitions, clockHz), problems: [] };
   } catch (e) {
     return { error: `Decode failed with ${adapter.name}: ${errorMessage(e)}` };
   }

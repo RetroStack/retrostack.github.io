@@ -377,6 +377,8 @@ These are file formats that store tape data on disk:
 | **CSW** | Compressed Square Wave — a cross-platform format that stores tape signals as RLE-encoded transitions. Compact representation of any tape signal. |
 | **WAV** | Standard PCM audio files. The converter can read tape data from audio recordings using zero-crossing detection, and generate audio files using square wave synthesis for playback on real hardware. |
 
+A recording carries something to check it by, and the converter reads it: the ZX Spectrum's, the Apple II's and BASICODE's checksums, the parity bit on every byte of a Commodore or COSMAC tape, and the second copy a Commodore and a TI-99 tape have of everything. What fails is listed beside the decoded bytes, which are given all the same. A Commodore byte or a TI-99 record that is damaged in its first copy is taken from its second.
+
 ### Tape Encodings (14)
 
 These are the modulation schemes used by different computers to store digital data on audio tape:

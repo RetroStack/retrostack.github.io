@@ -14,16 +14,16 @@ import { cutsEncode, cutsDecode } from "@/tools/ide/lib/core/emulator/cassette/e
 import { bbcMicroEncode, bbcMicroDecode } from "@/tools/ide/lib/core/emulator/cassette/encodings/bbc-micro-encoding";
 import { acornAtomEncode, acornAtomDecode } from "@/tools/ide/lib/core/emulator/cassette/encodings/acorn-atom-encoding";
 import { msxEncode, msxDecode } from "@/tools/ide/lib/core/emulator/cassette/encodings/msx-encoding";
-import { basicodeEncode, basicodeDecode } from "@/tools/ide/lib/core/emulator/cassette/encodings/basicode-encoding";
+import { basicodeEncode, basicodeDecode, basicodeDecodeChecked } from "@/tools/ide/lib/core/emulator/cassette/encodings/basicode-encoding";
 import { dragonCocoEncode, dragonCocoDecode } from "@/tools/ide/lib/core/emulator/cassette/encodings/dragon-coco-encoding";
 
 // Unique encodings
-import { spectrumEncode, spectrumDecode } from "@/tools/ide/lib/core/emulator/cassette/encodings/zx-spectrum-encoding";
-import { c64Encode, c64Decode } from "@/tools/ide/lib/core/emulator/cassette/encodings/c64-encoding";
+import { spectrumEncode, spectrumDecode, spectrumDecodeChecked } from "@/tools/ide/lib/core/emulator/cassette/encodings/zx-spectrum-encoding";
+import { c64Encode, c64Decode, c64DecodeChecked } from "@/tools/ide/lib/core/emulator/cassette/encodings/c64-encoding";
 import { atariEncode, atariDecode } from "@/tools/ide/lib/core/emulator/cassette/encodings/atari-encoding";
-import { apple2Encode, apple2Decode } from "@/tools/ide/lib/core/emulator/cassette/encodings/apple2-encoding";
-import { ti99Encode, ti99Decode } from "@/tools/ide/lib/core/emulator/cassette/encodings/ti99-encoding";
-import { cosmacEncode, cosmacDecode } from "@/tools/ide/lib/core/emulator/cassette/encodings/cosmac-encoding";
+import { apple2Encode, apple2Decode, apple2DecodeChecked } from "@/tools/ide/lib/core/emulator/cassette/encodings/apple2-encoding";
+import { ti99Encode, ti99Decode, ti99DecodeChecked } from "@/tools/ide/lib/core/emulator/cassette/encodings/ti99-encoding";
+import { cosmacEncode, cosmacDecode, cosmacDecodeChecked } from "@/tools/ide/lib/core/emulator/cassette/encodings/cosmac-encoding";
 
 // System-specific (in component dirs)
 import { casToTransitions, transitionsToCas } from "@/tools/ide/lib/core/emulator/components/trs80/cas-encoding";
@@ -114,6 +114,7 @@ export const encodingAdapters: EncodingAdapter[] = [
     method: "FSK 1200/2400 Hz, 1200 baud",
     encode: basicodeEncode,
     decode: basicodeDecode,
+    decodeChecked: basicodeDecodeChecked,
   },
   {
     id: "dragon-coco",
@@ -132,6 +133,7 @@ export const encodingAdapters: EncodingAdapter[] = [
     method: "Pulse-pair 855/1710 T-states",
     encode: spectrumEncode,
     decode: spectrumDecode,
+    decodeChecked: spectrumDecodeChecked,
   },
   {
     id: "c64",
@@ -141,6 +143,7 @@ export const encodingAdapters: EncodingAdapter[] = [
     method: "Triple pulse-width (S/M/L)",
     encode: c64Encode,
     decode: c64Decode,
+    decodeChecked: c64DecodeChecked,
   },
   {
     id: "atari",
@@ -159,6 +162,7 @@ export const encodingAdapters: EncodingAdapter[] = [
     method: "FSK 1000/2000 Hz",
     encode: apple2Encode,
     decode: apple2Decode,
+    decodeChecked: apple2DecodeChecked,
   },
   {
     id: "ti99",
@@ -168,6 +172,7 @@ export const encodingAdapters: EncodingAdapter[] = [
     method: "FSK 690/1379 Hz",
     encode: ti99Encode,
     decode: ti99Decode,
+    decodeChecked: ti99DecodeChecked,
   },
   {
     id: "cosmac",
@@ -177,6 +182,7 @@ export const encodingAdapters: EncodingAdapter[] = [
     method: "FSK 800/2000 Hz",
     encode: cosmacEncode,
     decode: cosmacDecode,
+    decodeChecked: cosmacDecodeChecked,
   },
 ];
 

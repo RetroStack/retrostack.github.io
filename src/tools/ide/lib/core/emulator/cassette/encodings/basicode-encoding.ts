@@ -32,6 +32,7 @@
 import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 import type { KcsParams } from "./kcs";
 import { kcsEncode, kcsDecode } from "./kcs";
+import { checksumProblem, type CheckedDecode } from "./checked-decode";
 
 export const BASICODE_PARAMS: KcsParams = {
   baudRate: 1200,
@@ -69,8 +70,21 @@ export function basicodeEncode(data: Uint8Array, clockHz: number): Transition[] 
 }
 
 export function basicodeDecode(transitions: Transition[], clockHz: number): Uint8Array {
-  const framed = kcsDecode(transitions, clockHz, BASICODE_PARAMS);
-  if (framed.length < 3) return new Uint8Array(0);
+  return basicodeDecodeChecked(transitions, clockHz).bytes;
+}
+
+/** The same bytes, and what the block's checksum says of them. */
+export function basicodeDecodeChecked(transitions: Transition[], clockHz: number): CheckedDecode {
+  return basicodeBlock(kcsDecode(transitions, clockHz, BASICODE_PARAMS));
+}
+
+/**
+ * A block as its bytes are on the tape: what is between its start and end
+ * marks, and what the checksum after the end mark says of it. The encoder
+ * writes that checksum, and the decoder never read it.
+ */
+export function basicodeBlock(framed: Uint8Array): CheckedDecode {
+  if (framed.length < 3) return { bytes: new Uint8Array(0), problems: [] };
 
   // The block's start as it is on a tape: 82H. A tape this converter wrote
   // before it inverted anything has 02H there, and its bytes as they stood.
@@ -80,9 +94,13 @@ export function basicodeDecode(transitions: Transition[], clockHz: number): Uint
     inverted = 0;
     stxIdx = framed.indexOf(STX);
   }
-  if (stxIdx < 0) return framed; // No framing found, return raw
+  if (stxIdx < 0) return { bytes: framed, problems: [] }; // No framing found, return raw
 
   const etxIdx = framed.indexOf(ETX ^ inverted, stxIdx + 1);
   // Extract data between STX and ETX, or all that follows STX where there is no ETX
-  return framed.slice(stxIdx + 1, etxIdx < 0 ? undefined : etxIdx).map((byte) => byte ^ inverted);
+  const bytes = framed.slice(stxIdx + 1, etxIdx < 0 ? undefined : etxIdx).map((byte) => byte ^ inverted);
+  // The checksum is the XOR of the bytes as they were sent, from the start mark through the end mark.
+  if (etxIdx < 0 || etxIdx + 1 >= framed.length) return { bytes, problems: ["The tape ends before the block's checksum, so the block could not be checked."] };
+  const made = framed.subarray(stxIdx, etxIdx + 1).reduce((xor, byte) => xor ^ byte, 0);
+  return { bytes, problems: checksumProblem("The block", "its", framed[etxIdx + 1], made) };
 }

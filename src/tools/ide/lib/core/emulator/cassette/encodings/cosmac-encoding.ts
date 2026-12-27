@@ -30,6 +30,7 @@ import {
   measureHalfCycles,
   classifyHalfCycles,
 } from "./fsk-utils";
+import { parityProblem, type CheckedDecode } from "./checked-decode";
 
 const MARK_FREQ = 800;    // Hz — "1" bit
 const SPACE_FREQ = 2000;  // Hz — "0" bit
@@ -86,7 +87,13 @@ export function cosmacEncode(data: Uint8Array, clockHz: number): Transition[] {
  * Decode COSMAC FSK transitions back to raw bytes.
  */
 export function cosmacDecode(transitions: Transition[], clockHz: number): Uint8Array {
-  if (transitions.length < 4) return new Uint8Array(0);
+  return cosmacDecodeChecked(transitions, clockHz).bytes;
+}
+
+/** The same bytes, and how many of them fail the parity bit each is sent with. It was stepped over unread. */
+export function cosmacDecodeChecked(transitions: Transition[], clockHz: number): CheckedDecode {
+  const none: CheckedDecode = { bytes: new Uint8Array(0), problems: [] };
+  if (transitions.length < 4) return none;
 
   const markHalf = halfPeriodTStates(clockHz, MARK_FREQ);
   const spaceHalf = halfPeriodTStates(clockHz, SPACE_FREQ);
@@ -120,10 +127,11 @@ export function cosmacDecode(transitions: Transition[], clockHz: number): Uint8A
     }
   }
 
-  if (dataStart < 0) return new Uint8Array(0);
+  if (dataStart < 0) return none;
 
   // Decode bytes: 1 mark bit + 8 data bits + 1 parity bit = 10 bits per byte
   const bytes: number[] = [];
+  const failed: number[] = [];
   let i = dataStart;
   while (i + 10 <= bits.length) {
     // Skip the start bit (should be "1")
@@ -137,11 +145,12 @@ export function cosmacDecode(transitions: Transition[], clockHz: number): Uint8A
     }
     i += 8;
 
-    // Skip parity bit
+    // The parity bit: odd, as the encoder writes it.
+    if (bits[i] !== parityBit(byte, "odd")) failed.push(bytes.length);
     i++;
 
     bytes.push(byte);
   }
 
-  return new Uint8Array(bytes);
+  return { bytes: new Uint8Array(bytes), problems: parityProblem(failed, bytes.length) };
 }

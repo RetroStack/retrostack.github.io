@@ -23,7 +23,7 @@ export const NO_ENCODING = "none";
 export const tapeOpenFile = defineAgentTool({
   name: "tape_open_file",
   title: "Open a tape",
-  description: `Open a tape file (${ACCEPTED_EXTENSIONS.split(",").join(" ")}), as dropping it on the page does. It replaces the open tape; returns its format and what was decoded. warnings lists what the reader left out of the tape, such as a TZX block it does not play.`,
+  description: `Open a tape file (${ACCEPTED_EXTENSIONS.split(",").join(" ")}), as dropping it on the page does. It replaces the open tape; returns its format and what was decoded. warnings lists what the reader left out of the tape, such as a TZX block it does not play. decodeProblems lists what the tape's own checks say of what was decoded: a checksum that fails, bytes that fail their parity, records mended from a second copy.`,
   inputSchema: s.object({ file: fileArgument("The tape file") }, { required: ["file"] }),
   effect: "edit",
   untrustedOutput: true,
@@ -51,7 +51,7 @@ export const tapeListFormats = defineAgentTool({
 export const tapeSetEncoding = defineAgentTool({
   name: "tape_set_encoding",
   title: "Choose the source encoding",
-  description: `Choose the encoding to decode the open tape with, as the Source encoding dropdown does. "${NO_ENCODING}" decodes nothing, as its empty choice does. Returns what it decoded.`,
+  description: `Choose the encoding to decode the open tape with, as the Source encoding dropdown does. "${NO_ENCODING}" decodes nothing, as its empty choice does. Returns what it decoded, with decodeProblems: what the tape's checksums, parity bits and second copies say of it.`,
   inputSchema: s.object(
     { encoding: s.enumOf([...ENCODING_IDS, NO_ENCODING], { description: "An encoding id from tape_list_formats" }) },
     { required: ["encoding"] },

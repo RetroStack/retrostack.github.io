@@ -6,7 +6,7 @@ import {
   detectAndParse,
   transitionsToWav,
   transitionsToCsw,
-  decodeWithEncoding,
+  decodeTape,
   reEncode,
   getImpliedEncoding,
   estimateDuration,
@@ -35,6 +35,8 @@ interface TapeConverterState {
   sourceEncodingId: string | null;
   decodedBytes: Uint8Array | null;
   decodeError: string | null;
+  /** What the tape's own checks say of what was decoded: a checksum that fails, bytes that fail their parity, records mended from a second copy. */
+  decodeProblems: string[];
 
   // Content tab
   activeTab: "waveform" | "hex" | "basic";
@@ -134,6 +136,7 @@ export const useTapeConverterStore = create<TapeConverterState>((set, get) => ({
   sourceEncodingId: null,
   decodedBytes: null,
   decodeError: null,
+  decodeProblems: [],
   activeTab: "waveform",
   basicListing: null,
   basicVariant: null,
@@ -191,6 +194,7 @@ export const useTapeConverterStore = create<TapeConverterState>((set, get) => ({
         sourceEncodingId: null,
         decodedBytes: null,
         decodeError: null,
+        decodeProblems: [],
         basicListing: null,
         basicVariant: null,
         conversionCache: new Map(),
@@ -205,14 +209,12 @@ export const useTapeConverterStore = create<TapeConverterState>((set, get) => ({
     const implied = getImpliedEncoding(result.formatId);
     let decoded: Uint8Array | null = null;
     let decError: string | null = null;
+    let problems: string[] = [];
 
     if (implied) {
-      const decResult = decodeWithEncoding(result.transitions, implied, result.clockHz);
-      if (decResult instanceof Uint8Array) {
-        decoded = decResult;
-      } else {
-        decError = decResult.error;
-      }
+      const decResult = decodeTape(result.transitions, implied, result.clockHz);
+      if ("error" in decResult) decError = decResult.error;
+      else ({ bytes: decoded, problems } = decResult);
     }
 
     let basicListing: string | null = null;
@@ -238,6 +240,7 @@ export const useTapeConverterStore = create<TapeConverterState>((set, get) => ({
       sourceEncodingId: implied,
       decodedBytes: decoded,
       decodeError: decError,
+      decodeProblems: problems,
       basicListing,
       basicVariant,
       conversionCache: new Map(),
@@ -254,14 +257,12 @@ export const useTapeConverterStore = create<TapeConverterState>((set, get) => ({
 
     let decoded: Uint8Array | null = null;
     let decError: string | null = null;
+    let problems: string[] = [];
 
     if (id) {
-      const result = decodeWithEncoding(state._transitions, id, state.parsedClockHz);
-      if (result instanceof Uint8Array) {
-        decoded = result;
-      } else {
-        decError = result.error;
-      }
+      const result = decodeTape(state._transitions, id, state.parsedClockHz);
+      if ("error" in result) decError = result.error;
+      else ({ bytes: decoded, problems } = result);
     }
 
     let basicListing: string | null = null;
@@ -278,6 +279,7 @@ export const useTapeConverterStore = create<TapeConverterState>((set, get) => ({
       sourceEncodingId: id,
       decodedBytes: decoded,
       decodeError: decError,
+      decodeProblems: problems,
       basicListing,
       basicVariant,
       conversionCache: new Map(), // Clear cache on encoding change
@@ -343,6 +345,7 @@ export const useTapeConverterStore = create<TapeConverterState>((set, get) => ({
       sourceEncodingId: null,
       decodedBytes: null,
       decodeError: null,
+      decodeProblems: [],
       activeTab: "waveform",
       basicListing: null,
       basicVariant: null,
