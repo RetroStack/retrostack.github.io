@@ -10,7 +10,8 @@
 
 import { memo, useRef, useCallback, useMemo, useState, useEffect, useLayoutEffect, type ComponentType } from "react";
 import type { Point, DeviceId, WireId, DecorationId, SelectionModifier } from "@/tools/logic/lib/types";
-import { selectionModifierOf } from "@/tools/logic/lib/selection";
+import { selectionModifierOf, type SelectionItem } from "@/tools/logic/lib/selection";
+import { groupItems } from "@/tools/logic/lib/groups";
 import { useDragCompanions } from "@/tools/logic/hooks/useDragCompanions";
 import { generateDeviceSVGTransform, getEffectiveTransform } from "@/tools/logic/lib/transform-utils";
 import { useSchematicMode, useSchematicRuntime, useSchematicDocument, useSchematicSelection, useSchematicInteraction } from "@/tools/logic/lib/SchematicContext";
@@ -58,7 +59,7 @@ function SchematicCanvasComponent({
   const containerRef = useRef<HTMLDivElement>(null);
   const { mode, editMouseMode, touchSelectMode } = useSchematicMode();
   const { runtime } = useSchematicRuntime();
-  const { positions, setDevicePosition, getWiresConnectedToDevice, updateWirePoints, wires, autoConnectWiresToDevice } = useSchematicDocument();
+  const { positions, setDevicePosition, getWiresConnectedToDevice, updateWirePoints, wires, autoConnectWiresToDevice, groups, getGroupForItem } = useSchematicDocument();
   const { selection, clearSelection, selectWith, isDeviceSelected, setHighlightedPin, isDecorationSelected } = useSchematicSelection();
   const { placementState, gesturesEnded, rectangleSelectState, startRectangleSelect, updateRectangleSelect, completeRectangleSelect, cancelRectangleSelect, wireSegmentDragState, startWireSegmentDrag, updateWireSegmentDrag, completeWireSegmentDrag, cancelWireSegmentDrag, activeDecorationTool, setActiveDecorationTool, decorationDrawState, startDecorationDraw, updateDecorationDraw, completeDecorationDraw, cancelDecorationDraw, decorationResizeState, updateDecorationResize, completeDecorationResize, cancelDecorationResize, decorationDragState, startDecorationDrag, updateDecorationDrag, completeDecorationDrag, cancelDecorationDrag } = useSchematicInteraction();
   // Device bodies read pin values straight from the runtime, so they are
@@ -127,6 +128,21 @@ function SchematicCanvasComponent({
   const getSelectionModifier = useCallback(
     (shiftKey: boolean, ctrlKey: boolean): SelectionModifier => selectionModifierOf({ shiftKey, ctrlKey }, touchSelectMode),
     [touchSelectMode]
+  );
+
+  /**
+   * Select what a click on a device or a decoration selects. A plain click on
+   * a member of a group takes the whole group, so that it moves, aligns,
+   * duplicates and deletes as one. With a modifier the click is for the one
+   * item, which is how a member is taken out of the selection or added alone.
+   */
+  const selectClicked = useCallback(
+    (item: SelectionItem, id: DeviceId | DecorationId, modifier: SelectionModifier) => {
+      const groupId = modifier === "replace" ? getGroupForItem(id) : null;
+      const group = groupId === null ? undefined : groups.get(groupId);
+      selectWith(group ? groupItems(group) : [item], modifier);
+    },
+    [getGroupForItem, groups, selectWith]
   );
 
   const getContentBounds = useContentBounds();
@@ -527,9 +543,9 @@ function SchematicCanvasComponent({
       // Only handle selection in select mode
       if (!isSelectMode) return;
 
-      selectWith([{ type: "decoration", decorationId }], getSelectionModifier(e.shiftKey, e.ctrlKey || e.metaKey));
+      selectClicked({ type: "decoration", decorationId }, decorationId, getSelectionModifier(e.shiftKey, e.ctrlKey || e.metaKey));
     },
-    [isSelectMode, getSelectionModifier, selectWith]
+    [isSelectMode, getSelectionModifier, selectClicked]
   );
 
   // Handle device click
@@ -574,9 +590,9 @@ function SchematicCanvasComponent({
       // Only handle selection in select mode
       if (!isSelectMode) return;
 
-      selectWith([{ type: "device", deviceId }], getSelectionModifier(e.shiftKey, e.ctrlKey || e.metaKey));
+      selectClicked({ type: "device", deviceId }, deviceId, getSelectionModifier(e.shiftKey, e.ctrlKey || e.metaKey));
     },
-    [isSelectMode, mode, setHighlightedPin, deviceDrag.state.isDragging, getSelectionModifier, selectWith, wireDrawing, screenToSvg]
+    [isSelectMode, mode, setHighlightedPin, deviceDrag.state.isDragging, getSelectionModifier, selectClicked, wireDrawing, screenToSvg]
   );
 
   // Handle key down for escape

@@ -19,6 +19,8 @@ Served at `/tools/logic` (the editor, opened on a blank sheet) and
   A drag belongs to the item under the pointer (`useDeviceDrag`, `useDecorationDrag`);
   what else is selected goes as far with it (`useDragCompanions` over
   `lib/drag-companions.ts`), and a wire between two devices that both move is moved whole
+  A plain click on a member of a group selects the whole group (`groupItems`), so it moves,
+  aligns, duplicates and deletes as one; with Shift or Ctrl the click is for the one item
 - `views/` — the two pages above
 - `__tests__/` beside each of those — the Jest suites, next to what they test
 

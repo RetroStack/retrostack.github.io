@@ -296,7 +296,17 @@ export function useLogicEditAgentTools({ getSvg, viewportRef }: LogicEditAgentTo
     },
 
     logic_select: ({ ids }, ctx) => {
-      const target = ids.length === 0 ? null : selectionFor(sortIds(ids, state().document));
+      const { document } = state();
+      const sorted = sortIds(ids, document);
+      // As a click does: a member of a group takes the whole group.
+      for (const id of [...sorted.devices, ...sorted.decorations]) {
+        const groupId = document.getGroupForItem(id);
+        const group = groupId === null ? undefined : document.groups.get(groupId);
+        if (!group) continue;
+        for (const deviceId of group.deviceIds) if (!sorted.devices.includes(deviceId)) sorted.devices.push(deviceId);
+        for (const decorationId of group.decorationIds) if (!sorted.decorations.includes(decorationId)) sorted.decorations.push(decorationId);
+      }
+      const target = ids.length === 0 ? null : selectionFor(sorted);
       ctx.commit(() => state().selection.setSelection(target));
       return { selected: selectedIds(state().selection.selection) };
     },

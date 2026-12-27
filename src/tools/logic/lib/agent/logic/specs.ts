@@ -178,7 +178,7 @@ export const logicArrange = defineAgentTool({
 export const logicSelect = defineAgentTool({
   name: "logic_select",
   title: "Select items",
-  description: "Select items by id, or clear the selection. As clicking does; the Properties panel shows the selection.",
+  description: "Select items by id, or clear the selection. As clicking does: a member of a group selects its whole group. The Properties panel shows the selection.",
   inputSchema: s.object({ ids: s.array(id("An id"), { maxItems: 500, description: "What to select; empty clears" }) }, { required: ["ids"] }),
   effect: "view",
   untrustedOutput: true,

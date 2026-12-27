@@ -454,6 +454,23 @@ runAgentContracts({
           expect(await callOk(ctx, "logic_get_state")).toMatchObject({ selection: [] });
         },
       },
+      {
+        // "As clicking does": a click on a member of a group selects the group.
+        name: "selects the whole group for one of its members",
+        input: { ids: ["D0"] },
+        arrange: async (ctx) => {
+          const a = await place(ctx, "AND", 100, 80);
+          const b = await place(ctx, "OR", 300, 80);
+          await place(ctx, "LED", 500, 80);
+          await callOk(ctx, "logic_arrange", { op: "group", ids: [a, b] });
+          await callOk(ctx, "logic_select", { ids: [] });
+        },
+        assert: async (result, ctx) => {
+          expect(result).toEqual({ ok: true, result: { selected: ["D0", "D1"] } });
+          // The third device is in no group, and is selected alone.
+          expect(await callOk(ctx, "logic_select", { ids: ["D2"] })).toEqual({ selected: ["D2"] });
+        },
+      },
     ],
     logic_configure_device: [
       {

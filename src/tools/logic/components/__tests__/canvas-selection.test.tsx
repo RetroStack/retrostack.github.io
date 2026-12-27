@@ -385,6 +385,90 @@ describe("a drag on one of several selected items", () => {
   });
 });
 
+/*
+ * A group was made, saved with the file and taken apart again, and nothing
+ * ever asked which group an item was in: a click on a grouped device selected
+ * that device alone, and the group did nothing.
+ */
+describe("a click on a member of a group", () => {
+  /** Groups the first toggle, the AND gate and the first box, then selects nothing. */
+  function grouped() {
+    const sheet = mount();
+    sheet.select({ type: "multi", deviceIds: [sheet.ids[0], sheet.ids[2]], wireIds: [], decorationIds: [sheet.first] });
+    fireEvent.click(screen.getByRole("button", { name: "Group" }));
+    sheet.select(null);
+    return sheet;
+  }
+
+  it("selects the whole group, its devices and its decorations", () => {
+    const { ids, first, selected, clickDevice } = grouped();
+
+    clickDevice(2);
+
+    expect(selected()).toEqual([device(ids[0]), device(ids[2]), decoration(first)]);
+  });
+
+  it("selects it from a decoration of the group too", () => {
+    const { ids, first, selected, clickBox } = grouped();
+
+    clickBox(0);
+
+    expect(selected()).toEqual([device(ids[0]), device(ids[2]), decoration(first)]);
+  });
+
+  it("selects an item that is in no group by itself, as before", () => {
+    const { ids, second, selected, clickDevice, clickBox } = grouped();
+
+    clickDevice(1);
+    expect(selected()).toEqual([device(ids[1])]);
+    clickBox(1);
+    expect(selected()).toEqual([decoration(second)]);
+  });
+
+  it("is for the one member with Shift or Ctrl, which is how one is taken out of the selection", () => {
+    const { ids, first, selected, clickDevice } = grouped();
+    clickDevice(0);
+
+    clickDevice(2, { ctrlKey: true });
+    expect(selected()).toEqual([device(ids[0]), decoration(first)]);
+
+    clickDevice(3, { shiftKey: true });
+    expect(selected()).toEqual([device(ids[0]), device(ids[3]), decoration(first)]);
+  });
+
+  it("is the one item again once the group is taken apart", () => {
+    const { ids, selected, clickDevice } = grouped();
+    clickDevice(0);
+    fireEvent.click(screen.getByRole("button", { name: "Ungroup" }));
+
+    clickDevice(2);
+
+    expect(selected()).toEqual([device(ids[2])]);
+  });
+
+  it("moves as one: a drag on a member takes the other device of the group with it", () => {
+    const { container, sheet, ids, selected, first, clickDevice } = grouped();
+    const before = ids.map((id) => sheet.current!.positionOf(id));
+    const box = sheet.current!.boxAt(first);
+    clickDevice(0);
+
+    // A press on the member, a move of forty by twenty with the button down, the release and its click.
+    const member = container.querySelectorAll("g.devices-layer > g")[0];
+    fireEvent.mouseDown(member, { button: 0, buttons: 1, clientX: 45, clientY: 65 });
+    fireEvent.mouseMove(member, { buttons: 1, clientX: 85, clientY: 85 });
+    fireEvent.mouseUp(member, { button: 0, clientX: 85, clientY: 85 });
+    fireEvent.click(member, { button: 0, clientX: 85, clientY: 85 });
+
+    const by = (at: { x: number; y: number }) => ({ x: at.x + 40, y: at.y + 20 });
+    // The two devices of the group, and neither of the others.
+    expect(ids.map((id) => sheet.current!.positionOf(id))).toEqual([by(before[0]), before[1], by(before[2]), before[3]]);
+    // And the group's box.
+    expect(sheet.current!.boxAt(first)).toEqual(by(box));
+    // Still the group, after the click that ends the drag.
+    expect(selected()).toEqual([device(ids[0]), device(ids[2]), decoration(first)]);
+  });
+});
+
 describe("the Items list", () => {
   /** The four device rows, in the order of the list: each is labelled with its id and its type. */
   const rows = () => screen.getAllByText(/^D\d+ (VALUE_TOGGLE|AND|LED)$/);

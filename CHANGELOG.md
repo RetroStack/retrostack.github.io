@@ -5011,3 +5011,7 @@ Landed early, as the part needed before Phase 2:
   alone, and the click that ended it then selected that one.
   Escape puts all of them back. `logic_move_items` moves several
   items the same way, and moves nothing when one is locked.
+- A click on a member of a group in the Logic Simulator selects
+  the whole group, and `logic_select` does the same. Groups were
+  made, saved and taken apart, and nothing asked which group an
+  item was in: a click selected the one item.

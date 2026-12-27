@@ -5,7 +5,7 @@
  * the circuit does not have").
  */
 
-import { pruneGroups } from "@/tools/logic/lib/groups";
+import { groupItems, pruneGroups } from "@/tools/logic/lib/groups";
 import type { DecorationId, DeviceId, GroupId, SelectionGroup } from "@/tools/logic/lib/types";
 
 function groups(...list: Array<[string, string[], string[]]>): Map<GroupId, SelectionGroup> {
@@ -51,5 +51,18 @@ describe("pruneGroups", () => {
 
     expect(pruneGroups(before, devices("D7"), decorations("R7"))).toBe(before);
     expect(pruneGroups(before, [], [])).toBe(before);
+  });
+});
+
+// A group is selected as one: these are the items a click on any member selects.
+describe("groupItems", () => {
+  it("is every member of the group, its devices and then its decorations", () => {
+    const [group] = [...groups(["G0", ["D0", "D2"], ["R1"]]).values()];
+
+    expect(groupItems(group)).toEqual([
+      { type: "device", deviceId: "D0" },
+      { type: "device", deviceId: "D2" },
+      { type: "decoration", decorationId: "R1" },
+    ]);
   });
 });

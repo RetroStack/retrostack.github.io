@@ -2,7 +2,16 @@
  * Groups of devices and decorations that are selected and moved together.
  */
 
+import type { SelectionItem } from "@/tools/logic/lib/selection";
 import type { DecorationId, DeviceId, GroupId, SelectionGroup } from "@/tools/logic/lib/types";
+
+/** What selecting a group selects: every member, its devices and then its decorations. */
+export function groupItems(group: SelectionGroup): SelectionItem[] {
+  return [
+    ...group.deviceIds.map((deviceId): SelectionItem => ({ type: "device", deviceId })),
+    ...group.decorationIds.map((decorationId): SelectionItem => ({ type: "decoration", decorationId })),
+  ];
+}
 
 /**
  * The groups without the devices and decorations that were deleted. A group
