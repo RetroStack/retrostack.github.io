@@ -7,6 +7,7 @@
  * prefix, and indirect addressing syntax.
  */
 
+import { redefines, redefiningDirective } from "@/tools/ide/lib/core/assembler/parser";
 import type { ASTNode, Operand, SyntaxProfile, SyntaxVariant, DirectiveArg } from "@/tools/ide/lib/types/assembler";
 
 // ---------------------------------------------------------------------------
@@ -179,6 +180,8 @@ export class ASTEmitter {
 
   private mapDirectiveName(name: string): string {
     const upper = name.toUpperCase();
+    // A value a name may be given again is SET to Intel and DEFL to a Z80, where SET is an instruction.
+    if (redefines(upper)) return redefiningDirective(this.profile.cpu) ?? upper;
     const mapping = DIRECTIVE_NAMES[this.profile.variant];
     if (mapping && upper in mapping) {
       return mapping[upper];

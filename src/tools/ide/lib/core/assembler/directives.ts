@@ -80,6 +80,15 @@ export function processDirective(
       return { equ: [node.label ?? "", value(args[0])] };
     }
 
+    // A value the name may be given again further down: Intel's SET, the Z80's DEFL.
+    case "SET":
+    case "DEFL": {
+      if (!node.label) return { errors: [`${dir} gives a name a value: write the name before it, as in COUNT ${dir} 5.`] };
+      const missing = requireArgs(1);
+      if (missing) return { errors: missing };
+      return { equ: [node.label, value(args[0])] };
+    }
+
     // 8-bit data. FCB is the Motorola spelling, DFB the DASM/Merlin one.
     case "DB":
     case "DEFB":

@@ -7,6 +7,7 @@ import type {
 } from "@/tools/ide/lib/types/assembler";
 import type { OpcodeTable, OpcodeEntry } from "./opcodes/types";
 import { processDirective } from "./directives";
+import { redefines } from "./parser";
 import { cutWarning } from "./value-range";
 import { parseNum } from "@/tools/ide/lib/parse-num";
 
@@ -147,7 +148,8 @@ export class CodeGenerator {
         const name = node.label.toUpperCase();
         const first = firstAt.get(name);
         if (first === undefined) firstAt.set(name, node.line);
-        else if (first !== node.line) this.duplicates.push({ name, first, line: node.line });
+        // A name given a value again by SET or DEFL is not defined twice: that is what they are for.
+        else if (first !== node.line && !redefines(node.directive)) this.duplicates.push({ name, first, line: node.line });
         this.symbols.set(name, this.address);
         this.definedAt.set(name, node.line);
       }
@@ -209,6 +211,8 @@ export class CodeGenerator {
         }
         // And so does what follows a section that goes on somewhere else.
         if (result.section !== undefined && this.enterSection(result.section)) this.segment = null;
+        // A name SET or DEFL gives a value to has it from here down, until it is given another.
+        if (result.equ && node.label && redefines(node.directive)) this.symbols.set(node.label.toUpperCase(), result.equ[1]);
         if (result.bytes) {
           const startAddr = this.address;
           for (const b of result.bytes) {

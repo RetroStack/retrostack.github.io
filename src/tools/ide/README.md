@@ -125,6 +125,7 @@ Standard assembler directives for controlling code generation:
 |-----------|---------|
 | `ORG` | Set the origin address — tells the assembler where in memory the following code will be placed. |
 | `EQU` | Define a named constant — assigns a value to a symbol that can be used throughout the source. |
+| `SET` (8080, 8085) · `DEFL` (Z80) | Give a name a value that may be given again further down: each line uses the value the name has by then. On a Z80, `SET` is the bit instruction, so each spelling is its own syntaxes' only. |
 | `DB` / `DEFB` / `BYTE` | Define byte data — embeds literal byte values or strings in the output binary. |
 | `DW` / `DEFW` / `WORD` | Define word data — embeds 16-bit values (stored in the CPU's native byte order). |
 | `DS` / `DEFS` / `FILL` | Reserve space — advances the address counter, optionally filling with a specified byte value. |

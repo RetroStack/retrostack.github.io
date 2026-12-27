@@ -55,7 +55,7 @@ export const cpuDefinition: CpuDefinition = {
       "NZ", "Z", "NC", "PO", "PE", "P", "M",
     ],
     directives: [
-      "ORG", "EQU", "DB", "DW", "DS", "DEFB", "DEFW", "DEFS", "DEFM",
+      "ORG", "EQU", "DEFL", "DB", "DW", "DS", "DEFB", "DEFW", "DEFS", "DEFM",
       "INCLUDE", "END", "IF", "ENDIF", "ELSE", "MACRO", "ENDM",
       "ALIGN", "SECTION", "GLOBAL",
     ],

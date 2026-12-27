@@ -13,6 +13,18 @@ export const DIRECTIVE_NAMES: readonly string[] = [
   "DFB",
 ];
 
+/**
+ * The directive that gives a name a value it may be given again, in the
+ * syntaxes that have one: SET in Intel's 8080 and 8085 assemblers, DEFL in the
+ * Z80's. Not in the list above, which is every syntax's: on a Z80 SET is an
+ * instruction, a bit set.
+ */
+const REDEFINING: Partial<Record<SyntaxProfile["cpu"], string>> = { i8080: "SET", i8085: "SET", z80: "DEFL" };
+/** Whether a directive is one of those two, whichever the syntax. */
+export const redefines = (directive: string | undefined): boolean => directive === "SET" || directive === "DEFL";
+/** How a CPU's syntaxes spell it; undefined for a CPU whose assemblers have none. */
+export const redefiningDirective = (cpu: SyntaxProfile["cpu"]): string | undefined => REDEFINING[cpu];
+
 export class Parser {
   /** What was left out of the program without stopping it: a line that is no statement, text after one. */
   readonly warnings: AssemblerError[] = [];
@@ -199,6 +211,8 @@ export class Parser {
     if (!next || !value || ["newline", "eof", "comment", "comma"].includes(value.type)) return null;
     if (next.type === "operator" && next.value === "=") return "EQU";
     if (next.type === "identifier" && /^EQU?$/i.test(next.value)) return next.value.toUpperCase();
+    // `NAME SET value`, where SET is the syntax's directive and not an instruction.
+    if (next.type === "identifier" && next.value.toUpperCase() === REDEFINING[this.profile.cpu]) return next.value.toUpperCase();
     return null;
   }
 
@@ -623,7 +637,7 @@ export class Parser {
   }
 
   private isDirective(name: string): boolean {
-    return DIRECTIVE_NAMES.includes(name);
+    return DIRECTIVE_NAMES.includes(name) || name === REDEFINING[this.profile.cpu];
   }
 
   private current(): Token | undefined {

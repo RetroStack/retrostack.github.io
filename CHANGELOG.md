@@ -5248,3 +5248,8 @@ Landed early, as the part needed before Phase 2:
   where each was "No 8080 equivalent" with an error. A `JR` whose
   target is counted from the instruction itself (`$+3`) is still
   left for the reader, since a `JMP` is a byte longer.
+- The 8080 and 8085 assemblers take `SET`, which their completion
+  offered and they refused: a name is given a value it may be
+  given again further down. The Z80's spelling of it, `DEFL`, is
+  taken in Z80 source, where `SET` stays the bit instruction, and
+  the Assembly Converter writes each as the other CPU's.
