@@ -9,7 +9,8 @@ import { Button } from "@/core/components/Button";
 import { useToast } from "@/core/components/toast/useToast";
 import { UploadIcon } from "@/core/components/icons/FileIcons";
 import { PageLayout } from "@/layout/PageLayout";
-import { decodeShareUrl, decodeSongFile, SONG_FILE_EXTENSION } from "@/tools/chiptune/lib/export/songFile";
+import { decodeShareUrl, SONG_FILE_EXTENSION } from "@/tools/chiptune/lib/export/songFile";
+import { decodeImportedFile, IMPORT_ACCEPT, IMPORT_ISSUES_HEADING, type ImportedFile, type ImportedKind } from "@/tools/chiptune/lib/import/importedFile";
 import { saveImportedSong } from "@/tools/chiptune/lib/library/songActions";
 import type { ValidationIssue } from "@/tools/chiptune/lib/model/validate";
 import { CHIPTUNE_BASE_PATH, editHref } from "@/tools/chiptune/lib/toolConfig";
@@ -43,6 +44,8 @@ export function Page() {
    * `save` navigated away. Nothing to read and nothing to go back to.
    */
   const [repaired, setRepaired] = useState<Song | null>(null);
+  /** What the issues are of: a song file's repairs, or what a MIDI file had that does not fit. */
+  const [issuesOf, setIssuesOf] = useState<ImportedKind>("song");
   const [linkText, setLinkText] = useState("");
 
   const save = useCallback(
@@ -54,12 +57,14 @@ export function Page() {
     [router, toast],
   );
 
-  const importText = useCallback(
-    async (text: string, from: "file" | "link") => {
+  /** Take what a file or a link gave: a song to save, or one to hold with its issues. `read` throws what to say. */
+  const importFrom = useCallback(
+    async (read: () => ImportedFile) => {
       setError(null);
       setIssues([]);
       try {
-        const result = from === "file" ? decodeSongFile(text) : decodeShareUrl(text);
+        const result = read();
+        setIssuesOf(result.kind);
         setIssues(result.issues);
         if (result.issues.length > 0) {
           // Hold it here: the list below is the whole point of reporting.
@@ -73,10 +78,12 @@ export function Page() {
     },
     [save],
   );
+  const importLink = useCallback((link: string) => importFrom(() => ({ kind: "song", ...decodeShareUrl(link) })), [importFrom]);
 
   useImportAgentTools({
     show: (outcome) => {
       setError(outcome.error);
+      setIssuesOf(outcome.kind);
       setIssues(outcome.issues);
       setRepaired(outcome.repaired);
     },
@@ -88,9 +95,10 @@ export function Page() {
     async (files: FileList | null) => {
       const file = files?.[0];
       if (!file) return;
-      let text: string;
+      // The bytes, not the text: a MIDI file is not text.
+      let bytes: Uint8Array;
       try {
-        text = await file.text();
+        bytes = new Uint8Array(await file.arrayBuffer());
       } catch (caught) {
         // Gone, or not ours to read: said here, where it used to be said nowhere.
         log.error("the song file could not be read:", caught);
@@ -99,9 +107,9 @@ export function Page() {
         setError("Could not read that file.");
         return;
       }
-      await importText(text, "file");
+      await importFrom(() => decodeImportedFile(bytes, file.name));
     },
-    [importText],
+    [importFrom],
   );
 
   const handleDropped = useCallback((files: FileList) => void handleFiles(files), [handleFiles]);
@@ -111,7 +119,7 @@ export function Page() {
     <PageLayout
       title="Import Song"
       titleColor="amber"
-      description={`Open a .${SONG_FILE_EXTENSION} file, or paste a share link`}
+      description={`Open a .${SONG_FILE_EXTENSION} or MIDI file, or paste a share link`}
       backUrl={CHIPTUNE_BASE_PATH}
       backText={BACK_TO_LIBRARY}
     >
@@ -125,13 +133,13 @@ export function Page() {
           <div className="w-16 h-16 rounded-full bg-retro-cyan/10 flex items-center justify-center mb-4">
             <UploadIcon className="w-8 h-8 text-retro-cyan" />
           </div>
-          <h2 className="text-lg font-medium text-gray-300 mb-2">Drop a song file here</h2>
+          <h2 className="text-lg font-medium text-gray-300 mb-2">Drop a song or MIDI file here</h2>
           <p className="text-sm text-gray-400 mb-4">or choose one from your computer</p>
 
           <input
             ref={inputRef}
             type="file"
-            accept=".json,application/json"
+            accept={IMPORT_ACCEPT}
             className="hidden"
             onChange={(event) => void handleFiles(event.target.files)}
           />
@@ -149,14 +157,14 @@ export function Page() {
               onChange={(event) => setLinkText(event.target.value)}
               // Enter opens the link, as the button under the field does.
               onKeyDown={(event) => {
-                if (event.key === "Enter" && linkText.trim()) void importText(linkText, "link");
+                if (event.key === "Enter" && linkText.trim()) void importLink(linkText);
               }}
               placeholder="https://…/shared/#…"
               className="transition-colors"
             />
           </label>
           <div>
-            <Button onClick={() => void importText(linkText, "link")} variant="pink" disabled={!linkText.trim()}>
+            <Button onClick={() => void importLink(linkText)} variant="pink" disabled={!linkText.trim()}>
               Open link
             </Button>
           </div>
@@ -170,7 +178,7 @@ export function Page() {
 
         {issues.length > 0 && (
           <div className="rounded border border-retro-amber/40 bg-retro-amber/10 px-4 py-3 text-xs text-retro-amber-text">
-            <p className="mb-1">This song needed repairing before it could be opened:</p>
+            <p className="mb-1">{IMPORT_ISSUES_HEADING[issuesOf]}</p>
             <ul className="list-disc list-inside">
               {issues.map((issue) => (
                 <li key={`${issue.path}-${issue.message}`}>

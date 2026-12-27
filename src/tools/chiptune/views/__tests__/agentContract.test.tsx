@@ -20,6 +20,8 @@ import { Page as ImportPage } from "@/tools/chiptune/views/import/Page";
 import { Page as NewPage } from "@/tools/chiptune/views/new/Page";
 import { Page as SharedPage } from "@/tools/chiptune/views/shared/Page";
 import { createStorageDouble, toStored } from "./storageDouble";
+import { beat, chordOfFour, named, smf, tempo } from "@/tools/chiptune/lib/import/__tests__/smf";
+import { bytesToBase64 } from "@/core/lib/encoding/base64";
 import { navigation } from "@/core/lib/__tests__/moduleMocks";
 const { push } = navigation;
 
@@ -545,6 +547,42 @@ runAgentContracts({
         assert: (result) => {
           expect(result).toMatchObject({ ok: true, result: { imported: true } });
           expect(songs().size).toBe(26);
+        },
+      },
+      {
+        // The tool decoded every file's bytes as text: a MIDI file was "not valid JSON".
+        name: "reads a MIDI file as a new song, named for its file",
+        input: { file: { name: "Riff.mid", base64: bytesToBase64(smf([[tempo(0, 90)], [named("Melody"), ...beat(60), ...beat(64)]])) } },
+        assert: (result) => {
+          const { id } = resultOf<{ id: string }>(result);
+          expect(result).toMatchObject({ ok: true, result: { imported: true, navigatingTo: `/tools/chiptune-studio/edit/?id=${id}` } });
+          expect(songs().get(id)).toMatchObject({ metadata: { name: "Riff" }, tempo: { bpm: 90 }, tracks: [{ name: "Melody", chip: "ay" }] });
+        },
+      },
+      {
+        name: "holds a MIDI file that does not fit as it is, with what was left out, as the page does",
+        input: { file: { name: "chords.mid", base64: bytesToBase64(smf([[named("Piano"), ...chordOfFour()]])) } },
+        assert: async (result, { call }) => {
+          expect(result).toEqual({
+            ok: true,
+            result: { imported: false, repairs: [{ path: "tracks.0", message: '"Piano": 1 note dropped. A chip plays three notes at once.' }] },
+          });
+          expect(songs().size).toBe(25);
+          expect(await screen.findByText("Not everything in this MIDI file fits a chip song:")).toBeInTheDocument();
+          // And takes it when told to.
+          expect(await call("chiptune_import_song", { file: { name: "chords.mid", base64: bytesToBase64(smf([[named("Piano"), ...chordOfFour()]])) }, repair: true })).toMatchObject({
+            ok: true,
+            result: { imported: true },
+          });
+          expect(songs().size).toBe(26);
+        },
+      },
+      {
+        name: "says a file called .mid that is not MIDI is not one",
+        input: { file: { name: "tune.mid", text: "{ not json" } },
+        assert: async (result) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "invalid-input", message: "That is not a MIDI file." } });
+          expect(await screen.findByRole("alert")).toHaveTextContent("That is not a MIDI file.");
         },
       },
       {

@@ -14,7 +14,8 @@ import { AgentToolError } from "@/core/agent/lib/registry";
 import type { ToastContextType } from "@/core/components/toast/ToastProvider";
 import { IMPORT_SPECS } from "@/tools/chiptune/lib/agent/library/specs";
 import { chiptunePageHref, goToBinding } from "@/tools/chiptune/lib/agent/navigation";
-import { decodeShareUrl, decodeSongFile } from "@/tools/chiptune/lib/export/songFile";
+import { decodeShareUrl } from "@/tools/chiptune/lib/export/songFile";
+import { decodeImportedFile, type ImportedFile, type ImportedKind } from "@/tools/chiptune/lib/import/importedFile";
 import { saveImportedSong } from "@/tools/chiptune/lib/library/songActions";
 import type { ValidationIssue } from "@/tools/chiptune/lib/model/validate";
 import type { Song } from "@/tools/chiptune/lib/types";
@@ -23,6 +24,8 @@ import { errorMessage } from "@/core/lib/errors";
 /** What the page shows after an attempt: an error, or the repairs and the song held back for them. */
 export interface ImportOutcome {
   error: string | null;
+  /** What the issues are of: a song file's repairs, or what a MIDI file had that does not fit. */
+  kind: ImportedKind;
   issues: ValidationIssue[];
   repaired: Song | null;
 }
@@ -39,18 +42,24 @@ export function useImportAgentTools(state: ImportAgentState): void {
       if ((file === undefined) === (link === undefined)) {
         throw new AgentToolError("invalid-input", "Give either file or link, not both and not neither.");
       }
-      ctx.commit(() => state.show({ error: null, issues: [], repaired: null }));
-      let decoded: { song: Song; issues: ValidationIssue[] };
+      ctx.commit(() => state.show({ error: null, kind: "song", issues: [], repaired: null }));
+      let decoded: ImportedFile;
       try {
-        decoded = file ? decodeSongFile(new TextDecoder().decode((await readFileArgument(file)).bytes)) : decodeShareUrl(link as string);
+        if (file) {
+          // The bytes, by what they are: a song file's text or a MIDI file.
+          const read = await readFileArgument(file);
+          decoded = decodeImportedFile(read.bytes, read.name);
+        } else {
+          decoded = { kind: "song", ...decodeShareUrl(link as string) };
+        }
       } catch (caught) {
         if (caught instanceof AgentToolError) throw caught;
         const message = errorMessage(caught, "Could not read that song.");
-        ctx.commit(() => state.show({ error: message, issues: [], repaired: null }));
+        ctx.commit(() => state.show({ error: message, kind: "song", issues: [], repaired: null }));
         throw new AgentToolError("invalid-input", message);
       }
       if (decoded.issues.length > 0 && !repair) {
-        ctx.commit(() => state.show({ error: null, issues: decoded.issues, repaired: decoded.song }));
+        ctx.commit(() => state.show({ error: null, kind: decoded.kind, issues: decoded.issues, repaired: decoded.song }));
         return { imported: false, repairs: decoded.issues.map(({ path, message }) => ({ path, message })) };
       }
       const id = await saveImportedSong(decoded.song);

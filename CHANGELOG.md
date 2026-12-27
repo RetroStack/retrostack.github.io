@@ -4986,3 +4986,10 @@ Landed early, as the part needed before Phase 2:
   control; the instrument's name and category were words in the
   header. Each now has one, and `chiptune_set_instrument` takes
   them.
+- Chiptune Studio imports MIDI. A Standard MIDI File (format 0
+  or 1) becomes a song from the import page or
+  `chiptune_import_song`: its notes, tempo and time signature, a
+  track for each part. What a chip song cannot hold, such as a
+  fourth note at once on a chip or a tempo that changes, is
+  listed before the song is made. MIDI could be exported and not
+  read back.

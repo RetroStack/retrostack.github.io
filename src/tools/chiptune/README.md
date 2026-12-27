@@ -109,6 +109,16 @@ driver's own per-tick warnings travel as far as `usePlayback` and are not shown.
 `vgmCoverage` works out which tracks a VGM can hold *before* the download starts, and the
 export page names each one it must leave out and why.
 
+## Imports
+
+The import page and `chiptune_import_song` take a `.rsong.json` file, a Standard MIDI File
+or a share link, and both read a file through `decodeImportedFile`
+(`lib/import/importedFile.ts`), which knows a MIDI file by its first bytes. A song file
+comes in whole, repaired where it has to be. A MIDI file gives its notes, tempo and time
+signature (`lib/import/midiImport.ts`); what it has that a chip song cannot hold, such as a
+fourth note at once or a tempo that changes, is listed. Either way a file with a list is
+held until the list is accepted.
+
 ## Conventions
 
 - **`triggerDownload` is the only download site.** `download-sites.test.ts` greps all of

@@ -135,11 +135,11 @@ export const chiptuneImportSong = defineAgentTool({
   name: "chiptune_import_song",
   title: "Import a song",
   description:
-    "Import a .rsong.json file or a share link as a new song, and open it. A song that needed repairing is held back with the list of repairs until repair is true.",
+    "Import a .rsong.json file, a MIDI file or a share link as a new song, and open it. A song that needed repairing, or a MIDI file with more than a chip song holds, is held back with the list of what changed until repair is true.",
   inputSchema: s.object({
-    file: fileArgument("The .rsong.json file"),
+    file: fileArgument("The .rsong.json file, or a Standard MIDI File (.mid, as base64)"),
     link: s.string({ description: "A share link, instead of a file", minLength: 1 }),
-    repair: s.boolean({ description: "Import a song that needed repairing (default false)" }),
+    repair: s.boolean({ description: "Import a song that needed repairing, or a MIDI file as far as it fits (default false)" }),
   }),
   effect: "edit",
   untrustedOutput: true,

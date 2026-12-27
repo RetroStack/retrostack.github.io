@@ -160,6 +160,22 @@ test("names, moves and deletes a track, as the rail's menu does", async ({ page 
   await expect(page.getByTestId("track-rail").getByText("Percussion")).toHaveCount(0);
 });
 
+test("imports a MIDI file as a new song, and opens it", async ({ page }) => {
+  await gotoSettled(page, "/tools/chiptune-studio/import/");
+  await waitForAgentTools(page, ["chiptune_import_song"]);
+
+  // A format 1 file at 120 BPM: a track called Melody with two quarter notes, C and E.
+  const midi = "TVRoZAAAAAYAAQACAGBNVHJrAAAACwD/UQMHoSAA/y8ATVRyawAAAB4A/wMGTWVsb2R5AJA8ZGCAPEAAkEBkYIBAQAD/LwA=";
+  const imported = await callAgentTool(page, "chiptune_import_song", { file: { name: "Agent Riff.mid", base64: midi } });
+  expect(imported).toMatchObject({ ok: true, result: { imported: true } });
+
+  await waitForAgentTools(page, ["chiptune_get_song"]);
+  expect(await callAgentTool(page, "chiptune_get_song")).toMatchObject({
+    ok: true,
+    result: { name: "Agent Riff", tempo: { bpm: 120 }, tracks: [{ name: "Melody", chip: "ay" }] },
+  });
+});
+
 test("renames a section marker and adds one, as the ruler does", async ({ page }) => {
   await gotoSettled(page, "/tools/chiptune-studio/new/");
   await waitForAgentTools(page, ["chiptune_create_song"]);

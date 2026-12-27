@@ -18,6 +18,7 @@ import type { Song } from "@/tools/chiptune/lib/types";
 import { makeSong } from "@/tools/chiptune/lib/model/__tests__/fixtures";
 import { audibleSong, twoChipSong } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
 import { createStorageDouble, toStored } from "./storageDouble";
+import { beat, chordOfFour, named, smf, tempo } from "@/tools/chiptune/lib/import/__tests__/smf";
 import { navigation, toasts } from "@/core/lib/__tests__/moduleMocks";
 const { push } = navigation;
 
@@ -253,7 +254,7 @@ describe("the import view", () => {
 
   it("takes a song file dropped on it, lit while the file is over it", async () => {
     render(<ImportPage />);
-    const zone = screen.getByRole("heading", { name: "Drop a song file here" }).closest("section")!;
+    const zone = screen.getByRole("heading", { name: "Drop a song or MIDI file here" }).closest("section")!;
     // A song file as the editor writes one.
     const text = encodeSongFile(audibleSong());
     const file = new File([text], "song.rsong.json", { type: "application/json" });
@@ -274,7 +275,7 @@ describe("the import view", () => {
 
   it("saves nothing for a drop that carries no file", async () => {
     render(<ImportPage />);
-    const zone = screen.getByRole("heading", { name: "Drop a song file here" }).closest("section")!;
+    const zone = screen.getByRole("heading", { name: "Drop a song or MIDI file here" }).closest("section")!;
 
     fireEvent.dragOver(zone);
     fireEvent.drop(zone, { dataTransfer: { files: [] } });
@@ -296,12 +297,68 @@ describe("the import view", () => {
     expect(storageRef.current.songs.size).toBe(0);
   });
 
+  /*
+   * MIDI went out and could not come back. The page took .json only and read
+   * every file as text, which a MIDI file is not.
+   */
+  describe("a MIDI file", () => {
+    const choose = (bytes: Uint8Array, name: string) =>
+      fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [new File([new Uint8Array(bytes)], name, { type: "audio/midi" })] } });
+
+    it("is offered beside a song file, by the page and by the file box", () => {
+      render(<ImportPage />);
+
+      expect(screen.getByText("Open a .rsong.json or MIDI file, or paste a share link")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Drop a song or MIDI file here" })).toBeInTheDocument();
+      expect(document.querySelector('input[type="file"]')).toHaveAttribute("accept", ".json,application/json,.mid,.midi,audio/midi");
+    });
+
+    it("that fits as it is becomes a song, and is opened", async () => {
+      render(<ImportPage />);
+
+      choose(smf([[tempo(0, 90)], [named("Melody"), ...beat(60), ...beat(64)]]), "Riff.mid");
+
+      await waitFor(() => expect(storageRef.current.songs.size).toBe(1));
+      const [saved] = [...storageRef.current.songs.values()];
+      expect(saved).toMatchObject({ metadata: { name: "Riff" }, tempo: { bpm: 90 }, tracks: [{ name: "Melody" }] });
+      await waitFor(() => expect(push).toHaveBeenCalledWith(`/tools/chiptune-studio/edit/?id=${saved.metadata.id}`));
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("that does not fit is held with what was left out, and made only when that is accepted", async () => {
+      render(<ImportPage />);
+
+      choose(smf([[named("Piano"), ...chordOfFour()], [named("Bass"), ...beat(36)]]), "chords.mid");
+
+      // The words are a MIDI file's: nothing was broken, and nothing repaired.
+      expect(await screen.findByText("Not everything in this MIDI file fits a chip song:")).toBeInTheDocument();
+      expect(screen.queryByText(/needed repairing/)).toBeNull();
+      expect(screen.getByText("tracks.0").closest("li")).toHaveTextContent('tracks.0 — "Piano": 1 note dropped. A chip plays three notes at once.');
+      expect(storageRef.current.songs.size).toBe(0);
+
+      fireEvent.click(screen.getByRole("button", { name: "Open it anyway" }));
+
+      await waitFor(() => expect(storageRef.current.songs.size).toBe(1));
+      const [saved] = [...storageRef.current.songs.values()];
+      expect(saved.patterns[saved.tracks[0].clips[0].patternId].notes).toHaveLength(3);
+    });
+
+    it("that is not one says so, and makes nothing", async () => {
+      render(<ImportPage />);
+
+      choose(new TextEncoder().encode("RIFF, not MIDI"), "tune.mid");
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("That is not a MIDI file.");
+      expect(storageRef.current.songs.size).toBe(0);
+    });
+  });
+
   it("says so when the file itself cannot be read", async () => {
     // A file that has gone by the time it is read: moved, or on a drive that was taken out.
     const quiet = jest.spyOn(console, "error").mockImplementation(() => {});
     render(<ImportPage />);
     const file = new File(["x"], "gone.rsong.json", { type: "application/json" });
-    Object.defineProperty(file, "text", { value: async () => Promise.reject(new DOMException("gone", "NotFoundError")) });
+    Object.defineProperty(file, "arrayBuffer", { value: async () => Promise.reject(new DOMException("gone", "NotFoundError")) });
 
     fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [file] } });
 
