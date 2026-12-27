@@ -7,7 +7,9 @@
  * so a mostly-good file still opens.
  *
  * Repairs are reported, never silent: the import dialog lists them, so someone
- * who hand-edited a file learns what was changed.
+ * who hand-edited a file learns what was changed. A value that is there and
+ * is changed is a repair; one that is not there takes its default, and that
+ * is not. Notes and clips, of which a song has many, are counted, not listed.
  */
 
 import type {
@@ -53,33 +55,98 @@ export interface ValidationResult {
   issues: ValidationIssue[];
 }
 
-function numberOr(value: unknown, fallback: number, min: number, max: number): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
-  return Math.max(min, Math.min(max, value));
+/** Told when a value that was there had to be changed, with what to say of it. */
+type Changed = (message: string) => void;
+
+/** Where a field's repairs are said: given the field's name, what to tell. */
+type ChangedAt = (field: string) => Changed;
+
+/** The most of a value from the file that an issue repeats. */
+const MAX_QUOTED = 64;
+
+/**
+ * A value from the file, as an issue repeats it. Issues are shown on the page
+ * and handed to agents, and a schema version, a pattern's id or a track's
+ * name is as long as whoever wrote the file made it.
+ */
+const quoted = (value: string) => (value.length > MAX_QUOTED ? `${value.slice(0, MAX_QUOTED)}…` : value);
+
+/** What a value from the file was, as an issue says it: text in quotes, a number as it is, and the kind of anything else. */
+function was(value: unknown): string {
+  if (typeof value === "string") return `"${quoted(value)}"`;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (value === null) return "null";
+  return Array.isArray(value) ? "a list" : `an ${typeof value}`;
 }
 
-function stringOr(value: unknown, fallback?: string): string | undefined {
-  return typeof value === "string" ? value : fallback;
+/** A number inside its range. One that is not there is the fallback; one that is there and is changed is a repair. */
+function numberOr(value: unknown, fallback: number, min: number, max: number, changed?: Changed): number {
+  if (value === undefined) return fallback;
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    changed?.(`Was ${was(value)}, not a number; used ${fallback}.`);
+    return fallback;
+  }
+  const held = Math.max(min, Math.min(max, value));
+  if (held !== value) changed?.(`Was ${value}, out of range; used ${held}.`);
+  return held;
+}
+
+/** As `numberOr`, and whole. */
+function wholeOr(value: unknown, fallback: number, min: number, max: number, changed?: Changed): number {
+  const held = numberOr(value, fallback, min, max, changed);
+  const whole = Math.round(held);
+  if (whole !== held) changed?.(`Was ${held}, not a whole number; used ${whole}.`);
+  return whole;
+}
+
+/** Text, or the fallback. Null is how a file says "none", and is taken for a value that is not there. */
+function stringOr(value: unknown, fallback?: string, changed?: Changed): string | undefined {
+  if (typeof value === "string") return value;
+  if (value !== undefined && value !== null) changed?.(`Was ${was(value)}, not text; ${fallback === undefined ? "left out" : `used "${fallback}"`}.`);
+  return fallback;
+}
+
+function booleanOr(value: unknown, fallback: boolean, changed?: Changed): boolean {
+  if (typeof value === "boolean") return value;
+  if (value !== undefined) changed?.(`Was ${was(value)}, not true or false; used ${fallback}.`);
+  return fallback;
+}
+
+/** One of the values a field may have, or the fallback. */
+function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback: T, changed?: Changed): T {
+  if ((allowed as readonly unknown[]).includes(value)) return value as T;
+  if (value !== undefined) changed?.(`Was ${was(value)}, not one of ${allowed.join(", ")}; used ${fallback}.`);
+  return fallback;
 }
 
 /** Read metadata field by field; a spread would carry through anything at all. */
-function readMetadata(input: Record<string, unknown>, base: SongMetadata): SongMetadata {
-  return {
+function readMetadata(input: Record<string, unknown>, base: SongMetadata, at: ChangedAt): SongMetadata {
+  const text = (field: keyof SongMetadata) => stringOr(input[field], undefined, at(field));
+  if (input.id !== undefined && typeof input.id !== "string") at("id")(`Was ${was(input.id)}, not text; the song was given a new id.`);
+  const read = {
     id: stringOr(input.id, base.id)!,
     name: stringOr(input.name, base.name)!,
-    createdAt: numberOr(input.createdAt, base.createdAt, 0, Number.MAX_SAFE_INTEGER),
-    updatedAt: numberOr(input.updatedAt, base.updatedAt, 0, Number.MAX_SAFE_INTEGER),
-    description: stringOr(input.description),
-    author: stringOr(input.author),
-    source: stringOr(input.source),
-    manufacturer: stringOr(input.manufacturer),
-    system: stringOr(input.system),
-    chip: stringOr(input.chip),
-    locale: stringOr(input.locale),
+    createdAt: numberOr(input.createdAt, base.createdAt, 0, Number.MAX_SAFE_INTEGER, at("createdAt")),
+    updatedAt: numberOr(input.updatedAt, base.updatedAt, 0, Number.MAX_SAFE_INTEGER, at("updatedAt")),
+    description: text("description"),
+    author: text("author"),
+    source: text("source"),
+    manufacturer: text("manufacturer"),
+    system: text("system"),
+    chip: text("chip"),
+    locale: text("locale"),
     isBuiltIn: input.isBuiltIn === true,
     isPinned: input.isPinned === true,
-    tags: Array.isArray(input.tags) ? input.tags.filter((tag): tag is string => typeof tag === "string") : undefined,
   };
+
+  const tags = Array.isArray(input.tags) ? input.tags.filter((tag): tag is string => typeof tag === "string") : undefined;
+  if (Array.isArray(input.tags) && tags!.length !== input.tags.length) {
+    const dropped = input.tags.length - tags!.length;
+    at("tags")(`Dropped ${dropped === 1 ? "1 tag that was" : `${dropped} tags that were`} not text.`);
+  } else if (input.tags !== undefined && input.tags !== null && !Array.isArray(input.tags)) {
+    at("tags")(`Was ${was(input.tags)}, not a list; left out.`);
+  }
+  return { ...read, tags };
 }
 
 /**
@@ -96,36 +163,37 @@ function readKey(value: unknown): SongKey | null {
   return { root, scale: scale as SongKey["scale"] };
 }
 
-/** Read a chip configuration, filling anything missing from the chip's defaults. */
-export function readChipConfig(value: unknown, chip: ChipKind): ChipConfig {
+/**
+ * Read a chip configuration, filling anything missing from the chip's
+ * defaults. With `at`, each setting that had to be changed is said by name.
+ */
+export function readChipConfig(value: unknown, chip: ChipKind, at?: ChangedAt): ChipConfig {
   const fallback = defaultChipConfig(chip);
   if (!isRecord(value) || value.kind !== chip) return fallback;
 
   if (fallback.kind === "ay") {
     return {
       kind: "ay",
-      variant: value.variant === "ym2149" ? "ym2149" : "ay-3-8910",
-      clockHz: numberOr(value.clockHz, fallback.clockHz, 100000, 8000000),
-      stereoMode: value.stereoMode === "abc" || value.stereoMode === "acb" ? value.stereoMode : "mono",
+      variant: oneOf(value.variant, ["ay-3-8910", "ym2149"], "ay-3-8910", at?.("variant")),
+      clockHz: numberOr(value.clockHz, fallback.clockHz, 100000, 8000000, at?.("clockHz")),
+      stereoMode: oneOf(value.stereoMode, ["mono", "abc", "acb"], "mono", at?.("stereoMode")),
     };
   }
 
   const filter = isRecord(value.filter) ? value.filter : {};
-  const character = value.filterCharacter;
   return {
     kind: "sid",
-    model: value.model === "8580" ? "8580" : "6581",
-    clockHz: numberOr(value.clockHz, fallback.clockHz, 100000, 8000000),
-    filterCharacter:
-      character === "6581-bright" || character === "8580-linear" ? character : "6581-average",
+    model: oneOf(value.model, ["6581", "8580"], "6581", at?.("model")),
+    clockHz: numberOr(value.clockHz, fallback.clockHz, 100000, 8000000, at?.("clockHz")),
+    filterCharacter: oneOf(value.filterCharacter, ["6581-average", "6581-bright", "8580-linear"], "6581-average", at?.("filterCharacter")),
     filter: {
-      cutoff: Math.round(numberOr(filter.cutoff, fallback.filter.cutoff, 0, 2047)),
-      resonance: Math.round(numberOr(filter.resonance, fallback.filter.resonance, 0, 15)),
-      lowpass: filter.lowpass !== false,
-      bandpass: filter.bandpass === true,
-      highpass: filter.highpass === true,
+      cutoff: wholeOr(filter.cutoff, fallback.filter.cutoff, 0, 2047, at?.("filter.cutoff")),
+      resonance: wholeOr(filter.resonance, fallback.filter.resonance, 0, 15, at?.("filter.resonance")),
+      lowpass: booleanOr(filter.lowpass, true, at?.("filter.lowpass")),
+      bandpass: booleanOr(filter.bandpass, false, at?.("filter.bandpass")),
+      highpass: booleanOr(filter.highpass, false, at?.("filter.highpass")),
     },
-    volume: Math.round(numberOr(value.volume, fallback.volume, 0, 15)),
+    volume: wholeOr(value.volume, fallback.volume, 0, 15, at?.("volume")),
   };
 }
 
@@ -171,8 +239,6 @@ function readOptionalMacro(value: unknown, fallback: Macro | null): Macro | null
   const macro = readMacro(value, fallback ?? { steps: [], loopStart: null, releaseStart: null });
   return macro.steps.length > 0 ? macro : null;
 }
-
-const booleanOr = (value: unknown, fallback: boolean) => (typeof value === "boolean" ? value : fallback);
 
 const CATEGORIES: readonly InstrumentCategory[] = ["lead", "bass", "pad", "drum", "fx"];
 
@@ -288,11 +354,15 @@ function readSection(value: unknown, index: number): SectionMarker | null {
  * left out when a note was rebuilt, so a voice lock or a slide in a file was
  * gone after the first save.
  */
-function readNoteExtras(note: Record<string, unknown>): Pick<Note, "voiceLock" | "slideToNextSemitones"> {
+function readNoteExtras(note: Record<string, unknown>, changed: () => void): Pick<Note, "voiceLock" | "slideToNextSemitones"> {
   const { voiceLock, slideToNextSemitones: slide } = note;
+  const locked = voiceLock === 0 || voiceLock === 1 || voiceLock === 2;
+  const slides = typeof slide === "number" && Number.isFinite(slide);
+  const held = slides ? Math.max(-127, Math.min(127, slide)) : 0;
+  if ((voiceLock !== undefined && !locked) || (slide !== undefined && (!slides || held !== slide))) changed();
   return {
-    ...(voiceLock === 0 || voiceLock === 1 || voiceLock === 2 ? { voiceLock } : {}),
-    ...(typeof slide === "number" && Number.isFinite(slide) ? { slideToNextSemitones: Math.max(-127, Math.min(127, slide)) } : {}),
+    ...(locked ? { voiceLock } : {}),
+    ...(slides ? { slideToNextSemitones: held } : {}),
   };
 }
 
@@ -339,16 +409,6 @@ function giveOwnIds(items: ReadonlyArray<{ id: string }>, path: string, what: st
   }
 }
 
-/** The most of a value from the file that an issue repeats. */
-const MAX_QUOTED = 64;
-
-/**
- * A value from the file, as an issue repeats it. Issues are shown on the page
- * and handed to agents, and a schema version, a pattern's id or a track's
- * name is as long as whoever wrote the file made it.
- */
-const quoted = (value: string) => (value.length > MAX_QUOTED ? `${value.slice(0, MAX_QUOTED)}…` : value);
-
 /**
  * Check and repair a parsed song.
  *
@@ -365,8 +425,11 @@ export function validateSong(input: unknown): ValidationResult {
     return { song: null, issues: [{ path: "metadata", message: "Missing song metadata.", repaired: false }] };
   }
 
+  /** Where a value's repair is said: an issue of its own, at its path. */
+  const at = (path: string): Changed => (message) => issues.push({ path, message, repaired: true });
+
   const base = createSong(input.metadata.name);
-  const song: Song = { ...base, metadata: readMetadata(input.metadata, base.metadata) };
+  const song: Song = { ...base, metadata: readMetadata(input.metadata, base.metadata, (field) => at(`metadata.${field}`)) };
 
   if (input.schemaVersion !== 1) {
     issues.push({
@@ -379,19 +442,20 @@ export function validateSong(input: unknown): ValidationResult {
   // Tempo.
   const tempo = isRecord(input.tempo) ? input.tempo : {};
   song.tempo = {
-    bpm: numberOr(tempo.bpm, DEFAULT_TEMPO.bpm, MIN_BPM, MAX_BPM),
-    rowsPerBeat: Math.round(numberOr(tempo.rowsPerBeat, DEFAULT_TEMPO.rowsPerBeat, 1, 16)),
-    beatsPerBar: Math.round(numberOr(tempo.beatsPerBar, DEFAULT_TEMPO.beatsPerBar, 1, 16)),
-    swing: numberOr(tempo.swing, 0, 0, 1),
+    bpm: numberOr(tempo.bpm, DEFAULT_TEMPO.bpm, MIN_BPM, MAX_BPM, at("tempo.bpm")),
+    rowsPerBeat: wholeOr(tempo.rowsPerBeat, DEFAULT_TEMPO.rowsPerBeat, 1, 16, at("tempo.rowsPerBeat")),
+    beatsPerBar: wholeOr(tempo.beatsPerBar, DEFAULT_TEMPO.beatsPerBar, 1, 16, at("tempo.beatsPerBar")),
+    swing: numberOr(tempo.swing, 0, 0, 1, at("tempo.swing")),
   };
   if (!isRecord(input.tempo)) {
     issues.push({ path: "tempo", message: "Missing tempo; used the default.", repaired: true });
   }
 
-  song.lengthBars = Math.round(numberOr(input.lengthBars, base.lengthBars, 0, MAX_LENGTH_BARS));
+  song.lengthBars = wholeOr(input.lengthBars, base.lengthBars, 0, MAX_LENGTH_BARS, at("lengthBars"));
+  const master = isRecord(input.master) ? input.master : {};
   song.master = {
-    volume: numberOr(isRecord(input.master) ? input.master.volume : undefined, base.master.volume, 0, 1),
-    limiter: isRecord(input.master) ? input.master.limiter !== false : true,
+    volume: numberOr(master.volume, base.master.volume, 0, 1, at("master.volume")),
+    limiter: booleanOr(master.limiter, true, at("master.limiter")),
   };
   song.key = readKey(input.key);
   if (isRecord(input.key) && song.key === null) {
@@ -435,36 +499,45 @@ export function validateSong(input: unknown): ValidationResult {
       issues.push({ path: `patterns.${quoted(id)}`, message: "Dropped a malformed pattern.", repaired: true });
       continue;
     }
-    const lengthRows = Math.round(numberOr(value.lengthRows, 16, 1, 100000));
+    const inPattern = (field: string) => at(`patterns.${quoted(id)}.${field}`);
+    const lengthRows = wholeOr(value.lengthRows, 16, 1, 100000, inPattern("lengthRows"));
+    const name = stringOr(value.name, "Pattern", inPattern("name"))!;
+    const editorMode = oneOf(value.editorMode, ["piano", "drums"], "piano", inPattern("editorMode"));
+    const color = stringOr(value.color, "#00f5ff", inPattern("color"))!;
     const rawNotes = Array.isArray(value.notes) ? value.notes : [];
-    const notes = rawNotes.filter(isRecord).map((note, index) => ({
-      id: typeof note.id === "string" ? note.id : `${id}-note-${index}`,
-      startRow: Math.round(numberOr(note.startRow, 0, 0, lengthRows - 1)),
-      lengthRows: Math.round(numberOr(note.lengthRows, 1, 1, lengthRows)),
-      pitch: Math.round(numberOr(note.pitch, 60, 0, 127)),
-      instrumentId: typeof note.instrumentId === "string" ? note.instrumentId : "",
-      velocity: numberOr(note.velocity, 1, 0, 1),
-      ...readNoteExtras(note),
-    }));
+    // A song has many notes: the ones brought back into range are counted, not listed.
+    let corrected = 0;
+    const notes = rawNotes.filter(isRecord).map((note, index) => {
+      let touched = false;
+      const mark = () => {
+        touched = true;
+      };
+      const startRow = wholeOr(note.startRow, 0, 0, lengthRows - 1, mark);
+      const length = wholeOr(note.lengthRows, 1, 1, lengthRows, mark);
+      // Trim anything that would run past the loop; the sequencer would cut it
+      // there anyway, and leaving it invites confusing edits.
+      const fits = Math.min(length, lengthRows - startRow);
+      if (fits !== length) mark();
+      const read = {
+        id: typeof note.id === "string" ? note.id : `${id}-note-${index}`,
+        startRow,
+        lengthRows: fits,
+        pitch: wholeOr(note.pitch, 60, 0, 127, mark),
+        instrumentId: stringOr(note.instrumentId, "", mark)!,
+        velocity: numberOr(note.velocity, 1, 0, 1, mark),
+        ...readNoteExtras(note, mark),
+      };
+      if (touched) corrected++;
+      return read;
+    });
 
     if (notes.length !== rawNotes.length) {
       issues.push({ path: `patterns.${quoted(id)}.notes`, message: "Dropped malformed notes.", repaired: true });
     }
+    if (corrected > 0) inPattern("notes")(`Brought ${formatCount(corrected, "note")} back into range.`);
     giveOwnIds(notes, `patterns.${quoted(id)}.notes`, "note", issues);
 
-    song.patterns[id] = {
-      id,
-      name: typeof value.name === "string" ? value.name : "Pattern",
-      lengthRows,
-      editorMode: value.editorMode === "drums" ? "drums" : "piano",
-      notes: notes.map((note) => ({
-        ...note,
-        // Trim anything that would run past the loop; the sequencer would cut it
-        // there anyway, and leaving it invites confusing edits.
-        lengthRows: Math.min(note.lengthRows, lengthRows - note.startRow),
-      })),
-      color: typeof value.color === "string" ? value.color : "#00f5ff",
-    };
+    song.patterns[id] = { id, name, lengthRows, editorMode, notes, color };
   }
 
   // Tracks.
@@ -478,8 +551,9 @@ export function validateSong(input: unknown): ValidationResult {
     issues.push({ path: "tracks", message: "Tracks were not a list; ignored.", repaired: true });
   }
   song.tracks = rawTracks.filter(isRecord).map((track, index) => {
-    const chip = track.chip === "sid" ? "sid" : "ay";
-    const name = typeof track.name === "string" ? track.name : `Track ${index + 1}`;
+    const inTrack = (field: string) => at(`tracks[${index}].${field}`);
+    const chip = oneOf(track.chip, ["ay", "sid"], "ay", inTrack("chip"));
+    const name = stringOr(track.name, `Track ${index + 1}`, inTrack("name"))!;
 
     if (!isRecord(track.chipConfig) || track.chipConfig.kind !== chip) {
       issues.push({
@@ -489,14 +563,25 @@ export function validateSong(input: unknown): ValidationResult {
       });
     }
 
-    const clips = (Array.isArray(track.clips) ? track.clips : []).filter(isRecord).map((clip, clipIndex) => ({
-      id: typeof clip.id === "string" ? clip.id : `clip-${index}-${clipIndex}`,
-      patternId: typeof clip.patternId === "string" ? clip.patternId : "",
-      startRow: Math.round(numberOr(clip.startRow, 0, 0, 1000000)),
-      loopMode: clip.loopMode === "once" ? ("once" as const) : ("untilNext" as const),
-      repeats: Math.round(numberOr(clip.repeats, 1, 1, 10000)),
-      transposeSemitones: Math.round(numberOr(clip.transposeSemitones, 0, -48, 48)),
-    }));
+    // As a pattern's notes are: the clips brought back into range are counted.
+    let corrected = 0;
+    const clips = (Array.isArray(track.clips) ? track.clips : []).filter(isRecord).map((clip, clipIndex) => {
+      let touched = false;
+      const mark = () => {
+        touched = true;
+      };
+      const read = {
+        id: typeof clip.id === "string" ? clip.id : `clip-${index}-${clipIndex}`,
+        patternId: typeof clip.patternId === "string" ? clip.patternId : "",
+        startRow: wholeOr(clip.startRow, 0, 0, 1000000, mark),
+        loopMode: oneOf(clip.loopMode, ["untilNext", "once"], "untilNext", mark),
+        repeats: wholeOr(clip.repeats, 1, 1, 10000, mark),
+        transposeSemitones: wholeOr(clip.transposeSemitones, 0, -48, 48, mark),
+      };
+      if (touched) corrected++;
+      return read;
+    });
+    if (corrected > 0) inTrack("clips")(`Brought ${formatCount(corrected, "clip")} back into range.`);
 
     // "constructor" and its like are on every object: not patterns of this song.
     const hasPattern = (clip: { patternId: string }) => Object.hasOwn(song.patterns, clip.patternId);
@@ -509,23 +594,26 @@ export function validateSong(input: unknown): ValidationResult {
       });
     }
 
-    const kept = clips
-      .filter(hasPattern)
-      .sort((a, b) => a.startRow - b.startRow)
-      .filter((clip, position, all) => position === 0 || all[position - 1].startRow !== clip.startRow);
+    // One clip to a row: a track plays one at a time, and the first to start there is the one kept.
+    const placed = clips.filter(hasPattern).sort((a, b) => a.startRow - b.startRow);
+    const kept = placed.filter((clip, position, all) => position === 0 || all[position - 1].startRow !== clip.startRow);
+    if (kept.length !== placed.length) {
+      const dropped = placed.length - kept.length;
+      inTrack("clips")(`Dropped ${dropped === 1 ? "1 clip that starts" : `${dropped} clips that start`} on the row of another.`);
+    }
     giveOwnIds(kept, `tracks[${index}].clips`, "clip", issues);
 
     return {
-      id: typeof track.id === "string" ? track.id : `track-${index}`,
+      id: stringOr(track.id, `track-${index}`, inTrack("id"))!,
       name,
       chip,
-      chipConfig: readChipConfig(track.chipConfig, chip),
+      chipConfig: readChipConfig(track.chipConfig, chip, (field) => inTrack(`chipConfig.${field}`)),
       clips: kept,
-      volume: numberOr(track.volume, 0.8, 0, 1),
-      pan: numberOr(track.pan, 0, -1, 1),
-      muted: track.muted === true,
-      soloed: track.soloed === true,
-      color: typeof track.color === "string" ? track.color : "#ff2a6d",
+      volume: numberOr(track.volume, 0.8, 0, 1, inTrack("volume")),
+      pan: numberOr(track.pan, 0, -1, 1, inTrack("pan")),
+      muted: booleanOr(track.muted, false, inTrack("muted")),
+      soloed: booleanOr(track.soloed, false, inTrack("soloed")),
+      color: stringOr(track.color, "#ff2a6d", inTrack("color"))!,
     } as Song["tracks"][number];
   });
 

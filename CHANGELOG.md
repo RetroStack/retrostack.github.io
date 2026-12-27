@@ -4933,3 +4933,10 @@ Landed early, as the part needed before Phase 2:
   trackpad's pinch does the same. The help no longer lists a
   touchscreen pinch or a long-press menu, which the editor does
   not have.
+- A chiptune song file's repairs are all reported. A missing
+  section was listed when a file was imported; a bad value inside
+  one was put right without a word, so a file whose tempo was
+  "fast" opened as if nothing had been wrong. The import now says
+  what each such value was and what it used, counts the notes and
+  clips it brought back into range, and holds the song until the
+  repairs are accepted.

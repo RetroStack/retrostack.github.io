@@ -122,6 +122,12 @@ export page names each one it must leave out and why.
   the shared dialog (`core/components/SnapshotsModal`). Restore goes through `restoreSong`,
   so Undo has what it replaced; ten are kept for a song, a built-in has none, and deleting
   a song in the library deletes its snapshots.
+- **A repair is said.** `validateSong` reports every value it changes: `numberOr`,
+  `wholeOr`, `stringOr`, `booleanOr` and `oneOf` take a callback that is told what the
+  value was and what was used, and the song, each pattern and each track hand them one for
+  the field's path. A value that is not there takes its default and is no repair. Notes and
+  clips are counted, since a song has many. The import page holds a repaired song until its
+  repairs are accepted, so a file with a bad value now asks where it used to open.
 - **Mod+Wheel zooms.** Over the timeline or the piano roll, a wheel with Ctrl or Cmd held
   steps the zoom the two share (`useModWheelZoom`, a native listener, since React's is
   passive). A trackpad's pinch arrives the same way and is added up into steps. There is no

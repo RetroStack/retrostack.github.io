@@ -502,12 +502,13 @@ left it.
   6581 or 8580. The SID register dump exists so those tracks are not silently
   missing; a real C64 format would be PSID/RSID, which embeds a 6502 player
   program this tool has no way to produce.
-- **`validateSong` repairs an out-of-range field silently.** A missing *section*
-  is reported as a `ValidationIssue`; a bad *value* inside a present section is
-  corrected without a word. The import page therefore shows "nothing needed
-  repairing" for a file whose tempo was `"fast"`. Two tests in
-  `lib/export/__tests__/songFile.test.ts` pin the current behaviour and say so.
-  Tightening it means threading a path through every `numberOr`/`oneOf` helper.
+- **`validateSong` reports a value it repairs.** It used to put a bad value
+  right without a word, and now says what the value was and what it used, at
+  the value's path (`tempo.bpm`, `tracks[0].chipConfig.clockHz`). Notes and
+  clips are counted for each pattern and track, not listed. What is still
+  said only in sum: a chord, a section marker or an instrument that was
+  repaired is named, and which of its fields is not. A file can also make as
+  many issues as it has patterns and tracks; nothing caps the list.
 
 ### UI
 

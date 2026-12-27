@@ -324,6 +324,26 @@ describe("the import view", () => {
     quiet.mockRestore();
   });
 
+  // A tempo of "120", text where a number goes, was put right without a word: the song opened as if nothing had been wrong with it.
+  it("lists a value it put right, and holds the song until that is accepted", async () => {
+    render(<ImportPage />);
+    const parsed = JSON.parse(encodeSongFile(audibleSong())) as { song: { tempo: { bpm: unknown } } };
+    parsed.song.tempo.bpm = "120";
+    const damaged = JSON.stringify(parsed);
+    const file = new File([damaged], "song.rsong.json", { type: "application/json" });
+    Object.defineProperty(file, "text", { value: async () => damaged });
+
+    fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [file] } });
+
+    const repair = (await screen.findByText("tempo.bpm")).closest("li")!;
+    expect(repair).toHaveTextContent('tempo.bpm — Was "120", not a number; used 120.');
+    expect(storageRef.current.songs.size).toBe(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Open it anyway" }));
+    await waitFor(() => expect(storageRef.current.songs.size).toBe(1));
+    expect([...storageRef.current.songs.values()][0].tempo.bpm).toBe(120);
+  });
+
   it("takes a share link as well as a file", async () => {
     render(<ImportPage />);
     const link = encodeShareUrl(audibleSong(), "https://example.test", "/tools/chiptune-studio/shared/").url;

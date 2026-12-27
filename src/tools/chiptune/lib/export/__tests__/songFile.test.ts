@@ -58,15 +58,18 @@ describe("song files", () => {
     expect(Number.isFinite(song.tempo.bpm)).toBe(true);
   });
 
-  it("repairs an out-of-range field rather than importing nonsense", () => {
-    // Note that a bad *field* is corrected silently today; only a missing
-    // section is reported. Tightened reporting is on the follow-ups ledger.
+  it("repairs a bad value rather than importing nonsense, and reports that too", () => {
+    // A bad value in a section that was there used to be put right without a word.
     const damaged = JSON.parse(encodeSongFile(neon));
     damaged.song.tempo.bpm = "fast";
 
-    const { song } = decodeSongFile(JSON.stringify(damaged));
-    expect(Number.isFinite(song.tempo.bpm)).toBe(true);
-    expect(song.tempo.bpm).toBeGreaterThan(0);
+    const { song, issues } = decodeSongFile(JSON.stringify(damaged));
+    expect(song.tempo.bpm).toBe(120);
+    expect(issues).toEqual([{ path: "tempo.bpm", message: 'Was "fast", not a number; used 120.', repaired: true }]);
+  });
+
+  it("has nothing to report of a file the studio wrote", () => {
+    expect(decodeSongFile(encodeSongFile(neon)).issues).toEqual([]);
   });
 });
 
