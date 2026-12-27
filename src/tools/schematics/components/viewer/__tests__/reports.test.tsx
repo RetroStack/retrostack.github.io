@@ -5,7 +5,9 @@ import { NetTable } from "@/tools/schematics/components/viewer/NetTable";
 import { PrintReport } from "@/tools/schematics/components/viewer/PrintReport";
 import { buildDeviceReport, buildNetReport } from "@/tools/schematics/lib/viewer/netReport";
 import type { NetItem } from "@/tools/schematics/lib/viewer/selection";
-import { loadMiniProject, renderInView, storeFor } from "@/tools/schematics/components/viewer/__tests__/viewerFixture";
+import { buildDeviceIndex } from "@/tools/schematics/lib/viewer/devices";
+import { loadMini, miniSheetWithFlags } from "@/tools/schematics/testing/miniProject";
+import { loadMiniProject, MINI_BOARD, renderInView, storeFor } from "@/tools/schematics/components/viewer/__tests__/viewerFixture";
 
 const netOf = (loaded: Awaited<ReturnType<typeof loadMiniProject>>, name: string) => loaded.netlist.nets.find((net) => net.name === name)!;
 const schematicItem = (net: number): NetItem => ({ kind: "net", side: "schematic", net, sch: [net], pcb: [] });
@@ -57,6 +59,27 @@ describe("DeviceSummary", () => {
     const loaded = await loadMiniProject(true);
     render(<DeviceSummary loaded={loaded} reference="R11" device={undefined} report={buildDeviceReport(loaded, "R11")} />);
     expect(screen.getByRole("status")).toHaveTextContent("Only the board has this part; the schematic does not.");
+  });
+});
+
+describe("DeviceSummary, of a part its symbol flags", () => {
+  it("says the part is not fitted and not on the board, beside its value", async () => {
+    const loaded = await loadMini({ "mini.kicad_pcb": MINI_BOARD, "mini.kicad_sch": miniSheetWithFlags("076", { dnp: "yes", on_board: "no" }) });
+    render(<DeviceSummary loaded={loaded} reference="R2" device={buildDeviceIndex(loaded).byRef.get("R2")} report={buildDeviceReport(loaded, "R2")} />);
+
+    expect(screen.getByText("Do not populate")).toBeInTheDocument();
+    expect(screen.getByText("Not on the board")).toBeInTheDocument();
+    expect(screen.queryByText("Excluded from BOM")).toBeNull();
+    // Off the board on purpose: the board lacking it is no warning.
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("says nothing of a part its symbol does not flag", async () => {
+    const loaded = await loadMiniProject(true);
+    render(<DeviceSummary loaded={loaded} reference="R2" device={buildDeviceIndex(loaded).byRef.get("R2")} report={buildDeviceReport(loaded, "R2")} />);
+
+    expect(screen.queryByText("Do not populate")).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent("The board has no footprint for this part.");
   });
 });
 

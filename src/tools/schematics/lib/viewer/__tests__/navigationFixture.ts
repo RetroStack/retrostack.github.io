@@ -32,7 +32,7 @@ export const NETLIST: SchNetlist = {
 /** Board nets 1, 2 and 3 carry schematic nets 0, 1 and 2. */
 export const CROSSREF: CrossRef = { pads: new Map(), schToPcb: [[1], [2], [3]], pcbToSch: [[], [0], [1], [2]], issues: [] };
 
-const device = (ref: string, ...sheets: string[]): Device => ({ ref, units: sheets.map((sheet, i) => ({ sheet, symbol: `${ref}-${i + 1}`, unit: i + 1 })) });
+const device = (ref: string, ...sheets: string[]): Device => ({ ref, units: sheets.map((sheet, i) => ({ sheet, symbol: `${ref}-${i + 1}`, unit: i + 1 })), dnp: false, inBom: true, onBoard: true });
 
 /** Z1 sits on the root; Z7 has one unit in the Video Latch and one in the Clock sheet. */
 export const DEVICES: DeviceIndex = {

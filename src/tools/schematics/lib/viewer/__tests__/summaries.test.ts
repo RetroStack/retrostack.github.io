@@ -4,7 +4,7 @@ import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
 import { buildDeviceReport, buildNetReport } from "@/tools/schematics/lib/viewer/netReport";
 import { boardNetItem, schematicNetItem, type NetItem } from "@/tools/schematics/lib/viewer/selection";
 import { deviceSummary, netIssueText, netSummary, selectionReportText, sourceLine } from "@/tools/schematics/lib/viewer/summaries";
-import { loadMini } from "@/tools/schematics/testing/miniProject";
+import { loadMini, miniSheetWithFlags } from "@/tools/schematics/testing/miniProject";
 import { SPLIT_BOARD } from "@/tools/schematics/lib/viewer/__tests__/splitBoard";
 
 let loaded: LoadedProject;
@@ -50,6 +50,31 @@ describe("deviceSummary", () => {
     expect(summary).toMatchObject({ ref: "U1", value: "NAND", warning: "The board has no footprint for this part." });
     expect(summary.footprint).toBeUndefined();
     expect(summary.sheets.length).toBeGreaterThan(1);
+  });
+
+  /*
+   * U1 has no footprint on the board. A part that is not meant to be on the board was told
+   * "The board has no footprint for this part", which is no fault.
+   */
+  it("says a part is not on the board, and does not warn that the board lacks it", async () => {
+    const offBoard = await loadMini({ "mini.kicad_pcb": SPLIT_BOARD, "mini.kicad_sch": miniSheetWithFlags("066", { on_board: "no" }) });
+    const summary = deviceOf("U1", offBoard);
+
+    expect(summary.flags).toEqual(["Not on the board"]);
+    expect(summary.warning).toBeUndefined();
+    // The same part, on the board as the fixture has it, still warns.
+    expect(deviceOf("U1")).toMatchObject({ warning: "The board has no footprint for this part." });
+    expect(deviceOf("U1")).not.toHaveProperty("flags");
+  });
+
+  it("says a part is not fitted and not in the bill of materials, and still warns of what the board lacks", async () => {
+    const flagged = await loadMini({ "mini.kicad_pcb": SPLIT_BOARD, "mini.kicad_sch": miniSheetWithFlags("076", { dnp: "yes", in_bom: "no" }) });
+
+    expect(deviceOf("R2", flagged)).toMatchObject({ flags: ["Do not populate", "Excluded from BOM"], warning: "The board has no footprint for this part." });
+  });
+
+  it("has no flags for a part only the board has: the schematic says nothing of it", () => {
+    expect(deviceOf("H1")).not.toHaveProperty("flags");
   });
 
   it("says when only the board has a part", () => {
@@ -99,6 +124,15 @@ describe("selectionReportText", () => {
     expect(cells(device!, "J2", "1")?.at(-1)).toBe("/D0");
     expect(cells(device!, "J2", "2")?.at(-1)).toBe("no net");
     expect(cells(device!, "J2", "4")?.at(-1)).toBe("no pad");
+  });
+
+  it("prints a part's flags on its first line", async () => {
+    const flagged = await loadMini({ "mini.kicad_pcb": SPLIT_BOARD, "mini.kicad_sch": miniSheetWithFlags("076", { dnp: "yes", on_board: "no" }) });
+    const item = { kind: "device" as const, side: "schematic" as const, ref: "R2" };
+    const text = selectionReportText(flagged, "Mini", buildDeviceIndex(flagged).byRef, [{ item, report: buildDeviceReport(flagged, "R2") }]);
+
+    expect(text.split("\n").find((line) => line.startsWith("Device R2"))).toBe("Device R2 · R · 0 pins · Do not populate · Not on the board");
+    expect(text).not.toContain("The board has no footprint for this part.");
   });
 
   it("prints a net's summary, the board's split, and marks the pin the board moved", () => {

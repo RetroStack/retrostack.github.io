@@ -56,6 +56,9 @@ export function netSummary(loaded: LoadedProject, item: NetItem, report: NetRepo
   };
 }
 
+/** What a part's symbols mark it as, in the inspector's words. */
+export type DeviceFlag = "Do not populate" | "Excluded from BOM" | "Not on the board";
+
 /** What the inspector says about a selected device, as data. */
 export interface DeviceSummaryInfo {
   ref: string;
@@ -67,6 +70,8 @@ export interface DeviceSummaryInfo {
   pins: number;
   /** The sheets the device's units are placed on. */
   sheets: SheetInstance[];
+  /** What the schematic marks the part as; absent when it marks nothing. */
+  flags?: DeviceFlag[];
   /** What the board lacks, or has that the schematic does not. */
   warning?: string;
 }
@@ -77,12 +82,16 @@ export function deviceSummary(loaded: LoadedProject, ref: string, device: Device
   const missingPads = report.issues.flatMap((issue) => (issue.kind === "missing-pad" ? [issue.pin] : []));
   const value = device?.value ?? footprint?.value;
   const footprintName = footprint?.libId ?? device?.footprint;
+  const flags: DeviceFlag[] = [...(device?.dnp ? (["Do not populate"] as const) : []), ...(device?.inBom === false ? (["Excluded from BOM"] as const) : []), ...(device?.onBoard === false ? (["Not on the board"] as const) : [])];
   const warning = !loaded.board
     ? undefined
     : !device
       ? "Only the board has this part; the schematic does not."
       : !footprint
-        ? "The board has no footprint for this part."
+        ? // A part the schematic keeps off the board is not missing from it.
+          device.onBoard
+          ? "The board has no footprint for this part."
+          : undefined
         : missingPads.length > 0
           ? `The footprint has no pad for pin ${missingPads.join(", ")}.`
           : undefined;
@@ -93,6 +102,7 @@ export function deviceSummary(loaded: LoadedProject, ref: string, device: Device
     ...(footprint && { side: footprint.layer === "B.Cu" ? ("back" as const) : ("front" as const) }),
     pins: report.rows.length,
     sheets: [...new Set(device?.units.map((unit) => unit.sheet))].flatMap((path) => instances.get(path) ?? []),
+    ...(flags.length > 0 && { flags }),
     ...(warning && { warning }),
   };
 }
@@ -144,7 +154,7 @@ function sectionText(loaded: LoadedProject, devices: ReadonlyMap<string, Device>
     lines.push(...summary.issues.map(netIssueText));
   } else {
     const summary = deviceSummary(loaded, item.ref, devices.get(item.ref), report);
-    lines.push([`Device ${summary.ref}`, summary.value, formatCount(summary.pins, "pin")].filter(Boolean).join(" · "));
+    lines.push([`Device ${summary.ref}`, summary.value, formatCount(summary.pins, "pin"), ...(summary.flags ?? [])].filter(Boolean).join(" · "));
     if (summary.footprint) lines.push(`Footprint: ${summary.footprint}${summary.side ? ` · ${summary.side}` : ""}`);
     if (summary.sheets.length > 0) lines.push(`Sheets: ${summary.sheets.map(sheetLabel).join(", ")}`);
     if (summary.warning) lines.push(summary.warning);

@@ -16,6 +16,12 @@ export interface Device {
   footprint?: string;
   /** Units in page order. */
   units: DeviceUnit[];
+  /** Marked "do not populate" on any of its units. */
+  dnp: boolean;
+  /** In the bill of materials: false when any unit is excluded from it. */
+  inBom: boolean;
+  /** On the board: false when any unit is marked as not on it. */
+  onBoard: boolean;
 }
 
 export interface DeviceIndex {
@@ -49,10 +55,14 @@ export function buildDeviceIndex({ project, sheets }: LoadedProject): DeviceInde
       let device = byRef.get(reference);
       if (!device) {
         const field = (name: string) => symbol.fields.find((f) => f.name === name)?.value || undefined;
-        device = { ref: reference, value: field("Value"), footprint: field("Footprint"), units: [] };
+        device = { ref: reference, value: field("Value"), footprint: field("Footprint"), units: [], dnp: false, inBom: true, onBoard: true };
         byRef.set(reference, device);
       }
       device.units.push({ sheet: instance.path, symbol: symbol.uuid, unit });
+      // Any unit's mark is the part's. A bundle that leaves a flag out says what KiCad's default says.
+      if (symbol.dnp === true) device.dnp = true;
+      if (symbol.inBom === false) device.inBom = false;
+      if (symbol.onBoard === false) device.onBoard = false;
     }
   }
   return { byRef, refAt: (sheetPath, symbolUuid) => refs.get(`${sheetPath}\n${symbolUuid}`) };

@@ -6,7 +6,7 @@ import { deviceSummary, sheetLabel } from "@/tools/schematics/lib/viewer/summari
 
 /** A selected device: value, footprint, where its units sit, and what the board lacks. */
 export function DeviceSummary({ loaded, reference, device, report, onShowSheet }: { loaded: LoadedProject; reference: string; device?: Device; report: NetReport; onShowSheet?: (path: string) => void }) {
-  const { value, footprint, side, pins, sheets, warning } = deviceSummary(loaded, reference, device, report);
+  const { value, footprint, side, pins, sheets, flags, warning } = deviceSummary(loaded, reference, device, report);
   const muted = "text-text-muted print:text-neutral-600";
   return (
     <div className="space-y-1 text-xs">
@@ -17,6 +17,11 @@ export function DeviceSummary({ loaded, reference, device, report, onShowSheet }
         <span className={muted}>
           {pins} {pins === 1 ? "pin" : "pins"}
         </span>
+        {flags?.map((flag) => (
+          <span key={flag} className="rounded border border-retro-grid px-1.5 text-text-secondary print:border-neutral-400 print:text-neutral-700">
+            {flag}
+          </span>
+        ))}
       </div>
       {footprint && (
         <div>

@@ -19,7 +19,7 @@ import { saveImportedProject } from "@/tools/schematics/lib/storage/projectFiles
 import type { ProjectReader } from "@/tools/schematics/lib/viewer/loadProject";
 import { Page as HostedPage } from "@/tools/schematics/views/project/Page";
 import { Page as FilePage } from "@/tools/schematics/views/view/Page";
-import { readMini } from "@/tools/schematics/testing/miniProject";
+import { miniSheetWithFlags, readMini } from "@/tools/schematics/testing/miniProject";
 import { SPLIT_BOARD } from "@/tools/schematics/lib/viewer/__tests__/splitBoard";
 
 jest.setTimeout(30_000);
@@ -78,7 +78,8 @@ beforeAll(async () => {
     id: "mini",
     name: "mini",
     source: { kind: "directory", name: "mini" },
-    read: (file) => (file === "mini.kicad_pcb" ? SPLIT_BOARD : readMini(file)),
+    // R2 is marked not to be fitted, which changes no net: an agent is told of the mark.
+    read: (file) => (file === "mini.kicad_pcb" ? SPLIT_BOARD : file === "mini.kicad_sch" ? miniSheetWithFlags("076", { dnp: "yes" }) : readMini(file)),
     defaultDrawingSheet: DEFAULT_DRAWING_SHEET,
   });
   mockHosted = {
@@ -179,6 +180,14 @@ function sharedCases(linkPattern: RegExp): Omit<Cases, "kicad_get_notes"> {
         name: "selects a pin's net and opens the sheet the pin is on",
         input: { items: ["pin:R20:1"] },
         assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { selected: [{ name: "/ChanB/IN" }], sheet: "/ChanB/" } }),
+      },
+      {
+        name: "says of a selected part what its symbol flags: not to be fitted",
+        input: { items: ["R2"] },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { selected: [{ kind: "part", ref: "R2", flags: ["Do not populate"], warning: "The board has no footprint for this part." }] } });
+          expect(within(inspector()!).getByText("Do not populate")).toBeInTheDocument();
+        },
       },
       {
         name: "selects a part only the board has, and says so",

@@ -101,6 +101,10 @@ view follows.
 - the reference and unit, the pin and its name, the type, the sheet;
 - the board net, or why the pin has none.
 
+A selected part shows its value, footprint and sheets, and what its symbols
+mark it as: Do not populate, Excluded from BOM, Not on the board. A part marked
+as not on the board is not reported as missing from it.
+
 Click a row to show that pin. The row of the pin last shown is outlined and
 scrolled into view. A banner points out where the board and schematic disagree.
 **Copy** puts the list on the clipboard as tab-separated text, and **Print**

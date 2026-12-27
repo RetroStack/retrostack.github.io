@@ -5103,3 +5103,7 @@ Landed early, as the part needed before Phase 2:
   and line style of its net class: the class a netclass flag
   names, or the first pattern the net's name matches. Classes
   were read with their colours, and no net was ever in one.
+- The KiCad Viewer's inspector says when a part is marked Do
+  not populate, Excluded from BOM or Not on the board, and no
+  longer warns that the board has no footprint for a part the
+  schematic keeps off the board.

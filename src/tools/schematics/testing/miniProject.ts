@@ -32,3 +32,21 @@ export async function loadMini(files: Record<string, string> = {}): Promise<Load
   });
   return loadProject({ bundle: async (file) => JSON.parse(bundle.files.get(file)!) as unknown });
 }
+
+/**
+ * The root sheet with one placed symbol's flags changed: `uuid` ends the symbol's own, and `flags`
+ * are KiCad's as it writes them, such as `{ on_board: "no" }`.
+ */
+export function miniSheetWithFlags(uuid: string, flags: Partial<Record<"in_bom" | "on_board" | "dnp", "yes" | "no">>): string {
+  const sheet = readMini("mini.kicad_sch")!;
+  const placed = new RegExp(`\\(in_bom (yes|no)\\) \\(on_board (yes|no)\\) \\(dnp (yes|no)\\) \\(uuid "[0-9a-f-]*${uuid}"\\)`);
+  const found = placed.exec(sheet);
+  if (!found) throw new Error(`The mini sheet has no placed symbol whose uuid ends in ${uuid}`);
+  const [whole, inBom, onBoard, dnp] = found;
+  const changed = whole
+    .replace(`(in_bom ${inBom})`, `(in_bom ${flags.in_bom ?? inBom})`)
+    .replace(`(on_board ${onBoard})`, `(on_board ${flags.on_board ?? onBoard})`)
+    .replace(`(dnp ${dnp})`, `(dnp ${flags.dnp ?? dnp})`);
+  return sheet.replace(whole, changed);
+}
+

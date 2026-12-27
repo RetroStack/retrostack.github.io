@@ -2,7 +2,7 @@
 import type { SchNetlist } from "@/tools/schematics/lib/kicad/connectivity/netlist";
 import { buildDeviceIndex, pinPlacement, symbolNet, type DeviceIndex } from "@/tools/schematics/lib/viewer/devices";
 import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
-import { loadMini } from "@/tools/schematics/testing/miniProject";
+import { loadMini, miniSheetWithFlags } from "@/tools/schematics/testing/miniProject";
 import { NETLIST } from "@/tools/schematics/lib/viewer/__tests__/navigationFixture";
 
 let loaded: LoadedProject;
@@ -24,6 +24,27 @@ describe("buildDeviceIndex", () => {
       [path("/ChanA/"), 2],
     ]);
     expect([...index.byRef.keys()].some((ref) => ref.startsWith("#"))).toBe(false);
+  });
+
+  /*
+   * A placed symbol says whether it is fitted, listed in the bill of materials and on the
+   * board. The flags were read and drawn, and nothing listed them.
+   */
+  it("keeps what a part's symbols say of it: not fitted, not in the bill of materials, not on the board", async () => {
+    // Every symbol of the fixture is fitted, listed and on the board.
+    expect([...index.byRef.values()].every((device) => !device.dnp && device.inBom && device.onBoard)).toBe(true);
+
+    const flagged = buildDeviceIndex(await loadMini({ "mini.kicad_sch": miniSheetWithFlags("076", { dnp: "yes", in_bom: "no" }) }));
+    expect(flagged.byRef.get("R2")).toMatchObject({ dnp: true, inBom: false, onBoard: true });
+    expect(flagged.byRef.get("U1")).toMatchObject({ dnp: false, inBom: true, onBoard: true });
+  });
+
+  it("takes a flag from any of a part's units", async () => {
+    // U1's first unit alone is off the board; its others on this sheet and the next are not.
+    const flagged = buildDeviceIndex(await loadMini({ "mini.kicad_sch": miniSheetWithFlags("066", { on_board: "no" }) }));
+
+    expect(flagged.byRef.get("U1")!.units.length).toBeGreaterThan(1);
+    expect(flagged.byRef.get("U1")).toMatchObject({ dnp: false, inBom: true, onBoard: false });
   });
 
   it("names a symbol of a reused sheet by the instance it is seen on", () => {
