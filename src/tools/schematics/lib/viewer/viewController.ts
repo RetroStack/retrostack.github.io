@@ -105,6 +105,19 @@ export class ViewRequests {
   }
 }
 
+/**
+ * Two fingers on the view: the picture scales by how far they spread, and moves with the
+ * point between them, so that what was between the fingers stays between them.
+ */
+export function pinchCamera(camera: Camera, from: readonly [Vec2, Vec2], to: readonly [Vec2, Vec2]): Camera {
+  const between = ([a, b]: readonly [Vec2, Vec2]): Vec2 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const apart = ([a, b]: readonly [Vec2, Vec2]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const [before, after] = [between(from), between(to)];
+  const moved = panBy(camera, after[0] - before[0], after[1] - before[1]);
+  // Two points on one spot have no distance to compare.
+  return apart(from) > 0 ? zoomAt(moved, after, apart(to) / apart(from)) : moved;
+}
+
 /** How long the wheel must rest before a zoom preview is repainted sharply. */
 export const PREVIEW_REST_MS = 150;
 
@@ -189,9 +202,10 @@ export class RedrawScheduler {
 
 /**
  * Drives one canvas: sizes it to its element and the device pixel ratio, zooms at the
- * cursor (and about the centre for the zoom buttons), pans on drag, picks on click, fits
- * on Home or the fit button, and repaints at most once per animation frame. While the
- * wheel turns it shows the last picture moved and scaled, and repaints once it rests.
+ * cursor (and about the centre for the zoom buttons), pans on drag, zooms and pans under
+ * two fingers, picks on click, fits on Home or the fit button, and repaints at most once
+ * per animation frame. While the wheel turns or two fingers move it shows the last
+ * picture moved and scaled, and repaints once they rest.
  */
 export class ViewController<T> {
   private camera: Camera = { center: [0, 0], scale: 1, flipX: false, width: 0, height: 0 };
@@ -209,6 +223,8 @@ export class ViewController<T> {
   private drawn: { camera: Camera; dpr: number } | undefined;
   private held = false;
   private drag: { pointer: number; button: number; x: number; y: number; moved: boolean } | undefined;
+  /** Where each pointer that is down is, in client pixels, in the order they came down: one drags, the first two pinch. */
+  private readonly pointers = new Map<number, Vec2>();
   private readonly cleanups: (() => void)[] = [];
   private stopDprWatch = () => {};
 
@@ -371,10 +387,40 @@ export class ViewController<T> {
     // The middle button would start the browser's autoscroll.
     if (event.button === 1) event.preventDefault();
     this.canvas.setPointerCapture(event.pointerId);
+    this.pointers.set(event.pointerId, [event.clientX, event.clientY]);
+    if (this.pointers.size > 1) {
+      // A second finger makes it a pinch. Whatever the first was doing ends in no pick.
+      if (this.drag) this.drag.moved = true;
+      // A fit asked for but not yet drawn is where the pinch starts.
+      this.settleFit();
+      this.events.onHover?.(undefined, [0, 0]);
+      return;
+    }
     this.drag = { pointer: event.pointerId, button: event.button, x: event.clientX, y: event.clientY, moved: false };
   }
 
+  /** One of two fingers moved: the picture follows both. */
+  private pinch(event: PointerEvent): void {
+    const [first, second] = [...this.pointers.keys()] as [number, number];
+    const rect = this.canvas.getBoundingClientRect();
+    const fingers = (): [Vec2, Vec2] => {
+      const [a, b] = [this.pointers.get(first)!, this.pointers.get(second)!];
+      return [
+        [a[0] - rect.left, a[1] - rect.top],
+        [b[0] - rect.left, b[1] - rect.top],
+      ];
+    };
+    const from = fingers();
+    this.pointers.set(event.pointerId, [event.clientX, event.clientY]);
+    // A third finger is only kept track of.
+    if (event.pointerId !== first && event.pointerId !== second) return;
+    this.camera = pinchCamera(this.camera, from, fingers());
+    this.redraw.preview();
+  }
+
   private onPointerMove(event: PointerEvent): void {
+    if (this.pointers.size > 1 && this.pointers.has(event.pointerId)) return this.pinch(event);
+    if (this.pointers.has(event.pointerId)) this.pointers.set(event.pointerId, [event.clientX, event.clientY]);
     const { drag } = this;
     if (drag?.pointer !== event.pointerId) {
       const rect = this.canvas.getBoundingClientRect();
@@ -394,6 +440,14 @@ export class ViewController<T> {
   }
 
   private onPointerUp(event: PointerEvent): void {
+    const pinching = this.pointers.size > 1;
+    this.pointers.delete(event.pointerId);
+    if (pinching) {
+      // A pinch ends in no pick. The one finger left down goes on panning from where it is.
+      const [last] = this.pointers.size === 1 ? [...this.pointers] : [];
+      this.drag = last ? { pointer: last[0], button: 0, x: last[1][0], y: last[1][1], moved: true } : undefined;
+      return;
+    }
     const { drag } = this;
     if (drag?.pointer !== event.pointerId) return;
     this.drag = undefined;

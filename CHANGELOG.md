@@ -5083,3 +5083,6 @@ Landed early, as the part needed before Phase 2:
   not drawn, and where the schematic and the board disagree.
   Every project carries them, and nothing showed them after the
   import page. `kicad_get_project` returns them as `importNotes`.
+- The KiCad Viewer's schematic and board zoom under a pinch, about
+  the point between the two fingers. Two fingers only panned, and
+  a phone could zoom with the buttons alone.

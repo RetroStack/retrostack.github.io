@@ -101,11 +101,12 @@ shows once, read from the bundle's `import-report.json`.
 both views: coloured like the scope channel for captures, white for notes.
 Select the net or part to read them.
 
-### Mouse and keyboard
+### Mouse, touch and keyboard
 
 | Input | Action |
 | --- | --- |
 | Wheel | Zoom at the pointer; the picture sharpens once the wheel rests |
+| Pinch | Zoom about the point between two fingers, and pan as they move together |
 | Zoom in and Zoom out buttons (lower right of each view) | Zoom in or out at the centre |
 | Drag | Pan |
 | Click, Shift+click, Ctrl/Cmd+click | Select, add, add or remove |
