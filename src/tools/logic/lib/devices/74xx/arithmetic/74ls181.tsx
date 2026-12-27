@@ -25,7 +25,7 @@
  * M = Mode (0=arithmetic, 1=logic)
  * Cn = Carry in (active-low)
  * Cn+4 = Carry out (active-low)
- * P, G = Carry propagate/generate (for look-ahead carry)
+ * P, G = Carry propagate/generate for look-ahead carry (active-low), for the function chosen
  * A=B = Comparator output (high when A equals B in subtract mode)
  */
 
@@ -33,6 +33,7 @@ import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
 import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
 import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
+import { groupCarry } from "@/tools/logic/lib/devices/shared/group-carry";
 
 const PIN_TABLE: DipPinTable = {
   pinCount: 24,
@@ -141,11 +142,23 @@ export const IC_74LS181_DEFINITION = defineDipDevice({
       cout = result > 0xF ? 1 : 0;
     }
 
-    // Calculate P (propagate) and G (generate) for look-ahead carry
-    // P = NOT (A3 OR B3) AND NOT (A2 OR B2) AND NOT (A1 OR B1) AND NOT (A0 OR B0) when M=0
-    // G = complex function for carry generation
-    const p = ((~a | ~b) & 0xF) === 0xF;
-    const g = false; // Simplified - actual G is more complex
+    // P and G for look-ahead carry, from the two terms the chip makes of each
+    // bit for the function chosen, which are what its adder adds:
+    //   one bit generates where  NOT (A + B.S0 + NOT B.S1)
+    //   and passes a carry where NOT (A.B.S3 + A.NOT B.S2)
+    // as the pins see it: with data read as it is here those are a carry
+    // that cannot happen and one that is not made, the carries being low for
+    // true, and a 74LS182 works from the pins either way. The mode does not
+    // come into them.
+    // G was never driven low, and P came from A AND B whatever the function:
+    // a look-ahead unit fed by them worked out wrong carries.
+    const all = (on: number) => (on ? 0xF : 0);
+    const nb = ~b & 0xF;
+    const generates = ~(a | (b & all(s & 1)) | (nb & all(s & 2))) & 0xF;
+    const propagates = ~((a & b & all(s & 8)) | (a & nb & all(s & 4))) & 0xF;
+    const group = groupCarry(generates, propagates);
+    const p = group.propagate;
+    const g = group.generate;
 
     // A=B output is high when all F outputs are high (result is 0xF)
     const aeb = f === 0xF;
@@ -169,6 +182,10 @@ export const IC_74LS181_DEFINITION = defineDipDevice({
 
   testCases: {
     truthTable: [
+      // P and G, for the look-ahead unit: low when asserted, and the carry out is high where G is low, or P is and the carry in is high.
+      { description: "A plus B, 15 + 0: the carry out is the carry in (P low, G high)", inputs: { M: false, S0: true, S1: false, S2: false, S3: true, A0: true, A1: true, A2: true, A3: true, B0: false, B1: false, B2: false, B3: false, Cn: true }, expectedOutputs: { P: false, G: true, Cn4: true } },
+      { description: "A plus B, 0 + 0: no carry whatever comes in (G low)", inputs: { M: false, S0: true, S1: false, S2: false, S3: true, A0: false, A1: false, A2: false, A3: false, B0: false, B1: false, B2: false, B3: false, Cn: false }, expectedOutputs: { G: false, Cn4: true } },
+      { description: "A plus B, 15 + 15: a carry whatever comes in (P and G high)", inputs: { M: false, S0: true, S1: false, S2: false, S3: true, A0: true, A1: true, A2: true, A3: true, B0: true, B1: true, B2: true, B3: true, Cn: true }, expectedOutputs: { P: true, G: true, Cn4: false } },
       // A=B is an open-collector output: it lets go when F is all ones and pulls low otherwise.
       { description: "A=B lets go when F is 1111 (A minus B minus 1, with A = B)", inputs: { M: false, S0: false, S1: true, S2: true, S3: false, A0: true, A1: false, A2: true, A3: false, B0: true, B1: false, B2: true, B3: false, Cn: true }, expectedOutputs: { F0: true, F1: true, F2: true, F3: true, AEB: null } },
       { description: "A=B pulls low when F is not 1111 (A minus B minus 1, with A = 5 and B = 3)", inputs: { M: false, S0: false, S1: true, S2: true, S3: false, A0: true, A1: false, A2: true, A3: false, B0: true, B1: true, B2: false, B3: false, Cn: true }, expectedOutputs: { F0: true, F1: false, F2: false, F3: false, AEB: false } },

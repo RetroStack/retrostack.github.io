@@ -34,6 +34,7 @@ import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
 import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
 import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
+import { aluGroupCarry } from "@/tools/logic/lib/devices/shared/group-carry";
 
 const PIN_TABLE: DipPinTable = {
   pinCount: 20,
@@ -144,8 +145,10 @@ export const IC_74LS382_DEFINITION = defineDipDevice({
         f = 0;
     }
 
-    // Generate for carry lookahead (simplified)
-    const g = false;
+    // Generate for carry look-ahead: low when the two words the function
+    // adds make a carry of themselves, and high where nothing is added. It
+    // was held low, which is a carry generated always.
+    const g = !(aluGroupCarry(s, a, b)?.generate ?? false);
 
     return [{
       ticks: 0,
@@ -163,6 +166,11 @@ export const IC_74LS382_DEFINITION = defineDipDevice({
 
   testCases: {
     truthTable: [
+      // G, for a look-ahead unit: low when asserted.
+      { description: "S=011: 15 + 0 makes no carry of itself (G high)", inputs: { S2: false, S1: true, S0: true, A0: true, A1: true, A2: true, A3: true, B0: false, B1: false, B2: false, B3: false, CN: false }, expectedOutputs: { G: true, CN4: false } },
+      { description: "S=011: 8 + 8 makes a carry of itself (G low)", inputs: { S2: false, S1: true, S0: true, A0: false, A1: false, A2: false, A3: true, B0: false, B1: false, B2: false, B3: true, CN: false }, expectedOutputs: { G: false, CN4: true } },
+      { description: "S=010: 5 - 3 borrows nothing whatever comes in (G low)", inputs: { S2: false, S1: true, S0: false, A0: true, A1: false, A2: true, A3: false, B0: true, B1: true, B2: false, B3: false, CN: false }, expectedOutputs: { G: false, CN4: true } },
+      { description: "S=000: clear adds nothing, and asserts nothing", inputs: { S2: false, S1: false, S0: false, A0: true, A1: true, A2: true, A3: true, B0: true, B1: true, B2: true, B3: true, CN: true }, expectedOutputs: { G: true } },
       // S=0: Clear (F=0)
       { description: "S=000: Clear outputs 0", inputs: { S2: false, S1: false, S0: false, A0: true, A1: true, B0: true, B1: true, CN: false }, expectedOutputs: { F0: false, F1: false, F2: false, F3: false, OVR: false } },
       // S=7: Preset (F=1111)

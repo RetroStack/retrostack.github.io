@@ -5349,3 +5349,12 @@ Landed early, as the part needed before Phase 2:
   flip-flop had the complement only, so its true output could not
   be wired. Every other pin is where it was, and saved circuits
   open as before.
+- The Logic Simulator's ALUs drive their look-ahead outputs. The
+  74LS181's G never went low and its P came from A AND B whatever
+  the function; the 74LS381's and 74LS382's G was held low, and the
+  381's P was high for propagate. Each is now the group generate
+  and propagate of what the chosen function adds, low when
+  asserted, so the carry out is G, or P with the carry in. F and
+  the carry out are as they were. The 74LS182's own carry pins are
+  not changed here: they still read and drive the other way up
+  from the chip, so a look-ahead adder needs an inverter on each.
