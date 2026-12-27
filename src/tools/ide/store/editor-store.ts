@@ -70,6 +70,13 @@ interface EditorState {
    * own program, which is what every way of loading something else makes it.
    */
   projectFile: ProjectFileRef | null;
+  /**
+   * How many times another program has been put in the assembly buffer: by a
+   * machine, an example, a file, a link or a project. Typing does not count.
+   * What belongs to the program in the buffer, such as the file in Files it
+   * was opened from, belongs to it only while this stays as it was.
+   */
+  sourcesReplaced: number;
   loadAddress: string;
 
   /**
@@ -250,7 +257,20 @@ function loadExampleInto(
     });
 }
 
-export const useEditorStore = create<EditorState>((set, get) => ({
+type Write = (write: Partial<EditorState> | ((s: EditorState) => Partial<EditorState>)) => void;
+
+/**
+ * Every write of the assembly buffer but typing puts another program in it,
+ * and is counted here, in the one place they all pass. A way of replacing the
+ * buffer added later is counted without being told to.
+ */
+const countingReplacements =
+  (put: Write, get: () => EditorState): Write =>
+  (write) =>
+    put(typeof write !== "function" && "source" in write ? { ...write, sourcesReplaced: get().sourcesReplaced + 1 } : write);
+
+/** The store's state and actions. `set` counts a replaced program; `put` is the store's own write, for typing. */
+const editorState = (set: Write, put: Write, get: () => EditorState): EditorState => ({
   source: WELCOME_SOURCE,
   cpu: "z80",
   programFormat: "bin",
@@ -263,6 +283,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   dirty: false,
   fileName: null,
   projectFile: null,
+  sourcesReplaced: 0,
   loadAddress: "0x4000",
 
   hydrated: false,
@@ -472,7 +493,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   // --- Assembly actions ---------------------------------------------------
 
   /** The only setter that marks the buffer dirty. Its sole caller is the editor's onChange. */
-  setSource: (source) => set({ source, dirty: true }),
+  // Typing: the program is the one that was there, edited. Not counted as another.
+  setSource: (source) => put({ source, dirty: true }),
   setSyntaxVariant: (variant) => set({ syntaxVariant: variant }),
   setMachineId: (id) => set({ machineId: id, basicDialect: null }),
 
@@ -518,4 +540,6 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set({ basicCompileResult: result, basicErrors: result.errors }),
   appendBasicLog: (msg) => set((s) => ({ basicLog: [...s.basicLog.slice(-999), msg] })),
   clearBasicLog: () => set({ basicLog: [] }),
-}));
+});
+
+export const useEditorStore = create<EditorState>((put, get) => editorState(countingReplacements(put, get), put, get));
