@@ -230,6 +230,8 @@ export class ViewController<T> {
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.renderer = new CanvasRenderer(canvas);
+    // A picture is decoded after the sheet is first painted: paint again with it.
+    this.renderer.onImage = () => this.requestDraw();
     const observer = new ResizeObserver(() => this.resize());
     observer.observe(canvas);
     this.cleanups.push(() => observer.disconnect());

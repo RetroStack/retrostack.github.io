@@ -2,7 +2,8 @@ import type { Bounds } from "@/tools/schematics/lib/kicad/common/geometry";
 import type { Rgba, Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { deviceTransform, pictureTransform, type Camera } from "@/tools/schematics/lib/render/core/camera";
 import { toCss } from "@/tools/schematics/lib/render/core/color";
-import { tracePath, type DisplayBatch, type DisplayList } from "@/tools/schematics/lib/render/core/displayList";
+import { tracePath, type DisplayBatch, type DisplayImage, type DisplayList } from "@/tools/schematics/lib/render/core/displayList";
+import { base64ToBytes } from "@/core/lib/encoding/base64";
 import { planFrame, type RenderPolicy } from "@/tools/schematics/lib/render/core/frame";
 
 /**
@@ -15,10 +16,21 @@ export type Overlay = { kind: "box"; bounds: Bounds; stroke: Rgba; fill: Rgba; l
 const OVERLAY_LINE_PX = 2;
 const MARKER_RADIUS_PX = 5;
 const MARKER_LINE_PX = 1.5;
+/** The outline of a picture that is not decoded yet, or cannot be: where it lies is still seen. */
+const PICTURE_OUTLINE: Rgba = [128, 128, 128, 1];
+
+/** A picture's base64 PNG as something a canvas draws. */
+async function decodePicture(data: string): Promise<CanvasImageSource> {
+  return createImageBitmap(new Blob([new Uint8Array(base64ToBytes(data))], { type: "image/png" }));
+}
 
 /** Paints display lists onto a canvas; Path2D objects are built once per batch. */
 export class CanvasRenderer {
   private readonly paths = new WeakMap<DisplayBatch, Path2D>();
+  /** Each picture decoded, or on its way ("pending"), or not a picture a canvas can draw ("failed"). */
+  private readonly pictures = new WeakMap<DisplayImage, CanvasImageSource | "pending" | "failed">();
+  /** Called when a picture has been decoded: what is on the canvas has only its outline. */
+  onImage: (() => void) | undefined;
   private dpr = 1;
   /** A copy of a full picture and the camera it was drawn with, shown moved and scaled by `preview`. */
   private held: { copy: HTMLCanvasElement; camera: Camera } | undefined;
@@ -28,6 +40,7 @@ export class CanvasRenderer {
     private readonly canvas: HTMLCanvasElement,
     private readonly createPath: () => Path2D = () => new Path2D(),
     private readonly createCanvas: () => HTMLCanvasElement = () => document.createElement("canvas"),
+    private readonly decode: (data: string) => Promise<CanvasImageSource> = decodePicture,
   ) {}
 
   /** Keeps what the canvas shows, a full picture drawn with `camera`, for `preview`. */
@@ -73,6 +86,18 @@ export class CanvasRenderer {
     ctx.setTransform(...deviceTransform(camera, this.dpr));
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
+    // The sheet's pictures lie under everything drawn.
+    for (const image of list.images ?? []) {
+      const { minX, minY, maxX, maxY } = image.bounds;
+      const picture = this.pictureFor(image);
+      if (typeof picture !== "string") {
+        ctx.drawImage(picture, minX, minY, maxX - minX, maxY - minY);
+      } else {
+        ctx.strokeStyle = toCss(PICTURE_OUTLINE);
+        ctx.lineWidth = 1 / camera.scale;
+        ctx.strokeRect(minX, minY, maxX - minX, maxY - minY);
+      }
+    }
     for (const op of planFrame(list, camera, this.dpr, policy, highlight)) {
       const path = this.pathFor(op.batch);
       if (op.mode === "fill") {
@@ -102,6 +127,24 @@ export class CanvasRenderer {
         ctx.stroke(marker);
       }
     }
+  }
+
+  /** A picture as the canvas draws it; decoding starts the first time it is asked for. */
+  private pictureFor(image: DisplayImage): CanvasImageSource | "pending" | "failed" {
+    const known = this.pictures.get(image);
+    if (known) return known;
+    this.pictures.set(image, "pending");
+    // A decode that throws at once is a failed one too.
+    Promise.resolve()
+      .then(() => this.decode(image.data))
+      .then(
+        (picture) => {
+          this.pictures.set(image, picture);
+          this.onImage?.();
+        },
+        () => this.pictures.set(image, "failed"),
+      );
+    return "pending";
   }
 
   private pathFor(batch: DisplayBatch): Path2D {

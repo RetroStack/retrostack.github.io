@@ -37,9 +37,19 @@ export interface DisplayBatch {
   tiles?: DisplayBatch[];
 }
 
+/** A picture of the sheet, drawn under everything else. */
+export interface DisplayImage {
+  /** Base64 PNG, as the file carries it. */
+  data: string;
+  /** Where it lies, in millimetres. */
+  bounds: Bounds;
+}
+
 export interface DisplayList {
   /** Batches per layer in the order they were first used. */
   layers: Map<string, DisplayBatch[]>;
+  /** The sheet's pictures; absent when it has none. */
+  images?: DisplayImage[];
   bounds?: Bounds;
 }
 
@@ -84,6 +94,7 @@ export class DisplayListBuilder {
   /** Each batch's tile parts, by tile. */
   private readonly parts = new Map<DisplayBatch, Map<string, DisplayBatch>>();
   private bounds: Bounds | undefined;
+  private readonly images: DisplayImage[] = [];
   /** Painters add runs of shapes with one style object: skip the key lookup for those, and keep each run in one tile. */
   private last: { style: BatchStyle; mode: DisplayBatch["mode"]; width: number; batch: DisplayBatch; part: DisplayBatch | undefined } | undefined;
 
@@ -101,9 +112,16 @@ export class DisplayListBuilder {
     this.add(style, "fill", 0, shape);
   }
 
+  /** A picture, at `bounds`. */
+  image(data: string, bounds: Bounds): void {
+    this.images.push({ data, bounds: { ...bounds } });
+    if (this.bounds) grow(this.bounds, bounds, 0);
+    else this.bounds = { ...bounds };
+  }
+
   build(): DisplayList {
     for (const [batch, parts] of this.parts) if (parts.size > 1) batch.tiles = [...parts.values()];
-    return { layers: this.layers, bounds: this.bounds };
+    return { layers: this.layers, ...(this.images.length > 0 && { images: this.images }), bounds: this.bounds };
   }
 
   private add(style: BatchStyle, mode: DisplayBatch["mode"], width: number, shape: Shape): void {

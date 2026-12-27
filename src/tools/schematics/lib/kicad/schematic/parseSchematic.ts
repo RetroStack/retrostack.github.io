@@ -1,3 +1,4 @@
+import { pngHeader } from "@/tools/schematics/lib/kicad/common/pngHeader";
 import { parseColor, parseEffects, parsePaper, parsePts, parseStroke, parseTitleBlock, parseUuid, parseXY, parseFill } from "@/tools/schematics/lib/kicad/common/parseCommon";
 import { parseLibSymbols } from "@/tools/schematics/lib/kicad/schematic/parseLibSymbols";
 import { parseSchShape, parseSchTable, parseSchText, parseSchTextBox } from "@/tools/schematics/lib/kicad/schematic/parseSchShapes";
@@ -271,7 +272,9 @@ export function parseSchematic(text: string, file: string): SchematicFile {
       case "image": {
         const at = parseXY(node.child("at"));
         const data = node.child("data")?.atoms().map(String).join("") ?? "";
-        if (at && data) result.images.push({ uuid: parseUuid(node), at, scale: node.childNum("scale") ?? 1, data });
+        // A picture with no place, or whose data is no PNG with a size, cannot be drawn: the report says so.
+        if (at && data && pngHeader(data)) result.images.push({ uuid: parseUuid(node), at, scale: node.childNum("scale") ?? 1, data });
+        else skip("image");
         break;
       }
       case "sheet": {

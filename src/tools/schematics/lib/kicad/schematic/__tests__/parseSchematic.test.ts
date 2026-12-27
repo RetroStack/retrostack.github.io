@@ -1,4 +1,5 @@
 /** @jest-environment node */
+import { pngBase64 } from "@/tools/schematics/testing/pngFixture";
 import { parseSchematic } from "@/tools/schematics/lib/kicad/schematic/parseSchematic";
 
 const ROOT = "701a2cc1-ff66-476a-8e0a-77db17580c7f";
@@ -185,5 +186,28 @@ describe("tables", () => {
       ["left", "top"],
       ["left", "top"],
     ]);
+  });
+});
+
+/*
+ * A picture was read and kept and never drawn, and since its token was one
+ * the parser knows, the import report did not say so either.
+ */
+describe("an embedded picture", () => {
+  const sheet = (image: string) => parseSchematic(`(kicad_sch (version 20231120) (generator "eeschema") (paper "A4") ${image})`, "t.kicad_sch");
+  const png = pngBase64({ width: 300, height: 150 });
+
+  it("is kept with its place and scale, and is not among what was skipped", () => {
+    const parsed = sheet(`(image (at 100 50) (scale 2) (uuid "i1") (data "${png.slice(0, 40)}" "${png.slice(40)}"))`);
+
+    expect(parsed.images).toEqual([{ uuid: "i1", at: [100, 50], scale: 2, data: png }]);
+    expect(parsed.skipped).toEqual({});
+  });
+
+  it("is counted as skipped where it is no PNG, has no data or no place: it cannot be drawn", () => {
+    const parsed = sheet(`(image (at 10 10) (data "bm90IGEgcGljdHVyZSBhdCBhbGwsIG9ubHkgc29tZSB3b3Jkcw==")) (image (at 20 20)) (image (data "${png}"))`);
+
+    expect(parsed.images).toEqual([]);
+    expect(parsed.skipped).toEqual({ image: 3 });
   });
 });

@@ -27,7 +27,7 @@ function fakeCanvas() {
     strokeRect: (...args: number[]) => calls.push(`strokeRect(${args.join(",")})`),
     fill: (path: { id: number }, rule: string) => calls.push(`fill(path${path.id},${rule})`),
     stroke: (path: { id: number }) => calls.push(`stroke(path${path.id})`),
-    drawImage: (image: { id?: string }, x: number, y: number) => calls.push(`drawImage(${image.id},${x},${y})`),
+    drawImage: (image: { id?: string }, ...at: number[]) => calls.push(`drawImage(${image.id},${at.join(",")})`),
   };
   const canvas = { width: 0, height: 0, getContext: () => ctx } as unknown as HTMLCanvasElement;
   let paths = 0;
@@ -133,5 +133,77 @@ describe("CanvasRenderer", () => {
       "fill(path1,undefined)",
       "stroke(path1)",
     ]);
+  });
+
+  /*
+   * A schematic's embedded pictures were read and never drawn. They lie
+   * under everything else, at the place and size the painter gives them.
+   */
+  describe("an embedded picture", () => {
+    /** Past every step of a decode: a task of its own, after the promises have run. */
+    const decoded = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const withImage = () => {
+      const builder = new DisplayListBuilder();
+      builder.stroke({ layer: "wire", role: "wire" }, 0.15, { kind: "polyline", points: [[0, 0], [10, 0]] });
+      builder.image("AAAA", { minX: 2, minY: 3, maxX: 12, maxY: 8 });
+      return builder.build();
+    };
+
+    it("is drawn at its bounds once it is decoded, under the wiring, and the view is asked to paint again", async () => {
+      const { canvas, calls, createPath } = fakeCanvas();
+      const decode = jest.fn(async (data: string) => ({ id: `bitmap:${data}` }) as unknown as CanvasImageSource);
+      const renderer = new CanvasRenderer(canvas, createPath, undefined, decode);
+      const onImage = jest.fn();
+      renderer.onImage = onImage;
+      const list = withImage();
+
+      // The first picture of the sheet: the picture is not ready, and its outline marks where it lies.
+      renderer.render(list, CAMERA, POLICY, new Set());
+      expect(calls).toContain("strokeRect(2,3,10,5)");
+      expect(calls.some((call) => call.startsWith("drawImage"))).toBe(false);
+      expect(onImage).not.toHaveBeenCalled();
+
+      await decoded();
+      expect(onImage).toHaveBeenCalledTimes(1);
+
+      calls.length = 0;
+      renderer.render(list, CAMERA, POLICY, new Set());
+      expect(calls).toContain("drawImage(bitmap:AAAA,2,3,10,5)");
+      expect(calls).not.toContain("strokeRect(2,3,10,5)");
+      // Under the wiring: the picture goes down before the first path is stroked.
+      expect(calls.indexOf("drawImage(bitmap:AAAA,2,3,10,5)")).toBeLessThan(calls.findIndex((call) => call.startsWith("stroke(")));
+      // Decoded once, however often the sheet is painted.
+      renderer.render(list, { ...CAMERA, scale: 20 }, POLICY, new Set());
+      expect(decode).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps its outline where it cannot be decoded, and asks for no repaint", async () => {
+      const { canvas, calls, createPath } = fakeCanvas();
+      const renderer = new CanvasRenderer(canvas, createPath, undefined, async () => Promise.reject(new Error("not a picture")));
+      const onImage = jest.fn();
+      renderer.onImage = onImage;
+      const list = withImage();
+
+      renderer.render(list, CAMERA, POLICY, new Set());
+      await decoded();
+      calls.length = 0;
+      renderer.render(list, CAMERA, POLICY, new Set());
+
+      expect(calls).toContain("strokeRect(2,3,10,5)");
+      expect(calls.some((call) => call.startsWith("drawImage"))).toBe(false);
+      expect(onImage).not.toHaveBeenCalled();
+    });
+
+    it("draws a sheet with no picture exactly as before", () => {
+      const { canvas, calls, createPath } = fakeCanvas();
+      const decode = jest.fn();
+      const builder = new DisplayListBuilder();
+      builder.stroke({ layer: "wire", role: "wire" }, 0.15, { kind: "polyline", points: [[0, 0], [10, 0]] });
+
+      new CanvasRenderer(canvas, createPath, undefined, decode).render(builder.build(), CAMERA, POLICY, new Set());
+
+      expect(decode).not.toHaveBeenCalled();
+      expect(calls.some((call) => call.startsWith("strokeRect") || call.startsWith("drawImage"))).toBe(false);
+    });
   });
 });

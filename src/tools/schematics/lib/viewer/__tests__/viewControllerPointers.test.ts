@@ -52,7 +52,8 @@ beforeAll(() => {
 
 beforeEach(() => {
   frames = [];
-  for (const recorded of Object.values(mockRenderer)) recorded.mockClear();
+  // The recorders' calls; the controller also hangs a callback of its own on the renderer.
+  jest.clearAllMocks();
 });
 
 const SCENE = {

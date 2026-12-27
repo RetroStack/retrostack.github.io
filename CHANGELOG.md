@@ -5086,3 +5086,7 @@ Landed early, as the part needed before Phase 2:
 - The KiCad Viewer's schematic and board zoom under a pinch, about
   the point between the two fingers. Two fingers only panned, and
   a phone could zoom with the buttons alone.
+- The KiCad Viewer draws a schematic's embedded pictures, under
+  the wiring, at the size KiCad gives them. They were read from
+  the file and never drawn, and the import report did not say so.
+  A picture that is no PNG is now in the report as not drawn.

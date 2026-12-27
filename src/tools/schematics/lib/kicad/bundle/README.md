@@ -47,7 +47,7 @@ The TypeScript types in `bundleFormat.ts` (next to this file) define each file e
 
 `lib-symbols.json` holds `symbols`: library symbols by id. Identical copies from different sheets are stored once under the symbol's own name. Differing versions of the same name get `~2`, `~3` and so on.
 
-Each `sheets/<slug>.json` is one parsed schematic file: placed symbols with their per-instance references and units, wires, buses, bus entries, junctions, no-connects, labels, texts, text boxes, tables (cells row by row with their spans, and which border and separator lines to draw), shapes, images, sheet symbols, paper and title block. Its `libSymbols` maps the file's own symbol keys to ids in `lib-symbols.json`. `skipped` counts tokens the parser did not import.
+Each `sheets/<slug>.json` is one parsed schematic file: placed symbols with their per-instance references and units, wires, buses, bus entries, junctions, no-connects, labels, texts, text boxes, tables (cells row by row with their spans, and which border and separator lines to draw), shapes, images (each a base64 PNG with its place and scale), sheet symbols, paper and title block. Its `libSymbols` maps the file's own symbol keys to ids in `lib-symbols.json`. `skipped` counts tokens the parser did not import, and an image that is no PNG with a size, which cannot be drawn.
 
 ## netlist.json
 

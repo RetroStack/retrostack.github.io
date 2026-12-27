@@ -54,6 +54,10 @@ below. Below the `lg` breakpoint they stack.
 - Drag the separators to resize.
 - On the board, text too small to read at the current zoom appears as you zoom
   in: pad numbers, net names, silkscreen and fab text.
+- A schematic's embedded pictures are drawn under the wiring, at the size KiCad
+  gives them: the PNG's own resolution, or 300 pixels per inch, times the
+  picture's scale. A picture shows as an outline until it is decoded, and stays
+  one where the browser cannot decode it.
 
 **Selecting.**
 - A click on a pin, wire, label, junction, pad, via, track or zone selects its
