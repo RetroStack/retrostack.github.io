@@ -244,6 +244,48 @@ export function getOLMCDisplayInfos(
 }
 
 /**
+ * Where a macrocell's block is drawn and where its parts sit in it: the block
+ * itself, its register and its output buffer, and the two points a wire from
+ * a pin ends on, the register's clock input and the buffer's enable.
+ *
+ * The block draws itself from these, and the package wires to them.
+ */
+export function olmcBlockGeometry(layout: ChipInternalsLayout, olmc: Pick<OLMCDisplayInfo, 'startRow' | 'numProductTerms'>) {
+  const x = layout.olmcAreaX;
+  const width = layout.olmcBlockWidth;
+  // Centred on the macrocell's rows, where its OR gate's output is.
+  const startY = layout.andArrayY + olmc.startRow * layout.cellHeight;
+  const endY = layout.andArrayY + (olmc.startRow + olmc.numProductTerms) * layout.cellHeight;
+  const centerY = (startY + endY) / 2;
+  // As tall as its rows, capped for readability.
+  const height = Math.min(olmc.numProductTerms * layout.cellHeight - 4, 50);
+  const y = centerY - height / 2;
+  const ffX = x + 55;
+  const ffWidth = 35;
+  const ffHeight = Math.min(30, height * 0.7);
+  const bufferX = x + 105;
+  const bufferWidth = 20;
+  const bufferHeight = Math.min(20, height * 0.5);
+  return {
+    x,
+    y,
+    width,
+    height,
+    centerY,
+    ffX,
+    ffWidth,
+    ffHeight,
+    bufferX,
+    bufferWidth,
+    bufferHeight,
+    /** The point of the register's clock mark, on its left edge. */
+    clock: { x: ffX, y: centerY - ffHeight / 2 + ffHeight * 0.85 },
+    /** The top of the buffer's EN input. */
+    enable: { x: bufferX + bufferWidth / 2, y: centerY - bufferHeight / 2 - 8 },
+  };
+}
+
+/**
  * The device's terms that are no output's, with their rows: the GAL22V10's AR
  * and SP. They have a row each, outside every macrocell's rows, so nothing
  * that goes through the macrocells meets them.

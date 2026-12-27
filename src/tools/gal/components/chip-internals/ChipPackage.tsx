@@ -17,6 +17,7 @@ import type {
   OLMCDisplayInfo,
   DetailLevel,
 } from '@/tools/gal/lib/chip-internals/chipInternalsTypes';
+import { olmcBlockGeometry } from '@/tools/gal/lib/chip-internals/layoutCalculator';
 import { PIN_COLORS } from '@/tools/gal/lib/pinColors';
 
 interface ChipPackageProps {
@@ -203,7 +204,7 @@ export const ChipPackage = memo(function ChipPackage({
       const targetX = andArrayX + inputCol.trueColumn * layout.cellWidth + layout.cellWidth / 2;
 
       return (
-        <g key={`left-conn-${pinNum}`}>
+        <g key={`left-conn-${pinNum}`} data-input-wire={pinNum}>
           {/* Horizontal line from pin to buffer area */}
           <line
             x1={leftPinX + pinWidth}
@@ -239,6 +240,126 @@ export const ChipPackage = memo(function ChipPackage({
         </g>
       );
     });
+  };
+
+  /** The lanes under the array, below the one the feedback paths use. */
+  const arrayBottom = andArrayY + andArrayHeight;
+  const rightInputLaneY = arrayBottom + 22;
+  const clockLaneY = arrayBottom + 29;
+
+  /**
+   * Render connections from the right side's input pins to their columns: a
+   * pin that is only an input, and a macrocell's pin used as one. They enter
+   * the array from below, as the feedback paths do, in a lane of their own.
+   */
+  const renderRightInputConnections = () => {
+    if (detailLevel === 'low') return null;
+
+    return Array.from({ length: halfPins }).map((_, i) => {
+      const pinNum = layout.numPins - i;
+      const pin = getPin(pinNum);
+      if (!pin || pin.type !== 'INPUT') return null;
+      const inputCol = inputColumns.find(ic => ic.pinNumber === pinNum);
+      if (!inputCol) return null;
+
+      const pinY = getPinY(i);
+      const color = PIN_COLORS[pin.type];
+      const targetX = andArrayX + inputCol.trueColumn * layout.cellWidth + layout.cellWidth / 2;
+      // Down the inside of the package's right edge, clear of the macrocell blocks.
+      const laneX = rightPinX - 6;
+
+      return (
+        <g key={`right-in-${pinNum}`} data-input-wire={pinNum}>
+          {/* Buffer symbol, pointing into the package */}
+          <path
+            d={`M ${rightPinX - 1} ${pinY - 4} L ${laneX} ${pinY} L ${rightPinX - 1} ${pinY + 4} Z`}
+            fill="none"
+            stroke={color}
+            strokeWidth={0.8}
+          />
+          <path
+            data-into-array
+            d={`M ${laneX} ${pinY}
+                L ${laneX} ${rightInputLaneY}
+                L ${targetX} ${rightInputLaneY}
+                L ${targetX} ${arrayBottom}`}
+            fill="none"
+            stroke={color}
+            strokeWidth={0.5}
+            strokeOpacity={0.4}
+          />
+        </g>
+      );
+    });
+  };
+
+  /** The macrocells that hold a register. */
+  const registered = olmcDisplayInfos.filter((olmc) => olmc.config.pinType === 'REGOUT');
+
+  /**
+   * Render the clock: from pin 1 to every register's clock input, where pin 1
+   * is the clock. That is registered mode on a GAL16V8 or GAL20V8, and a
+   * GAL22V10. A GAL20RA10 clocks each register from a term of its own, and
+   * its pin 1 is the preload.
+   */
+  const renderClock = () => {
+    if (detailLevel === 'low' || galType === 'GAL20RA10' || registered.length === 0) return null;
+    if (getPin(1)?.type !== 'CLOCK') return null;
+
+    const color = PIN_COLORS.CLOCK;
+    const pinY = getPinY(0);
+    // Down the inside of the package's left edge, along the bottom, and up a rail beside the blocks.
+    const leftLaneX = leftPinX + pinWidth + 4;
+    const railX = olmcAreaX - 4;
+    const topTap = Math.min(...registered.map((olmc) => olmcBlockGeometry(layout, olmc).clock.y));
+
+    return (
+      <g key="clock">
+        <path
+          d={`M ${leftPinX + pinWidth} ${pinY}
+              L ${leftLaneX} ${pinY}
+              L ${leftLaneX} ${clockLaneY}
+              L ${railX} ${clockLaneY}
+              L ${railX} ${topTap}`}
+          fill="none"
+          stroke={color}
+          strokeWidth={0.8}
+          strokeOpacity={0.7}
+        />
+        {registered.map((olmc) => {
+          const { clock } = olmcBlockGeometry(layout, olmc);
+          return <line key={olmc.pinNumber} data-clock-tap={olmc.pinNumber} x1={railX} y1={clock.y} x2={clock.x} y2={clock.y} stroke={color} strokeWidth={0.8} strokeOpacity={0.7} />;
+        })}
+      </g>
+    );
+  };
+
+  /**
+   * Render the output enable: from the /OE pin to the buffer of every
+   * registered output, which is what that pin enables in registered mode.
+   * The other outputs' enables are terms, and so are all of a GAL22V10's.
+   */
+  const renderOutputEnable = () => {
+    if (detailLevel === 'low' || registered.length === 0) return null;
+    if (galType !== 'GAL16V8' && galType !== 'GAL20V8') return null;
+    const oePin = pinInfo.find((pin) => pin.type === 'OE');
+    if (!oePin) return null;
+
+    const color = PIN_COLORS.OE;
+    const pinY = getPinY(layout.numPins - oePin.number);
+    // Up a rail between the blocks and the right side's pins.
+    const railX = olmcAreaX + olmcBlockWidth + 5;
+    const topTap = Math.min(...registered.map((olmc) => olmcBlockGeometry(layout, olmc).enable.y));
+
+    return (
+      <g key="output-enable">
+        <path d={`M ${rightPinX} ${pinY} L ${railX} ${pinY} L ${railX} ${topTap}`} fill="none" stroke={color} strokeWidth={0.8} strokeOpacity={0.7} />
+        {registered.map((olmc) => {
+          const { enable } = olmcBlockGeometry(layout, olmc);
+          return <line key={olmc.pinNumber} data-enable-tap={olmc.pinNumber} x1={railX} y1={enable.y} x2={enable.x} y2={enable.y} stroke={color} strokeWidth={0.8} strokeOpacity={0.7} />;
+        })}
+      </g>
+    );
   };
 
   /**
@@ -329,6 +450,11 @@ export const ChipPackage = memo(function ChipPackage({
 
       {/* Left pin connections */}
       {renderLeftPinConnections()}
+
+      {/* The right side's inputs, the clock and the output enable */}
+      {renderRightInputConnections()}
+      {renderClock()}
+      {renderOutputEnable()}
 
       {/* Right pin connections */}
       {renderRightPinConnections()}

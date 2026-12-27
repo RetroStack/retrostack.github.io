@@ -5198,3 +5198,9 @@ Landed early, as the part needed before Phase 2:
   links at the middle zoom. `gal_get_output` counts 132 rows where
   it counted 130, and gives the two terms with their equations
   under the roles AR and SP.
+- The Internals view wires the pins it left hanging. An input on
+  the package's right side, a macrocell's pin used as one among
+  them, runs to its columns in the array. Pin 1 clocks each
+  register in registered mode and on a GAL22V10, and the /OE pin
+  runs to the buffer of each registered output in registered
+  mode, which now shows its EN input.

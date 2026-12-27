@@ -345,6 +345,8 @@ export function ChipInternalsViewer({
                 olmcInfo={olmcInfo}
                 onHover={handleFuseHover}
                 detailLevel={detailLevel}
+                // In registered mode the /OE pin enables the registered outputs: the package wires it to their EN.
+                enabledByPin={mode === 'MODE3' && olmcInfo.config.pinType === 'REGOUT'}
               />
             ))}
           </g>

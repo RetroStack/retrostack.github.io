@@ -14,6 +14,7 @@
  */
 
 import { memo, useCallback } from 'react';
+import { olmcBlockGeometry } from '@/tools/gal/lib/chip-internals/layoutCalculator';
 import type {
   ChipInternalsLayout,
   OLMCDisplayInfo,
@@ -26,6 +27,8 @@ interface OLMCBlockProps {
   olmcInfo: OLMCDisplayInfo;
   onHover: (target: HoverTarget) => void;
   detailLevel: DetailLevel;
+  /** Whether the device's /OE pin enables this output: a registered output in registered mode. Its buffer then shows its EN input. */
+  enabledByPin?: boolean;
 }
 
 /**
@@ -215,20 +218,10 @@ export const OLMCBlock = memo(function OLMCBlock({
   olmcInfo,
   onHover,
   detailLevel,
+  enabledByPin = false,
 }: OLMCBlockProps) {
-  // Position OLMC at the center of its product term rows (aligned with OR gate output)
-  const x = layout.olmcAreaX;
-  const width = layout.olmcBlockWidth;
-
-  // Calculate Y position based on product term rows
-  const startY = layout.andArrayY + olmcInfo.startRow * layout.cellHeight;
-  const endY = layout.andArrayY + (olmcInfo.startRow + olmcInfo.numProductTerms) * layout.cellHeight;
-  const centerY = (startY + endY) / 2;
-
-  // OLMC height is based on its product term span, capped for readability
-  const rowSpan = olmcInfo.numProductTerms * layout.cellHeight;
-  const height = Math.min(rowSpan - 4, 50); // Cap at 50px for readability
-  const y = centerY - height / 2;
+  // Where the block and its parts sit: shared with the package, which wires to them.
+  const { x, y, width, height, centerY, ffX, ffWidth, ffHeight, bufferX, bufferWidth, bufferHeight } = olmcBlockGeometry(layout, olmcInfo);
 
   const { config } = olmcInfo;
   const isActive = config.pinType !== 'NOTUSED' && config.pinType !== 'INPUT';
@@ -290,12 +283,6 @@ export const OLMCBlock = memo(function OLMCBlock({
   const inputX = x + 5;
   const xorX = x + 25;
   const xorSize = Math.min(16, height * 0.4);
-  const ffX = x + 55;
-  const ffWidth = 35;
-  const ffHeight = Math.min(30, height * 0.7);
-  const bufferX = x + 105;
-  const bufferWidth = 20;
-  const bufferHeight = Math.min(20, height * 0.5);
   const outputX = x + width - 10;
 
   return (
@@ -412,7 +399,7 @@ export const OLMCBlock = memo(function OLMCBlock({
             width={bufferWidth}
             height={bufferHeight}
             isActive={isActive}
-            hasEnable={isTristate || config.triCon === 'DEFINED'}
+            hasEnable={isTristate || config.triCon === 'DEFINED' || enabledByPin}
           />
 
           {/* Output line */}

@@ -11,6 +11,7 @@ import {
   getInputColumns,
   getOLMCDisplayInfos,
   getPseudoTermInfos,
+  olmcBlockGeometry,
 } from "@/tools/gal/lib/chip-internals/layoutCalculator";
 import { getActiveFuseIndices, traceActivePaths, tracePseudoTerms } from "@/tools/gal/lib/chip-internals/fusePathTracer";
 import { compile } from "@/tools/gal/lib/compiler/compile";
@@ -563,6 +564,111 @@ describe("ChipPackage", () => {
     const low = renderPackage("low").container.querySelectorAll("*").length;
     const high = renderPackage("high").container.querySelectorAll("*").length;
     expect(low).toBeLessThan(high);
+  });
+});
+
+/*
+ * The package wired the left side's inputs to the array and the outputs to
+ * their pins, and stopped. An input on the right side had its columns in the
+ * array and no wire from its pin, and a register's clock and a registered
+ * output's enable came from nowhere.
+ */
+describe("ChipPackage - the wires from its pins", () => {
+  const example = (name: string) => compile(EXAMPLES.find((candidate) => candidate.name === name)!.code) as CompileResult;
+
+  function renderOf(result: CompileResult, detailLevel: DetailLevel = "high") {
+    const layout = calculateLayout(result.galType);
+    const inputColumns = getInputColumns(result.galType, result.mode, result.pinInfo);
+    const olmcs = getOLMCDisplayInfos(result.galType, result.pinInfo, result.olmcConfigs, result.mode);
+    const { container } = renderSvg(<ChipPackage layout={layout} galType={result.galType} pinInfo={result.pinInfo} inputColumns={inputColumns} olmcDisplayInfos={olmcs} detailLevel={detailLevel} />);
+    const pinsOf = (attribute: string) => [...container.querySelectorAll(`[${attribute}]`)].map((wire) => Number(wire.getAttribute(attribute))).sort((a, b) => a - b);
+    return { container, layout, inputColumns, olmcs, pinsOf };
+  }
+  /** The macrocells that hold a register, by pin. */
+  const registered = (olmcs: { pinNumber: number; config: { pinType: string } }[]) => olmcs.filter((olmc) => olmc.config.pinType === "REGOUT").map((olmc) => olmc.pinNumber).sort((a, b) => a - b);
+
+  it("wires every input that has columns in the array to them, on whichever side its pin is", () => {
+    const gates = example("Simple Gates");
+    const { pinsOf, inputColumns } = renderOf(gates);
+    const feeding = gates.pinInfo.filter((pin) => (pin.type === "INPUT" || pin.type === "CLOCK") && inputColumns.some((column) => column.pinNumber === pin.number)).map((pin) => pin.number);
+
+    expect(pinsOf("data-input-wire")).toEqual(feeding.sort((a, b) => a - b));
+    // K on pin 11, and A on pin 19: a macrocell's pin used as an input. Both on the right.
+    expect(pinsOf("data-input-wire")).toEqual(expect.arrayContaining([11, 19]));
+  });
+
+  it("brings a right-side input into the array at its own column", () => {
+    const { container, layout, inputColumns } = renderOf(example("Simple Gates"));
+    const column = inputColumns.find((candidate) => candidate.pinNumber === 19)!;
+    const columnX = layout.andArrayX + column.trueColumn * layout.cellWidth + layout.cellWidth / 2;
+
+    const wire = container.querySelector('[data-input-wire="19"] path[data-into-array]')!;
+    // It ends on the array's edge, in the middle of the column.
+    expect(wire.getAttribute("d")!.trim().endsWith(`L ${columnX} ${layout.andArrayY + layout.andArrayHeight}`)).toBe(true);
+  });
+
+  it("wires the right-side inputs of the larger devices too", () => {
+    expect(renderOf(example("GAL22V10 Example")).pinsOf("data-input-wire")).toEqual(expect.arrayContaining([13, 14, 18, 19]));
+    expect(renderOf(example("GAL20RA10 Example")).pinsOf("data-input-wire")).toEqual(expect.arrayContaining([16, 17, 18, 19]));
+  });
+
+  it("clocks each register from pin 1, in registered mode and on a GAL22V10", () => {
+    const counter = renderOf(example("4-Bit Counter"));
+    expect(counter.pinsOf("data-clock-tap")).toEqual(registered(counter.olmcs));
+    expect(counter.pinsOf("data-clock-tap")).toHaveLength(4);
+
+    const v10 = renderOf(example("GAL22V10 Example"));
+    expect(v10.pinsOf("data-clock-tap")).toEqual(registered(v10.olmcs));
+    expect(v10.pinsOf("data-clock-tap")).toHaveLength(2);
+  });
+
+  it("ends each clock tap on the register's clock input", () => {
+    const { container, layout, olmcs } = renderOf(example("4-Bit Counter"));
+    const q0 = olmcs.find((olmc) => olmc.config.pinType === "REGOUT")!;
+    const { clock } = olmcBlockGeometry(layout, q0);
+
+    const tap = container.querySelector(`[data-clock-tap="${q0.pinNumber}"]`)!;
+    expect([Number(tap.getAttribute("x2")), Number(tap.getAttribute("y2"))]).toEqual([clock.x, clock.y]);
+  });
+
+  it("enables each registered output from the /OE pin in registered mode", () => {
+    const counter = renderOf(example("4-Bit Counter"));
+
+    expect(counter.pinsOf("data-enable-tap")).toEqual(registered(counter.olmcs));
+    const { enable } = olmcBlockGeometry(counter.layout, counter.olmcs.find((olmc) => olmc.config.pinType === "REGOUT")!);
+    const tap = counter.container.querySelector("[data-enable-tap]")!;
+    expect([Number(tap.getAttribute("x2")), Number(tap.getAttribute("y2"))]).toEqual([enable.x, enable.y]);
+  });
+
+  it("draws no clock and no enable where the pins are not those: a design with no register, and a device that clocks each register from a term", () => {
+    const gates = renderOf(example("Simple Gates"));
+    expect([gates.pinsOf("data-clock-tap"), gates.pinsOf("data-enable-tap")]).toEqual([[], []]);
+    // A GAL22V10 has no /OE pin: its enables are terms.
+    expect(renderOf(example("GAL22V10 Example")).pinsOf("data-enable-tap")).toEqual([]);
+    // On a GAL20RA10 pin 1 is the preload, and a register's clock is its own .CLK term.
+    expect(renderOf(example("GAL20RA10 Example")).pinsOf("data-clock-tap")).toEqual([]);
+  });
+
+  it("draws none of the wires at the lowest detail", () => {
+    const counter = renderOf(example("4-Bit Counter"), "low");
+    expect([counter.pinsOf("data-input-wire"), counter.pinsOf("data-clock-tap"), counter.pinsOf("data-enable-tap")]).toEqual([[], [], []]);
+  });
+});
+
+describe("OLMCBlock - a registered output's enable", () => {
+  const counter = compile(EXAMPLES.find((candidate) => candidate.name === "4-Bit Counter")!.code) as CompileResult;
+  const layout = calculateLayout(counter.galType);
+  const olmcs = getOLMCDisplayInfos(counter.galType, counter.pinInfo, counter.olmcConfigs, counter.mode);
+  const q = olmcs.find((olmc) => olmc.config.pinType === "REGOUT")!;
+
+  it("shows the buffer's EN input where the /OE pin drives it, for the package's wire to end on", () => {
+    const withPin = renderSvg(<OLMCBlock layout={layout} olmcInfo={q} onHover={jest.fn()} detailLevel="high" enabledByPin />);
+    expect(withPin.container.textContent).toContain("EN");
+    withPin.unmount();
+
+    // On its own, as before: a registered output with no enable term shows none.
+    const without = renderSvg(<OLMCBlock layout={layout} olmcInfo={q} onHover={jest.fn()} detailLevel="high" />);
+    expect(without.container.textContent).not.toContain("EN");
   });
 });
 
