@@ -91,7 +91,7 @@ When a schematic net maps one to one onto a board net, the viewer shows the boar
 
 ## import-report.json
 
-`warnings` (text), `skipped` (per source file, tokens not imported with counts), `hierarchy` (missing or recursive sheet files), `crossref` (the cross-reference issues) and, when the project has annotations, `annotations`: how many were checked and the `orphans`, anchors that no longer fit the design (`id`, `anchor`, `channel` for a capture, and the `reason`).
+`warnings` (text: a missing board or drawing sheet, a project file with no settings), `skipped` (per source file, tokens not imported with counts), `hierarchy` (missing or recursive sheet files), `crossref` (the cross-reference issues) and, when the project has annotations, `annotations`: how many were checked and the `orphans`, anchors that no longer fit the design (`id`, `anchor`, `channel` for a capture, and the `reason`).
 
 ## Annotations
 

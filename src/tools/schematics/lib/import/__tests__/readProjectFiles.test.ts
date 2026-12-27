@@ -127,7 +127,90 @@ describe("reading a project file", () => {
 describe("what can be picked", () => {
   it("refuses nothing at all, several loose files, and other kinds of file", async () => {
     await expect(readProjectFiles([])).rejects.toThrow("No files were chosen.");
-    await expect(readProjectFiles([new File(["a"], "a.zip"), new File(["b"], "b.zip")])).rejects.toThrow("Choose one .zip or .kicad.json file, or a folder.");
-    await expect(readProjectFiles([new File(["x"], "board.kicad_pcb")])).rejects.toThrow("board.kicad_pcb is not a .zip, a .kicad.json or a folder.");
+    await expect(readProjectFiles([new File(["a"], "a.zip"), new File(["b"], "b.zip")])).rejects.toThrow("Choose one .zip, one .kicad.json, a .kicad_sch");
+    await expect(readProjectFiles([new File(["x"], "board.kicad_pcb")])).rejects.toThrow("board.kicad_pcb is a board alone. Choose its schematic (.kicad_sch) with it.");
   });
 });
+
+/*
+ * A KiCad 5 project has a .pro and .sch files, which this importer does not
+ * read. It was told there was "No KiCad project (.kicad_pro)", which is true
+ * and says nothing of what to do.
+ */
+describe("a KiCad 5 project", () => {
+  const said = "is a KiCad 5 project (amp.pro). Open and save it in KiCad 6 or later, then import it.";
+
+  it("is named for what it is, from a zip and from a folder, with what to do about it", async () => {
+    await expect(readProjectFiles([zipFile("old.zip", { "old/amp.pro": "update=...", "old/amp.sch": "EESchema Schematic File Version 4", "old/amp-cache.lib": "EESchema-LIBRARY" })])).rejects.toThrow(`old.zip ${said}`);
+    await expect(readProjectFiles([folderFile("old/amp.pro", "update=..."), folderFile("old/amp.sch", "EESchema Schematic File Version 4")])).rejects.toThrow(`old ${said}`);
+  });
+
+  it("is not looked for where a project of today is found: old files beside it are leftovers", async () => {
+    const read = await readProjectFiles([zipFile("mini.zip", { ...miniZipEntries("mini"), "mini/backup/mini.pro": "update=...", "mini/backup/mini.sch": "EESchema" })]);
+
+    expect(read.kind === "projects" && read.candidates.map((candidate) => candidate.name)).toEqual(["mini"]);
+  });
+
+  it("is not claimed of files that hold no project of either kind", async () => {
+    await expect(readProjectFiles([zipFile("docs.zip", { "README.md": "none" })])).rejects.toThrow("No KiCad project (.kicad_pro) in docs.zip.");
+  });
+});
+
+/*
+ * A schematic by itself is all some people have: one sheet saved from KiCad,
+ * with no project around it. It was refused as "not a .zip".
+ */
+describe("a schematic file by itself", () => {
+  const sheet = readMini("sub.kicad_sch")!;
+  const named = (name: string, text = sheet) => new File([text], name);
+
+  it("is a project of its own name, with a project file made up of no settings", async () => {
+    const read = await readProjectFiles([named("amp.kicad_sch")]);
+    if (read.kind !== "projects") throw new Error("expected projects");
+
+    expect(read.sourceName).toBe("amp.kicad_sch");
+    expect(read.candidates).toHaveLength(1);
+    expect(read.candidates[0]).toMatchObject({ path: "amp.kicad_pro", name: "amp", dir: "" });
+    expect(Object.fromEntries(read.texts)).toEqual({ "amp.kicad_sch": sheet, "amp.kicad_pro": "{}" });
+  });
+
+  it("imports, and the report says its settings are KiCad's defaults", async () => {
+    const read = await readProjectFiles([named("amp.kicad_sch")]);
+    if (read.kind !== "projects") throw new Error("expected projects");
+
+    const bundle = await buildBundle(prepareBundleInput(read.candidates[0]!.folder, { source: { kind: "directory", name: read.sourceName } }));
+
+    expect(bundle.entry).toMatchObject({ id: "amp", name: "amp" });
+    expect(bundle.report.warnings).toContain("No project settings: amp.kicad_pro is empty, or the schematic was imported by itself. KiCad's defaults are used.");
+  });
+
+  it("takes the board of the same name with it, in either order", async () => {
+    const board = `(kicad_pcb (version 20240108) (generator "pcbnew") (net 0 "") (net 1 "GND"))`;
+    for (const files of [[named("amp.kicad_sch"), named("amp.kicad_pcb", board)], [named("amp.kicad_pcb", board), named("amp.kicad_sch")]]) {
+      const read = await readProjectFiles(files);
+      if (read.kind !== "projects") throw new Error("expected projects");
+
+      expect([...read.candidates[0]!.folder.names].sort()).toEqual(["amp.kicad_pcb", "amp.kicad_pro", "amp.kicad_sch"]);
+      expect(read.candidates[0]!.folder.read("amp.kicad_pcb")).toBe(board);
+    }
+  });
+
+  it("refuses a board of another name, a board alone, and two schematics, and says what it takes", async () => {
+    const takes = "Choose one .zip, one .kicad.json, a .kicad_sch (with the .kicad_pcb of the same name, if it has one), or a folder.";
+
+    await expect(readProjectFiles([named("amp.kicad_sch"), named("other.kicad_pcb")])).rejects.toThrow("other.kicad_pcb is not amp.kicad_sch's board: a board goes with the schematic of the same name.");
+    await expect(readProjectFiles([named("amp.kicad_pcb")])).rejects.toThrow("amp.kicad_pcb is a board alone. Choose its schematic (.kicad_sch) with it.");
+    await expect(readProjectFiles([named("a.kicad_sch"), named("b.kicad_sch")])).rejects.toThrow(takes);
+    await expect(readProjectFiles([new File(["a"], "a.zip"), new File(["b"], "b.zip")])).rejects.toThrow(takes);
+    await expect(readProjectFiles([named("notes.txt")])).rejects.toThrow("notes.txt is not a .zip, a .kicad.json, a .kicad_sch or a folder.");
+  });
+
+  it("does not make a project up for a real project file with no settings", async () => {
+    const read = await readProjectFiles([zipFile("bare.zip", { "bare.kicad_pro": "{}", "bare.kicad_sch": sheet })]);
+    if (read.kind !== "projects") throw new Error("expected projects");
+
+    const bundle = await buildBundle(prepareBundleInput(read.candidates[0]!.folder, { source: { kind: "directory", name: read.sourceName } }));
+    expect(bundle.report.warnings.some((warning) => warning.startsWith("No project settings: bare.kicad_pro is empty"))).toBe(true);
+  });
+});
+

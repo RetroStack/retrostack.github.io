@@ -218,6 +218,41 @@ describe("importing a KiCad project", () => {
     expect(projectFiles()).toHaveLength(0);
   });
 
+  /*
+   * A sheet saved by itself is all some people have, and a KiCad 5 project is
+   * what many old boards are. The first was refused as "not a .zip", and the
+   * second was told it held "No KiCad project (.kicad_pro)".
+   */
+  it("imports a schematic file chosen by itself, and says its settings are KiCad's defaults", async () => {
+    const { container } = renderPage({ fs, runJob: inPlace });
+    await userEvent.upload(fileInput(container), new File([readMini("sub.kicad_sch")!], "amp.kicad_sch"));
+
+    expect(await screen.findByText(/The import noted:/)).toBeInTheDocument();
+    const notes = screen.getAllByRole("listitem").map((item) => item.textContent);
+    expect(notes).toContain("No project settings: amp.kicad_pro is empty, or the schematic was imported by itself. KiCad's defaults are used.");
+    expect(projectFiles()).toHaveLength(1);
+  });
+
+  it("takes a schematic and its board together from the picker", async () => {
+    const { container } = renderPage({ fs, runJob: inPlace });
+    const board = `(kicad_pcb (version 20240108) (generator "pcbnew") (net 0 "") (net 1 "GND"))`;
+    await userEvent.upload(fileInput(container), [new File([readMini("sub.kicad_sch")!], "amp.kicad_sch"), new File([board], "amp.kicad_pcb")]);
+
+    expect(await screen.findByText(/The import noted:/)).toBeInTheDocument();
+    const notes = screen.getAllByRole("listitem").map((item) => item.textContent);
+    // The board came along: nothing says the project has none.
+    expect(notes).not.toContain("amp.kicad_pcb not found; the project has no board view");
+    expect(projectFiles()).toHaveLength(1);
+  });
+
+  it("says what a KiCad 5 project is, and what to do with it", async () => {
+    const { container } = renderPage({ fs, runJob: inPlace });
+    await userEvent.upload(fileInput(container), zip("old.zip", { "old/amp.pro": strToU8("update=..."), "old/amp.sch": strToU8("EESchema Schematic File Version 4") }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("old.zip is a KiCad 5 project (amp.pro). Open and save it in KiCad 6 or later, then import it.");
+    expect(projectFiles()).toHaveLength(0);
+  });
+
   it("says what went wrong, and starts over", async () => {
     const { container } = renderPage({ fs, runJob: inPlace });
     await userEvent.upload(fileInput(container), zip("docs.zip", { "README.md": strToU8("# none") }));

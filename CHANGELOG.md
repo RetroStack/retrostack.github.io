@@ -5089,4 +5089,9 @@ Landed early, as the part needed before Phase 2:
 - The KiCad Viewer draws a schematic's embedded pictures, under
   the wiring, at the size KiCad gives them. They were read from
   the file and never drawn, and the import report did not say so.
-  A picture that is no PNG is now in the report as not drawn.
+  A picture that is no PNG, or declares more than 4096 by 4096
+  pixels, is now in the report as not drawn.
+- The KiCad import takes a schematic file by itself, with its
+  board if it has one, and says its settings are KiCad's
+  defaults. A KiCad 5 project is told what it is and to save it
+  in KiCad 6 or later, where it was told "No KiCad project".

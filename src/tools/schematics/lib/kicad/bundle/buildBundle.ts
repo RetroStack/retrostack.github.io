@@ -87,6 +87,8 @@ export async function buildBundle(input: BundleInput): Promise<ProjectBundle> {
   if (proText === undefined) throw new Error(`${proPath} not found`);
   const settings = parseKicadPro(proText, input.name);
   await record(proPath, proText, "project");
+  // A project file of no settings: an empty one, or the one the import page makes up for a schematic given by itself.
+  if (proText.replace(/\s/g, "") === "{}") warnings.push(`No project settings: ${proPath} is empty, or the schematic was imported by itself. KiCad's defaults are used.`);
 
   const rootFile = `${input.name}.kicad_sch`;
   const files = new Map<string, SchematicFile>();

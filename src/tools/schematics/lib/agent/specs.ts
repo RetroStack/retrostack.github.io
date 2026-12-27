@@ -109,9 +109,10 @@ export const kicadImportProject = defineAgentTool({
   name: "kicad_import_project",
   title: "Import a project",
   description:
-    "Import a KiCad project, as the import page does: a .zip, a .kicad.json, or a folder's files. When the files hold several projects, call again with project to choose.",
+    "Import a KiCad project as the import page does: a .zip, .kicad.json, .kicad_sch or a folder's files. When the files hold several projects, call again with project to choose. " +
+    "A .kicad_sch by itself is imported with KiCad's default settings; give its .kicad_pcb with it as a folder's files.",
   inputSchema: s.object({
-    file: fileArgument("A .zip of the project or a repository, or a .kicad.json saved from the viewer"),
+    file: fileArgument("A .zip of the project or a repository, a .kicad_sch by itself, or a .kicad.json saved from the viewer"),
     files: s.array(
       s.object(
         {

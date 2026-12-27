@@ -59,7 +59,7 @@ export function Page(options: Omit<UseProjectImportOptions, "onImported"> = {}) 
   };
 
   return (
-    <PageLayout title="Import KiCad Project" titleColor="amber" description="Bring in a KiCad project from a .zip, a folder, or a .kicad.json saved from the viewer" backUrl={SCHEMATICS_PATH} backText="Back to Projects">
+    <PageLayout title="Import KiCad Project" titleColor="amber" description="Bring in a KiCad project from a .zip, a folder, a schematic file, or a .kicad.json saved from the viewer" backUrl={SCHEMATICS_PATH} backText="Back to Projects">
       <div className="flex max-w-xl flex-col gap-4">
         <section
           aria-label="Choose a project"
@@ -69,9 +69,12 @@ export function Page(options: Omit<UseProjectImportOptions, "onImported"> = {}) 
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-retro-cyan/10">
             <UploadIcon className="h-8 w-8 text-retro-cyan" />
           </div>
-          <h2 className="mb-2 text-lg font-medium text-text-primary">Drop a .zip or .kicad.json here</h2>
-          <p className="mb-4 text-sm text-text-secondary">A KiCad archive, or a repository as GitHub&rsquo;s Download ZIP packs it. Folders are read with the button.</p>
-          <input ref={fileInput} type="file" accept=".zip,.json,application/zip,application/json" className="hidden" onChange={(event) => picked(event.target)} />
+          <h2 className="mb-2 text-lg font-medium text-text-primary">Drop a .zip, .kicad_sch or .kicad.json here</h2>
+          <p className="mb-4 text-sm text-text-secondary">
+            A KiCad archive, a repository as GitHub&rsquo;s Download ZIP packs it, or a schematic file by itself, with its .kicad_pcb if it has one. Folders are read with the button.
+          </p>
+          {/* Several, for a schematic and its board; anything else is still one file. */}
+          <input ref={fileInput} type="file" multiple accept=".zip,.json,.kicad_sch,.kicad_pcb,application/zip,application/json" className="hidden" onChange={(event) => picked(event.target)} />
           <input
             ref={(input) => {
               folderInput.current = input;

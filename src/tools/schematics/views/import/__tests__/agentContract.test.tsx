@@ -99,6 +99,30 @@ runAgentContracts({
         },
       },
       {
+        // A sheet saved by itself is all some people have. It was refused as "not a .zip".
+        name: "imports a schematic file by itself, and says its settings are KiCad's defaults",
+        input: { file: { name: "amp.kicad_sch", text: readMini("sub.kicad_sch")! } },
+        arrange: () => {
+          job = inPlace;
+        },
+        assert: (outcome) => {
+          const { name, notes } = resultOf(outcome) as { name: string; notes: string[] };
+          // Named as any import is: by the sheet's own title.
+          expect(name).toBe("Mini sub-sheet.kicad.json");
+          expect(notes).toContain("No project settings: amp.kicad_pro is empty, or the schematic was imported by itself. KiCad's defaults are used.");
+          expect(projectFiles()).toHaveLength(1);
+        },
+      },
+      {
+        name: "says what a KiCad 5 project is, and what to do with it",
+        input: { file: zip("old.zip", { "old/amp.pro": strToU8("update=..."), "old/amp.sch": strToU8("EESchema Schematic File Version 4") }) },
+        assert: (outcome) => {
+          const said = "old.zip is a KiCad 5 project (amp.pro). Open and save it in KiCad 6 or later, then import it.";
+          expect(outcome).toEqual({ ok: false, error: { code: "failed", message: said } });
+          expect(screen.getByRole("alert")).toHaveTextContent(said);
+        },
+      },
+      {
         name: "lists the projects to choose from when the zip holds several, and imports the one chosen next",
         input: { file: zip("boards.zip", { ...miniZipEntries("one"), ...miniZipEntries("two") }) },
         assert: async (outcome, { call }) => {

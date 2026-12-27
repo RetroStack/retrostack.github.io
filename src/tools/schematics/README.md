@@ -18,7 +18,7 @@ captures.
 | `/tools/schematics/` | The library: every project file in this browser's files |
 | `/tools/schematics/<id>/` | A hosted project, one static page each |
 | `/tools/schematics/view/?file=<id>` | A project file opened from Files. A hosted one redirects to its own page |
-| `/tools/schematics/import/` | Import a project from a `.zip`, a folder or a `.kicad.json` |
+| `/tools/schematics/import/` | Import a project from a `.zip`, a folder, a `.kicad_sch` by itself (with its `.kicad_pcb`), or a `.kicad.json` |
 | `/h/` | A TRS-80 Model I Test Harness link: its board with each part marked, or the harness's user guide (see "Test harness links") |
 
 The ids `view` and `import` are reserved, so no hosted project can take them.
@@ -39,6 +39,13 @@ bundle file's stable-JSON text by its path. The title, revision and counts are
 also stored as facets, so the library never reads the payload. Imported
 projects have no notes or captures, so an imported copy of a hosted board never
 shows the hosted board's notes.
+
+**What the import takes.** A `.zip` (a KiCad archive, or a repository as GitHub
+packs it), a folder, or a `.kicad_sch` by itself, with the `.kicad_pcb` of the
+same name if it has one. A schematic by itself has no project file, so
+`readProjectFiles` makes one up with no settings, and the import notes say that
+KiCad's defaults are used. A KiCad 5 project (`.pro` and `.sch`) is not read:
+the page says to open and save it in KiCad 6 or later.
 
 The code:
 - `lib/storage/projectDocument.ts` checks a file at the boundary and gives the
