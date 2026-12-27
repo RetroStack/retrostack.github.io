@@ -5204,3 +5204,8 @@ Landed early, as the part needed before Phase 2:
   register in registered mode and on a GAL22V10, and the /OE pin
   runs to the buffer of each registered output in registered
   mode, which now shows its EN input.
+- The 6502 assembler takes `#<ADDR` and `#>ADDR`, the low and the
+  high byte of a value, in all four of its syntaxes. They were
+  refused as an invalid expression. The 6800's syntaxes are left
+  as they were: Motorola's assemblers use the same two signs to
+  force an addressing mode.

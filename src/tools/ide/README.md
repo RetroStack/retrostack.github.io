@@ -142,7 +142,7 @@ Standard assembler directives for controlling code generation:
 
 ### Expression Evaluation
 
-The assembler evaluates arithmetic expressions in operands and directives, supporting `+`, `-`, `*`, `/`, parentheses, and symbol references. Forward references are resolved in a second pass.
+The assembler evaluates arithmetic expressions in operands and directives, supporting `+`, `-`, `*`, `/`, parentheses, and symbol references. Forward references are resolved in a second pass. In the 6502 syntaxes a `<` or `>` before a value takes its low or high byte (`LDA #<MSG`, `LDX #>MSG`); it binds as a minus sign does, so the byte of a sum takes brackets: `#<(MSG+1)`.
 
 ### Number Formats
 

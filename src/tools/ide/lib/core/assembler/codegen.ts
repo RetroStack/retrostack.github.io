@@ -435,6 +435,14 @@ export class CodeGenerator {
         consume();
         return ~parseAtom();
       }
+      // The 6502's byte operators: the low byte of the value that follows, and its high byte. They bind
+      // as a minus sign does, as ca65 and DASM have it. Not on the 6800, where Motorola's assemblers
+      // force an addressing mode with the same two signs.
+      if (this.profile.cpu === "m6502" && (peek() === "<" || peek() === ">") && s[pos + 1] !== peek()) {
+        const high = consume() === ">";
+        const value = parseAtom();
+        return high ? (value >> 8) & 0xff : value & 0xff;
+      }
       // $ = address of the current instruction or directive
       if (peek() === "$" && (pos + 1 >= s.length || /[+\-*/()&|^~<>]/.test(s[pos + 1]))) {
         consume();
