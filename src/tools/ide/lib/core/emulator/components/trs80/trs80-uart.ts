@@ -1,4 +1,5 @@
 import type { BusComponent } from "@/tools/ide/lib/types/emulator";
+import { SERIAL_RECEIVE_QUEUE } from "@/tools/ide/lib/types/peripheral-port";
 import type {
   PeripheralPort,
   AnyPortHandler,
@@ -165,8 +166,11 @@ export class Trs80UART implements BusComponent, PortProvider {
     if (!this.rxReady) {
       this.rxData = byte & 0xff;
       this.rxReady = true;
-    } else {
+    } else if (this.rxBuffer.length < SERIAL_RECEIVE_QUEUE) {
       this.rxBuffer.push(byte & 0xff);
+    } else {
+      // No room behind the byte that waits: this one is lost, and the status says so.
+      this.overrunError = true;
     }
   }
 
@@ -204,14 +208,12 @@ export class Trs80UART implements BusComponent, PortProvider {
     if (portId !== "serial-0") return null;
 
     const handler: SerialPortHandler = {
-      /** Called when the UART wants to send a byte (TX write) — this is a no-op
-       *  since the UART buffers TX internally; the PeripheralBus wraps this to
-       *  route to the connected port's receive(). */
-      send: (_byte: number) => {
-        // TX bytes are buffered internally via ioWrite(0xE8, ...)
-        // and drained by drainOutput() each frame.
-        // The PeripheralBus wrapping handles the routing.
-      },
+      /** Nothing to do on the UART's side when a byte goes out of the port: what it
+       *  transmits is held in its buffer (ioWrite to 0xE8) and taken by
+       *  drainOutput(). The worker's frame passes each drained byte to the
+       *  PeripheralBus's handler for this port, whose `send` calls this and then
+       *  the connected port's receive(). */
+      send: (_byte: number) => {},
       /** Called when external device sends a byte to this UART. An arrow property so
        *  `this` stays the UART however the bus invokes the handler. */
       receive: (byte: number) => {

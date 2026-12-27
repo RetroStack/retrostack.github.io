@@ -10,6 +10,8 @@ import path from "node:path";
 import { Machine } from "@/tools/ide/lib/core/emulator/machine";
 import { registerAllPlugins } from "@/tools/ide/lib/core/register-plugins";
 import { EpsonMX80 } from "@/tools/ide/lib/core/emulator/components/peripherals/epson-mx80";
+import { Trs80UART } from "@/tools/ide/lib/core/emulator/components/trs80/trs80-uart";
+import { SERIAL_RECEIVE_QUEUE } from "@/tools/ide/lib/types/peripheral-port";
 import { WD1771 } from "@/tools/ide/lib/core/emulator/components/trs80/wd1771";
 import { SystemBus } from "@/tools/ide/lib/core/emulator/bus";
 import { GenericRAM } from "@/tools/ide/lib/core/emulator/components/generic/ram";
@@ -153,5 +155,45 @@ describe("bus read fall-through", () => {
       getState() { return {}; },
     });
     expect(bus.readByte(0x3000)).toBe(0xff);
+  });
+});
+
+/*
+ * What comes in on a serial line waits for the program to read it. The chips
+ * hold one byte; the queue behind it is the emulator's, for a paste. Nothing
+ * fed it but a key at a time, and it had no end. The Terminal panel and an
+ * agent now type into it as fast as they like, whether the machine runs or not.
+ */
+describe("a serial receiver nobody reads", () => {
+  it("holds 4,096 bytes behind the one in the TRS-80's RS-232 board, and loses what comes after", () => {
+    const uart = new Trs80UART("uart", {});
+    for (let n = 0; n < 6000; n++) uart.putInputByte(n & 0xff);
+
+    const read: number[] = [];
+    while ((uart.ioRead(0xe9)! & 0x01) !== 0) read.push(uart.ioRead(0xe8)!);
+
+    expect(read).toHaveLength(1 + SERIAL_RECEIVE_QUEUE);
+    // The first to come in are the ones kept, in order.
+    expect(read.slice(0, 3)).toEqual([0, 1, 2]);
+    expect(read.at(-1)).toBe(SERIAL_RECEIVE_QUEUE & 0xff);
+  });
+
+  it("says a byte was lost, as the board does: the overrun bit of its status", () => {
+    const uart = new Trs80UART("uart", {});
+    for (let n = 0; n < 6000; n++) uart.putInputByte(0x41);
+
+    expect(uart.ioRead(0xe9)! & 0x04).toBe(0x04);
+  });
+
+  it("holds as many behind the one in the ACIA", () => {
+    const machine = new Machine(loadConfig("swtpc6800"));
+    const acia = machine.getComponent("acia") as unknown as { receiveFromExternal(byte: number): void };
+    for (let n = 0; n < 6000; n++) acia.receiveFromExternal(n & 0xff);
+
+    const read: number[] = [];
+    while ((machine.bus.readByte(ACIA_STATUS) & 0x01) !== 0) read.push(machine.bus.readByte(ACIA_DATA));
+
+    expect(read).toHaveLength(1 + SERIAL_RECEIVE_QUEUE);
+    expect(read.slice(0, 3)).toEqual([0, 1, 2]);
   });
 });

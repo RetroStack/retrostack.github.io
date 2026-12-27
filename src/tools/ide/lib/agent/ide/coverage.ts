@@ -32,7 +32,7 @@ const SHORTCUTS: AgentCoverageMap<IdeShortcutId, ToolName> = {
   stepInto: { tool: "ide_control", op: "step" },
   stepOut: { tool: "ide_control", op: "step_out" },
   help: { excluded: "the shortcut sheet; agents read the tools' descriptions instead" },
-  terminalTab: { tool: "ide_type_keys" },
+  terminalTab: { tool: "ide_type_keys", op: "terminal" },
 };
 
 const ACTIONS: AgentCoverageMap<ActionName, ToolName> = {
@@ -329,8 +329,8 @@ const FEATURES: AgentCoverageMap<IdeFeature, ToolName> = {
   "basic-output-clear": { tool: "ide_clear_output", op: "basic_output" },
   "cassette-download-recording": { tool: "ide_export_file", op: "cassette_recording" },
   "new-disk": { tool: "ide_use_disk", op: "new" },
-  "terminal-typing": { tool: "ide_type_keys" },
-  "terminal-paste": { tool: "ide_type_keys" },
+  "terminal-typing": { tool: "ide_type_keys", op: "terminal" },
+  "terminal-paste": { tool: "ide_type_keys", op: "terminal" },
   "terminal-copy": { tool: "ide_read_output", op: "terminal" },
   "terminal-clear": { tool: "ide_clear_output", op: "terminal" },
   // Speech is for ears: what an agent is served is the word, from the call that starts the machine, that the browser is holding it back.

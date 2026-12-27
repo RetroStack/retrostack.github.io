@@ -320,6 +320,7 @@ The Emulator panel's Screenshot and Record buttons take a picture, and a video, 
 
 - **SBC-85 Terminal** — A text terminal interface for the generic 8085 single-board computer, displaying serial output as scrolling text.
 - **SWTPC Terminal** — Serial terminal for the SWTPC 6800 system.
+- **Terminal panel** — A VT52 on the machine's serial line. On a TRS-80 with the expansion interface it shows what the RS-232 board sends, and what is typed in it comes in at the board's receiver. On the SBC-85 and the SWTPC 6800, whose terminal is their screen, what is typed in it is typed on that terminal; their output is on the screen.
 - **Clear** — The terminal's Clear button empties its screen and homes the cursor, as the printer's paper and the BASIC output can be cleared. The machine is told nothing. A machine switch empties it too.
 
 ### Visual Effects
@@ -337,7 +338,7 @@ Optional hardware peripherals that can be added to machine configurations for ex
 
 | Peripheral | Description |
 |------------|-------------|
-| **Epson MX-80** | A dot-matrix printer emulation. Programs that send characters to the printer port see their output captured and displayed in the Printer Output panel. Used for programs that generate printed reports or listings. |
+| **Epson MX-80** | A dot-matrix printer emulation. Programs that send characters to the printer port see their output captured and displayed in the Printer Output panel. Used for programs that generate printed reports or listings. It is plugged into the expansion interface's RS-232 as well: what a program sends from the serial port (an `OUT` to port E8) is printed, and shown in the Terminal panel. |
 | **Screen Printer** | A virtual printer that prints the current contents of video RAM as text. Plugging it in docks the Printer Output panel, whose Print Screen button puts what the screen shows onto the paper; block graphics print as spaces. It has no port a program can reach. |
 | **Votrax SC-01** | A 64-phoneme speech synthesizer chip. Programs write phoneme codes to the Votrax port and hear synthesized speech through the browser's Web Audio API. Used by TRS-80 speech software. A browser plays it only once the page has been clicked: an agent that starts a machine with one plugged in before that is told its speech is waiting, and the user is asked for the click. |
 | **Orchestra-85** | A two-channel 8-bit DAC stereo sound card. Programs write audio sample values to its two ports, B5 and B9, and what they play is heard: each channel's level, as the program sets it, becomes the machine's sound. A browser holds sound back until the page has been clicked; the status bar says so while it does. |

@@ -41,6 +41,7 @@ import { getEnabledPeripherals } from "@/tools/ide/lib/peripherals";
 import { useJoystickStore } from "@/tools/ide/store/joystick-store";
 import { useLatest } from "@/core/hooks/useLatest";
 import { typeCharacter } from "@/tools/ide/lib/type-keys";
+import { terminalTextBytes } from "@/tools/ide/lib/terminal-keys";
 
 /** What an agent is asked before leaving with edits the autosave has not written yet. */
 const LEAVE_WARNING = {
@@ -194,9 +195,20 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
         },
       },
 
-      ide_type_keys: async ({ text, keys, switches, holdMs }, ctx) => {
+      ide_type_keys: async ({ text, keys, switches, holdMs, to }, ctx) => {
         const s = latest.current;
         const config = loadedMachine(s);
+        if (to === "terminal") {
+          if (!useEmulatorStore.getState().hasSerial) throw new AgentToolError("conflict", "This machine has no serial terminal.");
+          if (text === undefined || keys !== undefined || switches !== undefined) throw new AgentToolError("invalid-input", "The terminal takes text alone: it has no keypad and no switches.");
+          // The Terminal panel's own way out, which the page wires once the emulator is up.
+          const send = useTerminalStore.getState().sendInput;
+          if (!send) throw new AgentToolError("conflict", "The emulator is not up yet.");
+          // As the panel's keys: down the serial line at once, running or not. What is sent waits in the machine's receiver.
+          const { bytes, typed, skipped } = terminalTextBytes(text);
+          for (const byte of bytes) send(byte);
+          return { typed, skipped };
+        }
         if (text === undefined && keys === undefined && switches === undefined) throw new AgentToolError("invalid-input", "Give the text to type, the keys to press, or a front panel's switches.");
         if (config.keyboard?.type === "front-panel") {
           if (text !== undefined) throw new AgentToolError("conflict", "This machine is driven from its front panel, which takes no typed text: set its switches with switches and work its control switches with keys.");

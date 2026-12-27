@@ -1,4 +1,5 @@
 import type { BusComponent } from "@/tools/ide/lib/types/emulator";
+import { SERIAL_RECEIVE_QUEUE } from "@/tools/ide/lib/types/peripheral-port";
 import { parseComponentRange } from "@/tools/ide/lib/core/emulator/components/config-utils";
 
 /**
@@ -119,9 +120,10 @@ export class ACIA6850 implements BusComponent {
     if (!this.rdrf) {
       this.receiveData = byte & 0xff;
       this.rdrf = true;
-    } else {
+    } else if (this.rxBuffer.length < SERIAL_RECEIVE_QUEUE) {
       this.rxBuffer.push(byte & 0xff);
     }
+    // With no room behind the byte that waits, this one is lost.
   }
 
   /** Register callback for transmitted bytes */

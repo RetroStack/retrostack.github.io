@@ -6,6 +6,7 @@ import { useDisplayStore } from "@/tools/ide/store/display-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 
 import { copyToClipboard, readFromClipboard } from "@/tools/ide/lib/clipboard";
+import { terminalKeyBytes } from "@/tools/ide/lib/terminal-keys";
 const PHOSPHOR_COLORS = {
   green: { text: "#33ff33", glow: "#33ff3360", bg: "#001a00" },
   amber: { text: "#ffb000", glow: "#ffb00060", bg: "#1a0f00" },
@@ -120,27 +121,7 @@ export default function TerminalPanel() {
       // Clear selection on typing
       if (selection) setSelection(null);
 
-      if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
-        sendInput(e.key.charCodeAt(0));
-      } else if (e.key === "Enter") {
-        sendInput(0x0d);
-      } else if (e.key === "Backspace") {
-        sendInput(0x08);
-      } else if (e.key === "Escape") {
-        sendInput(0x1b);
-      } else if (e.key === "ArrowUp") {
-        sendInput(0x1b); sendInput(0x41);
-      } else if (e.key === "ArrowDown") {
-        sendInput(0x1b); sendInput(0x42);
-      } else if (e.key === "ArrowRight") {
-        sendInput(0x1b); sendInput(0x43);
-      } else if (e.key === "ArrowLeft") {
-        sendInput(0x1b); sendInput(0x44);
-      } else if (e.ctrlKey && e.key >= "a" && e.key <= "z") {
-        sendInput(e.key.charCodeAt(0) - 0x60);
-      } else if (e.key === "Delete") {
-        sendInput(0x7f);
-      }
+      for (const byte of terminalKeyBytes(e.key, { ctrl: e.ctrlKey, meta: e.metaKey }) ?? []) sendInput(byte);
     },
     [sendInput, selection, getSelectedText],
   );
@@ -181,8 +162,10 @@ export default function TerminalPanel() {
         <p style={{ color: colors.text, opacity: 0.7, fontSize: 12, lineHeight: 1.6 }}>
           This machine has no serial port.
           <br />
-          The terminal shows output from machines that have one — the SBC-85, the
-          SWTPC 6800 and the TRS-80 with the expansion interface.
+          The terminal is on the serial line of a machine that has one: it shows what
+          the TRS-80 with the expansion interface sends from its RS-232, and what is
+          typed here comes in there. The SBC-85 and the SWTPC 6800 have their terminal
+          for a screen.
         </p>
       </div>
     );

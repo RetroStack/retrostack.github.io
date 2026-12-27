@@ -1432,13 +1432,28 @@ function handleEvalWatchExpressions(cmd: Cmd<"evalWatchExpressions">) {
   post({ type: "watchValues", values: watchResults, requestId: cmd.requestId });
 }
 
+/** A component that puts bytes on a serial line: a UART, whose output the terminal shows. */
+type SerialSender = import("@/tools/ide/lib/types/emulator").BusComponent & { drainOutput(): number[] };
+const sendsSerial = (comp: import("@/tools/ide/lib/types/emulator").BusComponent): comp is SerialSender =>
+  "drainOutput" in comp && typeof (comp as { drainOutput?: unknown }).drainOutput === "function";
+
 function handleSerialInput(cmd: Cmd<"serialInput">) {
   if (!machine) return;
-  const portKey = cmd.portKey ?? "external:terminal";
-  const handler = machine.peripheralBus.getHandler(portKey);
-  if (handler && "send" in handler) {
-    (handler as import("@/tools/ide/lib/types/peripheral-port").SerialPortHandler).send(cmd.byte);
+  if (cmd.portKey !== undefined) {
+    const handler = machine.peripheralBus.getHandler(cmd.portKey);
+    if (handler && "send" in handler) handler.send(cmd.byte);
+    return;
   }
+  // No port named: a key typed in the Terminal panel. It comes in on the line
+  // whose output the panel shows, the UART's port; or, on a machine whose
+  // terminal is its keyboard, as a key typed there. It used to be sent to a
+  // port called external:terminal, which nothing registers: every key was dropped.
+  const uart = machine.bus.getComponents().find(sendsSerial);
+  const line = uart ? machine.peripheralBus.getHandler(`${uart.id}:serial-0`) : null;
+  if (line && "receive" in line) line.receive(cmd.byte & 0xff);
+  else if (cachedSerialKeyboard) cachedSerialKeyboard.sendByte(cmd.byte & 0xff);
+  else return;
+  if (kickNextTick) kickNextTick();
 }
 
 // --- Dispatch map ---
@@ -1943,19 +1958,22 @@ function drainPeripheralOutputs(): void {
 }
 
 /**
- * Drain serial output from UART components.
- * Scans for components with `drainOutput()` method (duck-typed) and
- * posts serialOutput events for the terminal panel.
+ * Drain serial output from UART components: the ones with a `drainOutput()`
+ * method (duck-typed). What each sent goes two ways: to the Terminal panel, as
+ * a serialOutput event, and down the line to whatever is plugged into its
+ * port. The bus's handler for a connected port passes what is sent to the
+ * other end, and nothing called it: a printer on the RS-232 printed nothing.
  */
 function drainSerialOutput(): void {
   if (!machine) return;
   for (const comp of machine.bus.getComponents()) {
-    if ("drainOutput" in comp && typeof (comp as { drainOutput(): number[] }).drainOutput === "function") {
-      const bytes = (comp as { drainOutput(): number[] }).drainOutput();
-      if (bytes.length > 0) {
-        post({ type: "serialOutput", bytes, portKey: `${comp.id}:serial-0` });
-      }
-    }
+    if (!sendsSerial(comp)) continue;
+    const bytes = comp.drainOutput();
+    if (bytes.length === 0) continue;
+    const portKey = `${comp.id}:serial-0`;
+    const line = machine.peripheralBus.getConnection(portKey) ? machine.peripheralBus.getHandler(portKey) : null;
+    if (line && "send" in line) for (const byte of bytes) line.send(byte);
+    post({ type: "serialOutput", bytes, portKey });
   }
 }
 

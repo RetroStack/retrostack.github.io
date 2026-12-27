@@ -406,10 +406,10 @@ describe("Trs80UART PortProvider", () => {
     // CPU writes to UART TX register
     uart.ioWrite(0xe8, 0x48); // 'H'
 
-    // Drain output (simulating what the worker frame loop does)
+    // As the worker's frame does: what the UART held is taken, and each byte
+    // goes to the bus's handler for the port, which passes it to the other end.
+    // (worker-serial.test.ts runs the frame itself.)
     const bytes = uart.drainOutput();
-    // The worker would post these as serialOutput — but we can also verify
-    // that if we called the handler's send(), it would route
     const handler = bus.getHandler("uart:serial-0") as SerialPortHandler;
     for (const b of bytes) handler.send(b);
 

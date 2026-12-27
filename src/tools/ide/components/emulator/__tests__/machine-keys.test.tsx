@@ -104,6 +104,18 @@ describe("the terminal", () => {
     expect(rows.find((row) => row.keys === "Ctrl+I")?.action).toMatch(/tab in the terminal/);
   });
 
+  it("sends the arrows, a control code and DEL as a terminal does", () => {
+    render(<TerminalPanel />);
+
+    fireEvent.keyDown(terminal(), { key: "ArrowUp" });
+    fireEvent.keyDown(terminal(), { key: "c", ctrlKey: true });
+    fireEvent.keyDown(terminal(), { key: "Delete" });
+    // No byte of the terminal's: nothing is sent.
+    fireEvent.keyDown(terminal(), { key: "F1" });
+
+    expect(sent).toEqual([0x1b, 0x41, 0x03, 0x7f]);
+  });
+
   it("sends everything else it sent before", () => {
     render(<TerminalPanel />);
 

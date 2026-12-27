@@ -1920,6 +1920,35 @@ runAgentContracts({
         },
       },
       {
+        // The Terminal panel's keys go down the serial line, which on this machine is not its keyboard.
+        name: "types at the serial terminal, where the Terminal panel types: the bytes come in at the RS-232 board",
+        input: { to: "terminal", text: "A\n" },
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1-ei" })).toMatchObject({ ok: true });
+          // Nothing has come in: the board's status at port E9 has bit 0 clear.
+          expect(await call("ide_read_memory", { address: 0xe9, length: 1, space: "io" })).toMatchObject({ ok: true, result: { rows: [expect.stringMatching(/^00E9: [0-9A-F][02468ACE]/)] } });
+        },
+        assert: async (outcome, ctx) => {
+          expect(result(outcome)).toEqual({ typed: 2, skipped: [] });
+          // The first byte is at the data port, E8, and bit 0 of the status says so. The Enter waits behind it.
+          expect(await ctx.call("ide_read_memory", { address: 0xe8, length: 2, space: "io" })).toMatchObject({ ok: true, result: { rows: [expect.stringMatching(/^00E8: 41 [0-9A-F][13579BDF]/)] } });
+        },
+      },
+      {
+        name: "says a machine with no serial port has no terminal to type at",
+        input: { to: "terminal", text: "A" },
+        arrange: scanningKim1,
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: "This machine has no serial terminal." } }),
+      },
+      {
+        name: "takes text alone at the terminal, which has no keypad and no switches",
+        input: { to: "terminal", keys: ["A"] },
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1-ei" })).toMatchObject({ ok: true });
+        },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: expect.stringMatching(/terminal takes text/) } }),
+      },
+      {
         name: "says a machine with no front panel has no switches",
         input: { switches: 1 },
         arrange: scanningKim1,

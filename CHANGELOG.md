@@ -5219,3 +5219,10 @@ Landed early, as the part needed before Phase 2:
   Every line a call reads from a macro's body counts toward the
   limits on what macros may write out, and the first hundred
   wrong calls are listed.
+- The IDE's serial line carries bytes both ways. What a TRS-80
+  with the expansion interface sends from its RS-232 reaches the
+  Epson plugged into it as well as the Terminal panel: the line
+  between the two was drawn and carried nothing. What is typed in
+  the Terminal panel comes in at the machine's serial port, where
+  every key used to be dropped. Agents type there with
+  `ide_type_keys` and `to: "terminal"`.

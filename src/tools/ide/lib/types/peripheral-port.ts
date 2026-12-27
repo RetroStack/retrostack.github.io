@@ -32,6 +32,14 @@ export interface PeripheralPort {
   componentId: string;
 }
 
+/**
+ * How many bytes a serial receiver holds for a program that has not read
+ * them yet. The chips hold one; the queue behind it is the emulator's, so
+ * that a paste is not lost to a program that reads a byte at a time. Past
+ * it a byte is lost, as it is on the chip.
+ */
+export const SERIAL_RECEIVE_QUEUE = 4096;
+
 /** Handler for serial (byte-oriented) ports */
 export interface SerialPortHandler {
   /** Send a byte out this port (called by the owning component) */
