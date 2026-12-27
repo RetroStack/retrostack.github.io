@@ -4,7 +4,7 @@ import { isVfsError } from "@/core/vfs/lib/errors";
 import { defaultFolderFor } from "@/core/vfs/lib/fileTypes";
 import { freeFileName, joinPath, toValidName } from "@/core/vfs/lib/path";
 import type { VfsFacets, VfsNode } from "@/core/vfs/lib/types";
-import { projectDisplayTitle, type ProjectIndexEntry, type ProjectIndexFile } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
+import { licenseText, projectDisplayTitle, type ProjectIndexEntry, type ProjectIndexFile } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
 import type { ProjectBundle } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
 import { checkProjectDocument, embeddedProjectDocument, hostedProjectDocument, type ProjectDocument } from "@/tools/schematics/lib/storage/projectDocument";
 
@@ -26,14 +26,16 @@ const LISTED_STATS = ["sheets", "parts", "nets", "footprints"] as const;
 
 /**
  * What an imported project is listed by, kept as facets so the library never reads a payload of
- * several megabytes to draw a card. Twelve of the sixteen a file may carry.
+ * several megabytes to draw a card. Thirteen at most of the sixteen a file may carry.
  */
 export function importFacets(entry: ProjectIndexEntry): VfsFacets {
   const facets: Record<string, string | number> = { projectId: entry.id, name: entry.name, sourceKind: entry.source.kind };
   if (entry.title) facets.title = entry.title;
   if (entry.revision) facets.revision = entry.revision;
-  if (entry.source.kind === "git") Object.assign(facets, { sourceName: entry.source.repository, commit: entry.source.commit, sourcePath: entry.source.path });
-  else facets.sourceName = entry.source.name;
+  if (entry.source.kind === "git") {
+    const license = licenseText(entry.source.license);
+    Object.assign(facets, { sourceName: entry.source.repository, commit: entry.source.commit, sourcePath: entry.source.path, ...(license && { license }) });
+  } else facets.sourceName = entry.source.name;
   for (const stat of LISTED_STATS) facets[stat] = entry.stats[stat] ?? 0;
   return facets;
 }
@@ -42,9 +44,10 @@ export function importFacets(entry: ProjectIndexEntry): VfsFacets {
 export function entryFromFacets(facets: VfsFacets): ProjectIndexEntry {
   const text = (key: string) => (typeof facets[key] === "string" ? (facets[key] as string) : undefined);
   const count = (key: string) => (typeof facets[key] === "number" ? (facets[key] as number) : 0);
+  const license = licenseText(facets.license);
   const source: ProjectIndexEntry["source"] =
     facets.sourceKind === "git"
-      ? { kind: "git", repository: text("sourceName") ?? "", commit: text("commit") ?? "", path: text("sourcePath") ?? "" }
+      ? { kind: "git", repository: text("sourceName") ?? "", commit: text("commit") ?? "", path: text("sourcePath") ?? "", ...(license && { license }) }
       : { kind: "directory", name: text("sourceName") ?? "" };
   return {
     id: text("projectId") ?? "",

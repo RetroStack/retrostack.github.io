@@ -3,7 +3,7 @@
   "kind": "project",
   "id": "trs80-model-i-a-e1",
   "name": "TRS80_Model_I_A_E1",
-  "source": {"kind":"git","repository":"RetroStack/TRS-80-Model-I-A-E1","commit":"6edea7cc2badf88ed66177750cbe9b253256a692","path":"KiCAD"},
+  "source": {"kind":"git","repository":"RetroStack/TRS-80-Model-I-A-E1","commit":"6edea7cc2badf88ed66177750cbe9b253256a692","path":"KiCAD","license":"MIT"},
   "files": [
     {"path":"TRS80_Model_I_A_E1.kicad_pro","sha256":"ea90c064f1bf1ec60cd40038f8979a906409c81342b7b112844a50a7da616cb0","kind":"project"},
     {"path":"TRS80_Model_I_A_E1.kicad_sch","sha256":"8f93216d3c7f3d257d73ade9b42439ed8b4b4a81e2789ad4d2ea7da55ccdc278","kind":"schematic","version":20231120,"generator":"eeschema"},

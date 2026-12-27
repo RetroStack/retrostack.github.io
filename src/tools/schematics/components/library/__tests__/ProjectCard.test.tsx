@@ -38,6 +38,20 @@ describe("a built-in project's card", () => {
     expect(screen.getByText("Built-in")).toBeInTheDocument();
   });
 
+  it("says what licence the design is under, where the bundle records one", () => {
+    const { unmount } = render(<ProjectCard item={{ ...REV_G, source: { ...REV_G.source!, license: "MIT" } as ProjectListItem["source"] }} onOpen={jest.fn()} />);
+    expect(screen.getByText("MIT license")).toBeInTheDocument();
+    // Beside the link to the design, and no part of it.
+    expect(screen.getByRole("link", { name: "RetroStack/TRS-80-Model-I-G-E1 @ 4f668f4" })).not.toHaveTextContent("MIT");
+    unmount();
+
+    // A bundle that records none says nothing, and neither does one whose licence is not one.
+    render(<ProjectCard item={REV_G} onOpen={jest.fn()} />);
+    expect(screen.queryByText(/license/)).toBeNull();
+    render(<ProjectCard item={{ ...REV_G, id: "n9", source: { ...REV_G.source!, license: "<img src=x>" } as ProjectListItem["source"] }} onOpen={jest.fn()} />);
+    expect(screen.queryByText(/license/)).toBeNull();
+  });
+
   it("opens rather than edits, and shows no dates, which would only say when it was seeded", () => {
     const onOpen = jest.fn();
     render(<ProjectCard item={REV_G} onOpen={onOpen} />);

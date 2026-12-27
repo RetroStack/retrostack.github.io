@@ -140,6 +140,14 @@ describe("file names and facets", () => {
       expect(back).toEqual({ ...hosted, stats: { sheets: hosted.stats.sheets, parts: hosted.stats.parts, nets: hosted.stats.nets, footprints: hosted.stats.footprints ?? 0 } });
     }
   });
+
+  it("carries a repository's licence through the facets, and none where the summary has none", () => {
+    const git = { kind: "git", repository: "a/b", commit: "0123abc", path: "KiCAD" } as const;
+    expect(entryFromFacets(importFacets(entry({ source: { ...git, license: "CC-BY-SA-4.0" } }))).source).toEqual({ ...git, license: "CC-BY-SA-4.0" });
+    expect(entryFromFacets(importFacets(entry({ source: git }))).source).toEqual(git);
+    // Facets are a file's, and a file may say anything: a licence that is not one is not read back.
+    expect(entryFromFacets({ ...importFacets(entry({ source: git })), license: "MIT\nand more" }).source).toEqual(git);
+  });
 });
 
 describe("reading a project file", () => {

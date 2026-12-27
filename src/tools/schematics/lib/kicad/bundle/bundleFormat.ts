@@ -19,7 +19,34 @@ interface Header<K extends string> {
   kind: K;
 }
 
-export type BundleSource = { kind: "git"; repository: string; commit: string; path: string } | { kind: "directory"; name: string };
+export type BundleSource =
+  | {
+      kind: "git";
+      repository: string;
+      commit: string;
+      path: string;
+      /** The licence the repository gives the design under, as an SPDX expression. Read it with `licenseText`. */
+      license?: string;
+    }
+  | { kind: "directory"; name: string };
+
+const LICENSE_ID = /^\(*[A-Za-z0-9.-]+\+?\)*$/;
+const LICENSE_OPERATOR = /^(AND|OR|WITH)$/;
+
+/**
+ * A licence as a bundle may record one: an SPDX expression, which is
+ * identifiers ("MIT", "CC-BY-SA-4.0", "GPL-2.0+") joined by AND, OR and WITH,
+ * in brackets or not, 64 characters at most. Undefined for anything else.
+ *
+ * A bundle is a file, and what it calls its licence is shown beside the
+ * design, printed and told to agents. Nothing but an expression gets there.
+ */
+export function licenseText(value: unknown): string | undefined {
+  if (typeof value !== "string" || value.length === 0 || value.length > 64) return undefined;
+  const words = value.split(" ");
+  const expression = words.length % 2 === 1 && words.every((word, i) => (i % 2 === 1 ? LICENSE_OPERATOR : LICENSE_ID).test(word));
+  return expression ? value : undefined;
+}
 
 export interface SourceFile {
   path: string;

@@ -38,7 +38,7 @@ import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
 import { buildDeviceReport, buildNetReport, netReportTsv, unitCounts } from "@/tools/schematics/lib/viewer/netReport";
 import { buildSearchIndex, searchIndex } from "@/tools/schematics/lib/viewer/netSearch";
 import { selectedDevices, selectedNets } from "@/tools/schematics/lib/viewer/selection";
-import { projectTitle, selectionReportText, sheetLabel, sourceLine } from "@/tools/schematics/lib/viewer/summaries";
+import { projectTitle, selectionReportText, sheetLabel, sourceLicense, sourceLine } from "@/tools/schematics/lib/viewer/summaries";
 import { hasPart, writeLink, type LinkContext } from "@/tools/schematics/lib/viewer/urlState";
 import type { FocusTarget, PaneId, PanelId, ViewerStore } from "@/tools/schematics/lib/viewer/viewerStore";
 import { errorMessage } from "@/core/lib/errors";
@@ -130,6 +130,8 @@ export function useViewerAgentTools(state: ViewerAgentState): void {
           ...(revision && { revision }),
           name: project.name,
           source: sourceLine(project.source),
+          // The licence the design's repository gives it under, where the bundle records one.
+          ...(sourceLicense(project.source) && { license: sourceLicense(project.source) }),
           counts: project.stats,
           sheets: project.instances.map((instance) => ({ sheet: sheetLabel(instance), name: instance.depth === 0 ? "Root" : instance.name, page: instance.page })),
           board: board ? { footprints: board.footprints.length, layers: describeLayers(loaded, store.getState().hiddenLayers) } : null,

@@ -1,4 +1,4 @@
-import type { BundleSource } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
+import { licenseText, type BundleSource } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
 import { unescapeKicadString } from "@/tools/schematics/lib/kicad/common/kicadText";
 import type { SheetInstance } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
 import type { Device } from "@/tools/schematics/lib/viewer/devices";
@@ -116,9 +116,16 @@ export function projectTitle(loaded: LoadedProject): { title: string; revision?:
 /** A sheet as the inspector names it: "Root", or its path. */
 export const sheetLabel = (instance: SheetInstance) => (instance.depth === 0 ? "Root" : instance.humanPath);
 
-/** Where a project came from, as the printout's second line says. */
+/** The licence a repository gives the design under, where the bundle records one that is one. */
+export function sourceLicense(source: BundleSource): string | undefined {
+  return source.kind === "git" ? licenseText(source.license) : undefined;
+}
+
+/** Where a project came from, and under what licence, as the printout's second line says. */
 export function sourceLine(source: BundleSource): string {
-  return source.kind === "git" ? `${source.repository} @ ${source.commit.slice(0, 12)} · ${source.path}` : source.name;
+  if (source.kind !== "git") return source.name;
+  const license = sourceLicense(source);
+  return `${source.repository} @ ${source.commit.slice(0, 12)} · ${source.path}${license ? ` · ${license} license` : ""}`;
 }
 
 /** How a report's pin table is laid out: which columns it has, each pin's sheet, and the pins that differ. */

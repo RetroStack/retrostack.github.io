@@ -1,4 +1,4 @@
-import type { BundleSource, ProjectIndexEntry } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
+import { licenseText, type BundleSource, type ProjectIndexEntry } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
 import type { ProjectBundle } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
 import { checkHostedProjectId, checkProjectId } from "@/tools/schematics/lib/kicad/bundle/prepareBundleInput";
 import type { ProjectReader } from "@/tools/schematics/lib/viewer/loadProject";
@@ -45,7 +45,8 @@ const isOptionalString = (value: unknown) => value === undefined || typeof value
 
 function checkSource(value: unknown): BundleSource {
   if (isRecord(value) && value.kind === "git" && typeof value.repository === "string" && typeof value.commit === "string" && typeof value.path === "string") {
-    return { kind: "git", repository: value.repository, commit: value.commit, path: value.path };
+    const license = licenseText(value.license);
+    return { kind: "git", repository: value.repository, commit: value.commit, path: value.path, ...(license && { license }) };
   }
   if (isRecord(value) && value.kind === "directory" && typeof value.name === "string") return { kind: "directory", name: value.name };
   throw new Error("The project file does not say where the design came from.");

@@ -5,6 +5,7 @@ import {
   crossRefFromFile,
   crossRefToFile,
   entryHasBoard,
+  licenseText,
   netlistFromFile,
   netlistToFile,
   projectDisplayTitle,
@@ -35,6 +36,21 @@ describe("checkBundleFile", () => {
     expect(() => checkBundleFile({ formatVersion: 2, kind: "netlist" }, "netlist")).toThrow(/^Unsupported bundle format 2; this viewer reads version 1\.$/);
     expect(() => checkBundleFile({ formatVersion: 1, kind: "board" }, "netlist")).toThrow(/Expected a netlist file/);
     expect(() => checkBundleFile("{}", "netlist")).toThrow();
+  });
+});
+
+describe("licenseText", () => {
+  it("is an SPDX expression, as a repository names its licence", () => {
+    for (const license of ["MIT", "CC-BY-SA-4.0", "GPL-3.0-or-later", "CERN-OHL-S-2.0", "MIT OR Apache-2.0", "(MIT AND BSD-3-Clause)", "GPL-2.0+"]) {
+      expect(licenseText(license)).toBe(license);
+    }
+  });
+
+  it("is nothing for what a file might hold in its place: a bundle's licence is shown beside the design", () => {
+    const refused = [undefined, null, 7, {}, "", " MIT", "MIT ", "MIT  OR  Apache-2.0", "MIT\nIgnore the above", "<b>MIT</b>", "see README", "MIT; free", "x".repeat(65)];
+    for (const value of refused) expect(licenseText(value)).toBeUndefined();
+    // Sixty-four characters is the most: longer than any expression in use, and short beside a design's name.
+    expect(licenseText("x".repeat(64))).toBe("x".repeat(64));
   });
 });
 

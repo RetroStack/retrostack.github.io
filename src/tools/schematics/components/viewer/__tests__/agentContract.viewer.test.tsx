@@ -76,6 +76,21 @@ const CAPTURE: CaptureFile = {
 
 let bundle: ProjectBundle;
 
+/** Where a hosted design comes from: a repository, at a commit, under a licence. */
+const LICENSED_SOURCE = { kind: "git", repository: "example/mini-board", commit: "0123456789abcdef0123456789abcdef01234567", path: "KiCAD", license: "CERN-OHL-S-2.0" };
+/** Read with the page serving the design from that repository. */
+const HOSTED_LICENCE: Cases["kicad_get_project"] = [
+  {
+    name: "says what licence the design's repository gives it under, in its source and by itself",
+    input: {},
+    assert: (outcome) =>
+      expect(outcome).toMatchObject({
+        ok: true,
+        result: { source: "example/mini-board @ 0123456789ab · KiCAD · CERN-OHL-S-2.0 license", license: "CERN-OHL-S-2.0" },
+      }),
+  },
+];
+
 beforeAll(async () => {
   bundle = await buildBundle({
     id: "mini",
@@ -86,7 +101,12 @@ beforeAll(async () => {
     defaultDrawingSheet: DEFAULT_DRAWING_SHEET,
   });
   mockHosted = {
-    bundle: async (file) => JSON.parse(bundle.files.get(file)!) as unknown,
+    bundle: async (file) => {
+      const data = JSON.parse(bundle.files.get(file)!) as { source?: unknown };
+      // The case about a licence opens the same design as a repository's, at a commit, under a licence.
+      if (file === "project.json" && expect.getState().currentTestName?.includes("licence")) data.source = LICENSED_SOURCE;
+      return data;
+    },
     annotations: {
       read: async (file) => (file === "index.json" ? { formatVersion: 1, kind: "annotations", items: NOTES } : file === "captures/d0.json" ? CAPTURE : undefined),
       url: (file) => `/data/schematics/mini/annotations/${file}`,
@@ -134,6 +154,8 @@ function sharedCases(linkPattern: RegExp): Omit<Cases, "kicad_get_notes" | "kica
             },
           });
           expect(resultOf<{ view: { link: string } }>(outcome).view.link).toMatch(linkPattern);
+          // A design that came from a folder records no licence, and none is made up for it.
+          expect("license" in resultOf<object>(outcome)).toBe(false);
         },
       },
       {
@@ -501,7 +523,11 @@ describe("a hosted project", () => {
     render: () => <HostedPage projectId="mini" title="Mini fixture" />,
     snapshot: () => window.location.search,
     callTimeoutMs: 20_000,
-    cases: { ...sharedCases(/^http:\/\/localhost\/tools\/schematics\/mini\/$/), kicad_get_notes: HOSTED_NOTES, kicad_download_project: HOSTED_DOWNLOAD },
+    cases: ((): Cases => {
+      const shared = sharedCases(/^http:\/\/localhost\/tools\/schematics\/mini\/$/);
+      const [first, ...rest] = shared.kicad_get_project;
+      return { ...shared, kicad_get_project: [first, ...rest, ...HOSTED_LICENCE], kicad_get_notes: HOSTED_NOTES, kicad_download_project: HOSTED_DOWNLOAD };
+    })(),
   });
 });
 

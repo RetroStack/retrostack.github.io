@@ -35,6 +35,7 @@ import { hostedProblemText, type ProjectListItem } from "@/tools/schematics/lib/
 import { orNull, resolveByIdOrName } from "@/core/agent/lib/lookup";
 import { filtersTouched, listPage, pinnedFiltersFrom, setLibraryView } from "@/core/agent/lib/library";
 import { useLatest } from "@/core/hooks/useLatest";
+import { sourceLink } from "@/tools/schematics/lib/sourceLink";
 
 export interface KicadLibraryAgentState {
   items: ProjectListItem[];
@@ -93,6 +94,8 @@ function describeProject(item: ProjectListItem) {
     counts: item.stats ?? null,
     pinned: item.isPinned === true,
     source: item.source ? (item.source.kind === "git" ? item.source.repository : item.source.name) : null,
+    // The licence a hosted design's repository gives it under, as its card says.
+    license: (item.source && sourceLink(item.source).license) ?? null,
   };
 }
 

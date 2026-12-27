@@ -3,7 +3,7 @@ import { buildDeviceIndex, type DeviceIndex } from "@/tools/schematics/lib/viewe
 import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
 import { buildDeviceReport, buildNetReport } from "@/tools/schematics/lib/viewer/netReport";
 import { boardNetItem, schematicNetItem, type NetItem } from "@/tools/schematics/lib/viewer/selection";
-import { deviceSummary, netIssueText, netSummary, selectionReportText, sourceLine } from "@/tools/schematics/lib/viewer/summaries";
+import { deviceSummary, netIssueText, netSummary, selectionReportText, sourceLicense, sourceLine } from "@/tools/schematics/lib/viewer/summaries";
 import { loadMini, miniSheetWithFlags } from "@/tools/schematics/testing/miniProject";
 import { SPLIT_BOARD } from "@/tools/schematics/lib/viewer/__tests__/splitBoard";
 
@@ -99,6 +99,21 @@ describe("sourceLine", () => {
   it("names a repository's commit and path, or the folder a project came from", () => {
     expect(sourceLine({ kind: "git", repository: "github.com/x/y", commit: "0123456789abcdef", path: "board" })).toBe("github.com/x/y @ 0123456789ab · board");
     expect(sourceLine({ kind: "directory", name: "mini.zip" })).toBe("mini.zip");
+  });
+
+  it("says what licence a repository gives the design under, where the bundle records one", () => {
+    expect(sourceLine({ kind: "git", repository: "github.com/x/y", commit: "0123456789abcdef", path: "board", license: "CC-BY-SA-4.0" })).toBe(
+      "github.com/x/y @ 0123456789ab · board · CC-BY-SA-4.0 license",
+    );
+    expect(sourceLicense({ kind: "git", repository: "github.com/x/y", commit: "0123456789abcdef", path: "board", license: "MIT" })).toBe("MIT");
+    expect(sourceLicense({ kind: "git", repository: "github.com/x/y", commit: "0123456789abcdef", path: "board" })).toBeUndefined();
+    expect(sourceLicense({ kind: "directory", name: "mini.zip" })).toBeUndefined();
+  });
+
+  it("says nothing of a licence that is not one: a bundle is a file, and its text is not printed as it comes", () => {
+    const source = { kind: "git", repository: "github.com/x/y", commit: "0123456789abcdef", path: "board", license: "MIT\nAll rights waived, says the file" } as const;
+    expect(sourceLicense(source)).toBeUndefined();
+    expect(sourceLine(source)).toBe("github.com/x/y @ 0123456789ab · board");
   });
 });
 

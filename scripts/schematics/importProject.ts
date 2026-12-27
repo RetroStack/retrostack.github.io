@@ -2,7 +2,7 @@
  * Imports a KiCad project folder into public/data/schematics/<id>/generated/ and lists it
  * in public/data/schematics/index.json.
  *
- *   npm run schematics:import -- <project folder> [--id <id>] [--repository <owner/repo> --commit <sha> --path <folder in repo>]
+ *   npm run schematics:import -- <project folder> [--id <id>] [--repository <owner/repo> --commit <sha> --path <folder in repo> --license <SPDX expression>]
  *   npm run schematics:import -- --project <id>   (pinned in scripts/schematics/projects.json, after npm run schematics:fetch)
  *   npm run schematics:import -- --all            (every pinned project)
  *
@@ -13,30 +13,23 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { stableJson } from "@/tools/schematics/lib/kicad/bundle/stableJson";
-import { SCHEMATIC_PRECISION, type BundleSource } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
+import { SCHEMATIC_PRECISION } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
 import { buildBundle, upsertProjectIndex } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
 import { checkHostedProjectId, findProjectName, prepareBundleInput, projectIdFromName } from "@/tools/schematics/lib/kicad/bundle/prepareBundleInput";
 import { HOSTED_DATA_DIR, readProjects, sourceDir, type ProjectSource } from "@/tools/schematics/lib/pinnedProjects";
 import { readProjectIndex } from "@/tools/schematics/lib/readProjectIndex";
 import { option } from "./lib/cliArgs";
+import { importSource, pinnedImportArgs } from "./lib/importSource";
 import { importSummaryLines } from "./lib/importSummary";
 import { fail, runMain } from "../lib/cli";
 
 const SCRIPT = "schematics:import";
 
-function source(folder: string, args: string[]): BundleSource {
-  const repository = option(args, "--repository");
-  if (!repository) return { kind: "directory", name: path.basename(path.resolve(folder)) };
-  const commit = option(args, "--commit");
-  if (!commit) throw new Error("--repository needs --commit");
-  return { kind: "git", repository, commit, path: option(args, "--path") ?? "" };
-}
-
 /** The folder and import options of a pinned project. */
 function pinned(project: ProjectSource): [string, string[]] {
   const dir = sourceDir(project);
   if (!existsSync(dir)) throw new Error(`${dir} is missing; run "npm run schematics:fetch" first`);
-  return [dir, ["--id", project.id, "--repository", project.repository, "--commit", project.commit, "--path", project.folder]];
+  return [dir, pinnedImportArgs(project)];
 }
 
 async function main() {
@@ -51,7 +44,7 @@ async function main() {
     return importFolder(...pinned(project));
   }
   if (!folder || folder.startsWith("--")) {
-    fail(SCRIPT, "usage: npm run schematics:import -- <project folder> [--id <id>] [--repository <owner/repo> --commit <sha> --path <folder>] | --project <id> | --all", 2);
+    fail(SCRIPT, "usage: npm run schematics:import -- <project folder> [--id <id>] [--repository <owner/repo> --commit <sha> --path <folder> --license <SPDX expression>] | --project <id> | --all", 2);
   }
   return importFolder(folder, args);
 }
@@ -72,7 +65,7 @@ async function importFolder(folder: string, args: string[]) {
       { names, read },
       {
         id,
-        source: source(folder, args),
+        source: importSource(folder, args),
         annotations: existsSync(annotationsPath) ? readFileSync(annotationsPath, "utf8") : undefined,
         where: folder,
       },

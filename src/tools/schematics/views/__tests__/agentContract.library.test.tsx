@@ -74,8 +74,9 @@ runAgentContracts({
         input: {},
         assert: (outcome) => {
           expect(outcome).toMatchObject({ ok: true, result: { total: 10, matched: 10, offset: 0 } });
-          expect(listed(outcome).find((project) => project.name === "TRS-80 Model I Rev G")).toMatchObject({ origin: "built-in", hasBoard: true });
-          expect(listed(outcome).find((project) => project.id === mini)).toMatchObject({ name: "Mini fixture", origin: "imported", hasBoard: false });
+          // A hosted board says what licence its repository gives it under; an import from a folder has none to say.
+          expect(listed(outcome).find((project) => project.name === "TRS-80 Model I Rev G")).toMatchObject({ origin: "built-in", hasBoard: true, license: "MIT" });
+          expect(listed(outcome).find((project) => project.id === mini)).toMatchObject({ name: "Mini fixture", origin: "imported", hasBoard: false, license: null });
         },
       },
       {

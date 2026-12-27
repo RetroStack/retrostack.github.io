@@ -34,7 +34,7 @@ The TypeScript types in `bundleFormat.ts` (next to this file) define each file e
 | Key | Content |
 |---|---|
 | `id`, `name` | Project id (folder name) and KiCad project name. |
-| `source` | `{ "kind": "git", "repository", "commit", "path" }` or `{ "kind": "directory", "name" }`. |
+| `source` | `{ "kind": "git", "repository", "commit", "path", "license" }` or `{ "kind": "directory", "name" }`. `license` is optional: the SPDX expression the repository gives the design under. A reader takes it through `licenseText`, which gives nothing for text that is not an expression. |
 | `files` | Every input file: `path`, `sha256`, `kind` (project, schematic, board, drawing-sheet), and the file's format `version` and `generator` where it has them. |
 | `settings` | The `.kicad_pro` values the viewer needs: text variables, schematic drawing settings, net classes, unit naming. `netClassPatterns` lists which nets a class is for, in the order they are tried, as far as the last entry that names a class other than Default; a project with no such entry has no list. |
 | `drawingSheet` | The parsed drawing sheet (the project's `.kicad_wks`, else KiCad's default). |

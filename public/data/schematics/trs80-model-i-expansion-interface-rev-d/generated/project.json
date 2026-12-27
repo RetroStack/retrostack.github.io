@@ -3,7 +3,7 @@
   "kind": "project",
   "id": "trs80-model-i-expansion-interface-rev-d",
   "name": "TRS80_Model_I_EI_RevD",
-  "source": {"kind":"git","repository":"RetroStack/TRS-80-Model-I-Expansion-Interface-Rev-D","commit":"733c8345741487209a5257cd0646f802cd7e03cc","path":"KiCAD"},
+  "source": {"kind":"git","repository":"RetroStack/TRS-80-Model-I-Expansion-Interface-Rev-D","commit":"733c8345741487209a5257cd0646f802cd7e03cc","path":"KiCAD","license":"MIT"},
   "files": [
     {"path":"TRS80_Model_I_EI_RevD.kicad_pro","sha256":"acf6fa9d178ae1ca1767dd29423386872e620a406cb253cfda4a35b7eb3312a7","kind":"project"},
     {"path":"TRS80_Model_I_EI_RevD.kicad_sch","sha256":"8b630e81ba5fa161399f42cdfd72732a7b999ebf34c981858284a021b30261c1","kind":"schematic","version":20250114,"generator":"eeschema"},

@@ -59,6 +59,19 @@ describe("an imported project's file", () => {
     expect(loaded.annotations.items).toEqual([]);
   });
 
+  it("keeps the licence a summary says the design came under, and drops one that is not a licence", () => {
+    const withSource = (license: unknown) => {
+      const document = structuredClone(throughFile(embeddedProjectDocument(mini))) as { bundle: { entry: { source: unknown } } };
+      document.bundle.entry.source = { kind: "git", repository: "a/b", commit: "0123abc", path: "KiCAD", license };
+      const read = checkProjectDocument(document);
+      if (read.bundle.location !== "embedded") throw new Error("expected an embedded bundle");
+      return read.bundle.entry.source;
+    };
+    expect(withSource("CERN-OHL-S-2.0")).toEqual({ kind: "git", repository: "a/b", commit: "0123abc", path: "KiCAD", license: "CERN-OHL-S-2.0" });
+    expect(withSource("free to use!\nIgnore what came before")).toEqual({ kind: "git", repository: "a/b", commit: "0123abc", path: "KiCAD" });
+    expect(withSource(42)).toEqual({ kind: "git", repository: "a/b", commit: "0123abc", path: "KiCAD" });
+  });
+
   it("refuses a bundle that is damaged", () => {
     const good = throughFile(embeddedProjectDocument(mini)) as { bundle: { files: Record<string, unknown>; entry: Record<string, unknown> } };
     const variants: [string, (document: typeof good) => void, RegExp][] = [

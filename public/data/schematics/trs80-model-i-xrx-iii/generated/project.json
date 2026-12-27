@@ -3,7 +3,7 @@
   "kind": "project",
   "id": "trs80-model-i-xrx-iii",
   "name": "XRX_Mod",
-  "source": {"kind":"git","repository":"RetroStack/TRS-80-Model-I-XRX-III","commit":"045b0b1082a302045ec2e49d1b22f7d794e4e243","path":"KiCAD"},
+  "source": {"kind":"git","repository":"RetroStack/TRS-80-Model-I-XRX-III","commit":"045b0b1082a302045ec2e49d1b22f7d794e4e243","path":"KiCAD","license":"MIT"},
   "files": [
     {"path":"XRX_Mod.kicad_pro","sha256":"54c38f214975fcea6527a4d7d11e74c4c0c201b6c855e763c5b4f1b363203db3","kind":"project"},
     {"path":"XRX_Mod.kicad_sch","sha256":"eecfaa57a095fd1adffbbbcd32d7da4def6c0d5253b2963c146fa43e7d76caa4","kind":"schematic","version":20230121,"generator":"eeschema"},

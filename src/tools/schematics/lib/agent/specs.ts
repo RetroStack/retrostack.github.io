@@ -43,7 +43,7 @@ export const kicadListProjects = defineAgentTool({
   name: "kicad_list_projects",
   title: "List the projects",
   description:
-    "List the KiCad projects in the library, filtered and sorted like the library page. Returns each one's id, title, revision, origin, board and counts.",
+    "List the KiCad projects in the library, filtered and sorted like the library page. Returns each one's id, title, revision, origin, board and counts, and the licence a hosted design's repository gives it under.",
   inputSchema: s.object({
     ...libraryQuery,
     ...listFilterArguments,
@@ -152,7 +152,7 @@ export const kicadGetProject = defineAgentTool({
   title: "Read the project",
   description:
     "Read the open project: its title, source, sheets, board and notes, and what the viewer shows. Fails with the reason when the project could not be opened. " +
-    "importNotes is what the import skipped or found wrong, where it had anything to say.",
+    "importNotes is what the import skipped or found wrong, where it had anything to say. license is the licence the design's repository gives it under, where the project records one.",
   inputSchema: s.object({}),
   effect: "read",
   untrustedOutput: true,

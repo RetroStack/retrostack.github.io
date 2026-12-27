@@ -5180,3 +5180,12 @@ Landed early, as the part needed before Phase 2:
   `ide_save_file`, which asks before it writes over a file, and
   `ide_write_source` takes an assembly source's path in Files as
   the program's file.
+- A hosted KiCad project says what licence it is under. The list
+  of pinned projects always recorded each one's licence, and the
+  importer dropped it on the way to the bundle. It is now written
+  into the bundle's source, and shown on the project's card, in
+  the printed report's source line and by `kicad_get_project` and
+  `kicad_list_projects`. A bundle is a file: only an SPDX
+  expression is shown as a licence, and anything else in its
+  place is shown as none. The nine hosted bundles were imported
+  again, and differ by that one field.

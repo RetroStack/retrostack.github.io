@@ -16,25 +16,33 @@ function identityLine(item: ProjectListItem): string {
   return [item.title && item.title !== item.name ? item.title : undefined, item.revision && `Rev ${item.revision}`].filter(Boolean).join(" · ");
 }
 
-/** Where the project came from: the repository at its pinned commit, or the folder or zip it was imported from. */
+/**
+ * Where the project came from: the repository at its pinned commit, with the
+ * licence it gives the design under, or the folder or zip it was imported from.
+ */
 function ProjectSource({ item }: { item: ProjectListItem }) {
   if (!item.source) return null;
-  const { label, href } = sourceLink(item.source);
+  const { label, href, license } = sourceLink(item.source);
   const className = "block max-w-full truncate font-mono text-[11px] text-text-muted";
-  return href ? (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      title={`The design on GitHub: ${label}`}
-      // A click on the link must not open or select the card.
-      onClick={(event) => event.stopPropagation()}
-      className={`${className} hover:text-retro-cyan hover:underline`}
-    >
-      {label}
-    </a>
-  ) : (
-    <span className={className}>{label}</span>
+  return (
+    <>
+      {href ? (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={`The design on GitHub: ${label}`}
+          // A click on the link must not open or select the card.
+          onClick={(event) => event.stopPropagation()}
+          className={`${className} hover:text-retro-cyan hover:underline`}
+        >
+          {label}
+        </a>
+      ) : (
+        <span className={className}>{label}</span>
+      )}
+      {license && <span className={className}>{license} license</span>}
+    </>
   );
 }
 

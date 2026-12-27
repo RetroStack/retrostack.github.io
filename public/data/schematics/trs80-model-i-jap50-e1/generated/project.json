@@ -3,7 +3,7 @@
   "kind": "project",
   "id": "trs80-model-i-jap50-e1",
   "name": "TRS80_Model_I_Jap50_E1",
-  "source": {"kind":"git","repository":"RetroStack/TRS-80-Model-I-Jap50-E1","commit":"d2bd5291af4a8cf342fcefc59bc5cee2572dc840","path":"KiCAD"},
+  "source": {"kind":"git","repository":"RetroStack/TRS-80-Model-I-Jap50-E1","commit":"d2bd5291af4a8cf342fcefc59bc5cee2572dc840","path":"KiCAD","license":"MIT"},
   "files": [
     {"path":"TRS80_Model_I_Jap50_E1.kicad_pro","sha256":"468bf73d4869b5435ab12d0d5f0fc298d7fd13cf86c007d0b45f2d4223ac6e73","kind":"project"},
     {"path":"TRS80_Model_I_Jap50_E1.kicad_sch","sha256":"b61ce82b071f1bbeef021673019660fb12e6b5b143b5e358bd2203ba148c7b4c","kind":"schematic","version":20250114,"generator":"eeschema"},

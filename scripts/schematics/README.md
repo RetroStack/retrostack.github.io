@@ -38,9 +38,12 @@ too (the XRX-III is one), and KiCad 6 is best-effort.
 ## The re-run contract
 
 `projects.json` pins every hosted project to a repository, a commit and a
-folder, and records its licence. Re-importing an unchanged manifest must leave
-`git status` clean. If it does not, the importer changed, and the diff is the
-change.
+folder, and records its licence. The import writes all four into the bundle's
+`source` (`--license` for an import by hand, which takes an SPDX expression
+and refuses anything else), and the library card, the printed report and the
+agent tools show the licence from there. Re-importing an unchanged manifest
+must leave `git status` clean. If it does not, the importer changed, and the
+diff is the change.
 
 To add a project:
 1. Pin it in `projects.json`.

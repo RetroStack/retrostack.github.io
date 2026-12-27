@@ -3,7 +3,7 @@
   "kind": "project",
   "id": "trs80-model-i-keyboard-alps",
   "name": "TRS80_Model_I_Keyboard_ALPS_E1",
-  "source": {"kind":"git","repository":"RetroStack/TRS-80-Model-I-Keyboard-ALPS","commit":"7875a894dc3f9baab52a3cc655c8e9aa23c9a98a","path":"KiCAD"},
+  "source": {"kind":"git","repository":"RetroStack/TRS-80-Model-I-Keyboard-ALPS","commit":"7875a894dc3f9baab52a3cc655c8e9aa23c9a98a","path":"KiCAD","license":"MIT"},
   "files": [
     {"path":"TRS80_Model_I_Keyboard_ALPS_E1.kicad_pro","sha256":"b4d155a3b605e45885de93f2db6989609bfb1e835404f0ca0324a8ec2769b66b","kind":"project"},
     {"path":"TRS80_Model_I_Keyboard_ALPS_E1.kicad_sch","sha256":"a70059585a3d11600511aacffc9ae32df174ee698970855607d623abe220d989","kind":"schematic","version":20231120,"generator":"eeschema"},
