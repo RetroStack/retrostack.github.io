@@ -86,15 +86,16 @@ export function useGalAgentTools(state: GalAgentState): void {
     return compileSummary(current(ctx));
   };
 
-  /** The file this agent's own save last wrote, and what it wrote: its own to write over until somebody else changes it. */
+  /** The file this agent's own save last wrote its own text to: its to write over until somebody else changes it. */
   const agentSaved = useRef<{ id: string; text: string; updatedAt: number } | null>(null);
 
   /**
    * Whether a save to the open file writes over something that is not the
    * agent's own. Files has no undo and keeps no earlier version, so what the
    * file holds is gone once it is written over. Nothing is lost where the
-   * file already holds the source, or holds what this agent's own save left
-   * there. A file that somebody else has changed since is theirs again.
+   * file already holds the source, or holds the agent's own text, which its
+   * own save left there. A file that somebody else has changed since is
+   * theirs again, and so is one the agent only saved the user's text to.
    */
   const saveWouldOverwrite = (): boolean => {
     const { file, source } = latest.current;
@@ -162,9 +163,13 @@ export function useGalAgentTools(state: GalAgentState): void {
       run: async ({ path }) => {
         const { file, source: text } = latest.current;
         const fs = await getFileSystem();
-        /** What this save wrote is the agent's own to write over, for as long as the file stays as it left it. */
+        /**
+         * A save is the agent's own to write over later only where the text it wrote is the agent's:
+         * what its own call last put in the editor. Saving the user's text, back to its file or to a
+         * new one, leaves the file the user's, and the next save over it is asked about.
+         */
         const mine = (written: VfsNode) => {
-          agentSaved.current = { id: written.id, text, updatedAt: written.updatedAt };
+          agentSaved.current = text === agentWrote.current ? { id: written.id, text, updatedAt: written.updatedAt } : null;
           return { path: written.path, name: written.name };
         };
         if (path === undefined) {

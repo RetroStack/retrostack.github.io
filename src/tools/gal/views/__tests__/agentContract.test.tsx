@@ -347,6 +347,53 @@ runAgentContracts({
         },
       },
       {
+        /*
+         * A save is the agent's own only where the text it wrote is the agent's. Saving the user's
+         * text back unchanged, or to a new file, made that file "its own", and the next save wrote
+         * anything over it unasked.
+         */
+        name: "does not make a user's file its own by saving it back unchanged",
+        input: {},
+        arrange: async ({ call }) => {
+          await fs.writeFile("/GAL/users.pld", { encoding: "text", data: MINE }, { typeId: "gal-source" });
+          expect(await call("gal_open_file", { file: { path: "/GAL/users.pld" } })).toMatchObject({ ok: true });
+          expect(await call("gal_save_file", {})).toMatchObject({ ok: true });
+          expect(await call("gal_set_source", { text: second.code })).toMatchObject({ ok: true });
+        },
+        assert: (result, ctx) => {
+          expect(titles(ctx)).toEqual(["Save Over the File?"]);
+          expect(result).toMatchObject({ ok: true });
+        },
+      },
+      {
+        name: "does not make a design the user typed its own by saving it to a new file",
+        input: {},
+        arrange: async (ctx) => {
+          typed();
+          expect(await ctx.call("gal_save_file", { path: "/GAL/typed.pld" })).toMatchObject({ ok: true });
+          expect(await ctx.call("gal_set_source", { text: second.code })).toMatchObject({ ok: true });
+        },
+        assert: async (result, ctx) => {
+          expect(titles(ctx)).toEqual(["Save Over the File?"]);
+          expect(result).toMatchObject({ ok: true });
+          expect((await fs.readFile("/GAL/typed.pld")).payload.data).toBe(second.code);
+        },
+      },
+      {
+        name: "leaves the design the user typed in its new file where they say no to the save over it",
+        input: {},
+        confirm: false,
+        arrange: async (ctx) => {
+          typed();
+          expect(await ctx.call("gal_save_file", { path: "/GAL/typed.pld" })).toMatchObject({ ok: true });
+          expect(await ctx.call("gal_set_source", { text: second.code })).toMatchObject({ ok: true });
+        },
+        assert: async (result) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "declined" } });
+          expect((await fs.readFile("/GAL/typed.pld")).payload.data).toBe(MINE);
+        },
+      },
+      {
         name: "asks again once the file it wrote has been changed by somebody else",
         input: {},
         arrange: async ({ call }) => {
