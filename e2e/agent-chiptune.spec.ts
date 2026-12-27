@@ -160,6 +160,28 @@ test("names, moves and deletes a track, as the rail's menu does", async ({ page 
   await expect(page.getByTestId("track-rail").getByText("Percussion")).toHaveCount(0);
 });
 
+test("plays a shared song before it is saved, and keeps nothing by listening", async ({ page }) => {
+  await gotoSettled(page, "/tools/chiptune-studio/new/");
+  await waitForAgentTools(page, ["chiptune_create_song"]);
+  await callAgentTool(page, "chiptune_create_song", { template: "full-band", name: "Agent Postcard" });
+  await waitForAgentTools(page, ["chiptune_share_link"]);
+  const { url } = (await callAgentTool(page, "chiptune_share_link")).result as { url: string };
+
+  await gotoSettled(page, new URL(url).pathname + new URL(url).hash);
+  await waitForAgentTools(page, ["chiptune_play_shared_song", "chiptune_get_shared_song"]);
+  await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
+
+  // Playwright evaluates with a user gesture, so the page already counts as
+  // clicked; the refusal before a click is proved in the contract test.
+  expect(await callAgentTool(page, "chiptune_play_shared_song", { action: "play" })).toEqual({ ok: true, result: { playing: true } });
+  await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
+
+  expect(await callAgentTool(page, "chiptune_play_shared_song", { action: "stop" })).toEqual({ ok: true, result: { playing: false } });
+  await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
+  // Still only a link: Save to Library is where it would be kept.
+  await expect(page.getByRole("button", { name: "Save to Library" })).toBeEnabled();
+});
+
 test("imports a MIDI file as a new song, and opens it", async ({ page }) => {
   await gotoSettled(page, "/tools/chiptune-studio/import/");
   await waitForAgentTools(page, ["chiptune_import_song"]);

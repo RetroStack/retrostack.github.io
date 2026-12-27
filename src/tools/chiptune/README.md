@@ -119,6 +119,9 @@ signature (`lib/import/midiImport.ts`); what it has that a chip song cannot hold
 fourth note at once or a tempo that changes, is listed. Either way a file with a list is
 held until the list is accepted.
 
+A share link opens on the shared page, which shows the song and plays it (`usePlayback`
+over the song the link carries; `chiptune_play_shared_song`) before anything is saved.
+
 ## Conventions
 
 - **`triggerDownload` is the only download site.** `download-sites.test.ts` greps all of

@@ -19,6 +19,8 @@ import { CHIPTUNE_BASE_PATH, editHref } from "@/tools/chiptune/lib/toolConfig";
 import type { Song } from "@/tools/chiptune/lib/types";
 import { useSharedSongAgentTools } from "@/tools/chiptune/views/shared/useSharedSongAgentTools";
 import { useShareFragment } from "@/core/hooks/useShareFragment";
+import { PlayIcon, StopIcon } from "@/core/components/icons/MusicIcons";
+import { usePlayback } from "@/tools/chiptune/hooks/usePlayback";
 
 const log = createLogger("chiptune");
 
@@ -47,7 +49,16 @@ export function Page() {
   // there is neither a song nor an error, and the page shows its skeleton.
   const { data: song, error } = useShareFragment(decodeSharedSong, SHARE_MESSAGES);
 
-  useSharedSongAgentTools({ song, error, push: router.push, toast });
+  // Heard before it is kept: the song plays from the link, and nothing is saved by listening.
+  const playback = usePlayback(song ?? null);
+  const play = useCallback(() => {
+    playback.play().catch((caught: unknown) => {
+      log.error("the shared song could not be played:", caught);
+      toast.error("Playback could not start");
+    });
+  }, [playback, toast]);
+
+  useSharedSongAgentTools({ song, error, playback, push: router.push, toast });
 
   const handleSave = useCallback(async () => {
     if (!song) return;
@@ -94,6 +105,13 @@ export function Page() {
               <SongPreview song={toSerializedSong(song)} />
             </div>
 
+            {/* Stays until it is played again, as the editor's transport says why it stopped. */}
+            {playback.lastError && (
+              <p role="alert" className="mt-3 text-xs text-status-error">
+                {playback.lastError}
+              </p>
+            )}
+
             <div className="mt-3 flex items-center gap-2 text-[10px]">
               <span className="px-1.5 py-0.5 bg-retro-purple/30 text-retro-pink rounded">
                 {formatChips(chipsKeyFor(song))}
@@ -108,7 +126,13 @@ export function Page() {
             </div>
           </section>
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={playback.isPlaying ? playback.stop : play} variant="violet" disabled={song.tracks.length === 0}>
+              <span className="inline-flex items-center gap-1.5">
+                {playback.isPlaying ? <StopIcon className="w-4 h-4" /> : <PlayIcon className="w-4 h-4" />}
+                {playback.isPlaying ? "Stop" : "Play"}
+              </span>
+            </Button>
             <Button onClick={() => void handleSave()} variant="pink" disabled={isSaving}>
               {isSaving ? "Saving…" : "Save to Library"}
             </Button>

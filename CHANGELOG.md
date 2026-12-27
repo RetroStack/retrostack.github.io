@@ -4998,3 +4998,7 @@ Landed early, as the part needed before Phase 2:
   which a copy never has. A macro's loop and release go on any
   step (Alt-click and Shift-click), where they could only be the
   first and the last, and − Step shortens a table by one.
+- A shared chiptune song can be heard before it is saved. The
+  shared page said "have a look before you keep it" and showed a
+  picture; it now has Play and Stop, and
+  `chiptune_play_shared_song` for agents.

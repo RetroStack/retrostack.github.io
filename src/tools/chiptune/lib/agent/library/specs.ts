@@ -154,6 +154,16 @@ export const chiptuneGetSharedSong = defineAgentTool({
   untrustedOutput: true,
 });
 
+export const chiptunePlaySharedSong = defineAgentTool({
+  name: "chiptune_play_shared_song",
+  title: "Play the shared song",
+  description:
+    "Play or stop the song this page's share link carries, as its Play button does, without saving it. A browser starts audio only after the user has clicked the page: before that the call fails with needs-user-gesture.",
+  inputSchema: s.object({ action: s.enumOf(["play", "stop"]) }, { required: ["action"] }),
+  effect: "view",
+  untrustedOutput: false,
+});
+
 export const chiptuneSaveSharedSong = defineAgentTool({
   name: "chiptune_save_shared_song",
   title: "Save the shared song",
@@ -203,7 +213,7 @@ export const LIBRARY_SPECS = [
 ] as const;
 export const NEW_SONG_SPECS = [chiptuneListTemplates, chiptuneCreateSong, chiptuneGoTo] as const;
 export const IMPORT_SPECS = [chiptuneImportSong, chiptuneGoTo] as const;
-export const SHARED_SPECS = [chiptuneGetSharedSong, chiptuneSaveSharedSong, chiptuneGoTo] as const;
+export const SHARED_SPECS = [chiptuneGetSharedSong, chiptunePlaySharedSong, chiptuneSaveSharedSong, chiptuneGoTo] as const;
 export const EXPORT_SPECS = [chiptuneGetExportOptions, chiptuneExportSong, chiptuneGoTo] as const;
 
 export const AGENT_SURFACES = {

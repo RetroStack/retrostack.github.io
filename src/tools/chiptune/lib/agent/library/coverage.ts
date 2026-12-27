@@ -66,6 +66,7 @@ type PageFeature =
   | "import-link"
   | "import-repairs"
   | "shared-preview"
+  | "shared-play"
   | "shared-save"
   | "shared-decline"
   | "export-bit-depth"
@@ -85,6 +86,7 @@ const FEATURES: AgentCoverageMap<PageFeature, ChiptuneToolName> = {
   "import-link": { tool: "chiptune_import_song", op: "link" },
   "import-repairs": { tool: "chiptune_import_song", op: "repair" },
   "shared-preview": { tool: "chiptune_get_shared_song" },
+  "shared-play": { tool: "chiptune_play_shared_song" },
   "shared-save": { tool: "chiptune_save_shared_song" },
   "shared-decline": { tool: "chiptune_go_to", op: "library" },
   "export-bit-depth": { tool: "chiptune_export_song", op: "bitDepth" },

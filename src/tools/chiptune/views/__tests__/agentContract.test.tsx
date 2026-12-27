@@ -13,6 +13,7 @@ import { makeSong } from "@/tools/chiptune/lib/model/__tests__/fixtures";
 import { audibleSong, ayTrack, sidTrack, twoChipSong } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
 import type { SerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
 import type { EngineWorker } from "@/tools/chiptune/lib/playback/types";
+import { FakeAudioContext } from "@/tools/chiptune/lib/playback/__tests__/fakes";
 import type { Song } from "@/tools/chiptune/lib/types";
 import { Page as LibraryPage } from "@/tools/chiptune/views/Page";
 import { Page as ExportPage } from "@/tools/chiptune/views/export/Page";
@@ -97,6 +98,9 @@ beforeEach(() => {
   push.mockClear();
   jest.mocked(triggerDownload).mockClear();
   worker.fails = false;
+  // An audio context whose clock only moves when told to, for the one page that plays.
+  (globalThis as { AudioContext?: unknown }).AudioContext = FakeAudioContext;
+  Reflect.deleteProperty(navigator, "userActivation");
   navigation.searchParams = new URLSearchParams();
   storageRef.current = createStorageDouble(library());
   window.localStorage.clear();
@@ -630,6 +634,46 @@ runAgentContracts({
         input: {},
         assert: (result) =>
           expect(result).toMatchObject({ ok: true, result: { name: "Postcard", author: "A Friend", chips: "AY", tracks: 1, bpm: 120 } }),
+      },
+    ],
+    /*
+     * The page says "have a look before you keep it" and showed a picture:
+     * the only way to hear a shared song was to save it.
+     */
+    chiptune_play_shared_song: [
+      {
+        name: "plays the song the link carries, and stops it, and keeps nothing",
+        input: { action: "play" },
+        assert: async (result, { call }) => {
+          expect(result).toEqual({ ok: true, result: { playing: true } });
+          expect(await screen.findByRole("button", { name: "Stop" })).toBeInTheDocument();
+          expect(await call("chiptune_play_shared_song", { action: "stop" })).toEqual({ ok: true, result: { playing: false } });
+          expect(await screen.findByRole("button", { name: "Play" })).toBeInTheDocument();
+          expect(songs().size).toBe(25);
+        },
+      },
+      {
+        name: "asks for a click first, as a browser needs one to start audio",
+        input: { action: "play" },
+        arrange: () => {
+          Object.defineProperty(navigator, "userActivation", { value: { hasBeenActive: false }, configurable: true });
+        },
+        assert: async (result) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "needs-user-gesture" } });
+          expect(await screen.findByText(/wants to play the song/)).toBeInTheDocument();
+          expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
+        },
+      },
+      {
+        name: "says so where this browser has no audio to play it with",
+        input: { action: "play" },
+        arrange: () => {
+          delete (globalThis as { AudioContext?: unknown }).AudioContext;
+        },
+        assert: async (result) => {
+          expect(result).toEqual({ ok: false, error: { code: "unavailable", message: "This browser could not start audio." } });
+          expect(await screen.findByRole("alert")).toHaveTextContent("This browser could not start audio.");
+        },
       },
     ],
     chiptune_save_shared_song: [
