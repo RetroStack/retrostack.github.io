@@ -141,6 +141,27 @@ describe("a global label's intersheet references", () => {
     expect(fieldStrokes(hier("${INTERSHEET_REFS}"), { intersheetRefs: refs(true) })).toEqual([]);
   });
 
+  /*
+   * The reference holds a project's prefix and suffix, and the field is a
+   * file's. Neither may make the other longer than a text may grow.
+   */
+  it("are written as they are: a prefix is no pattern for what stands around the reference", () => {
+    const odd = "[$'$`$&$$]";
+    const written = fieldStrokes(label(field("x", true), field(`${odd}!`, false, "Note")));
+    expect(written.length).toBeGreaterThan(0);
+
+    expect(fieldStrokes(label(field("x", true), field("${INTERSHEET_REFS}!", false, "Note")), { intersheetRefs: { show: false, text: () => odd } })).toEqual(written);
+  });
+
+  it("are not written into a field that names them so often that the text would grow past what a text may", () => {
+    const long = { show: true, text: () => "x".repeat(1024) };
+
+    // Three fit in a text's growth, and are drawn.
+    expect(fieldStrokes(label(field("${INTERSHEET_REFS}".repeat(3))), { intersheetRefs: long }).length).toBeGreaterThan(0);
+    // Ten do not: the field keeps a reference it could not fill in, and such a field is not drawn.
+    expect(fieldStrokes(label(field("${INTERSHEET_REFS}".repeat(10))), { intersheetRefs: long })).toEqual([]);
+  });
+
   it("stay as they were for a painter that is told nothing of them: the field's own flag, and no reference", () => {
     expect(fieldStrokes(label(field("${INTERSHEET_REFS}")))).toEqual([]);
     expect(fieldStrokes(label(field("page 2"))).length).toBeGreaterThan(0);

@@ -1,5 +1,5 @@
 import { inflateBounds, mergeBounds, pointsBounds, rotatePoint, type Bounds } from "@/tools/schematics/lib/kicad/common/geometry";
-import { unescapeKicadString } from "@/tools/schematics/lib/kicad/common/kicadText";
+import { expandTextVariables, unescapeKicadString } from "@/tools/schematics/lib/kicad/common/kicadText";
 import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { schItemKey } from "@/tools/schematics/lib/kicad/schematic/itemKeys";
 import type { LabelShape, SchematicFile, SchField, SchLabel } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
@@ -128,17 +128,18 @@ function directiveShape(label: SchLabel, spin: Spin): { points: Vec2[]; circle?:
   };
 }
 
-const INTERSHEET_REFS = "${INTERSHEET_REFS}";
-
 /**
  * Label fields (e.g. netclass names) are drawn centred on their text box, like symbol fields.
  * `refs` is what a global label's intersheet references read, and `shown` overrules the file's
  * own flag: KiCad shows a global label's first field by the project's setting.
+ *
+ * The reference goes in as a text variable does: as it is written, and only as far as a text
+ * may grow. It holds a project's prefix and suffix, and the field naming it is a file's.
  */
 function paintLabelField(ctx: SchPaintContext, field: SchField, refs?: () => string, shown?: boolean): Bounds | undefined {
   if (shown === undefined ? field.effects.hidden : !shown) return undefined;
-  const written = field.showName ? `${field.name}: ${field.value}` : field.value;
-  const text = ctx.expandText(unescapeKicadString(refs && written.includes(INTERSHEET_REFS) ? written.replaceAll(INTERSHEET_REFS, refs()) : written));
+  const written = unescapeKicadString(field.showName ? `${field.name}: ${field.value}` : field.value);
+  const text = ctx.expandText(refs ? expandTextVariables(written, (name) => (name === "INTERSHEET_REFS" ? refs() : undefined)) : written);
   if (!text || text.includes("${")) return undefined;
   const e = field.effects;
   const attrs: StrokeTextAttributes = { width: e.width, height: e.height, strokeWidth: effectiveTextPenWidth(e), angle: field.angle, hJustify: e.hJustify, vJustify: e.vJustify, italic: e.italic };
