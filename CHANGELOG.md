@@ -5271,3 +5271,9 @@ Landed early, as the part needed before Phase 2:
   What fails is listed beside the decoded bytes and in what agents
   read (`decodeProblems`), and a Commodore byte or a TI-99 record
   damaged in its first copy is taken from its second.
+- The Tape Converter lists a BASIC program from a tape a real
+  machine wrote. A TRS-80's CSAVE puts D3 three times and a name
+  before the program, an MSX's a header block of sixteen bytes,
+  and a BBC Micro cuts the file into blocks behind headers of
+  their own; the listers looked for a program at the tape's first
+  byte and found none, or found another machine's.

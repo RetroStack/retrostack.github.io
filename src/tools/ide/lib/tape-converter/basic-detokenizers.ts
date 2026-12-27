@@ -1,21 +1,26 @@
 /**
- * BASIC program detokenizers for 10 retro computer systems.
+ * BASIC program detokenizers for nine dialects.
  *
  * Each detokenizer:
- *   - detect(data): checks if raw bytes match the BASIC format
+ *   - detect(data): checks if what a tape decoded to holds a program of its dialect
  *   - detokenize(data): converts tokenized bytes to readable listing text
  *
- * Supported systems:
+ * Supported dialects:
  *   1. TRS-80 Level II BASIC
  *   2. ZX Spectrum BASIC
  *   3. Commodore BASIC 2.0 (C64, VIC-20)
  *   4. Applesoft BASIC (Apple II)
  *   5. MSX BASIC
  *   6. BBC BASIC
- *   7. Atari BASIC
- *   8. Dragon / CoCo Color BASIC
- *   9. TI BASIC (TI-99/4A)
- *  10. BASICODE (plain ASCII, no tokens)
+ *   7. Color BASIC (CoCo)
+ *   8. Dragon BASIC
+ *   9. BASICODE (plain ASCII, no tokens)
+ *
+ * (Atari BASIC and TI BASIC were listed here and have never been in the table below.)
+ *
+ * What a tape decodes to is not a bare program: a machine writes a header of
+ * its own before one, and some cut it into blocks. Each dialect steps over
+ * its machine's: see `trs80Start`, `msxStart` and `bbcTapeFile`.
  *
  * Table sources (none of these tables has a ROM oracle in the repo, unlike the TRS-80 one):
  *   - BBC BASIC II tokens: mdfs.net/Docs/Comp/BBCBasic/Tokens (matches the Acorn ROM).
@@ -26,6 +31,7 @@
 import type { BasicDetokenizer } from "./types";
 
 import { TRS80_LEVEL2_KEYWORD_BY_TOKEN } from "@/tools/ide/lib/core/basic/dialects/trs80-level2-tokens";
+import { crc16 } from "@/tools/ide/lib/core/emulator/disk/crc";
 // ─── Token tables ─────────────────────────────────────────────────
 
 // Derived from the ROM-extracted table, so the tokenizer and detokenizer cannot drift.
@@ -609,6 +615,69 @@ function msBasicDialect(
   };
 }
 
+/**
+ * Where a TRS-80 program starts in what its tape decoded to. CSAVE writes D3
+ * three times and one byte of name before it (the Level II ROM at 2BF5H:
+ * `LD A,0D3H`, a call that writes it, a call to 0261H that writes it twice
+ * more, then the name's first character). A file that is the program alone
+ * has the one D3. One was stepped over whichever it was, so a tape the
+ * machine wrote was never listed.
+ */
+const trs80Start = (data: Uint8Array) => (data[1] === 0xd3 && data[2] === 0xd3 ? 4 : 1);
+
+/** How many D3s open the header block an MSX's CSAVE writes, before six bytes of name. */
+const MSX_HEADER_MARKS = 10;
+/**
+ * Where an MSX program starts: behind the header block of its tape (ten D3s
+ * and the name, sixteen bytes), behind the one D3 of a file that is the
+ * program alone, or at the first byte.
+ */
+function msxStart(data: Uint8Array): number {
+  if (data[0] !== 0xd3) return 0;
+  for (let i = 1; i < MSX_HEADER_MARKS; i++) if (data[i] !== 0xd3) return 1;
+  return MSX_HEADER_MARKS + 6;
+}
+
+/** What follows a block's name and its zero in a BBC tape header: two addresses, the block's number and length, a flag and four spare bytes. */
+const BBC_HEADER_REST = 4 + 4 + 2 + 2 + 1 + 4;
+
+/**
+ * The first file on a BBC Micro tape, from the blocks its filing system cut
+ * it into; null where the bytes hold no block.
+ *
+ * A block is 2AH, a name of up to ten characters and a zero, the load and
+ * execution addresses, the block's number, its length, a flag whose top bit
+ * marks the file's last block, four spare bytes and the header's CRC; then
+ * the data, of up to 256 bytes, and its CRC. A 2AH is a block's only where
+ * the CRC of what follows it holds, so one that is data is passed over.
+ * The data's own CRC is not held against it: a damaged program still lists.
+ */
+export function bbcTapeFile(stream: Uint8Array): Uint8Array | null {
+  const file: number[] = [];
+  let found = false;
+  for (let i = 0; i < stream.length; i++) {
+    if (stream[i] !== 0x2a) continue;
+    let nameEnd = i + 1;
+    while (nameEnd < stream.length && nameEnd - i <= 10 && stream[nameEnd] !== 0) nameEnd++;
+    const crcAt = nameEnd + 1 + BBC_HEADER_REST;
+    if (stream[nameEnd] !== 0 || crcAt + 2 > stream.length) continue;
+    if (crc16(stream.subarray(i + 1, crcAt), 0) !== ((stream[crcAt] << 8) | stream[crcAt + 1])) continue;
+
+    found = true;
+    const length = stream[nameEnd + 11] | (stream[nameEnd + 12] << 8);
+    const dataAt = crcAt + 2;
+    for (let j = dataAt; j < Math.min(dataAt + length, stream.length); j++) file.push(stream[j]);
+    // The file's last block: what follows is another file.
+    if (stream[nameEnd + 13] & 0x80) break;
+    // On to the byte after the data and its CRC; the loop steps once more.
+    i = dataAt + length + (length > 0 ? 2 : 0) - 1;
+  }
+  return found ? new Uint8Array(file) : null;
+}
+
+/** A BBC program as the lister reads it: the file its tape's blocks make, or the bytes themselves where there are no blocks. */
+const bbcProgram = (data: Uint8Array) => bbcTapeFile(data) ?? data;
+
 /** The address of a program's second line, low byte first: where in memory the program was. */
 const secondLineAt = (data: Uint8Array, start: number) => data[start] | (data[start + 1] << 8);
 
@@ -619,12 +688,12 @@ const detokenizers: BasicDetokenizer[] = [
     id: "trs80-level2",
     name: "TRS-80 Level II BASIC",
     systemEncoding: "trs80-cas",
-    // TRS-80 BASIC: skip 1 byte (D3=binary flag), then MS BASIC structure
+    // TRS-80 BASIC: behind the D3s and the name its tape opens with, MS BASIC structure.
     // As the ROM's LIST shows a program: without the colon it stores before
     // ELSE, or the colon and REM it stores before an apostrophe.
     ...msBasicDialect(TRS80_TOKENS, {
       littleEndian: true,
-      start: () => 1,
+      start: trs80Start,
       options: { apostropheToken: 0xfb, elseToken: 0x95 },
       accepts: (data) => data[0] === 0xd3,
     }),
@@ -670,14 +739,14 @@ const detokenizers: BasicDetokenizer[] = [
     id: "msx-basic",
     name: "MSX BASIC",
     systemEncoding: "msx-1200",
-    // MSX BASIC: header byte 0xD3 (binary) followed by MS BASIC, or the raw
-    // structure, known by where its lines sit.
+    // MSX BASIC: behind its tape's header block or one D3, MS BASIC; or the
+    // raw structure, known by where its lines sit.
     ...msBasicDialect(MSX_TOKENS, {
       littleEndian: true,
-      start: (data) => (data[0] === 0xd3 ? 1 : 0),
+      start: msxStart,
       // The machine stores a colon before ELSE (A1H) and hides it on listing, as it does the :REM before an apostrophe.
       options: { extendedTokens: MSX_EXTENDED_TOKENS, numericLiterals: true, apostropheToken: 0xe6, elseToken: 0xa1 },
-      accepts: (data, start) => start === 1 || (secondLineAt(data, 0) > 0x8000 && secondLineAt(data, 0) < 0xf000),
+      accepts: (data, start) => start !== 0 || (secondLineAt(data, 0) > 0x8000 && secondLineAt(data, 0) < 0xf000),
     }),
   },
   {
@@ -686,9 +755,10 @@ const detokenizers: BasicDetokenizer[] = [
     systemEncoding: "bbc-micro",
     detect: (data) => {
       // BBC BASIC lines start with 0x0D
-      return data.length >= 4 && data[0] === 0x0d;
+      const program = bbcProgram(data);
+      return program.length >= 4 && program[0] === 0x0d;
     },
-    detokenize: (data) => decodeBbcBasic(data),
+    detokenize: (data) => decodeBbcBasic(bbcProgram(data)),
   },
   // One tape encoding, two machines, and a table each: see `isDragonProgram`.
   {
