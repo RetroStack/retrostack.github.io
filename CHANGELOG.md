@@ -5216,3 +5216,6 @@ Landed early, as the part needed before Phase 2:
   calls itself is refused by name. `MACRO`, `ENDM`, `IF`, `IFDEF`,
   `IFNDEF`, `ELSE` and `ENDIF` are read with a leading dot, as
   `.INCLUDE` already was.
+  Every line a call reads from a macro's body counts toward the
+  limits on what macros may write out, and the first hundred
+  wrong calls are listed.

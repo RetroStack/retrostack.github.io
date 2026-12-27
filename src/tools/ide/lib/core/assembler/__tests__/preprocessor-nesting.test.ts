@@ -91,6 +91,80 @@ describe("a macro that calls itself", () => {
   });
 });
 
+/*
+ * A call inside a macro is made again every time that macro is called, so what
+ * one line of a body costs is multiplied at each level. The limits on what the
+ * macros write out counted only the lines a call wrote: a call that was
+ * refused, the label a call inside a body keeps, and an argument handed down
+ * to a macro that does not use it, were all free.
+ */
+describe("what nested calls cost", () => {
+  const said = (lines: string[]) => preprocess(lines.join("\n"), {});
+  const repeated = (line: string, times: number) => Array.from({ length: times }, () => line);
+
+  it("lists a hundred wrong calls and no more, however often the macro they are in is called", () => {
+    // ONE wants an argument. BAD calls it wrongly fifty times, MANY calls BAD fifty times, and the program MANY fifty times.
+    const source = ["ONE MACRO REG", "  PUSH REG", "  ENDM", "BAD MACRO", ...repeated("  ONE", 50), "  ENDM", "MANY MACRO", ...repeated("  BAD", 50), "  ENDM", ...repeated("  MANY", 50)];
+    const { errors, source: expanded } = said(source);
+
+    expect(errors).toHaveLength(101);
+    expect(errors[0]!.message).toBe("ONE takes 1 argument (REG). This call has none.");
+    expect(errors[100]!.message).toBe("The program's macro calls have more than 100 errors. The rest are not listed.");
+    // Nothing is assembled from a program its macros could not be read out of.
+    expect(expanded).toBe("");
+  });
+
+  it("lists a hundred macros that call themselves and no more", () => {
+    const source = ["LOOP MACRO", "  LOOP", "  ENDM", "MANY MACRO", ...repeated("  LOOP", 60), "  ENDM", ...repeated("  MANY", 60)];
+
+    expect(said(source).errors).toHaveLength(101);
+  });
+
+  it("counts the label a call inside a macro keeps", () => {
+    // Each call of HOLD writes a label of 10,000 characters and next to nothing else.
+    const label = "L".repeat(10_000);
+    const source = ["NONE MACRO", "  ENDM", "HOLD MACRO", `${label}: NONE`, "  ENDM", "MANY MACRO", ...repeated("  HOLD", 100), "  ENDM", ...repeated("  MANY", 10)];
+    const { errors, source: expanded } = said(source);
+
+    expect(errors.map((error) => error.message)).toEqual(["HOLD MACRO: the program's macros write out more than 4,000,000 characters."]);
+    expect(expanded).toBe("");
+  });
+
+  it("counts an argument handed down to a macro that does not use it", () => {
+    // PASS hands its argument on to DROP, which writes none of it: each call still reads it through.
+    const source = ["DROP MACRO X", "  NOP", "  ENDM", "PASS MACRO A", ...repeated("  DROP A", 100), "  ENDM", ...repeated(`  PASS ${"9".repeat(10_000)}`, 10)];
+
+    expect(said(source).errors.map((error) => error.message)).toEqual(["PASS MACRO: the program's macros write out more than 4,000,000 characters."]);
+  });
+
+  it("names a macro's parameters only so far in a message", () => {
+    const params = Array.from({ length: 400 }, (_, n) => `PARAMETER${n}`);
+    const { errors } = said([`WIDE MACRO ${params.join(",")}`, "  NOP", "  ENDM", "  WIDE"]);
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0]!.message.startsWith("WIDE takes 400 arguments (PARAMETER0, PARAMETER1, ")).toBe(true);
+    expect(errors[0]!.message.endsWith("…). This call has none.")).toBe(true);
+    // The list of names is 4,000 characters and more.
+    expect(errors[0]!.message.length).toBeLessThan(200);
+  });
+
+  it("names the macros on the way round in brief", () => {
+    const [first, second] = ["A".repeat(2_000), "B".repeat(2_000)];
+    const { errors } = said([`${first} MACRO`, `  ${second}`, "  ENDM", `${second} MACRO`, `  ${first}`, "  ENDM", `  ${first}`]);
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0]!.message).toBe(`${first} MACRO calls itself (${"A".repeat(32)}… > ${"B".repeat(32)}… > ${"A".repeat(32)}…).`);
+  });
+
+  it("still takes a program whose nested macros are within the limits", () => {
+    const source = ["ONE MACRO REG", "  PUSH REG", "  ENDM", "ALL MACRO", ...repeated("  ONE AF", 50), "  ENDM", ...repeated("  ALL", 50)];
+    const { errors, source: expanded } = said(source);
+
+    expect(errors).toEqual([]);
+    expect(expanded.split("\n").filter((line) => line.trim() === "PUSH AF")).toHaveLength(2500);
+  });
+});
+
 describe("directives written with a dot", () => {
   it("define and close a macro", () => {
     expect(built(["SAVE .MACRO", "  PUSH AF", "  .ENDM", "  SAVE"])).toEqual({ bytes: [0xf5], errors: [] });

@@ -136,7 +136,7 @@ Standard assembler directives for controlling code generation:
 
 ### Preprocessor
 
-- **Macros** — Define reusable code blocks with `MACRO` / `ENDM`. Macros expand inline at each call site, supporting parameterized code generation. A macro may call another, up to 16 deep; one that calls itself, directly or through another, is refused by name. A `MACRO` with no `ENDM` is an error at the line that opens it.
+- **Macros** — Define reusable code blocks with `MACRO` / `ENDM`. Macros expand inline at each call site, supporting parameterized code generation. A macro may call another, up to 16 deep; one that calls itself, directly or through another, is refused by name. A `MACRO` with no `ENDM` is an error at the line that opens it. Every line a call reads from a macro's body counts toward the limits on what macros may write out (200,000 lines, 4,000,000 characters), and the first hundred wrong calls are listed.
 - **Conditional assembly** — Use `IF`, `IFDEF`, `IFNDEF`, `ELSE`, `ENDIF` to include or exclude code sections based on symbol definitions or expressions.
 - Each of these directives may be written with a leading dot (`.MACRO`, `.ENDM`, `.IF`, `.ELSE`, `.ENDIF`, …), as `.INCLUDE` may.
 - **File inclusion** — `INCLUDE "name.asm"` pulls in another file of the project the open file belongs to, enabling multi-file project organization. Outside a project there is nothing for it to read, and the build says so.

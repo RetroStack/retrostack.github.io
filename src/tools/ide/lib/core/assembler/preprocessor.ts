@@ -180,6 +180,8 @@ export type FileResolver = (filename: string) => string | null;
 interface MacroDef {
   name: string;
   params: string[];
+  /** The parameters' names as a message lists them, cut where there are a great many. */
+  named: string;
   body: string[];
   /** Where each parameter's argument is in a call, by the parameter's name in capitals. The first of two with one name. */
   argumentAt: Map<string, number>;
@@ -198,6 +200,12 @@ const MAX_ADDED_CHARACTERS = 4_000_000;
 const MAX_INCLUDE_ERRORS = 100;
 /** How deep one macro's calls of another may go. Past any program's need, and short of a runaway. */
 const MAX_MACRO_DEPTH = 16;
+/** The calls that are wrong are listed this far, as the INCLUDEs that cannot be read are. */
+const MAX_MACRO_ERRORS = 100;
+/** A macro's parameters are named in a message for this many characters. */
+const MAX_NAMED_PARAMETERS = 120;
+/** A macro's name where a message lists several: the first 32 characters of a long one. */
+const brief = (name: string) => (name.length > 32 ? `${name.slice(0, 32)}…` : name);
 
 /**
  * Preprocess assembly source: expand INCLUDEs, macros, and conditionals.
@@ -404,7 +412,9 @@ export function preprocess(
         params.forEach((param, index) => {
           if (!argumentAt.has(param.toUpperCase())) argumentAt.set(param.toUpperCase(), index);
         });
-        macros.set(name, { name, params, body, argumentAt, locals: localLabels(body) });
+        const names = params.join(", ");
+        const named = names.length > MAX_NAMED_PARAMETERS ? `${names.slice(0, MAX_NAMED_PARAMETERS)}…` : names;
+        macros.set(name, { name, params, named, body, argumentAt, locals: localLabels(body) });
         continue;
       }
       output.push(lines[i]);
@@ -425,18 +435,31 @@ export function preprocess(
       overrun = true;
       errors.push({ message: `${macro.name} MACRO: the program's macros write out more than ${what}.`, line: writtenAt(origin), severity: "error" });
     };
+    /** One line counted against what the calls may write, by its length. False once they have written too much. */
+    const count = (macro: MacroDef, length: number, origin: number): boolean => {
+      if (overrun) return false;
+      written.characters += length;
+      if (++written.lines > MAX_ADDED_LINES) wroteTooMuch(macro, "200,000 lines", origin);
+      else if (written.characters > MAX_ADDED_CHARACTERS) wroteTooMuch(macro, "4,000,000 characters", origin);
+      return !overrun;
+    };
     /**
      * One line of a call's expansion, counted. Not kept once the calls have
      * written too much. A line is counted for what was read to make it as well
      * as for what it is: a long line read to write a short one is not free.
      */
     const write = (macro: MacroDef, text: string, origin: number, read = 0) => {
-      if (overrun) return;
-      written.characters += Math.max(text.length, read);
-      if (++written.lines > MAX_ADDED_LINES) return wroteTooMuch(macro, "200,000 lines", origin);
-      if (written.characters > MAX_ADDED_CHARACTERS) return wroteTooMuch(macro, "4,000,000 characters", origin);
+      if (!count(macro, Math.max(text.length, read), origin)) return;
       result.push(text);
       srcIndex.push(origin);
+    };
+    /** What is wrong with the calls is listed this far: a call inside a macro is wrong again each time that macro is called. */
+    let wrongCalls = 0;
+    const wrongCall = (message: string, origin: number) => {
+      errors.push({ message, line: writtenAt(origin), severity: "error" });
+      if (++wrongCalls < MAX_MACRO_ERRORS) return;
+      overrun = true;
+      errors.push({ message: "The program's macro calls have more than 100 errors. The rest are not listed.", line: writtenAt(origin), severity: "error" });
     };
     /**
      * Write a line out, or, where it calls a macro, that macro's body in its
@@ -446,6 +469,11 @@ export function preprocess(
      */
     const emit = (line: string, origin: number, chain: readonly string[], owner?: MacroDef, read = 0): void => {
       if (overrun) return;
+      // A line of a macro's body is counted as it is read, whatever becomes of
+      // it. One that is a call may write next to nothing: it is refused, or it
+      // keeps a label, or it hands an argument to a macro that does not use
+      // it. It is still read once for every call of the macro it is in.
+      if (owner && !count(owner, Math.max(line.length, read), origin)) return;
       // A call is a macro's name where an instruction's would be: after a
       // label and its colon, first on the line, or, where a label needs no
       // colon, after a word in the first column. Each is the label, the name
@@ -462,11 +490,12 @@ export function preprocess(
       if (call && macro) {
         // A macro that comes back to itself would be expanded until the limits on what is written out stopped it.
         if (chain.includes(macro.name)) {
-          errors.push({ message: `${macro.name} MACRO calls itself (${[...chain, macro.name].join(" > ")}).`, line: writtenAt(origin), severity: "error" });
+          // The way round is named in brief: its names are not on this line, and it is said for each such call.
+          wrongCall(`${macro.name} MACRO calls itself (${[...chain, macro.name].map(brief).join(" > ")}).`, origin);
           return;
         }
         if (chain.length === MAX_MACRO_DEPTH) {
-          errors.push({ message: `Macros are nested more than ${MAX_MACRO_DEPTH} deep at ${macro.name}.`, line: writtenAt(origin), severity: "error" });
+          wrongCall(`Macros are nested more than ${MAX_MACRO_DEPTH} deep at ${macro.name}.`, origin);
           return;
         }
         // The label is a line of its own, ahead of the expansion. It used to
@@ -478,8 +507,8 @@ export function preprocess(
         const args = splitAtCommas(call[3].trim());
         if (args.length !== macro.params.length) {
           // One not given used to be a "0", and one too many was dropped.
-          const takes = macro.params.length === 0 ? "no arguments" : `${macro.params.length} argument${macro.params.length === 1 ? "" : "s"} (${macro.params.join(", ")})`;
-          errors.push({ message: `${macro.name} takes ${takes}. This call has ${args.length || "none"}.`, line: writtenAt(origin), severity: "error" });
+          const takes = macro.params.length === 0 ? "no arguments" : `${macro.params.length} argument${macro.params.length === 1 ? "" : "s"} (${macro.named})`;
+          wrongCall(`${macro.name} takes ${takes}. This call has ${args.length || "none"}.`, origin);
           return;
         }
         macroCounter++;
@@ -522,8 +551,6 @@ export function preprocess(
           emit(expanded, origin, [...chain, macro.name], macro, bodyLine.length);
         }
         write(macro, `; --- END MACRO ---`, origin);
-      } else if (owner) {
-        write(owner, line, origin, read);
       } else {
         result.push(line);
         srcIndex.push(origin);
