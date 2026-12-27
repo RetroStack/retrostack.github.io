@@ -550,6 +550,12 @@ left it.
 - **`ring-retro-yellow`** on pinned cards (`LibraryCardBase.tsx`) is still not a
   defined theme token and still renders as nothing. The chiptune cards use
   `text-retro-amber`, which is what the compact card already did correctly.
+- **A section marker's colour has no control, and the ruler does not move one.**
+  A new marker takes the next of four colours. Moving a marker is the agent
+  tool's (`chiptune_edit_sections` with `bar`); on the ruler it is delete and
+  add. A marker cannot be put past the song's end, since it is added where the
+  playhead is. A song file's section names are not held to the ruler's 40
+  characters on the way in.
 - **The library's view mode is not remembered.** `CHIPTUNE_STORAGE_KEY_VIEW_MODE`
   is declared and reserved. Core `useLibraryPageState` holds the view mode in
   state for every library and takes no storage key, so storing it is a decision

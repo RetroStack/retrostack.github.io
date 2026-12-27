@@ -29,11 +29,14 @@ import { useSongSnapshots } from "@/tools/chiptune/hooks/useSongSnapshots";
 import { useSongEditor } from "@/tools/chiptune/hooks/useSongEditor";
 import { QUALITY_DESCRIPTIONS, QUALITY_LABELS, QUALITY_TIERS, readQualityPreference, writeQualityPreference } from "@/tools/chiptune/lib/playback/quality";
 import { readEditorPreferences, writeEditorPreferences } from "@/tools/chiptune/lib/storage/preferences";
+import { barNumberOf, sectionOnBar, sectionTaken } from "@/tools/chiptune/lib/model/sectionMarkers";
 import type { QualityTier } from "@/core/lib/audio/dsp";
 import {
   addChord,
+  addSection,
   addTrack,
   removeChord,
+  removeSection,
   removeClip,
   moveClip,
   setClipLoopMode,
@@ -46,6 +49,7 @@ import {
   setLimiter,
   clearChords,
   updateChord,
+  updateSection,
   updateClip,
   updateTrack,
   moveTrack,
@@ -795,6 +799,15 @@ export function Page() {
     [playback],
   );
 
+  /** Add Section: a marker at the bar the playhead is in. A bar holds one, so a bar that has one says so. */
+  const handleAddSection = useCallback(() => {
+    if (!song) return;
+    const row = getPositionRow();
+    const there = sectionOnBar(song, row);
+    if (there) toast.error(sectionTaken(barNumberOf(song, row), there.name));
+    else edit((current) => addSection(current, row));
+  }, [song, getPositionRow, toast, edit]);
+
   // The rail's voices meter and the roll's keys, followed from the playing position.
   const sounding = useSoundingNow({ song, clipId: selectedClipId, getPositionRow, isPlaying: playback.isPlaying });
 
@@ -887,6 +900,7 @@ export function Page() {
             onMove={handleMoveTrack}
             onDelete={setTrackToDelete}
             onChipSettings={setChipSettingsFor}
+            onAddSection={isReadOnly ? undefined : handleAddSection}
             chordHeaderSlot={
               <ChordRailHeader
                 readOnly={isReadOnly}
@@ -1091,6 +1105,8 @@ export function Page() {
             onDragStart={editor.startBatch}
             onDragEnd={() => editor.endBatch("Moved clip")}
             onScrub={playback.seekRow}
+            onRenameSection={(sectionId, name) => edit((current) => updateSection(current, sectionId, { name }))}
+            onRemoveSection={(sectionId) => edit((current) => removeSection(current, sectionId))}
             chordLane={
               <ChordLane
                 song={song}

@@ -37,7 +37,7 @@ import { ALL_PRESETS, findPreset, presetsForChip } from "@/tools/chiptune/lib/au
 import type { UsePlaybackResult } from "@/tools/chiptune/hooks/usePlayback";
 import type { UseSongSnapshotsResult } from "@/tools/chiptune/hooks/useSongSnapshots";
 import { orNull, resolveByIdOrName, watchForNewEntry } from "@/core/agent/lib/lookup";
-import { resolveSongTimeline } from "@/tools/chiptune/lib/model/arrangement";
+import { resolveSongEndRow, resolveSongTimeline } from "@/tools/chiptune/lib/model/arrangement";
 import { pitchesSoundingAt, voicesInUseAt } from "@/tools/chiptune/lib/model/sounding";
 import type { UseSongEditorResult } from "@/tools/chiptune/hooks/useSongEditor";
 import { ZOOM_LEVELS } from "@/tools/chiptune/lib/arrangementGeometry";
@@ -52,13 +52,17 @@ import { resolveDefaultInstrument, type InstrumentChoice } from "@/tools/chiptun
 import { chipSettingsOfOtherChip, hasChipSettings } from "@/tools/chiptune/lib/model/chipConfig";
 import { addClipWithNewPattern, choosePreset, duplicateClipPattern, duplicatePattern, setChipConfig, setTrackFlag } from "@/tools/chiptune/lib/model/editorActions";
 import { rowsPerBarOf } from "@/tools/chiptune/lib/model/position";
+import { barNumberOf, sectionNameFrom, sectionOnBar, sectionTaken } from "@/tools/chiptune/lib/model/sectionMarkers";
 import {
   addChord,
   addClip,
+  addSection,
   addTrack,
   moveClip,
   removeChord,
   removeClip,
+  removeSection,
+  updateSection,
   setClipLoopMode,
   setClipRepeats,
   setMasterVolume,
@@ -598,6 +602,46 @@ export function useEditorAgentTools(state: EditorAgentState): void {
           updateChord(current, chordId, { ...(pitchClass !== undefined ? { root: pitchClass } : {}), ...(quality ? { quality } : {}) }),
         );
         return { chordId, change: made.label };
+      },
+      chiptune_edit_sections: ({ op, sectionId, bar, name }) => {
+        const now = song();
+        const named = name === undefined ? undefined : sectionNameFrom(name);
+        if (named === null) throw new AgentToolError("invalid-input", "Give a name with something in it.");
+        // A marker is put where the playhead can be: inside the song.
+        const rowsPerBar = rowsPerBarOf(now.tempo);
+        const bars = Math.max(1, Math.ceil(resolveSongEndRow(now) / rowsPerBar));
+        if (bar !== undefined && bar > bars) {
+          throw new AgentToolError("invalid-input", `The song has ${bars} ${bars === 1 ? "bar" : "bars"}; give a bar it has, or make the song longer (chiptune_set_song).`);
+        }
+        const row = bar === undefined ? undefined : (bar - 1) * rowsPerBar;
+        const free = (target: number, except?: string) => {
+          const there = sectionOnBar(now, target, except);
+          if (there) throw new AgentToolError("conflict", `${sectionTaken(barNumberOf(now, target), there.name)} Rename or move that one.`);
+        };
+        const described = (after: Song, id: string, change: string) => {
+          const marker = after.sections.find((section) => section.id === id);
+          return { sectionId: id, name: marker?.name, bar: marker ? barNumberOf(after, marker.startRow) : undefined, startRow: marker?.startRow, change };
+        };
+        if (op === "add") {
+          if (row === undefined) throw new AgentToolError("invalid-input", "Give the bar the new marker starts on.");
+          free(row);
+          let added = "";
+          const made = apply((current) => {
+            const placed = addSection(current, row, named);
+            added = placed.sectionId;
+            return placed;
+          });
+          return described(made.song, added, made.label);
+        }
+        const target = now.sections.find((section) => section.id === sectionId);
+        if (!target) throw new AgentToolError("not-found", `No section "${sectionId ?? ""}" in this song (see chiptune_get_song).`);
+        if (op === "remove") return { change: apply((current) => removeSection(current, target.id)).label };
+        if (named === undefined && row === undefined) throw new AgentToolError("invalid-input", "Give name or bar to change.");
+        if (row !== undefined) free(row, target.id);
+        const made = apply((current) =>
+          updateSection(current, target.id, { ...(named !== undefined ? { name: named } : {}), ...(row !== undefined ? { startRow: row } : {}) }),
+        );
+        return described(made.song, target.id, made.label);
       },
       chiptune_set_song: ({ name, keyRoot, scale, lengthBars, limiter, bpm, swing, masterVolume }) => {
         const now = song();

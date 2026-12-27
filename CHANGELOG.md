@@ -4974,3 +4974,9 @@ Landed early, as the part needed before Phase 2:
   read and their schemas refused, so an agent could not list past
   the filters the page had set; and `filterValues`, for what each
   filter can be set to.
+- Chiptune Studio's section markers can be edited. Templates and
+  built-in songs came with Intro, Verse and Chorus over the ruler
+  and nothing added, renamed or removed one. The rail's + Section
+  adds a marker at the playhead's bar, and a marker opens in place
+  to be renamed or deleted. `chiptune_get_song` lists them and
+  `chiptune_edit_sections` adds, renames, moves and removes them.

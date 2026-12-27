@@ -73,6 +73,9 @@ const REDUCERS: AgentCoverageMap<keyof typeof Reducers, EditorToolName> = {
   removeChord: { tool: "chiptune_edit_chords", op: "remove" },
   clearChords: { tool: "chiptune_edit_chords", op: "clear" },
   setMasterVolume: { tool: "chiptune_set_song", op: "masterVolume" },
+  addSection: { tool: "chiptune_edit_sections", op: "add" },
+  updateSection: { tool: "chiptune_edit_sections", op: "update" },
+  removeSection: { tool: "chiptune_edit_sections", op: "remove" },
   renameSong: { tool: "chiptune_set_song", op: "name" },
   setLimiter: { tool: "chiptune_set_song", op: "limiter" },
   restoreSong: { tool: "chiptune_restore_snapshot" },
@@ -174,6 +177,7 @@ const PANELS = {
     onMove: { tool: "chiptune_edit_track", op: "move" },
     onDelete: { tool: "chiptune_edit_track", op: "remove" },
     onChipSettings: { tool: "chiptune_edit_track", op: "update chipConfig" },
+    onAddSection: { tool: "chiptune_edit_sections", op: "add" },
   } satisfies AgentCoverageMap<Handlers<TrackRailProps>, EditorToolName>,
   clipInspector: {
     onLoopModeChange: { tool: "chiptune_edit_clip", op: "loopMode" },
@@ -231,6 +235,8 @@ const PANELS = {
     onDragStart: DRAG,
     onDragEnd: DRAG,
     onScrub: { tool: "chiptune_transport", op: "seek" },
+    onRenameSection: { tool: "chiptune_edit_sections", op: "update name" },
+    onRemoveSection: { tool: "chiptune_edit_sections", op: "remove" },
     onZoom: { tool: "chiptune_set_view", op: "zoom" },
   } satisfies AgentCoverageMap<Handlers<ArrangementGridProps>, EditorToolName>,
   chordLane: {

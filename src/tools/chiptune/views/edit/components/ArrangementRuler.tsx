@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import type { ArrangementScale } from "@/tools/chiptune/lib/arrangementGeometry";
 import { rowToX, rulerMarks } from "@/tools/chiptune/lib/arrangementGeometry";
-import type { SectionMarker } from "@/tools/chiptune/lib/types";
+import { SECTION_NAME_MAX_LENGTH, sectionNameFrom } from "@/tools/chiptune/lib/model/sectionMarkers";
+import type { SectionId, SectionMarker } from "@/tools/chiptune/lib/types";
 
 export interface ArrangementRulerProps {
   endRow: number;
@@ -12,6 +13,10 @@ export interface ArrangementRulerProps {
   width: number;
   sections?: SectionMarker[];
   onScrub?: (row: number) => void;
+  /** A name typed into a marker, already held to what a name may be. Left out where the song is not edited. */
+  onRenameSection?: (sectionId: SectionId, name: string) => void;
+  /** Take a marker off the ruler. */
+  onRemoveSection?: (sectionId: SectionId) => void;
 }
 
 export const RULER_HEIGHT = 28;
@@ -22,8 +27,19 @@ export const RULER_HEIGHT = 28;
  * Clicking it moves the playhead, which is what every DAW's ruler does and the
  * first thing anyone tries.
  */
-export function ArrangementRuler({ endRow, scale, width, sections = [], onScrub }: ArrangementRulerProps) {
+export function ArrangementRuler({ endRow, scale, width, sections = [], onScrub, onRenameSection, onRemoveSection }: ArrangementRulerProps) {
   const marks = useMemo(() => rulerMarks(0, endRow + scale.rowsPerBar, scale), [endRow, scale]);
+  /** The marker whose name is being typed, and what has been typed. */
+  const [editing, setEditing] = useState<{ sectionId: SectionId; draft: string } | null>(null);
+  const editable = Boolean(onRenameSection && onRemoveSection);
+
+  /** Take the name that was typed: once, and only a name that is one and is new. */
+  const commit = (section: SectionMarker) => {
+    if (editing?.sectionId !== section.id) return;
+    const name = sectionNameFrom(editing.draft);
+    setEditing(null);
+    if (name !== null && name !== section.name) onRenameSection?.(section.id, name);
+  };
 
   return (
     <div
@@ -62,20 +78,66 @@ export function ArrangementRuler({ endRow, scale, width, sections = [], onScrub 
           definition, so centring them put every name on top of that bar's
           number — the ruler read "1INTRO" and "9VERSE". Two bands is what keeps
           both readable in 28px. */}
-      {sections.map((section) => (
-        <div
-          key={section.id}
-          className="absolute bottom-0 flex items-end pointer-events-none"
-          style={{ left: rowToX(section.startRow, scale) }}
-        >
-          <span
-            className="ml-1 px-1 rounded text-[9px] leading-[13px] uppercase tracking-wider whitespace-nowrap"
-            style={{ backgroundColor: `${section.color}33`, color: section.color }}
+      {sections.map((section) => {
+        const chip = "ml-1 px-1 rounded text-[9px] leading-[13px] uppercase tracking-wider whitespace-nowrap";
+        const tint = { backgroundColor: `${section.color}33`, color: section.color };
+        return (
+          <div
+            key={section.id}
+            className={`absolute bottom-0 flex items-end ${editable ? "" : "pointer-events-none"}`}
+            style={{ left: rowToX(section.startRow, scale) }}
+            // A press on a marker is for the marker: the playhead stays where it is.
+            onPointerDown={editable ? (event) => event.stopPropagation() : undefined}
           >
-            {section.name}
-          </span>
-        </div>
-      ))}
+            {!editable ? (
+              <span className={chip} style={tint}>
+                {section.name}
+              </span>
+            ) : editing?.sectionId === section.id ? (
+              <>
+                <input
+                  autoFocus
+                  aria-label="Section name"
+                  value={editing.draft}
+                  maxLength={SECTION_NAME_MAX_LENGTH}
+                  onChange={(event) => setEditing({ sectionId: section.id, draft: event.target.value })}
+                  onBlur={() => commit(section)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") commit(section);
+                    if (event.key === "Escape") setEditing(null);
+                  }}
+                  className="ml-1 w-24 px-1 rounded bg-retro-dark border border-retro-cyan text-[10px] leading-[13px] text-white focus:outline-none"
+                />
+                <button
+                  type="button"
+                  aria-label="Delete Section"
+                  title="Delete this section marker"
+                  // Before the box is left, so leaving it does not take a name for a marker that is going.
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    setEditing(null);
+                    onRemoveSection?.(section.id);
+                  }}
+                  className="ml-0.5 px-1 rounded text-[10px] leading-[13px] text-gray-300 hover:text-status-error hover:bg-retro-purple/30 transition-colors"
+                >
+                  ×
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                aria-label={`Edit section ${section.name}`}
+                title="Rename or delete this section marker"
+                onClick={() => setEditing({ sectionId: section.id, draft: section.name })}
+                className={`${chip} hover:brightness-125 focus-visible:outline focus-visible:outline-1 focus-visible:outline-retro-cyan`}
+                style={tint}
+              >
+                {section.name}
+              </button>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

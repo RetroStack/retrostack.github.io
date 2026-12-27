@@ -5,7 +5,7 @@ import { useCallback, useImperativeHandle, useMemo, useRef, type ReactNode, type
 import type { ArrangementScale } from "@/tools/chiptune/lib/arrangementGeometry";
 import { arrangementWidth, laneTop, rowToX, rulerMarks } from "@/tools/chiptune/lib/arrangementGeometry";
 import { resolveSongEndRow, resolveSongTimeline, scheduledClipAt } from "@/tools/chiptune/lib/model/arrangement";
-import type { Song, TrackId } from "@/tools/chiptune/lib/types";
+import type { SectionId, Song, TrackId } from "@/tools/chiptune/lib/types";
 import { ArrangementPlayhead } from "@/tools/chiptune/views/edit/components/ArrangementPlayhead";
 import { ArrangementRuler, RULER_HEIGHT } from "@/tools/chiptune/views/edit/components/ArrangementRuler";
 import { ArrangementSurface } from "@/tools/chiptune/views/edit/components/ArrangementSurface";
@@ -27,6 +27,9 @@ export interface ArrangementGridProps {
   onDragStart: () => void;
   onDragEnd: () => void;
   onScrub: (row: number) => void;
+  /** A section marker's new name, and a marker to take off: the ruler's. */
+  onRenameSection?: (sectionId: SectionId, name: string) => void;
+  onRemoveSection?: (sectionId: SectionId) => void;
   /** Mod+Wheel over the timeline: 1 to zoom in, -1 to zoom out. */
   onZoom?: (direction: 1 | -1) => void;
   /** The chord lane, rendered inside this component's scroll container. */
@@ -55,6 +58,8 @@ export function ArrangementGrid({
   onDragStart,
   onDragEnd,
   onScrub,
+  onRenameSection,
+  onRemoveSection,
   onZoom,
   chordLane,
   scrollRef,
@@ -86,7 +91,15 @@ export function ArrangementGrid({
             over the bar it names when the arrangement is scrolled. */}
         {chordLane}
 
-        <ArrangementRuler endRow={endRow} scale={scale} width={width} sections={song.sections} onScrub={onScrub} />
+        <ArrangementRuler
+          endRow={endRow}
+          scale={scale}
+          width={width}
+          sections={song.sections}
+          onScrub={onScrub}
+          onRenameSection={readOnly ? undefined : onRenameSection}
+          onRemoveSection={readOnly ? undefined : onRemoveSection}
+        />
 
         <div style={{ height: lanesHeight }} className="relative">
           {/* Grid lines under everything, bars brighter than beats. */}

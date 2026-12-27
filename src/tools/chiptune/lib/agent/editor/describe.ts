@@ -13,6 +13,7 @@ import { drumGridCells, DRUM_LANES, cellKey, notesOutsideGrid, stepCount } from 
 import { formatDuration } from "@/tools/chiptune/lib/library/listItem";
 import { resolveSongEndRow, resolveSongTimeline, rowsPerBar } from "@/tools/chiptune/lib/model/arrangement";
 import { formatBarBeat, rowsToSeconds } from "@/tools/chiptune/lib/model/position";
+import { barNumberOf } from "@/tools/chiptune/lib/model/sectionMarkers";
 import { allocateVoices } from "@/tools/chiptune/lib/model/voiceAllocator";
 import { chordLabel } from "@/tools/chiptune/lib/theory/chords";
 import { midiToName, nameToMidi, NOTE_NAMES } from "@/tools/chiptune/lib/theory/pitch";
@@ -68,7 +69,7 @@ function describePatternSummary(pattern: Pattern, playedBy: readonly string[]) {
   };
 }
 
-/** The song's structure: settings, tracks with their clips, patterns, instruments and chords. */
+/** The song's structure: settings, tracks with their clips, patterns, instruments, chords and section markers. */
 export function describeSongStructure(song: Song) {
   const timeline = resolveSongTimeline(song);
   const endRow = resolveSongEndRow(song);
@@ -126,6 +127,8 @@ export function describeSongStructure(song: Song) {
       root: NOTE_NAMES[chord.root],
       quality: chord.quality,
     })),
+    /** The markers over the ruler, in the order they come: each starts on its bar. */
+    sections: song.sections.map((section) => ({ id: section.id, name: section.name, bar: barNumberOf(song, section.startRow), startRow: section.startRow })),
   };
 }
 

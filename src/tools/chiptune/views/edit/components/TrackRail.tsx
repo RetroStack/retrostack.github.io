@@ -28,6 +28,8 @@ export interface TrackRailProps {
   onDelete?: (trackId: TrackId) => void;
   /** Chip Settings was chosen: the page shows the track's. */
   onChipSettings?: (trackId: TrackId) => void;
+  /** Put a section marker on the ruler, at the bar the playhead is in. Left out where the song is not edited. */
+  onAddSection?: () => void;
   /**
    * Rendered in the header row that lines up with the chord lane.
    *
@@ -87,6 +89,7 @@ export function TrackRail({
   onMove,
   onDelete,
   onChipSettings,
+  onAddSection,
   chordHeaderSlot,
   disabled = false,
 }: TrackRailProps) {
@@ -147,8 +150,21 @@ export function TrackRail({
         className="px-3 border-b border-retro-grid/30 flex items-center justify-between flex-shrink-0"
         style={{ height: RULER_HEIGHT }}
       >
-        <span className="text-sm font-medium text-gray-300">Tracks</span>
-        <span className="text-xs text-gray-400 font-mono">{tracks.length}</span>
+        <span className="text-sm font-medium text-gray-300">
+          Tracks <span className="text-xs text-gray-400 font-mono">{tracks.length}</span>
+        </span>
+        {/* Beside the ruler, which is where the marker goes. */}
+        {onAddSection && (
+          <button
+            type="button"
+            onClick={onAddSection}
+            aria-label="Add Section"
+            title="Add a section marker at the playhead's bar"
+            className="px-1.5 py-0.5 rounded text-[10px] font-mono text-gray-400 hover:text-retro-cyan hover:bg-retro-purple/30 transition-colors"
+          >
+            + Section
+          </button>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto">

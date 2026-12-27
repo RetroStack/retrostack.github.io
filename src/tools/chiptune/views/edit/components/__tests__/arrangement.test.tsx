@@ -313,6 +313,100 @@ describe("ArrangementRuler", () => {
   });
 });
 
+/*
+ * The ruler drew the markers a template or a built-in song came with, and
+ * that was all: none could be renamed or taken off.
+ */
+describe("the ruler's section markers, where the song is edited", () => {
+  const SECTIONS = [
+    { id: "s1" as SectionId, startRow: 0, name: "Intro", color: "#00f5ff" },
+    { id: "s2" as SectionId, startRow: 32, name: "Chorus", color: "#ff2a6d" },
+  ];
+
+  function mount() {
+    const handlers = { onScrub: jest.fn(), onRenameSection: jest.fn(), onRemoveSection: jest.fn() };
+    render(<ArrangementRuler endRow={64} scale={SCALE} width={400} sections={SECTIONS} {...handlers} />);
+    return handlers;
+  }
+  const open = (name: string) => {
+    fireEvent.click(screen.getByRole("button", { name: `Edit section ${name}` }));
+    return screen.getByLabelText("Section name") as HTMLInputElement;
+  };
+
+  it("makes each marker a button that says what it opens", () => {
+    mount();
+
+    expect(screen.getByRole("button", { name: "Edit section Intro" })).toHaveTextContent("Intro");
+    expect(screen.getByRole("button", { name: "Edit section Chorus" })).toBeInTheDocument();
+  });
+
+  it("opens the name in place, and takes the new one on Enter", () => {
+    const { onRenameSection } = mount();
+
+    const box = open("Chorus");
+    expect(box.value).toBe("Chorus");
+    fireEvent.change(box, { target: { value: "  Drop " } });
+    fireEvent.keyDown(box, { key: "Enter" });
+
+    expect(onRenameSection).toHaveBeenCalledTimes(1);
+    expect(onRenameSection).toHaveBeenCalledWith("s2", "Drop");
+    expect(screen.queryByLabelText("Section name")).toBeNull();
+  });
+
+  it("takes the new name when the box is left", () => {
+    const { onRenameSection } = mount();
+
+    const box = open("Intro");
+    fireEvent.change(box, { target: { value: "Opening" } });
+    fireEvent.blur(box);
+
+    expect(onRenameSection).toHaveBeenCalledWith("s1", "Opening");
+  });
+
+  it("keeps the name on Escape, and for a name of spaces or the one it has", () => {
+    const { onRenameSection } = mount();
+
+    const escaped = open("Chorus");
+    fireEvent.change(escaped, { target: { value: "Drop" } });
+    fireEvent.keyDown(escaped, { key: "Escape" });
+    const blank = open("Chorus");
+    fireEvent.change(blank, { target: { value: "   " } });
+    fireEvent.keyDown(blank, { key: "Enter" });
+    fireEvent.keyDown(open("Chorus"), { key: "Enter" });
+
+    expect(onRenameSection).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Edit section Chorus" })).toBeInTheDocument();
+  });
+
+  it("takes the marker off from the button beside its name", () => {
+    const { onRemoveSection, onRenameSection } = mount();
+
+    open("Chorus");
+    // Pressed while the box has the focus: the box is not left with a name to take.
+    fireEvent.mouseDown(screen.getByRole("button", { name: "Delete Section" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete Section" }));
+
+    expect(onRemoveSection).toHaveBeenCalledWith("s2");
+    expect(onRenameSection).not.toHaveBeenCalled();
+  });
+
+  it("does not move the playhead when a marker is pressed", () => {
+    const { onScrub } = mount();
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Edit section Chorus" }), { clientX: 40, clientY: 20 });
+    fireEvent.pointerDown(open("Chorus"), { clientX: 40, clientY: 20 });
+
+    expect(onScrub).not.toHaveBeenCalled();
+  });
+
+  it("draws the markers as words, with nothing to press, where the song is not edited", () => {
+    render(<ArrangementRuler endRow={64} scale={SCALE} width={400} sections={SECTIONS} onScrub={jest.fn()} />);
+
+    expect(screen.getByText("Chorus")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
 describe("ArrangementPlayhead", () => {
   it("writes its position straight into the DOM", () => {
     render(<ArrangementPlayhead getPositionRow={() => 8} scale={SCALE} isPlaying={false} height={200} />);
@@ -352,6 +446,21 @@ describe("TrackRail", () => {
     );
     return handlers;
   }
+
+  it("adds a section marker from the row that lines up with the ruler, where the song is edited", () => {
+    const onAddSection = jest.fn();
+    mount({ onAddSection });
+
+    fireEvent.click(screen.getByRole("button", { name: "Add Section" }));
+
+    expect(onAddSection).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers no section to add where it is given nothing to add one with", () => {
+    mount();
+
+    expect(screen.queryByRole("button", { name: "Add Section" })).toBeNull();
+  });
 
   it("lists every track by name", () => {
     mount();

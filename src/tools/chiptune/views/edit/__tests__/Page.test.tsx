@@ -655,6 +655,78 @@ async function studio(song: Song) {
 }
 
 /*
+ * Templates and built-in songs came with section markers, and the ruler drew
+ * them. Nothing added one, renamed one or took one off.
+ */
+describe("section markers", () => {
+  beforeAll(installPointerEvents);
+
+  const sectioned = (): Song => ({ ...audibleSong({ loopMode: "untilNext", lengthBars: 4 }), sections: [{ id: "s1", startRow: 0, name: "Intro", color: "#00f5ff" }] });
+  const markers = () => screen.getAllByRole("button", { name: /^Edit section / }).map((button) => button.textContent);
+  /** Put the playhead at the start of a bar, counted from 1, by a press on the ruler. */
+  async function goToBar(bar: number) {
+    fireEvent.pointerDown(screen.getByTestId("arrangement-ruler"), { clientX: (bar - 1) * 16 * ZOOM_LEVELS[DEFAULT_ZOOM_INDEX], clientY: 5 });
+    await waitFor(() => expect(screen.getByLabelText("Song position")).toHaveTextContent(`00${bar}:1:00`));
+  }
+
+  it("adds one at the bar the playhead is in, in the order the bars come", async () => {
+    await open(sectioned());
+    await goToBar(3);
+
+    fireEvent.click(screen.getByRole("button", { name: "Add Section" }));
+
+    expect(markers()).toEqual(["Intro", "Section"]);
+    expect(screen.getByRole("button", { name: "Edit section Section" }).parentElement).toHaveStyle({ left: `${32 * ZOOM_LEVELS[DEFAULT_ZOOM_INDEX]}px` });
+  });
+
+  it("renames one where it stands, and Undo brings the old name back", async () => {
+    await open(sectioned());
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit section Intro" }));
+    const box = screen.getByLabelText("Section name");
+    fireEvent.change(box, { target: { value: "Opening" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(markers()).toEqual(["Opening"]);
+
+    fireEvent.keyDown(document, { key: "z", ctrlKey: true });
+
+    expect(markers()).toEqual(["Intro"]);
+  });
+
+  it("takes one off, and Undo puts it back", async () => {
+    await open(sectioned());
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit section Intro" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete Section" }));
+    expect(screen.queryByText("Intro")).toBeNull();
+
+    fireEvent.keyDown(document, { key: "z", ctrlKey: true });
+
+    expect(markers()).toEqual(["Intro"]);
+  });
+
+  it("says so, and adds nothing, where the bar has one", async () => {
+    await open(sectioned());
+
+    // The playhead is where a song opens: bar 1, where Intro is.
+    fireEvent.click(screen.getByRole("button", { name: "Add Section" }));
+
+    expect(markers()).toEqual(["Intro"]);
+    expect(toasts).toContainEqual({ kind: "error", message: 'Bar 1 already has the section "Intro".' });
+    // Nothing happened, so there is nothing to undo.
+    expect(screen.queryByRole("slider", { name: "History timeline", hidden: true })).toBeNull();
+  });
+
+  it("offers none of it on a built-in song, whose markers are words", async () => {
+    await open({ ...sectioned(), metadata: { ...sectioned().metadata, isBuiltIn: true } });
+
+    expect(screen.getByText("Intro")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit section Intro" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add Section" })).toBeNull();
+  });
+});
+
+/*
  * A built-in song said "Duplicate the song to change it", and the editor had
  * no Duplicate: the way to it was back to the library.
  */

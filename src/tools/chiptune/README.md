@@ -162,6 +162,13 @@ export page names each one it must leave out and why.
   follow), its length in bars and the master limiter. Each is an edit as it is made, through
   `renameSong`, `setKey`, `setLengthBars` and `setLimiter`; the chord lane's Clear is
   `clearChords`. A built-in song has no settings to change.
+- **A section marker belongs to a bar, and a bar holds one.** The ruler's markers (Intro,
+  Verse, Chorus) are added from the rail's + Section, at the bar the playhead is in, and
+  renamed or deleted where they stand: a marker is a button that opens its name in place.
+  The edits are `addSection`, `updateSection` and `removeSection`, which keep the markers
+  in the order the bars come; what a name and a place may be is `lib/model/sectionMarkers.ts`,
+  for the ruler and for `chiptune_edit_sections`, which can also move one. A marker's
+  colour is given in turn and has no control.
 - **A pattern is every clip's that plays it.** The Clip tab renames the clip's pattern and
   duplicates it for that clip alone (`duplicateClipPattern`: the copy and the clip that now
   plays it, in one step). A pattern no clip plays is deleted from its row in Issues, which

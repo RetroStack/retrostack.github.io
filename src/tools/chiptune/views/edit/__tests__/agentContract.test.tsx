@@ -115,6 +115,7 @@ function duet(overrides: Partial<Song["metadata"]> = {}): Song {
     metadata: { id: "duet", name: "Duet", createdAt: 0, updatedAt: 0, ...overrides },
     key: { root: 0, scale: "major" },
     chords: [{ id: "ch1", startRow: 0, lengthRows: 16, root: 0, quality: "major" }],
+    sections: [{ id: "sec-intro", startRow: 0, name: "Intro", color: "#00f5ff" }],
     tracks: [
       makeTrack({ id: "t-ay", name: "Lead", chip: "ay", clips: [makeClip("p1", { id: "c1", startRow: 0, loopMode: "untilNext" })] }),
       makeTrack({
@@ -630,6 +631,74 @@ runAgentContracts({
         assert: async (result, { call }) => {
           expect(result).toEqual({ ok: true, result: { change: "Removed C" } });
           expect(await call("chiptune_get_song")).toMatchObject({ result: { chords: [] } });
+        },
+      },
+    ],
+    /*
+     * Templates and built-in songs came with section markers and the ruler
+     * drew them; nothing added, renamed, moved or removed one, and
+     * chiptune_get_song left them out.
+     */
+    chiptune_edit_sections: [
+      {
+        name: "adds a marker on a bar, named, and the song lists it",
+        input: { op: "add", bar: 5, name: "  Chorus " },
+        arrange: async ({ call }) => {
+          await call("chiptune_set_song", { lengthBars: 8 });
+        },
+        assert: async (result, { call }) => {
+          const added = resultOf<{ sectionId: string; name: string; bar: number; startRow: number; change: string }>(result);
+          expect(added).toMatchObject({ name: "Chorus", bar: 5, startRow: 64, change: 'Added section "Chorus" at bar 5' });
+          expect(await call("chiptune_get_song")).toMatchObject({
+            result: {
+              sections: [
+                { id: "sec-intro", name: "Intro", bar: 1, startRow: 0 },
+                { id: added.sectionId, name: "Chorus", bar: 5, startRow: 64 },
+              ],
+            },
+          });
+          // And where a person reads it: over its bar on the ruler.
+          expect(screen.getByText("Chorus")).toBeInTheDocument();
+        },
+      },
+      {
+        name: "renames and moves a marker in one step, which Undo takes back",
+        input: { op: "update", sectionId: "sec-intro", name: "Opening", bar: 3 },
+        arrange: async ({ call }) => {
+          await call("chiptune_set_song", { lengthBars: 8 });
+        },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({ ok: true, result: { sectionId: "sec-intro", name: "Opening", bar: 3, startRow: 32, change: 'Changed section "Opening", now at bar 3' } });
+          await call("chiptune_history", { action: "undo" });
+          expect(await call("chiptune_get_song")).toMatchObject({ result: { sections: [{ id: "sec-intro", name: "Intro", bar: 1 }] } });
+        },
+      },
+      {
+        name: "removes a marker",
+        input: { op: "remove", sectionId: "sec-intro" },
+        assert: async (result, { call }) => {
+          expect(result).toEqual({ ok: true, result: { change: 'Removed section "Intro"' } });
+          expect(resultOf<{ sections: unknown[] }>(await call("chiptune_get_song")).sections).toEqual([]);
+          expect(screen.queryByText("Intro")).toBeNull();
+        },
+      },
+      {
+        name: "puts one marker on a bar: a second is refused, and told which is there",
+        input: { op: "add", bar: 1, name: "Verse" },
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringMatching(/Bar 1 already has the section "Intro"/) } }),
+      },
+      {
+        name: "takes no bar past the song's end",
+        input: { op: "add", bar: 40, name: "Coda" },
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "invalid-input", message: expect.stringMatching(/The song has 1 bar\b/) } }),
+      },
+      {
+        name: "takes no name of spaces, and no marker the song does not have",
+        input: { op: "update", sectionId: "sec-intro", name: "   " },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "invalid-input" } });
+          expect(await call("chiptune_edit_sections", { op: "remove", sectionId: "nope" })).toMatchObject({ ok: false, error: { code: "not-found" } });
+          expect(await call("chiptune_edit_sections", { op: "update", sectionId: "sec-intro" })).toMatchObject({ ok: false, error: { code: "invalid-input" } });
         },
       },
     ],

@@ -23,6 +23,7 @@ import { CHORD_ORDER } from "@/tools/chiptune/lib/theory/chords";
 import type { ChordQuality } from "@/tools/chiptune/lib/types";
 import { TRACK_NAME_MAX_LENGTH } from "@/tools/chiptune/lib/model/trackName";
 import { SONG_NAME_MAX_LENGTH } from "@/tools/chiptune/lib/model/songName";
+import { SECTION_NAME_MAX_LENGTH } from "@/tools/chiptune/lib/model/sectionMarkers";
 import { QUALITY_TIERS } from "@/tools/chiptune/lib/playback/quality";
 import type { QualityTier } from "@/core/lib/audio/dsp";
 import { MAX_LENGTH_BARS } from "@/tools/chiptune/lib/model/defaults";
@@ -42,7 +43,7 @@ export const chiptuneGetSong = defineAgentTool({
   name: "chiptune_get_song",
   title: "Read the song",
   description:
-    "Read the open song: tempo, tracks with their clips, patterns, instruments, chords, and what is open. Returns the ids the other tools take.",
+    "Read the open song: tempo, tracks and clips, patterns, instruments, chords, sections, what is open. Returns the ids the other tools take.",
   inputSchema: s.object({}),
   effect: "read",
   untrustedOutput: true,
@@ -226,6 +227,24 @@ export const chiptuneEditChords = defineAgentTool({
       chordId: s.string({ minLength: 1, description: "For update and remove" }),
       root: s.enumOf(NOTE_NAMES),
       quality: s.enumOf(QUALITIES),
+    },
+    { required: ["op"] },
+  ),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
+export const chiptuneEditSections = defineAgentTool({
+  name: "chiptune_edit_sections",
+  title: "Edit the section markers",
+  description:
+    "Add, rename, move or remove a section marker on the ruler, such as Intro or Chorus. A marker starts on a bar and a bar holds one; chiptune_get_song lists them.",
+  inputSchema: s.object(
+    {
+      op: s.enumOf(["add", "update", "remove"]),
+      sectionId: s.string({ minLength: 1, description: "For update and remove" }),
+      bar: s.integer({ minimum: 1, maximum: MAX_LENGTH_BARS, description: "The bar the marker starts on, counted from 1: needed for add; on update it moves the marker" }),
+      name: s.string({ maxLength: SECTION_NAME_MAX_LENGTH, description: 'The marker\'s name (a new one is "Section" unless named)' }),
     },
     { required: ["op"] },
   ),
@@ -502,6 +521,7 @@ export const EDITOR_SPECS = [
   chiptuneEditClip,
   chiptuneEditTrack,
   chiptuneEditChords,
+  chiptuneEditSections,
   chiptuneSetSong,
   chiptuneGetInstrument,
   chiptuneListPresets,

@@ -160,6 +160,33 @@ test("names, moves and deletes a track, as the rail's menu does", async ({ page 
   await expect(page.getByTestId("track-rail").getByText("Percussion")).toHaveCount(0);
 });
 
+test("renames a section marker and adds one, as the ruler does", async ({ page }) => {
+  await gotoSettled(page, "/tools/chiptune-studio/new/");
+  await waitForAgentTools(page, ["chiptune_create_song"]);
+  // The template that comes with Intro, Verse, Chorus and Outro over its 32 bars.
+  await callAgentTool(page, "chiptune_create_song", { template: "full-band", name: "Agent Sections" });
+  await waitForAgentTools(page, ["chiptune_edit_sections", "chiptune_get_song"]);
+
+  const song = await callAgentTool(page, "chiptune_get_song");
+  const sections = (song.result as { sections: { id: string; name: string; bar: number }[] }).sections;
+  expect(sections.map((section) => [section.name, section.bar])).toEqual([
+    ["Intro", 1],
+    ["Verse", 9],
+    ["Chorus", 17],
+    ["Outro", 25],
+  ]);
+
+  expect(await callAgentTool(page, "chiptune_edit_sections", { op: "update", sectionId: sections[1].id, name: "First Verse" })).toMatchObject({
+    ok: true,
+    result: { name: "First Verse", bar: 9 },
+  });
+  await expect(page.getByRole("button", { name: "Edit section First Verse" })).toBeVisible();
+
+  expect(await callAgentTool(page, "chiptune_edit_sections", { op: "add", bar: 13, name: "Bridge" })).toMatchObject({ ok: true, result: { bar: 13 } });
+  // One marker to a bar.
+  expect(await callAgentTool(page, "chiptune_edit_sections", { op: "add", bar: 13 })).toMatchObject({ ok: false, error: { code: "conflict" } });
+});
+
 test("plays and stops a song through the real audio path", async ({ page }) => {
   await gotoSettled(page, "/tools/chiptune-studio/");
   await waitForAgentTools(page, LIBRARY_TOOLS);

@@ -24,6 +24,8 @@ import type {
   Note,
   Pattern,
   PatternId,
+  SectionId,
+  SectionMarker,
   Song,
   SongKey,
   Track,
@@ -43,6 +45,7 @@ import {
 import { defaultInstrumentFor } from "@/tools/chiptune/lib/audio/instruments/presets";
 import { midiToName } from "@/tools/chiptune/lib/theory/pitch";
 import { formatVelocity } from "@/tools/chiptune/lib/model/velocity";
+import { barStartOf, DEFAULT_SECTION_NAME, SECTION_COLORS } from "@/tools/chiptune/lib/model/sectionMarkers";
 import { newId } from "@/core/lib/id";
 
 /** A song plus a description of what changed. */
@@ -392,6 +395,49 @@ export function removeChord(song: Song, chordId: ChordId): SongEdit {
 
 export function clearChords(song: Song): SongEdit {
   return edit({ ...song, chords: [] }, "Cleared the chord track");
+}
+
+const bySectionStart = (a: SectionMarker, b: SectionMarker) => a.startRow - b.startRow;
+
+/**
+ * Put a section marker at the start of the bar a row is in. A bar holds one
+ * marker: the caller looks with `sectionOnBar` first, and says so.
+ */
+export function addSection(song: Song, row: number, name: string = DEFAULT_SECTION_NAME): SongEdit & { sectionId: SectionId } {
+  const placed: SectionMarker = {
+    id: newId(),
+    startRow: barStartOf(song, row),
+    name,
+    color: SECTION_COLORS[song.sections.length % SECTION_COLORS.length],
+  };
+  return {
+    ...edit({ ...song, sections: [...song.sections, placed].sort(bySectionStart) }, `Added section "${name}" at bar ${barOf(song, placed.startRow)}`),
+    sectionId: placed.id,
+  };
+}
+
+/** Rename a section marker, move it to the bar a row is in, or both. */
+export function updateSection(song: Song, sectionId: SectionId, changes: { name?: string; startRow?: number }): SongEdit {
+  const sections = song.sections.map((section) =>
+    section.id === sectionId
+      ? { ...section, ...(changes.name !== undefined ? { name: changes.name } : {}), ...(changes.startRow !== undefined ? { startRow: barStartOf(song, changes.startRow) } : {}) }
+      : section,
+  );
+  const changed = sections.find((section) => section.id === sectionId);
+  const bar = changed ? barOf(song, changed.startRow) : 0;
+  const label = !changed
+    ? "Changed section"
+    : changes.name !== undefined && changes.startRow !== undefined
+      ? `Changed section "${changed.name}", now at bar ${bar}`
+      : changes.startRow !== undefined
+        ? `Moved section "${changed.name}" to bar ${bar}`
+        : `Renamed section to "${changed.name}"`;
+  return edit({ ...song, sections: sections.sort(bySectionStart) }, label);
+}
+
+export function removeSection(song: Song, sectionId: SectionId): SongEdit {
+  const removed = song.sections.find((section) => section.id === sectionId);
+  return edit({ ...song, sections: song.sections.filter((section) => section.id !== sectionId) }, removed ? `Removed section "${removed.name}"` : "Removed section");
 }
 
 export function setMasterVolume(song: Song, volume: number): SongEdit {
