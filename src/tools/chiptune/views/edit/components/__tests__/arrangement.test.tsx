@@ -590,6 +590,34 @@ describe("ArrangementGrid", () => {
     expect(screen.getByTestId("arrangement-playhead")).toBeInTheDocument();
   });
 
+  // The help lists Mod+Wheel as Zoom, and the browser zoomed the whole page.
+  it("zooms for a wheel with Ctrl or Cmd held, anywhere over the timeline, and keeps the browser from zooming the page", () => {
+    const onZoom = jest.fn();
+    mount({ onZoom });
+    const wheel = (target: Element, init: WheelEventInit) => {
+      const event = new WheelEvent("wheel", { bubbles: true, cancelable: true, ...init });
+      target.dispatchEvent(event);
+      return event;
+    };
+
+    const zoomed = wheel(screen.getByTestId("arrangement-surface"), { deltaY: -100, ctrlKey: true });
+    // Beside the lanes too, where a short song leaves the pane empty.
+    wheel(screen.getByTestId("arrangement-grid"), { deltaY: 100, metaKey: true });
+    const scrolled = wheel(screen.getByTestId("arrangement-surface"), { deltaY: 100 });
+
+    expect(onZoom.mock.calls).toEqual([[1], [-1]]);
+    expect(zoomed.defaultPrevented).toBe(true);
+    // A wheel with nothing held scrolls the timeline, as it did.
+    expect(scrolled.defaultPrevented).toBe(false);
+  });
+
+  it("still hands the page its scroll container, whose width a song is fitted into", () => {
+    const scrollRef = { current: null as HTMLDivElement | null };
+    mount({ scrollRef });
+
+    expect(scrollRef.current).toBe(screen.getByTestId("arrangement-grid"));
+  });
+
   it("draws a block for each clip in the song, marked selected", () => {
     mount({ selectedClipId: "c1" });
 

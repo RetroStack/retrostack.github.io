@@ -180,3 +180,25 @@ describe("the keys the editor binds, and the help", () => {
     expect(new Set(written).size).toBe(written.length);
   });
 });
+
+/*
+ * The help listed a pinch that zooms and a long press that opens a menu. The
+ * editor has neither: one finger draws on both surfaces, so the first finger
+ * of a pinch has drawn before the second lands. What the help lists is what
+ * there is.
+ */
+describe("getting around", () => {
+  const rows = () => SHORTCUT_GROUPS.find((group) => group.id === "canvas")!.shortcuts.map((shortcut) => [shortcut.keys, shortcut.action]);
+
+  it("lists the wheel, and the wheel with Mod held, which zooms", () => {
+    expect(rows()).toEqual([
+      ["Wheel", "Scroll the pitch range"],
+      ["Mod+Wheel", "Zoom the timeline and the piano roll"],
+    ]);
+  });
+
+  it("lists no gesture the editor does not have", () => {
+    expect(allShortcuts().map((shortcut) => shortcut.keys)).not.toEqual(expect.arrayContaining(["Pinch"]));
+    expect(allShortcuts().map((shortcut) => shortcut.keys)).not.toEqual(expect.arrayContaining(["Long press"]));
+  });
+});

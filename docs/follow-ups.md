@@ -520,6 +520,14 @@ left it.
   snapshots dialog over `lib/storage/snapshots.ts`. A note's velocity is set,
   though not on a lane: the pattern toolbar's Velocity box sets it for the
   selected notes, and the roll draws a softer note fainter.
+- **No pinch zoom and no long-press menu.** The help listed both and the editor
+  has neither; the help now lists what there is (Mod+Wheel, which a trackpad's
+  pinch also is). On a touchscreen one finger draws on the timeline and the roll,
+  so the first finger of a pinch has made a clip or a note before the second
+  lands: a pinch has to take that back, and a long press has to end a move it
+  started. Both want a touch device to be built against. Until then a
+  touchscreen zooms with the status bar's buttons, erases with the Erase tool
+  and removes a clip from the Clip tab.
 - **The tracker hex grid was dropped on purpose.** The plan's blend is DAW
   outside, tracker instruments inside; the hex effect column is the part that
   makes trackers unapproachable and it is not coming back.

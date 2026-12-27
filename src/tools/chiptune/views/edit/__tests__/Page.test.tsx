@@ -27,6 +27,7 @@ import { audibleSong, ayTrack, sidTrack } from "@/tools/chiptune/lib/model/__tes
 import { makeClip, makeNote, makePattern, makeSong } from "@/tools/chiptune/lib/model/__tests__/fixtures";
 import { findPreset } from "@/tools/chiptune/lib/audio/instruments/presets";
 import { CHIPTUNE_STORAGE_KEY_QUALITY } from "@/tools/chiptune/lib/storage/keys";
+import { DEFAULT_ZOOM_INDEX, ZOOM_LEVELS } from "@/tools/chiptune/lib/arrangementGeometry";
 import { createStorageDouble, toStored } from "@/tools/chiptune/views/__tests__/storageDouble";
 import type { Instrument, Song } from "@/tools/chiptune/lib/types";
 import type { ISongSnapshotStorage } from "@/tools/chiptune/lib/storage/interfaces";
@@ -651,6 +652,36 @@ async function studio(song: Song) {
   };
   return { call };
 }
+
+/*
+ * The help lists Mod+Wheel as Zoom. Neither the timeline nor the roll took
+ * it, so the browser zoomed the page.
+ */
+describe("zooming with the wheel", () => {
+  jest.setTimeout(30_000);
+
+  it("steps the editor's zoom from the timeline and from the piano roll, and stops at its last step", async () => {
+    const song = audibleSong();
+    const { call } = await studio(song);
+    await call("chiptune_set_view", { clipId: song.tracks[0].clips[0].id });
+    const zoom = async () => (await call<{ zoom: number }>("chiptune_set_view")).zoom;
+    const wheel = (target: Element, deltaY: number) =>
+      act(() => {
+        target.dispatchEvent(new WheelEvent("wheel", { deltaY, ctrlKey: true, bubbles: true, cancelable: true }));
+      });
+    expect(await zoom()).toBe(ZOOM_LEVELS[DEFAULT_ZOOM_INDEX]);
+
+    wheel(screen.getByTestId("arrangement-grid"), -100);
+    expect(await zoom()).toBe(ZOOM_LEVELS[DEFAULT_ZOOM_INDEX + 1]);
+
+    wheel(screen.getByTestId("piano-roll"), 100);
+    wheel(screen.getByTestId("piano-roll"), 100);
+    expect(await zoom()).toBe(ZOOM_LEVELS[DEFAULT_ZOOM_INDEX - 1]);
+
+    for (let step = 0; step < ZOOM_LEVELS.length; step++) wheel(screen.getByTestId("arrangement-grid"), 100);
+    expect(await zoom()).toBe(ZOOM_LEVELS[0]);
+  });
+});
 
 /*
  * The status bar named the playback quality and could not change it. The

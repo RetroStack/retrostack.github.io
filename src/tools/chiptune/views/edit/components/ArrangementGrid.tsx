@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, type ReactNode, type Ref } from "react";
+import { useCallback, useImperativeHandle, useMemo, useRef, type ReactNode, type Ref } from "react";
 
 import type { ArrangementScale } from "@/tools/chiptune/lib/arrangementGeometry";
 import { arrangementWidth, laneTop, rowToX, rulerMarks } from "@/tools/chiptune/lib/arrangementGeometry";
@@ -11,6 +11,7 @@ import { ArrangementRuler, RULER_HEIGHT } from "@/tools/chiptune/views/edit/comp
 import { ArrangementSurface } from "@/tools/chiptune/views/edit/components/ArrangementSurface";
 import { CHORD_LANE_HEIGHT } from "@/tools/chiptune/views/edit/components/ChordLane";
 import { ClipBlock } from "@/tools/chiptune/views/edit/components/ClipBlock";
+import { useModWheelZoom } from "@/tools/chiptune/views/edit/components/useModWheelZoom";
 
 export interface ArrangementGridProps {
   song: Song;
@@ -26,6 +27,8 @@ export interface ArrangementGridProps {
   onDragStart: () => void;
   onDragEnd: () => void;
   onScrub: (row: number) => void;
+  /** Mod+Wheel over the timeline: 1 to zoom in, -1 to zoom out. */
+  onZoom?: (direction: 1 | -1) => void;
   /** The chord lane, rendered inside this component's scroll container. */
   chordLane?: ReactNode;
   /** The scroll container, whose width is what a song is fitted into. */
@@ -52,9 +55,15 @@ export function ArrangementGrid({
   onDragStart,
   onDragEnd,
   onScrub,
+  onZoom,
   chordLane,
   scrollRef,
 }: ArrangementGridProps) {
+  // The pane is this component's, for the wheel over it, and the page's, for fitting a song into.
+  const pane = useRef<HTMLDivElement>(null);
+  useImperativeHandle(scrollRef, () => pane.current as HTMLDivElement, []);
+  useModWheelZoom(pane, onZoom);
+
   const endRow = useMemo(() => resolveSongEndRow(song), [song]);
   const timeline = useMemo(() => resolveSongTimeline(song), [song]);
   const width = arrangementWidth(endRow, scale);
@@ -71,7 +80,7 @@ export function ArrangementGrid({
   );
 
   return (
-    <div ref={scrollRef} className="flex-1 min-h-0 overflow-auto bg-retro-dark" data-testid="arrangement-grid">
+    <div ref={pane} className="flex-1 min-h-0 overflow-auto bg-retro-dark" data-testid="arrangement-grid">
       <div style={{ width }} className="relative">
         {/* Inside the scroll container, above the ruler: a chord has to stay
             over the bar it names when the arrangement is scrolled. */}

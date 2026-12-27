@@ -567,12 +567,71 @@ describe("PianoRoll", () => {
       expect(onScrollPitch.mock.calls).toEqual([[2]]);
     });
 
-    it("leaves a pinch or a zoom gesture to the browser", () => {
-      const { surface, onScrollPitch } = paneAt(300);
+    /*
+     * The help lists Mod+Wheel as Zoom. The roll let such a wheel go by, so
+     * the browser zoomed the whole page instead.
+     */
+    const zoomWheel = (target: Element, deltaY: number, held: { ctrlKey?: boolean; metaKey?: boolean } = { ctrlKey: true }, deltaMode = 0) => {
+      const event = new WheelEvent("wheel", { deltaY, deltaMode, ...held, bubbles: true, cancelable: true });
+      target.dispatchEvent(event);
+      return event;
+    };
 
-      surface.dispatchEvent(new WheelEvent("wheel", { deltaY: 100, ctrlKey: true, bubbles: true, cancelable: true }));
+    it("zooms in for a wheel up with Ctrl or Cmd held, out for a wheel down, and moves no pitch window", () => {
+      const onZoom = jest.fn();
+      const onScrollPitch = jest.fn();
+      mount({ onZoom, onScrollPitch });
+      const surface = screen.getByTestId("piano-roll-surface");
 
+      const up = zoomWheel(surface, -100);
+      zoomWheel(surface, 100);
+      zoomWheel(surface, -100, { metaKey: true });
+
+      expect(onZoom.mock.calls).toEqual([[1], [-1], [1]]);
+      // Kept from the browser, which would zoom the whole page.
+      expect(up.defaultPrevented).toBe(true);
       expect(onScrollPitch).not.toHaveBeenCalled();
+    });
+
+    it("takes a wheel that counts in lines as one that counts in pixels", () => {
+      const onZoom = jest.fn();
+      mount({ onZoom });
+
+      // Three lines a notch, as one browser reports a wheel.
+      zoomWheel(screen.getByTestId("piano-roll-surface"), 3, { ctrlKey: true }, 1);
+
+      expect(onZoom.mock.calls).toEqual([[-1]]);
+    });
+
+    it("adds up a trackpad's pinch, which arrives as many small wheels, into steps", () => {
+      const onZoom = jest.fn();
+      mount({ onZoom });
+      const surface = screen.getByTestId("piano-roll-surface");
+
+      // Each is kept from the browser, though none is yet a step.
+      const first = zoomWheel(surface, -10);
+      zoomWheel(surface, -10);
+      zoomWheel(surface, -10);
+      expect(first.defaultPrevented).toBe(true);
+      expect(onZoom).not.toHaveBeenCalled();
+
+      zoomWheel(surface, -10);
+      expect(onZoom.mock.calls).toEqual([[1]]);
+    });
+
+    it("leaves a wheel with nothing held to the pane, as before", () => {
+      const onZoom = jest.fn();
+      mount({ onZoom });
+      // A pane with roll left to scroll, both ways.
+      const pane = screen.getByTestId("piano-roll");
+      Object.defineProperty(pane, "clientHeight", { configurable: true, value: 300 });
+      Object.defineProperty(pane, "scrollHeight", { configurable: true, value: 600 });
+      pane.scrollTop = 150;
+
+      const event = zoomWheel(screen.getByTestId("piano-roll-surface"), -100, {});
+
+      expect(onZoom).not.toHaveBeenCalled();
+      expect(event.defaultPrevented).toBe(false);
     });
   });
 

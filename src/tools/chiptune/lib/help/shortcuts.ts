@@ -124,9 +124,8 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     title: "Getting around",
     shortcuts: [
       { keys: "Wheel", action: "Scroll the pitch range" },
-      { keys: `${MOD}+Wheel`, action: "Zoom" },
-      { keys: "Pinch", action: "Zoom, on a touchscreen" },
-      { keys: "Long press", action: "Open a context menu, on a touchscreen" },
+      // A trackpad's pinch is this too. A touchscreen has the status bar's zoom buttons: one finger draws there.
+      { keys: `${MOD}+Wheel`, action: "Zoom the timeline and the piano roll" },
     ],
   },
 ];

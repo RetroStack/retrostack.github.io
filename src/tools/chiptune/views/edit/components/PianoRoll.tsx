@@ -17,6 +17,7 @@ import { PianoKeys } from "@/tools/chiptune/views/edit/components/PianoKeys";
 import { PianoRollCanvas } from "@/tools/chiptune/views/edit/components/PianoRollCanvas";
 import { PianoRollNoteList } from "@/tools/chiptune/views/edit/components/PianoRollNoteList";
 import { PianoRollSurface, type RollTool } from "@/tools/chiptune/views/edit/components/PianoRollSurface";
+import { useModWheelZoom } from "@/tools/chiptune/views/edit/components/useModWheelZoom";
 
 export interface PianoRollProps {
   song: Song;
@@ -48,6 +49,8 @@ export interface PianoRollProps {
   onEraseNote: (noteId: string) => void;
   onAudition: (pitch: number) => void;
   onScrollPitch: (semitones: number) => void;
+  /** Mod+Wheel over the roll: 1 to zoom in, -1 to zoom out. */
+  onZoom?: (direction: 1 | -1) => void;
   onDragStart: () => void;
   onDragEnd: (label: string) => void;
 }
@@ -81,6 +84,7 @@ export function PianoRoll({
   onEraseNote,
   onAudition,
   onScrollPitch,
+  onZoom,
   onDragStart,
   onDragEnd,
 }: PianoRollProps) {
@@ -156,6 +160,7 @@ export function PianoRoll({
     if (!element) return;
 
     const onWheel = (event: WheelEvent) => {
+      // With Ctrl or Cmd held it is a zoom, which `useModWheelZoom` takes.
       if (event.ctrlKey || event.metaKey || event.deltaY === 0) return;
       const down = event.deltaY > 0;
       const atEnd = down ? element.scrollTop + element.clientHeight >= element.scrollHeight - 1 : element.scrollTop <= 0;
@@ -166,6 +171,8 @@ export function PianoRoll({
     element.addEventListener("wheel", onWheel, { passive: false });
     return () => element.removeEventListener("wheel", onWheel);
   }, []);
+
+  useModWheelZoom(scrollRef, onZoom);
 
   return (
     <div ref={scrollRef} className="flex-1 min-h-0 flex overflow-auto bg-retro-dark" data-testid="piano-roll">

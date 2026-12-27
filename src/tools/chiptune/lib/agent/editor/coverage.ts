@@ -220,6 +220,7 @@ const PANELS = {
     onEraseNote: { tool: "chiptune_edit_notes", op: "remove" },
     onAudition: { tool: "chiptune_audition" },
     onScrollPitch: { tool: "chiptune_set_view", op: "topPitch" },
+    onZoom: { tool: "chiptune_set_view", op: "zoom" },
     onDragStart: DRAG,
     onDragEnd: DRAG,
   } satisfies AgentCoverageMap<Handlers<PianoRollProps>, EditorToolName>,
@@ -230,6 +231,7 @@ const PANELS = {
     onDragStart: DRAG,
     onDragEnd: DRAG,
     onScrub: { tool: "chiptune_transport", op: "seek" },
+    onZoom: { tool: "chiptune_set_view", op: "zoom" },
   } satisfies AgentCoverageMap<Handlers<ArrangementGridProps>, EditorToolName>,
   chordLane: {
     onAddingChange: { excluded: "Opens the chord picker; chiptune_edit_chords takes the chord directly" },

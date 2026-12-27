@@ -122,6 +122,10 @@ export page names each one it must leave out and why.
   the shared dialog (`core/components/SnapshotsModal`). Restore goes through `restoreSong`,
   so Undo has what it replaced; ten are kept for a song, a built-in has none, and deleting
   a song in the library deletes its snapshots.
+- **Mod+Wheel zooms.** Over the timeline or the piano roll, a wheel with Ctrl or Cmd held
+  steps the zoom the two share (`useModWheelZoom`, a native listener, since React's is
+  passive). A trackpad's pinch arrives the same way and is added up into steps. There is no
+  touchscreen pinch and no long-press menu: see `docs/follow-ups.md`.
 - **A slide glides into the next note on its voice.** A note with `slideToNextSemitones`
   glides evenly over its whole length and is at the following note's pitch as that note
   starts. The sequencer points the slide at the note that follows on the voice as

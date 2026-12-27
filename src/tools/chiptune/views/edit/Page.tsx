@@ -197,6 +197,12 @@ export function Page() {
    * What "Zoom to fit" and the agent's `zoom: "fit"` both set. They set the
    * zoom a song opens at, whatever its length, and fitted nothing.
    */
+  /** Mod+Wheel over the timeline or the roll: one step of the zoom they share. */
+  const handleWheelZoom = useCallback(
+    (direction: 1 | -1) => setZoomIndex((index) => Math.max(0, Math.min(ZOOM_LEVELS.length - 1, index + direction))),
+    [],
+  );
+
   const zoomIndexToFit = useCallback(() => {
     const opened = editor.song;
     return fitZoomIndex(opened ? resolveSongEndRow(opened) : 0, arrangementRef.current?.clientWidth ?? 0);
@@ -1045,6 +1051,7 @@ export function Page() {
         ) : (
           <ArrangementGrid
             scrollRef={arrangementRef}
+            onZoom={handleWheelZoom}
             song={song}
             scale={scale}
             snapDivision={snapDivision}
@@ -1126,6 +1133,7 @@ export function Page() {
               />
             ) : (
             <PianoRoll
+              onZoom={handleWheelZoom}
               song={song}
               clipStartRow={selectedClipStartRow}
               pattern={selectedPattern}

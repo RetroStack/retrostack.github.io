@@ -4928,3 +4928,8 @@ Landed early, as the part needed before Phase 2:
   the browser remembers the choice. A change stops playback, and
   the next Play goes on from the same place. For agents:
   `chiptune_set_view` takes `quality`.
+- Mod+Wheel zooms Chiptune Studio's timeline and piano roll, as
+  its help says; the browser zoomed the whole page instead. A
+  trackpad's pinch does the same. The help no longer lists a
+  touchscreen pinch or a long-press menu, which the editor does
+  not have.
