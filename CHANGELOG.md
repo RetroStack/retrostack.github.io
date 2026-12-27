@@ -5373,3 +5373,9 @@ Landed early, as the part needed before Phase 2:
   the state of every device in the sheet, at any depth, and only
   for the sheet it was taken from. Snapshots saved before open as
   they did.
+- The Logic Simulator's 74LS71, 74LS72 and 74LS78 have the
+  asynchronous inputs the chips have: a preset on the 71, a clear
+  on the 72 and a preset for each flip-flop of the 78. With preset
+  and clear both held low, both outputs are HIGH. Every other pin
+  is where it was, an input left unwired is released, and saved
+  circuits open as before.

@@ -637,10 +637,10 @@ exports[`74xx behaviour 74LS71 1`] = `
 [
   "meta 74LS71|74xx-flip-flops|basic=0|ttl=1|fanout=10|role=-|AND-Gated RS Master-Slave Flip-Flop (14-pin DIP)",
   "state {prevClk=0,q=0} config U",
-  "showcase 74LS71 Demo|400x320|devices=5|connections=7 tests sequences=2",
+  "showcase 74LS71 Demo|400x320|devices=5|connections=7 tests sequences=5",
   "empty 0:{Q=0,QN=1}|{prevClk=0,q=0}",
   "null 0:{Q=0,QN=1}|{prevClk=0,q=0}",
-  "false 0:{Q=0,QN=1}|{prevClk=0,q=0}",
+  "false 0:{Q=1,QN=1}|{prevClk=0,q=0}",
   "true 0:{Q=0,QN=1}|{prevClk=0,q=0}",
 ]
 `;
@@ -649,10 +649,10 @@ exports[`74xx behaviour 74LS72 1`] = `
 [
   "meta 74LS72|74xx-flip-flops|basic=0|ttl=1|fanout=10|role=-|AND-Gated JK Master-Slave Flip-Flop (14-pin DIP)",
   "state {prevClk=0,q=0} config U",
-  "showcase 74LS72 Demo|400x320|devices=5|connections=7 tests sequences=2",
+  "showcase 74LS72 Demo|400x320|devices=5|connections=7 tests sequences=5",
   "empty 0:{Q=0,QN=1}|{prevClk=0,q=0}",
   "null 0:{Q=0,QN=1}|{prevClk=0,q=0}",
-  "false 0:{Q=1,QN=0}|{prevClk=0,q=0}",
+  "false 0:{Q=1,QN=1}|{prevClk=0,q=0}",
   "true 0:{Q=0,QN=1}|{prevClk=0,q=0}",
 ]
 `;
@@ -719,12 +719,12 @@ exports[`74xx behaviour 74LS77 1`] = `
 
 exports[`74xx behaviour 74LS78 1`] = `
 [
-  "meta 74LS78|74xx-flip-flops|basic=0|ttl=1|fanout=10|role=-|Dual JK Flip-Flops with Common Clock/Clear (14-pin DIP)",
+  "meta 74LS78|74xx-flip-flops|basic=0|ttl=1|fanout=10|role=-|Dual JK Flip-Flops with Preset, Common Clock/Clear (14-pin DIP)",
   "state {prevClk=0,q1=0,q2=0} config U",
-  "showcase 74LS78 Demo|400x320|devices=5|connections=6 tests sequences=2",
+  "showcase 74LS78 Demo|400x320|devices=5|connections=6 tests sequences=6",
   "empty 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prevClk=0,q1=0,q2=0}",
   "null 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prevClk=0,q1=0,q2=0}",
-  "false 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prevClk=0,q1=0,q2=0}",
+  "false 0:{1Q=1,1QN=1,2Q=1,2QN=1}|{prevClk=0,q1=0,q2=0}",
   "true 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prevClk=0,q1=0,q2=0}",
 ]
 `;

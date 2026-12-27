@@ -1,22 +1,26 @@
 "use client";
 
 /**
- * 74LS71 - AND-Gated RS Master-Slave Flip-Flop
+ * 74LS71 - AND-Gated RS Master-Slave Flip-Flop with Preset and Clear
  * 14-pin DIP package
  *
- * Pinout:
- * 1: NC      14: VCC (not simulated)
- * 2: NC      13: J1
- * 3: J2      12: J3
- * 4: Q       11: K3
- * 5: QN      10: K2
- * 6: K1       9: CLK
- * 7: GND      8: CLR
+ * As drawn here, down the left and down the right:
+ *   left:  J2, Q, QN, K1
+ *   right: J1, J3, K3, K2, CLK, CLR, PRE
  *
  * J = J1 AND J2 AND J3 (all must be high for J=1)
  * K = K1 AND K2 AND K3 (all must be high for K=1)
- * Master-slave operation (level-sensitive)
- * CLR = Clear (active-low)
+ * Master-slave: the outputs change at the falling clock edge
+ * PRE, CLR = Preset and Clear (active-low). With both held low, Q and QN
+ * are both HIGH.
+ *
+ * Where it differs from the chip. The chip (the L71) has its clear on pin 2,
+ * three set inputs on 3 to 5, three reset inputs on 9 to 11, the clock on 12
+ * and its preset on 13. This device had no preset; it has one now, below
+ * CLR, where nothing was. Its pins are not laid out as the chip's, and its
+ * set and reset inputs are named J and K: both stay as they are, so that
+ * circuits saved with it open. With set and reset both high at the clock the
+ * chip's outputs are not defined; this device toggles there, as a J-K does.
  */
 
 import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
@@ -39,6 +43,7 @@ const PIN_TABLE: DipPinTable = {
     { name: "K2", slot: 0 },
     { name: "CLK", slot: 1 },
     { name: "CLR", slot: 2 },
+    { name: "PRE", slot: 3 },
   ],
 };
 
@@ -60,12 +65,15 @@ export const IC_74LS71_DEFINITION = defineDipDevice({
 
     const clk = getSingleInput(context.input, "CLK");
     const clr = getSingleInput(context.input, "CLR");
+    const pre = getSingleInput(context.input, "PRE");
 
-    // Asynchronous clear (active-low)
+    // Asynchronous preset and clear (active-low)
     // Asserted at low, and at nothing else: an Invalid input is a conflict,
     // not a level, and was taken for an assertion here where most parts take
-    // it for released.
-    if (clr === false) {
+    // it for released. With both low, both outputs are HIGH (below).
+    if (pre === false) {
+      q = true;
+    } else if (clr === false) {
       q = false;
     } else if (isFallingEdge(prevClk, clk)) {
       // Master-slave: captures on falling edge
@@ -93,7 +101,8 @@ export const IC_74LS71_DEFINITION = defineDipDevice({
       ticks: 0,
       output: {
         Q: q,
-        QN: !q,
+        // The function table's row "L L": both HIGH while both are held low.
+        QN: (pre === false && clr === false) || !q,
       },
       state: { q, prevClk: clk },
     }];
@@ -101,6 +110,27 @@ export const IC_74LS71_DEFINITION = defineDipDevice({
 
   testCases: {
     sequences: [
+      {
+        description: "PRE=L (active-low): Q presets to 1",
+        initialState: { q: false, prevClk: true },
+        steps: [
+          { tick: 0, inputs: { PRE: false, CLR: true, CLK: true }, expectedOutputs: { Q: true, QN: false } },
+        ],
+      },
+      {
+        // The function table's row "L L": both outputs HIGH for as long as both are held low.
+        description: "PRE=CLR=L: Q and QN both high",
+        steps: [
+          { tick: 0, inputs: { PRE: false, CLR: false, CLK: true }, expectedOutputs: { Q: true, QN: true } },
+        ],
+      },
+      {
+        description: "PRE=L holds Q high over a clock edge that would reset it",
+        initialState: { q: true, prevClk: true },
+        steps: [
+          { tick: 0, inputs: { PRE: false, CLR: true, J1: false, J2: false, J3: false, K1: true, K2: true, K3: true, CLK: false }, expectedOutputs: { Q: true, QN: false } },
+        ],
+      },
       {
         description: "CLR=L (active-low): Q resets to 0",
         initialState: { q: true, prevClk: true },
@@ -120,7 +150,7 @@ export const IC_74LS71_DEFINITION = defineDipDevice({
 
   showcaseSchematic: {
     title: "74LS71 Demo",
-    description: "AND-gated RS master-slave flip-flop.",
+    description: "AND-gated RS master-slave flip-flop with preset and clear.",
     width: 400,
     height: 320,
     schematic: {
