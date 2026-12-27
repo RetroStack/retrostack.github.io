@@ -318,7 +318,7 @@ The Emulator panel's Screenshot and Record buttons take a picture, and a video, 
 
 ### Terminal Displays
 
-- **SBC-85 Terminal** — A text terminal interface for the generic 8085 single-board computer, displaying serial output as scrolling text.
+- **SBC-85 Terminal** — A text terminal interface for the generic 8085 single-board computer, displaying serial output as scrolling text. It is on two I/O ports: a program sends a character with `OUT 01H` and reads a key with `IN 01H`, and `IN 00H` gives the status (bit 0: a key waits; bit 1: ready to send, always).
 - **SWTPC Terminal** — Serial terminal for the SWTPC 6800 system.
 - **Terminal panel** — A VT52 on the machine's serial line. On a TRS-80 with the expansion interface it shows what the RS-232 board sends, and what is typed in it comes in at the board's receiver. On the SBC-85 and the SWTPC 6800, whose terminal is their screen, what is typed in it is typed on that terminal; their output is on the screen.
 - **Clear** — The terminal's Clear button empties its screen and homes the cursor, as the printer's paper and the BASIC output can be cleared. The machine is told nothing. A machine switch empties it too.

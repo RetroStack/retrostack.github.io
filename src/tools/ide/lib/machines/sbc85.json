@@ -26,7 +26,7 @@
     {
       "type": "serial-terminal",
       "id": "terminal",
-      "config": {}
+      "config": { "statusPort": "0x00", "dataPort": "0x01" }
     }
   ],
   "roms": [

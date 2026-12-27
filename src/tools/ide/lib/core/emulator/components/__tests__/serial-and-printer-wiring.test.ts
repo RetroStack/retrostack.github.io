@@ -79,6 +79,57 @@ describe("SWTPC serial terminal", () => {
   });
 });
 
+describe("the SBC-85's terminal on its ports", () => {
+  const board = () => {
+    const machine = new Machine(loadConfig("sbc85"));
+    const terminal = machine.getComponent("terminal") as unknown as { sendByte(byte: number): void; getDisplayBuffer(): Uint8Array };
+    return { bus: machine.bus, terminal };
+  };
+  const STATUS = 0x00;
+  const DATA = 0x01;
+
+  it("shows a byte written to its data port", () => {
+    const { bus, terminal } = board();
+
+    bus.ioWrite(DATA, 0x48);
+
+    expect(terminal.getDisplayBuffer()[0]).toBe(0x48);
+  });
+
+  it("is always ready to be sent to, and says when a key waits to be read", () => {
+    const { bus, terminal } = board();
+    // Bit 1: room to send. Bit 0: a byte received.
+    expect(bus.ioRead(STATUS) & 0x03).toBe(0x02);
+
+    terminal.sendByte(0x41);
+    terminal.sendByte(0x42);
+
+    expect(bus.ioRead(STATUS) & 0x03).toBe(0x03);
+    expect([bus.ioRead(DATA), bus.ioRead(DATA)]).toEqual([0x41, 0x42]);
+    expect(bus.ioRead(STATUS) & 0x03).toBe(0x02);
+  });
+
+  it("holds 4,096 keys nobody has read, and loses what is typed after", () => {
+    const { bus, terminal } = board();
+    for (let n = 0; n < 6000; n++) terminal.sendByte(n & 0xff);
+
+    // Read until the status says nothing waits; no further than everything typed, should it never say so.
+    let read = 0;
+    while (read < 6000 && (bus.ioRead(STATUS) & 0x01) !== 0) {
+      bus.ioRead(DATA);
+      read++;
+    }
+    expect(read).toBe(SERIAL_RECEIVE_QUEUE);
+  });
+
+  it("answers at no port where the machine names none, as on the SWTPC, whose terminal is on its ACIA", () => {
+    const swtpc = new Machine(loadConfig("swtpc6800"));
+    const terminal = swtpc.getComponent("terminal") as unknown as { ioRead(port: number): number | undefined; ioWrite(port: number, value: number): boolean };
+
+    expect([terminal.ioRead(0x00), terminal.ioRead(0x01), terminal.ioWrite(0x01, 0x48)]).toEqual([undefined, undefined, false]);
+  });
+});
+
 describe("TRS-80 EI printer port at $37E8", () => {
   /** The EI's FDC covers $37E0-$37EF; a printer is added later, so it sits behind it. */
   function makeBus() {

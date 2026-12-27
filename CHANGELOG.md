@@ -5232,3 +5232,7 @@ Landed early, as the part needed before Phase 2:
   calls and returns and four jumps, and the 8085 had nothing on
   RIM and SIM. ABA, SBA, CBA, INS and DES are colored as
   instructions in 6800 source.
+- The SBC-85's terminal is on the machine's I/O ports: data at
+  01H, status at 00H. Its own example, which sends each character
+  with `OUT 01H`, printed nothing, and no instruction could read
+  a key that was typed.

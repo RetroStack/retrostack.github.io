@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { WorkerCommand, WorkerEvent } from "@/tools/ide/lib/core/emulator/worker/protocol";
 import { PERIPHERALS } from "@/tools/ide/lib/core/emulator/components/peripherals/catalog";
+import { assemble } from "@/tools/ide/lib/assembler-service";
 
 const MACHINES_DIR = path.join(process.cwd(), "src/tools/ide/lib/machines");
 const machine = (id: string) => readFileSync(path.join(MACHINES_DIR, `${id}.json`), "utf8");
@@ -146,5 +147,49 @@ describe("what the terminal types", () => {
     send({ type: "serialInput", byte: 0x41 });
 
     expect(of("error")).toEqual([]);
+  });
+});
+
+/*
+ * The SBC-85's terminal was on no port: the machine's own example sends each
+ * character with OUT 01H, which reached nothing, and what was typed waited in
+ * a buffer no instruction could read.
+ */
+describe("the SBC-85's terminal", () => {
+  const sbc85 = machine("sbc85");
+  /** The terminal's screen after a frame, a row to a line. */
+  const screenAfterAFrame = () => {
+    events = [];
+    runOneFrame();
+    const frame = of("frame").at(-1)!;
+    const text = String.fromCharCode(...new Uint8Array(frame.displayBuffer));
+    return Array.from({ length: 24 }, (_, row) => text.slice(row * 80, row * 80 + 80).trimEnd());
+  };
+  const run = (source: string) => {
+    const built = assemble(source, "i8085-intel");
+    expect(built.errors).toEqual([]);
+    send({ type: "writeMemory", address: 0x8000, data: [...built.binary] });
+    send({ type: "writeRegister", register: "pc", value: 0x8000 });
+  };
+
+  it("shows what the machine's own example prints", () => {
+    send({ type: "loadMachine", configJson: sbc85 });
+    const example = (JSON.parse(sbc85) as { examples: { source: string }[] }).examples[0]!;
+
+    run(example.source);
+
+    expect(screenAfterAFrame()[0]).toBe("Hello, 8085!");
+  });
+
+  it("gives a program the key that was typed, once its status says one is waiting", () => {
+    send({ type: "loadMachine", configJson: sbc85 });
+    // Wait for a key (status port 00H, bit 0), read it (01H) and send it back.
+    run(["    ORG 8000H", "WAIT:", "    IN 00H", "    ANI 01H", "    JZ WAIT", "    IN 01H", "    OUT 01H", "    HLT", ""].join("\n"));
+    expect(screenAfterAFrame()[0]).toBe("");
+
+    // A key on the machine's keyboard, which is its terminal: the code is the character.
+    send({ type: "keyDown", key: "A", code: 0x41 });
+
+    expect(screenAfterAFrame()[0]).toBe("A");
   });
 });
