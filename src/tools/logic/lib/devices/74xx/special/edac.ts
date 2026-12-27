@@ -7,9 +7,10 @@
  * upsets three groups and names itself by which; one wrong check bit upsets
  * its own group alone; and two wrong bits upset an even number.
  *
- * From the Texas Instruments data sheet (SN54LS636, SN54LS637, SN74LS636,
- * SN74LS637, D2728, April 1983): the check word table, the error function
- * table and the error syndrome table.
+ * From the Texas Instruments data sheets (SN54LS630, SN54LS631, SN74LS630,
+ * SN74LS631; and SN54LS636, SN54LS637, SN74LS636, SN74LS637, D2728, April
+ * 1983): the check word table, the error function table and the error
+ * syndrome table of each.
  */
 
 export interface EdacCode {
@@ -49,6 +50,24 @@ export const SN74LS636_CODE: EdacCode = {
     [0, 1, 2, 6, 7],
     [3, 4, 5, 6, 7],
   ],
+};
+
+/**
+ * The 'LS630's code: sixteen data bits, six check bits, eight data bits to a
+ * group. The sense of CB0 and CB1 is inverted, so that all lows and all
+ * highs from memory are both detected.
+ */
+export const SN74LS630_CODE: EdacCode = {
+  dataBits: 16,
+  groups: [
+    [0, 1, 3, 4, 8, 9, 10, 13],
+    [0, 2, 3, 5, 6, 8, 11, 14],
+    [1, 2, 4, 5, 7, 9, 12, 15],
+    [0, 1, 2, 6, 7, 10, 11, 12],
+    [3, 4, 5, 6, 7, 13, 14, 15],
+    [8, 9, 10, 11, 12, 13, 14, 15],
+  ],
+  inverted: [0, 1],
 };
 
 /** Whether a number has an odd count of ones. */

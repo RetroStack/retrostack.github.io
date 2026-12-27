@@ -104,6 +104,51 @@ describe("a 74LS636 placed now", () => {
   });
 });
 
+/*
+ * The 74LS630 was a sixteen-input parity checker in twenty pins, with D0 to
+ * D15 and two outputs the part does not have. The part has twenty-eight.
+ */
+describe("a sheet saved with the 74LS630 before it was the datasheet's part", () => {
+  /** The showcase it shipped with: a source on D0, ground on D1, an LED on S. */
+  const before = {
+    nextDeviceId: 4,
+    devices: [
+      { id: "D0", type: "VCC", config: {}, pinConfig: {} },
+      { id: "D1", type: "GND", config: {}, pinConfig: {} },
+      { id: "D2", type: "74LS630", config: {}, pinConfig: {} },
+      { id: "D3", type: "LED", config: {}, pinConfig: {} },
+    ],
+    connections: [
+      { from: { deviceId: "D0", pinName: "OUT" }, to: { deviceId: "D2", pinName: "D0" } },
+      { from: { deviceId: "D1", pinName: "OUT" }, to: { deviceId: "D2", pinName: "D1" } },
+      { from: { deviceId: "D2", pinName: "S" }, to: { deviceId: "D3", pinName: "IN" } },
+    ],
+  } as SerializedRuntime;
+
+  it("opens with the pins the file is wired to, and is the circuit it was", () => {
+    const runtime = open(fileOf(before));
+    const part = runtime.getDevice("D2" as DeviceId)!;
+
+    expect(runtime.getConfig("D2" as DeviceId, "pinout")).toBe("simplified");
+    expect(pinsOf(runtime, "D2")).toEqual(expect.arrayContaining(["D0", "D15", "S", "SER"]));
+    // D0 high, D1 low, the other fourteen floating high: fifteen ones, an odd number.
+    expect(part.context.output.get("S")).toBe(true);
+    expect(part.context.output.get("SER")).toBe(true);
+    expect(runtime.getDevice("D3" as DeviceId)!.context.input.get("IN")).toBe(true);
+  });
+
+  it("is the datasheet's part, in its twenty-eight pins, when placed now", () => {
+    const runtime = new LogicRuntime();
+    const part = runtime.addDevice("74LS630");
+
+    expect(runtime.getConfig(part, "pinout")).toBe("datasheet");
+    const pins = pinsOf(runtime, part);
+    expect(pins).toHaveLength(26);
+    expect(pins).toEqual(expect.arrayContaining(["DEF", "DB0", "DB15", "CB0", "CB5", "S0", "S1", "SEF"]));
+    expect(pins).not.toContain("D0");
+  });
+});
+
 describe("a config key a file does not have", () => {
   const definition = getDeviceDefinition("74LS636")!;
 

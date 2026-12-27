@@ -490,10 +490,10 @@ getSavedConfigDefaults: () => ({ pinout: "simplified" }), // a file that has no 
 ```
 
 The file readers and `LogicRuntime.fromSerialized` lay these under a saved
-device's config (`savedConfig` in `index.ts`). The 74LS636 uses it: it was a
-stand-in with pins the part does not have, and a sheet saved with it opens as
-the stand-in it was wired to. A showcase that uses such a device names the key
-in the device's `config`, since a showcase is read as a file is.
+device's config (`savedConfig` in `index.ts`). The 74LS630 and 74LS636 use it:
+both were stand-ins with pins the parts do not have, and a sheet saved with
+one opens as the stand-in it was wired to. A showcase that uses such a device
+names the key in the device's `config`, since a showcase is read as a file is.
 
 ## Special Behaviors
 

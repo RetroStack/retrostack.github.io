@@ -5071,3 +5071,7 @@ Landed early, as the part needed before Phase 2:
   its own test cases. A sheet saved with the stand-in opens as
   the stand-in, wired as it was; its Properties can make it the
   part.
+- The Logic Simulator's 74LS630 is the sixteen-bit part of the
+  same data sheet, in its twenty-eight pins, with six check bits.
+  It was a sixteen-input parity checker in twenty pins. Sheets
+  saved with that open as it was, as the 74LS636's do.

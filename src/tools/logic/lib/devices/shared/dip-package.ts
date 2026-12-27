@@ -23,7 +23,8 @@ export interface DipPin {
   /**
    * Vertical position in units of DIP_PIN_SPACING from the body centre,
    * negative upwards. Integer or half-integer: a 14-pin package uses -3 to 3,
-   * a 16-pin package -3.5 to 3.5, a 20-pin package -4.5 to 4.5.
+   * a 16-pin package -3.5 to 3.5, a 20-pin package -4.5 to 4.5, a 28-pin
+   * package -6.5 to 6.5.
    */
   slot: number;
   /** Defaults to "input". */
@@ -41,7 +42,7 @@ export interface DipPin {
 
 export interface DipPinTable {
   /** Sets the body height: half the pins per side, one slot each. */
-  pinCount: 14 | 16 | 20 | 24;
+  pinCount: 14 | 16 | 20 | 24 | 28;
   /** Top to bottom. */
   left: readonly DipPin[];
   /** Top to bottom. */
