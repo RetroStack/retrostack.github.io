@@ -24,6 +24,13 @@ export const CHIPTUNE_SONG_TOOL_ID = "chiptune";
  */
 export const CHIPTUNE_SONGS_FOLDER = "/Songs";
 
+/**
+ * Which songs of the old store have been brought into the file store. See
+ * `legacyAdoption.ts`. Never cleared by a reset: without it a song deleted
+ * since would be brought back.
+ */
+export const CHIPTUNE_STORAGE_KEY_VFS_ADOPTION = createStorageKey(TOOL_NAME, "vfs-adoption");
+
 /** Where songs go when IndexedDB is unavailable. */
 export const CHIPTUNE_STORAGE_KEY_FALLBACK = createStorageKey(TOOL_NAME, "songs");
 
