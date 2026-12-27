@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { Button } from "@/core/components/Button";
 import { UploadIcon } from "@/core/components/icons/FileIcons";
 import { useToast } from "@/core/components/toast/useToast";
@@ -24,7 +24,7 @@ export function Page(options: Omit<UseProjectImportOptions, "onImported"> = {}) 
   const toast = useToast();
   // An agent's import opens the project after its call returns, never during it.
   const agentImporting = useRef(false);
-  const { state, ready, storageError, importFiles, importCandidate, cancel, reset } = useProjectImport({
+  const { state, ready, storageError, importFiles, importFolders, importCandidate, cancel, reset } = useProjectImport({
     ...options,
     // Once per import, as it is saved: a clean one opens straight away, a noted one waits here.
     onImported: (node, result) => {
@@ -35,19 +35,22 @@ export function Page(options: Omit<UseProjectImportOptions, "onImported"> = {}) 
   useImportAgentTools({ state, ready, storageError, importFiles, importCandidate, cancel, push: router.push, agentImporting });
   const fileInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
-  const [folderDropped, setFolderDropped] = useState(false);
   const lines = state.step === "imported" && state.result ? reportLines(state.result.report) : [];
 
   const busy = state.step === "reading" || state.step === "importing";
   const { isDragging: dragging, dropHandlers } = useFileDrop({
-    // Looked at first: a drop is refused while an import runs, and when it is a folder.
+    // Looked at first: a drop is refused while an import runs, and a folder is read by its entries.
     onDropEvent: (event) => {
       // The buttons are disabled while an import runs; a drop is no way round them.
       if (busy) return false;
-      // A dropped folder arrives as one unreadable file; the folder picker reads folders.
-      const folder = [...event.dataTransfer.items].some((item) => item.webkitGetAsEntry?.()?.isDirectory);
-      setFolderDropped(folder);
-      return !folder;
+      // A dropped folder arrives as one unreadable file. Its entries are there to be had only while the drop is handled.
+      const folders = [...event.dataTransfer.items].flatMap((item) => {
+        const entry = item.webkitGetAsEntry?.();
+        return entry?.isDirectory ? [entry as FileSystemDirectoryEntry] : [];
+      });
+      if (folders.length === 0) return;
+      void importFolders(folders);
+      return false;
     },
     onFiles: (files) => void importFiles([...files]),
   });
@@ -69,9 +72,9 @@ export function Page(options: Omit<UseProjectImportOptions, "onImported"> = {}) 
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-retro-cyan/10">
             <UploadIcon className="h-8 w-8 text-retro-cyan" />
           </div>
-          <h2 className="mb-2 text-lg font-medium text-text-primary">Drop a .zip, .kicad_sch or .kicad.json here</h2>
+          <h2 className="mb-2 text-lg font-medium text-text-primary">Drop a .zip, a folder, a .kicad_sch or a .kicad.json here</h2>
           <p className="mb-4 text-sm text-text-secondary">
-            A KiCad archive, a repository as GitHub&rsquo;s Download ZIP packs it, or a schematic file by itself, with its .kicad_pcb if it has one. Folders are read with the button.
+            A KiCad archive, a repository as GitHub&rsquo;s Download ZIP packs it, a project&rsquo;s folder, or a schematic file by itself, with its .kicad_pcb if it has one.
           </p>
           {/* Several, for a schematic and its board; anything else is still one file. */}
           <input ref={fileInput} type="file" multiple accept=".zip,.json,.kicad_sch,.kicad_pcb,application/zip,application/json" className="hidden" onChange={(event) => picked(event.target)} />
@@ -94,7 +97,6 @@ export function Page(options: Omit<UseProjectImportOptions, "onImported"> = {}) 
               Choose a folder
             </Button>
           </div>
-          {folderDropped && <p className="mt-3 text-xs text-retro-amber-text">A dropped folder cannot be read here; use Choose a folder.</p>}
         </section>
 
         {/* Why the two buttons are disabled. This was told to agents only; a person saw the buttons and no reason. */}

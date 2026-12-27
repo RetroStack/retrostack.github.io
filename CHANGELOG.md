@@ -5115,3 +5115,6 @@ Landed early, as the part needed before Phase 2:
   with no symbol, and a board net that is not one schematic net,
   such as one the board splits off. Links and agents could
   select them, and the search box could not find them.
+- The KiCad import takes a project folder that is dropped on the
+  page. It saw that a folder had been dropped and said to choose
+  it with the button instead.

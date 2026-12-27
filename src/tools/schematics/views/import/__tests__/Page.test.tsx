@@ -15,7 +15,8 @@ import { readProjectIndex } from "@/tools/schematics/lib/readProjectIndex";
 import type { LoadHostedIndex } from "@/tools/schematics/lib/storage/hostedIndex";
 import { embeddedProjectDocument, hostedProjectDocument } from "@/tools/schematics/lib/storage/projectDocument";
 import { PROJECT_TYPE_ID } from "@/tools/schematics/lib/storage/projectFiles";
-import { miniZipEntries, readMini } from "@/tools/schematics/testing/miniProject";
+import { droppedFolder, fakeFolder } from "@/tools/schematics/testing/folderEntries";
+import { miniKicadFiles, miniZipEntries, readMini } from "@/tools/schematics/testing/miniProject";
 import { Page } from "@/tools/schematics/views/import/Page";
 import { runImport } from "@/tools/schematics/worker/runImport";
 import type { ImportJob, ImportResult } from "@/tools/schematics/worker/protocol";
@@ -351,12 +352,60 @@ describe("importing a KiCad project", () => {
     expect(fileInput(container).files).toHaveLength(0);
   });
 
-  it("explains that a dropped folder has to be chosen instead", () => {
+  /*
+   * A dropped folder arrives as one unreadable file. The page saw that it was a folder and
+   * said to choose it with the button, although it reads folders and the entries were there.
+   */
+  it("imports a project folder that is dropped, as the folder picker would", async () => {
     renderPage({ fs, runJob: inPlace });
-    const zone = screen.getByRole("region", { name: "Choose a project" });
-    act(() => {
-      fireEvent.drop(zone, { dataTransfer: { items: [{ webkitGetAsEntry: () => ({ isDirectory: true }) }], files: [] } });
+    const files = Object.fromEntries(miniKicadFiles().map((name) => [name, readMini(name)!]));
+    const folder = fakeFolder("KiCAD", { ...files, "README.md": "# Board", gerbers: { "mini.gbr": "G04*" } });
+
+    await act(async () => {
+      fireEvent.drop(screen.getByRole("region", { name: "Choose a project" }), { dataTransfer: droppedFolder(folder) });
     });
-    expect(screen.getByText("A dropped folder cannot be read here; use Choose a folder.")).toBeInTheDocument();
+
+    await waitFor(() => expect(projectFiles()).toHaveLength(1));
+    expect(projectFiles()[0]).toMatchObject({ path: "/KiCad Projects/Mini fixture.kicad.json", origin: "user" });
+    await waitFor(() => expect(toasts()).toHaveLength(1));
+    // Only the KiCad files were opened: the gerber and the README were passed over.
+    expect(folder.opened.map((path) => path.slice(path.lastIndexOf("/") + 1)).sort()).toEqual(miniKicadFiles().sort());
+    expect(screen.queryByText(/use Choose a folder/)).toBeNull();
+  });
+
+  it("says when a dropped folder holds no project, by the folder's name", async () => {
+    renderPage({ fs, runJob: inPlace });
+
+    await act(async () => {
+      fireEvent.drop(screen.getByRole("region", { name: "Choose a project" }), { dataTransfer: droppedFolder(fakeFolder("docs", { "README.md": "none" })) });
+    });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("No KiCad project (.kicad_pro) in docs.");
+    expect(projectFiles()).toHaveLength(0);
+  });
+
+  it("asks which project to import when a dropped folder holds several", async () => {
+    renderPage({ fs, runJob: inPlace });
+    const project = { "mini.kicad_pro": readMini("mini.kicad_pro")!, "mini.kicad_sch": readMini("mini.kicad_sch")!, "sub.kicad_sch": readMini("sub.kicad_sch")! };
+
+    await act(async () => {
+      fireEvent.drop(screen.getByRole("region", { name: "Choose a project" }), { dataTransfer: droppedFolder(fakeFolder("boards", { one: project, two: project })) });
+    });
+
+    expect(await screen.findByText("boards holds several KiCad projects. Which one?")).toBeInTheDocument();
+  });
+
+  it("does not look into a folder dropped while an import is running", async () => {
+    const { container } = renderPage({ fs, runJob: () => new Promise<ImportResult>(() => {}) });
+    await userEvent.upload(fileInput(container), zip("mini.zip", miniZipEntries("mini")));
+    expect(await screen.findByText(/Importing mini/)).toBeInTheDocument();
+    const folder = fakeFolder("other", { "other.kicad_pro": "{}" });
+
+    await act(async () => {
+      fireEvent.drop(screen.getByRole("region", { name: "Choose a project" }), { dataTransfer: droppedFolder(folder) });
+    });
+
+    expect(folder.reads).toBe(0);
+    expect(screen.getByText(/Importing mini/)).toBeInTheDocument();
   });
 });

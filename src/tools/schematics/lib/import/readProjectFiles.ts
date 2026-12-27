@@ -1,4 +1,5 @@
 import { InflateLimitError, unzipCapped } from "@/core/lib/inflateCapped";
+import { droppedFolderFiles } from "@/tools/schematics/lib/import/droppedFolders";
 import { projectCandidates, type ProjectCandidate } from "@/tools/schematics/lib/kicad/bundle/projectCandidates";
 import { checkProjectDocument, type ProjectDocument } from "@/tools/schematics/lib/storage/projectDocument";
 
@@ -15,6 +16,9 @@ const KICAD5_FILE = /\.(pro|sch)$/i;
 
 /** macOS adds resource forks to zips it makes; they share the real files' names. */
 const isNoise = (path: string) => path.startsWith("__MACOSX/") || /(^|\/)\._/.test(path);
+
+/** Whether a path in a zip or folder is one the import looks at: KiCad's files, and a KiCad 5 project's by name. */
+export const isProjectPath = (path: string) => !isNoise(path) && (KICAD_FILE.test(path) || KICAD5_FILE.test(path));
 
 /**
  * Text as Node's readFileSync(file, "utf8") gives it, byte-order mark included, so a file's
@@ -108,6 +112,16 @@ async function readDocument(file: File): Promise<ProjectSourceFiles> {
     throw new Error(`${file.name} is not valid JSON.`);
   }
   return { kind: "document", name: file.name, document: checkProjectDocument(data) };
+}
+
+/**
+ * Reads dropped folders: the project in them, as if they had been chosen with the folder
+ * picker. A folder with nothing of KiCad's in it is said to hold no project, by its name.
+ */
+export async function readDroppedFolders(folders: readonly FileSystemDirectoryEntry[]): Promise<ProjectSourceFiles> {
+  const files = await droppedFolderFiles(folders, isProjectPath);
+  if (files.length === 0) throw new Error(`No KiCad project (.kicad_pro) in ${folders[0]?.name || "the folder"}.`);
+  return readFolder(files);
 }
 
 /**

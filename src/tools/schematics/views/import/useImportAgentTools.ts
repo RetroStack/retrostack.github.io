@@ -15,10 +15,10 @@ import { useAgentTools, type AgentBindingContext } from "@/core/agent/hooks/useA
 import { assertFileInputTexts, readFileArgument, asFile } from "@/core/agent/lib/files";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
-import { basenameOf } from "@/core/vfs/lib/path";
 import { kicadGoToBinding } from "@/tools/schematics/lib/agent/navigation";
 import { IMPORT_SPECS } from "@/tools/schematics/lib/agent/specs";
 import type { ProjectCandidate } from "@/tools/schematics/lib/kicad/bundle/projectCandidates";
+import { folderFile } from "@/tools/schematics/lib/import/droppedFolders";
 import { reportLines } from "@/tools/schematics/lib/import/reportSummary";
 import { importedProjectHref } from "@/tools/schematics/lib/library/projectItems";
 import { PROJECTS_FOLDER } from "@/tools/schematics/lib/storage/projectFiles";
@@ -36,13 +36,6 @@ export interface KicadImportAgentState {
   push(href: string): void;
   /** Set while an agent's import runs, so the page does not leave under the call. */
   agentImporting: RefObject<boolean>;
-}
-
-/** A folder's file, as the folder picker hands it over: its path in the folder on the file. */
-function folderFile(relativePath: string, text: string): File {
-  const file = new File([text], basenameOf(`/${relativePath}`));
-  Object.defineProperty(file, "webkitRelativePath", { value: relativePath });
-  return file;
 }
 
 const settled = (state: ImportState) => state.step !== "reading" && state.step !== "importing";

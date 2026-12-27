@@ -222,6 +222,12 @@ zip (through fflate), a folder, a `.kicad_sch` by itself, or a `.kicad.json`
 downloaded from the viewer, and asks which project to import when there are
 several.
 
+A folder can be chosen with the button or dropped on the page. A dropped folder
+arrives as one unreadable file, so `lib/import/droppedFolders.ts` walks its
+entries instead: only KiCad's files are opened, a repository's own folders
+(`.git` and the like) are passed over, and a folder with more than 20,000
+entries is given up on with a message to drop the project's own folder.
+
 **Download Project File** gives an imported project's `.kicad.json` out again:
 in the viewer's header on the file route, and in the project's card menu in the
 library. It is the file as Files' own download writes it, so it imports again

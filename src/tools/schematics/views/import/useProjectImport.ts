@@ -5,7 +5,7 @@ import { useFileSystem } from "@/core/vfs/hooks/useFileSystem";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import type { VfsNode } from "@/core/vfs/lib/types";
 import { importInWorker } from "@/tools/schematics/lib/import/importInWorker";
-import { readProjectFiles } from "@/tools/schematics/lib/import/readProjectFiles";
+import { readDroppedFolders, readProjectFiles, type ProjectSourceFiles } from "@/tools/schematics/lib/import/readProjectFiles";
 import type { ProjectCandidate } from "@/tools/schematics/lib/kicad/bundle/projectCandidates";
 import { loadHostedIndex as loadSiteIndex, type LoadHostedIndex } from "@/tools/schematics/lib/storage/hostedIndex";
 import { saveImportedProject } from "@/tools/schematics/lib/storage/projectFiles";
@@ -77,16 +77,16 @@ export function useProjectImport({ fs: provided, runJob = importInWorker, onImpo
     [fs, runJob, onImported],
   );
 
-  const importFiles = useCallback(
-    async (files: readonly File[]) => {
-      if (files.length === 0) return;
+  /** Reads what was picked or dropped, by the name it goes by while it is read, and imports the project in it. */
+  const importFrom = useCallback(
+    async (name: string, readSource: () => Promise<ProjectSourceFiles>) => {
       // Said, not swallowed: a drop on a page whose file store had not opened did nothing at all.
       if (!fs) return setState({ step: "failed", message: storageUnavailableMessage(storageError?.message ?? null) });
       // An import still running is ended first, so two never save side by side.
       running.current?.abort();
-      setState({ step: "reading", name: files.length === 1 ? files[0]!.name : "the folder" });
+      setState({ step: "reading", name });
       try {
-        const read = await readProjectFiles(files);
+        const read = await readSource();
         if (read.kind === "document") {
           const { bundle } = read.document;
           if (bundle.location === "hosted") {
@@ -114,11 +114,28 @@ export function useProjectImport({ fs: provided, runJob = importInWorker, onImpo
     [fs, storageError, importCandidate, onImported, loadHostedIndex],
   );
 
+  const importFiles = useCallback(
+    async (files: readonly File[]) => {
+      if (files.length === 0) return;
+      return importFrom(files.length === 1 ? files[0]!.name : "the folder", () => readProjectFiles(files));
+    },
+    [importFrom],
+  );
+
+  /** Folders dropped on the page, as the drop hands them over: read as the folder picker's choice is. */
+  const importFolders = useCallback(
+    async (folders: readonly FileSystemDirectoryEntry[]) => {
+      if (folders.length === 0) return;
+      return importFrom(folders.length === 1 ? folders[0]!.name : "the folders", () => readDroppedFolders(folders));
+    },
+    [importFrom],
+  );
+
   const cancel = useCallback(() => {
     running.current?.abort();
     setState({ step: "idle" });
   }, []);
   const reset = useCallback(() => setState({ step: "idle" }), []);
 
-  return { state, ready: fs !== null, storageError: storageError?.message ?? null, importFiles, importCandidate, cancel, reset };
+  return { state, ready: fs !== null, storageError: storageError?.message ?? null, importFiles, importFolders, importCandidate, cancel, reset };
 }

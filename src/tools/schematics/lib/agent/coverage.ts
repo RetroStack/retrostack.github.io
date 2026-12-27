@@ -58,6 +58,7 @@ const LIBRARY_FEATURES: AgentCoverageMap<LibraryFeature, ToolName> = {
 
 const IMPORT_ACTIONS: AgentCoverageMap<ActionsOf<ReturnType<typeof useProjectImport>>, ToolName> = {
   importFiles: { tool: "kicad_import_project", op: "file, files" },
+  importFolders: { tool: "kicad_import_project", op: "files: a dropped folder is its files, each with its path" },
   importCandidate: { tool: "kicad_import_project", op: "project" },
   cancel: { tool: "kicad_import_project", op: "aborting the call" },
   reset: { excluded: "Import another and Try another only clear the page for the pickers; the next call imports afresh." },
