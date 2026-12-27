@@ -20,7 +20,14 @@ import { applyDeviceConfigChange } from "@/tools/logic/lib/apply-device-config-c
 import { useContentBounds } from "@/tools/logic/hooks/useContentBounds";
 import { useLatestSchematic, type LatestSchematic } from "@/tools/logic/hooks/useLatestSchematic";
 import { useSchematicExport } from "@/tools/logic/hooks/useSchematicExport";
-import { LOGIC_EDIT_SPECS } from "@/tools/logic/lib/agent/logic/specs";
+import { LOGIC_EDIT_SPECS, SAVE_OVER_SCHEMATIC_FILE } from "@/tools/logic/lib/agent/logic/specs";
+import { quoteName } from "@/core/agent/lib/confirmText";
+import { VfsError } from "@/core/vfs/lib/errors";
+import { getFileSystem } from "@/core/vfs/lib/instance";
+import { newFileTarget } from "@/core/vfs/lib/newFileTarget";
+import type { SchematicFilesHandle } from "@/tools/logic/components/SchematicFileStrip";
+import { isSchematicFile, NotASchematicFile } from "@/tools/logic/hooks/useSchematicDocumentFile";
+import { LOGIC_SCHEMATIC_TYPE_ID } from "@/tools/logic/lib/storage/keys";
 import {
   catalogue,
   configValue,
@@ -39,7 +46,7 @@ import { decorationPropertyChanges } from "@/tools/logic/lib/agent/logic/decorat
 import { saveFileOutput } from "@/tools/logic/lib/agent/logic/save-file";
 import { companionSheet } from "@/tools/logic/hooks/useDragCompanions";
 import { loadFailureNotice, loadSuccessNotice } from "@/tools/logic/lib/notices";
-import type { CompositePin, DeviceId, EditorNotice, JunctionId, WireId } from "@/tools/logic/lib/types";
+import type { CompositePin, DeviceId, EditorNotice, JunctionId, LoadResult, WireId } from "@/tools/logic/lib/types";
 import { bytesToDataUrl } from "@/core/lib/encoding/base64";
 import { errorMessage } from "@/core/lib/errors";
 
@@ -103,10 +110,17 @@ export interface LogicEditAgentToolsOptions {
   getSvg(): SVGSVGElement | null;
   /** The canvas's zoom, once it is mounted. */
   viewportRef: RefObject<SchematicViewport | null>;
+  /** The strip that ties the sheet to a file in Files: what its Open and Save do. */
+  files: RefObject<SchematicFilesHandle | null>;
 }
 
-export function useLogicEditAgentTools({ getSvg, viewportRef, recovery }: LogicEditAgentToolsOptions): void {
+export function useLogicEditAgentTools({ getSvg, viewportRef, recovery, files }: LogicEditAgentToolsOptions): void {
   const latest = useLatestSchematic();
+  /** The file in Files the sheet belongs to: its path, and whether the sheet has work the file does not. */
+  const sheetFile = () => {
+    const node = files.current?.node();
+    return node ? { path: node.path, unsaved: latest.current.file.isDirty } : null;
+  };
   // Read when a call runs: whether a sheet is waiting changes as it is answered.
   const waiting = useLatest(recovery);
   const getContentBounds = useContentBounds();
@@ -167,6 +181,8 @@ export function useLogicEditAgentTools({ getSvg, viewportRef, recovery }: LogicE
         unsavedChanges: s.file.isDirty,
         // A previous visit left a sheet unsaved: logic_recover takes it or deletes it.
         recoverable: waiting.current.available,
+        // The file in Files the sheet belongs to, as the strip under the toolbar shows it.
+        file: sheetFile(),
         canPaste: s.actions.canPaste,
         notice: s.file.notice,
         zoomPercent: Math.round((viewportRef.current?.scale() ?? 1) * 100),
@@ -424,8 +440,27 @@ export function useLogicEditAgentTools({ getSvg, viewportRef, recovery }: LogicE
 
     logic_open_file: {
       run: async ({ file }, ctx) => {
-        const { name, bytes } = await readFileArgument(file);
-        const result = await state().file.loadSchematic(asFile({ name, bytes }, "application/json"));
+        const strip = files.current;
+        const inFiles = strip && file.path !== undefined && file.base64 === undefined && file.text === undefined ? (await getFileSystem()).stat(file.path) : null;
+        let name: string;
+        let result: LoadResult;
+        let takenAs: string | null = null;
+        // Only a schematic in Files is taken as the sheet's file. Any other file is read as a sheet that
+        // belongs to none: taken as the file, a save would write a schematic into somebody's document.
+        if (strip && inFiles && (inFiles.kind !== "file" || isSchematicFile(inFiles))) {
+          // As the strip's Open: the file is the sheet's, and a save writes it back.
+          const opened = await strip.open(inFiles.path).catch((error: unknown) => {
+            if (error instanceof NotASchematicFile) throw new AgentToolError("invalid-input", error.message);
+            throw error;
+          });
+          name = file.name ?? opened.node.name;
+          result = opened.result;
+          if (opened.taken) takenAs = opened.node.path;
+        } else {
+          const read = await readFileArgument(file);
+          name = read.name;
+          result = await state().file.loadSchematic(asFile(read, "application/json"));
+        }
         const failure = loadFailureNotice(result);
         if (failure) {
           ctx.commit(() => state().file.showNotice(failure));
@@ -437,6 +472,8 @@ export function useLogicEditAgentTools({ getSvg, viewportRef, recovery }: LogicE
         await ctx.waitFor(() => !state().document.junctionOpsPending(), { what: "the schematic to load" });
         return {
           opened: name,
+          // The file in Files the sheet now belongs to, where it was opened from one.
+          file: takenAs,
           // A snapshot carries its devices' state; an older format was brought up to date.
           ...(result.ok && { kind: result.kind, ...(result.migratedFrom !== undefined && { migratedFrom: result.migratedFrom }) }),
           devices: state().document.positions.size,
@@ -447,6 +484,35 @@ export function useLogicEditAgentTools({ getSvg, viewportRef, recovery }: LogicE
     },
 
     logic_save_file: (input, ctx) => saveFileOutput(() => state().file, input, ctx),
+
+    logic_save_schematic: {
+      // Asked about whenever it writes over a file: Files has no undo and keeps no earlier version,
+      // and no file is the agent's own to write over unasked. Nor is a sheet with no unsaved work
+      // a file that holds what a save writes: one of an older format is written in the current one.
+      // A new file writes over nothing.
+      needsConfirm: ({ path }) => path === undefined && Boolean(files.current?.node()),
+      confirmation: () => {
+        const node = files.current?.node();
+        return node ? { ...SAVE_OVER_SCHEMATIC_FILE, message: `${quoteName(node.path)} in Files is replaced by the sheet. Files keeps no earlier version of it.` } : undefined;
+      },
+      run: async ({ path }) => {
+        const strip = files.current;
+        if (!strip) throw new AgentToolError("conflict", "The sheet has no file strip on this page.");
+        if (path === undefined) {
+          // Save: to the file the sheet belongs to, where there is one to write.
+          const node = strip.node();
+          if (!node) throw new AgentToolError("conflict", "The sheet has no file in Files yet; give a path to save it under, as Save As does.");
+          if (node.locked || node.readOnly) throw new VfsError("LOCKED", `"${node.path}" is locked.`, node.path);
+          const written = await strip.save(null);
+          if (!written) throw new AgentToolError("failed", "The file could not be saved.");
+          return { path: written.path, name: written.name };
+        }
+        // Save As: a new file, and never over another. The path is checked as the dialog checks a name and a folder.
+        const written = await strip.save(newFileTarget(await getFileSystem(), path, LOGIC_SCHEMATIC_TYPE_ID));
+        if (!written) throw new AgentToolError("failed", "The file could not be saved.");
+        return { path: written.path, name: written.name };
+      },
+    },
 
     logic_export_image: async ({ format, padding, scale, pageSize, pixelsPerMm, download, offset, limit }) => {
       let file: { blob: Blob; name: string };

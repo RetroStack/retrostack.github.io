@@ -24,6 +24,7 @@ import { ActionToolbar } from "@/tools/logic/components/ActionToolbar";
 import { TabbedSidePanel } from "@/tools/logic/components/TabbedSidePanel";
 import { getDeviceBounds } from "@/tools/logic/lib/transform-utils";
 import type { DeviceId, SchematicData } from "@/tools/logic/lib/types";
+import { createMemoryFileSystem, setFileSystem } from "@/core/vfs/lib/instance";
 
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
@@ -515,6 +516,10 @@ describe("LogicSchematicLoader", () => {
 });
 
 describe("the routed views", () => {
+  // The editor's file strip opens Files: one held in memory, so nothing of it outlives the test.
+  beforeEach(async () => setFileSystem(await createMemoryFileSystem()));
+  afterEach(() => setFileSystem(null));
+
   it("the editor opens on a blank sheet in edit mode", async () => {
     const { Page } = await import("@/tools/logic/views/Page");
 

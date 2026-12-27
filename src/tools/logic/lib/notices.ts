@@ -40,6 +40,12 @@ export function loadSuccessNotice(result: LoadResult): EditorNotice | null {
   };
 }
 
+/**
+ * Said after the notice of a snapshot opened from Files. It is not taken as
+ * the sheet's file: Save writes a circuit, which would drop the state it holds.
+ */
+export const SNAPSHOT_KEEPS_ITS_FILE = "The snapshot stays as it is in Files: Save writes a circuit, to a file of its own.";
+
 /** The notice for a file chosen as a frame's picture that is no picture. */
 export function notAnImageNotice(fileName: string): EditorNotice {
   return { kind: "error", title: `${fileName} is not an image`, detail: "Choose a picture: a PNG, JPEG, GIF, WebP or SVG file." };

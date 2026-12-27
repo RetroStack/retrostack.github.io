@@ -29,6 +29,7 @@ import { RecoverChangesDialog } from "@/core/components/dialogs/RecoverChangesDi
 import { LeftToolbar } from "@/tools/logic/components/LeftToolbar";
 import { SchematicCanvas, type SchematicViewport } from "@/tools/logic/components/SchematicCanvas";
 import { useLogicEditAgentTools, type LogicEditAgentToolsOptions } from "@/tools/logic/hooks/useLogicEditAgentTools";
+import { SchematicFileStrip, type SchematicFilesHandle } from "@/tools/logic/components/SchematicFileStrip";
 import { useLogicRunAgentTools } from "@/tools/logic/hooks/useLogicRunAgentTools";
 import { useDemoAgentTools } from "@/tools/logic/hooks/useDemoAgentTools";
 import { DeviceCatalogModal } from "@/tools/logic/components/DeviceCatalogModal";
@@ -131,6 +132,9 @@ function LogicSchematicContent({
   // and the panel is one tap away.
   const [sidePanelOpen, setSidePanelOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  /** The strip that ties the sheet to a file in Files, where the editor renders it. */
+  const filesRef = useRef<SchematicFilesHandle | null>(null);
+  const forgetFile = useCallback(() => filesRef.current?.forget(), []);
   const rootRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<SchematicViewport | null>(null);
 
@@ -380,6 +384,9 @@ function LogicSchematicContent({
         canRedo={canRedo}
       />
 
+      {/* The sheet's file in Files (the editor only: a demo keeps no document) */}
+      {agentTools === "editor" && <SchematicFileStrip handle={filesRef} />}
+
       <NoticeBanner notice={notice} onDismiss={dismissNotice} />
 
       {/* Main content area */}
@@ -474,7 +481,7 @@ function LogicSchematicContent({
       {/* Warnings Panel (bottom, full width) */}
       <WarningsPanel />
 
-      {agentTools === "editor" && <EditorOnly getSvg={getCanvasSvg} viewportRef={viewportRef} />}
+      {agentTools === "editor" && <EditorOnly getSvg={getCanvasSvg} viewportRef={viewportRef} files={filesRef} forgetFile={forgetFile} />}
       {agentTools === "demo" && <DemoAgentTools />}
 
       {/* Device Catalog Modal */}
@@ -499,11 +506,17 @@ function LogicSchematicContent({
  * the questions before the page is left with unsaved work, and the recovery
  * copy of that work with the question the next visit opens on.
  */
-function EditorOnly(options: Omit<LogicEditAgentToolsOptions, "recovery">) {
+function EditorOnly({ forgetFile, ...options }: Omit<LogicEditAgentToolsOptions, "recovery"> & { forgetFile(): void }) {
   const autoSave = useSchematicAutoSave();
+  const { recover: recoverSheet } = autoSave;
+  // A recovered sheet is no file's: a file opened before the answer does not become what Save writes it into.
+  const recover = useCallback(() => {
+    forgetFile();
+    recoverSheet();
+  }, [forgetFile, recoverSheet]);
   const recovery = useMemo(
-    () => ({ available: autoSave.hasRecoveryData, recover: autoSave.recover, discard: autoSave.discard }),
-    [autoSave.hasRecoveryData, autoSave.recover, autoSave.discard],
+    () => ({ available: autoSave.hasRecoveryData, recover, discard: autoSave.discard }),
+    [autoSave.hasRecoveryData, recover, autoSave.discard],
   );
   useUnsavedSchematicGuard(useSchematicFile().isDirty);
   useLogicEditAgentTools({ ...options, recovery });
@@ -513,7 +526,7 @@ function EditorOnly(options: Omit<LogicEditAgentToolsOptions, "recovery">) {
       isOpen={autoSave.hasRecoveryData}
       message="We found a sheet with unsaved changes from a previous visit. Would you like to recover it?"
       lastEdited={autoSave.lastEdited}
-      onRecover={autoSave.recover}
+      onRecover={recover}
       onDiscard={autoSave.discard}
     />
   );

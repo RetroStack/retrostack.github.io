@@ -36,6 +36,7 @@ const LOGIC_TOOLS = [
   "logic_run_sheet_test",
   "logic_run_truth_table",
   "logic_save_file",
+  "logic_save_schematic",
   "logic_select",
   "logic_set_mode",
   "logic_set_view",

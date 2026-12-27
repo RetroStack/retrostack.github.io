@@ -1,10 +1,13 @@
 import * as fs from "fs";
 import * as path from "path";
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import type { AgentResult } from "@/core/agent/lib/registry";
 import type { AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { callOk, resultOf, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { triggerDownload } from "@/core/lib/download";
+import type { FileSystem } from "@/core/vfs/lib/FileSystem";
+import { createMemoryFileSystem, setFileSystem } from "@/core/vfs/lib/instance";
+import { parseSavedSchematic } from "@/tools/logic/lib/saved-schematic";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { LOGIC_SPECS } from "@/tools/logic/lib/agent/logic/specs";
 import { buildSavedSchematic } from "@/tools/logic/lib/saved-schematic";
@@ -28,10 +31,18 @@ beforeAll(() => {
   });
 });
 
-beforeEach(() => {
+/** Files, held in memory: what the sheet's strip and the tools' file arguments both read and write. */
+let files: FileSystem;
+
+beforeEach(async () => {
   window.localStorage.clear();
   jest.mocked(triggerDownload).mockClear();
+  files = await createMemoryFileSystem();
+  await files.ensureFolder("/Schematics");
+  setFileSystem(files);
 });
+
+afterEach(() => setFileSystem(null));
 
 type Ctx = AgentContractContext;
 
@@ -81,6 +92,13 @@ const HALF_ADDER_V1 = (() => {
 
 /** A one-pixel PNG. */
 const PNG_DOT = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+/** The buffer as a schematic in Files, as the strip's Save writes one. */
+const bufferInFiles = async () => {
+  await files.writeFile("/Schematics/buffer.wgl.json", { encoding: "json", data: JSON.parse(BUFFER) }, { typeId: "schematic", toolId: "logic" });
+};
+/** How many devices the schematic a file holds has. */
+const devicesInFile = async (path: string) => ((await files.readFile(path)).payload.data as { runtime: { devices: unknown[] } }).runtime.devices.length;
 
 /** What an arrangement read, for its assertion. */
 const start = { x: 0, y: 0, tick: 0, queue: 0 };
@@ -936,6 +954,22 @@ runAgentContracts({
         },
       },
       {
+        // A file opened before the answer is not the recovered sheet's: a save would have written that sheet into it.
+        name: "leaves the recovered sheet with no file, whatever was opened from Files before the answer",
+        input: { action: "recover" },
+        arrange: async (ctx) => {
+          await files.writeFile("/Schematics/half-adder.wgl.json", { encoding: "json", data: JSON.parse(HALF_ADDER_V1) }, { typeId: "schematic" });
+          await callOk(ctx, "logic_open_file", { file: { path: "/Schematics/half-adder.wgl.json" } });
+          expect(await callOk<{ file: unknown }>(ctx, "logic_get_state")).toMatchObject({ file: { path: "/Schematics/half-adder.wgl.json" }, recoverable: true });
+        },
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: true });
+          expect(await callOk<{ file: unknown }>(ctx, "logic_get_state")).toMatchObject({ file: null, counts: { devices: 2 } });
+          expect(await ctx.call("logic_save_schematic", {})).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect(((await files.readFile("/Schematics/half-adder.wgl.json")).payload.data as { runtime: { devices: unknown[] } }).runtime.devices).toHaveLength(6);
+        },
+      },
+      {
         name: "throws it away instead",
         input: { action: "discard" },
         assert: async (_result, ctx) => {
@@ -975,6 +1009,65 @@ runAgentContracts({
         },
       },
       {
+        // As the strip's Open makes it: the file is the sheet's, and a save writes it back.
+        name: "opens a schematic from Files as the file the sheet belongs to",
+        input: { file: { path: "/Schematics/buffer.wgl.json" } },
+        arrange: bufferInFiles,
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: true, result: { opened: "buffer.wgl.json", file: "/Schematics/buffer.wgl.json", kind: "circuit", devices: 2 } });
+          expect(devicesDrawn()).toBe(2);
+          expect(await callOk<{ file: unknown }>(ctx, "logic_get_state")).toMatchObject({ file: { path: "/Schematics/buffer.wgl.json", unsaved: false } });
+          expect(screen.getByText("buffer.wgl.json")).toBeInTheDocument();
+          // Work on the sheet is not in the file until it is saved there.
+          await place(ctx, "LED", 400, 40);
+          expect(await callOk<{ file: unknown }>(ctx, "logic_get_state")).toMatchObject({ file: { path: "/Schematics/buffer.wgl.json", unsaved: true } });
+          expect(await devicesInFile("/Schematics/buffer.wgl.json")).toBe(2);
+        },
+      },
+      {
+        // A snapshot holds every device's state, and a save writes a circuit: taken as the sheet's file, a save would have dropped that state.
+        name: "opens a snapshot in Files as a sheet with no file, so no save writes a circuit over its saved state",
+        input: { file: { path: "/Schematics/running.wgl.json" } },
+        arrange: async (ctx) => {
+          await andGate(ctx);
+          const snapshot = textOf(await ctx.call("logic_save_file", { kind: "snapshot" }));
+          expect(JSON.parse(snapshot)).toMatchObject({ kind: "snapshot" });
+          await files.writeFile("/Schematics/running.wgl.json", { encoding: "json", data: JSON.parse(snapshot) }, { typeId: "schematic" });
+        },
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: true, result: { opened: "running.wgl.json", kind: "snapshot", file: null, devices: 4 } });
+          expect(await callOk<{ file: unknown }>(ctx, "logic_get_state")).toMatchObject({ file: null });
+          expect(await ctx.call("logic_save_schematic", {})).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect((await files.readFile("/Schematics/running.wgl.json")).payload.data).toMatchObject({ kind: "snapshot" });
+        },
+      },
+      {
+        // Taken as the sheet's file, a save would have written a schematic into somebody's notes.
+        name: "opens a file in Files that is no schematic file as a sheet with no file: a save has nothing to write over",
+        input: { file: { path: "/Notes/buffer.txt" } },
+        arrange: async () => {
+          await files.writeFile("/Notes/buffer.txt", { encoding: "text", data: BUFFER }, { createParents: true });
+        },
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: true, result: { opened: "buffer.txt", file: null, devices: 2 } });
+          expect(await callOk<{ file: unknown }>(ctx, "logic_get_state")).toMatchObject({ file: null });
+          expect(await ctx.call("logic_save_schematic", {})).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect((await files.readFile("/Notes/buffer.txt")).payload.data).toBe(BUFFER);
+        },
+      },
+      {
+        name: "says of a schematic file in Files that does not hold one what the reader says, and takes no file",
+        input: { file: { path: "/Schematics/junk.wgl.json" } },
+        arrange: async () => {
+          await files.writeFile("/Schematics/junk.wgl.json", { encoding: "json", data: { not: "a schematic" } }, { typeId: "schematic" });
+        },
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "invalid-input" } });
+          expect(await callOk<{ file: unknown }>(ctx, "logic_get_state")).toMatchObject({ file: null });
+          expect(await ctx.call("logic_open_file", { file: { path: "/Schematics/gone.wgl.json" } })).toMatchObject({ ok: false, error: { code: "not-found" } });
+        },
+      },
+      {
         name: "refuses a file that is not a schematic and keeps the sheet",
         input: { file: { name: "junk.json", text: "{\"not\":\"a schematic\"}" } },
         arrange: async (ctx) => {
@@ -983,6 +1076,180 @@ runAgentContracts({
         assert: (result) => {
           expect(result).toMatchObject({ ok: false, error: { code: "invalid-input" } });
           expect(devicesDrawn()).toBe(1);
+        },
+      },
+    ],
+    logic_save_schematic: [
+      {
+        /*
+         * A file in Files has no undo and no earlier version. An agent that opens the user's
+         * schematic, changes the sheet and saves would have replaced it in three calls, none asked about.
+         */
+        name: "writes the sheet over the schematic the user had in Files only once they confirm",
+        input: {},
+        arrange: async (ctx) => {
+          await bufferInFiles();
+          await callOk(ctx, "logic_open_file", { file: { path: "/Schematics/buffer.wgl.json" } });
+          await place(ctx, "LED", 400, 40);
+        },
+        assert: async (result, ctx) => {
+          expect(ctx.asked.map(({ confirmation }) => confirmation)).toEqual([
+            {
+              title: "Save Over the File?",
+              message: '"/Schematics/buffer.wgl.json" in Files is replaced by the sheet. Files keeps no earlier version of it.',
+              confirmLabel: "Save",
+            },
+          ]);
+          expect(result).toEqual({ ok: true, result: { path: "/Schematics/buffer.wgl.json", name: "buffer.wgl.json" } });
+          expect(await devicesInFile("/Schematics/buffer.wgl.json")).toBe(3);
+          expect(await callOk<{ file: unknown }>(ctx, "logic_get_state")).toMatchObject({ file: { path: "/Schematics/buffer.wgl.json", unsaved: false } });
+        },
+      },
+      {
+        name: "leaves the user's schematic as it was where they say no",
+        input: {},
+        confirm: false,
+        arrange: async (ctx) => {
+          await bufferInFiles();
+          await callOk(ctx, "logic_open_file", { file: { path: "/Schematics/buffer.wgl.json" } });
+          await place(ctx, "LED", 400, 40);
+        },
+        assert: async (result) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "declined" } });
+          expect(await devicesInFile("/Schematics/buffer.wgl.json")).toBe(2);
+        },
+      },
+      {
+        // No file is the agent's own to write over: one it made itself is asked about as any other.
+        name: "asks before it writes over a file it made itself",
+        input: {},
+        arrange: async (ctx) => {
+          await place(ctx, "LED", 40, 40);
+          await callOk(ctx, "logic_save_schematic", { path: "/Schematics/mine" });
+          await place(ctx, "LED", 140, 40);
+        },
+        assert: async (result, ctx) => {
+          expect(ctx.asked.map(({ confirmation }) => confirmation.title)).toEqual(["Save Over the File?"]);
+          expect(result).toMatchObject({ ok: true });
+          expect(await devicesInFile("/Schematics/mine.wgl.json")).toBe(2);
+        },
+      },
+      {
+        /*
+         * A sheet with no unsaved work is not a file that already holds what a save writes. A file
+         * of an older format is written in the current one, so it is asked about all the same.
+         */
+        name: "asks before it writes over the file even where the sheet has no unsaved work",
+        input: {},
+        arrange: async (ctx) => {
+          await files.writeFile("/Schematics/half-adder.wgl.json", { encoding: "json", data: JSON.parse(HALF_ADDER_V1) }, { typeId: "schematic" });
+          await callOk(ctx, "logic_open_file", { file: { path: "/Schematics/half-adder.wgl.json" } });
+          expect(await callOk<{ unsavedChanges: boolean }>(ctx, "logic_get_state")).toMatchObject({ unsavedChanges: false });
+        },
+        assert: async (result, ctx) => {
+          expect(ctx.asked.map(({ confirmation }) => confirmation.title)).toEqual(["Save Over the File?"]);
+          expect(result).toMatchObject({ ok: true });
+          // Written in the current format, which says what it is.
+          expect((await files.readFile("/Schematics/half-adder.wgl.json")).payload.data).toMatchObject({ format: expect.any(String), kind: "circuit" });
+        },
+      },
+      {
+        name: "leaves a file of an older format as it was where they say no",
+        input: {},
+        confirm: false,
+        arrange: async (ctx) => {
+          await files.writeFile("/Schematics/half-adder.wgl.json", { encoding: "json", data: JSON.parse(HALF_ADDER_V1) }, { typeId: "schematic" });
+          await callOk(ctx, "logic_open_file", { file: { path: "/Schematics/half-adder.wgl.json" } });
+        },
+        assert: async (result) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "declined" } });
+          expect((await files.readFile("/Schematics/half-adder.wgl.json")).payload.data).toEqual(JSON.parse(HALF_ADDER_V1));
+        },
+      },
+      {
+        name: "saves the sheet as a new schematic in Files, which is then the sheet's file",
+        input: { path: "/Schematics/and" },
+        confirm: false,
+        arrange: async (ctx) => {
+          await andGate(ctx);
+        },
+        assert: async (result, ctx) => {
+          // .wgl.json is added to a name that has no extension, as the dialog adds it.
+          expect(result).toEqual({ ok: true, result: { path: "/Schematics/and.wgl.json", name: "and.wgl.json" } });
+          expect(ctx.asked).toEqual([]);
+          expect(files.stat("/Schematics/and.wgl.json")).toMatchObject({ typeId: "schematic", toolId: "logic" });
+          // A circuit the editor opens: what Download writes, without runtime state.
+          const stored = parseSavedSchematic(JSON.stringify((await files.readFile("/Schematics/and.wgl.json")).payload.data));
+          expect(stored).toMatchObject({ success: true, data: { document: { kind: "circuit" } } });
+          expect(await devicesInFile("/Schematics/and.wgl.json")).toBe(4);
+          const state = await callOk<{ file: unknown; unsaved?: boolean }>(ctx, "logic_get_state");
+          expect(state.file).toEqual({ path: "/Schematics/and.wgl.json", unsaved: false });
+          expect(screen.getByText("and.wgl.json")).toBeInTheDocument();
+        },
+      },
+      {
+        name: "has nowhere to save a sheet that has no file, until it is given a path",
+        input: {},
+        arrange: async (ctx) => {
+          await place(ctx, "LED", 40, 40);
+        },
+        assert: (result) =>
+          expect(result).toEqual({ ok: false, error: { code: "conflict", message: "The sheet has no file in Files yet; give a path to save it under, as Save As does." } }),
+      },
+      {
+        name: "never writes over a file that is there, and makes no folder",
+        input: { path: "/Schematics/buffer" },
+        arrange: bufferInFiles,
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining('"/Schematics/buffer.wgl.json" is already there.') } });
+          expect(await devicesInFile("/Schematics/buffer.wgl.json")).toBe(2);
+          expect(await ctx.call("logic_save_schematic", { path: "/No such folder/x" })).toMatchObject({ ok: false, error: { code: "not-found" } });
+          expect(files.stat("/No such folder")).toBeNull();
+        },
+      },
+      {
+        // New puts a sheet there that is no file's. Still the file's, a save would have written a blank sheet into it.
+        name: "is the sheet's file no more once New has cleared the sheet",
+        input: {},
+        arrange: async (ctx) => {
+          await bufferInFiles();
+          await callOk(ctx, "logic_open_file", { file: { path: "/Schematics/buffer.wgl.json" } });
+          await callOk(ctx, "logic_new_schematic");
+          expect(await callOk<{ file: unknown }>(ctx, "logic_get_state")).toMatchObject({ file: null });
+        },
+        assert: async (result) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect(await devicesInFile("/Schematics/buffer.wgl.json")).toBe(2);
+          expect(screen.getByText("Untitled schematic")).toBeInTheDocument();
+        },
+      },
+      {
+        name: "is the sheet's file no more once a file from elsewhere has been opened over it",
+        input: {},
+        arrange: async (ctx) => {
+          await bufferInFiles();
+          await callOk(ctx, "logic_open_file", { file: { path: "/Schematics/buffer.wgl.json" } });
+          await callOk(ctx, "logic_open_file", { file: { name: "half-adder.json", text: HALF_ADDER_V1 } });
+        },
+        assert: async (result) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect(await devicesInFile("/Schematics/buffer.wgl.json")).toBe(2);
+        },
+      },
+      {
+        name: "does not write a file the user locked in Files, and says how to unlock it",
+        input: {},
+        arrange: async (ctx) => {
+          await bufferInFiles();
+          await callOk(ctx, "logic_open_file", { file: { path: "/Schematics/buffer.wgl.json" } });
+          await place(ctx, "LED", 400, 40);
+          await act(async () => {
+            await files.setLocked("/Schematics/buffer.wgl.json", true);
+          });
+        },
+        assert: async (result) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining('"/Schematics/buffer.wgl.json" is locked.') } });
+          expect(await devicesInFile("/Schematics/buffer.wgl.json")).toBe(2);
         },
       },
     ],

@@ -11,3 +11,7 @@ const TOOL_NAME = "logic";
 
 /** The recovery copy of the sheet in the editor, written while it has unsaved work. */
 export const LOGIC_STORAGE_KEY_AUTOSAVE = createStorageKey(TOOL_NAME, "autosave");
+
+/** The type a sheet is saved as in Files, and the tool that wrote it. */
+export const LOGIC_SCHEMATIC_TYPE_ID = "schematic";
+export const LOGIC_TOOL_ID = "logic";

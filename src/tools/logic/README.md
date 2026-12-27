@@ -25,6 +25,14 @@ Served at `/tools/logic` (the editor, opened on a blank sheet) and
   of a sheet with unsaved work (`useSchematicAutoSave`, over core `useAutoSaveBase`). The
   editor only: a showcase demo has none. The next visit opens on the question, and a
   recovered sheet is unsaved work that Undo takes back
+- The sheet's file in Files — `components/SchematicFileStrip.tsx` over
+  `hooks/useSchematicDocumentFile.ts` (core `useVfsDocument` and `DocumentFileBar`). The
+  editor only. Open goes through the same reader as a file from this computer, Save writes
+  a circuit. The file is the sheet's only until another document is put on the sheet, which
+  the sheet counts (`documentsReplaced`), so New and a file from this computer need not be
+  told. A snapshot is opened but never taken as the sheet's file: Save would write a
+  circuit over the state it holds. The toolbar's Open, Save and Save Snapshot stay as they
+  were, for files on this computer
 - `views/` — the two pages above
 - `__tests__/` beside each of those — the Jest suites, next to what they test
 

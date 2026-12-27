@@ -5154,3 +5154,14 @@ Landed early, as the part needed before Phase 2:
   computer. Agents save with `gal_save_file`, which asks before
   it changes what a file holds, and `gal_open_file` takes a GAL
   source's path in Files as the open file.
+- The Logic Simulator opens and saves its sheet in Files. A strip
+  under the file toolbar names the sheet's file and marks work the
+  file does not have, with Open, Save and Save As there. New, and
+  a file opened from this computer, leave the sheet with no file,
+  so Save cannot write them over the one that was. A snapshot opens
+  but is never the sheet's file, because Save writes a circuit and
+  would drop the state the snapshot holds. Open, Save and Save
+  Snapshot in the toolbar still read and write this computer.
+  Agents save with `logic_save_schematic`, which asks before it
+  writes over a file, and `logic_open_file` takes a circuit's path
+  in Files as the sheet's file.

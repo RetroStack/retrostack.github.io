@@ -19,7 +19,7 @@ import type { AgentSurfaces } from "@/core/agent/lib/coverage";
 import { downloadArgument, fileArgument, pageArguments } from "@/core/agent/lib/files";
 import { FONT_FAMILIES } from "@/tools/logic/lib/decoration-fonts";
 import { s } from "@/core/agent/lib/schema";
-import { defineAgentTool } from "@/core/agent/lib/types";
+import { defineAgentTool, type AgentConfirmation } from "@/core/agent/lib/types";
 import { NEW_OVER_UNSAVED_SCHEMATIC, OPEN_OVER_UNSAVED_SCHEMATIC } from "@/tools/logic/lib/unsaved-work";
 
 const id = (description: string) => s.string({ minLength: 2, maxLength: 32, description });
@@ -104,6 +104,7 @@ export const logicGetState = defineAgentTool({
   title: "Read the simulator's state",
   description:
     "Read the simulator's state: mode, counts, selection, clock, queue, undo, unsaved work, any notice. Start here; logic_get_schematic lists what is on the sheet. " +
+    "file is the file in Files the sheet belongs to (its path, and unsaved: whether the sheet has work the file does not), or null. " +
     "runtime.stoppedAt names the breakpoints a run in debug mode stopped at; recoverable says a previous visit left a sheet unsaved (logic_recover).",
   inputSchema: s.object({}),
   effect: "read",
@@ -343,7 +344,8 @@ export const logicOpenFile = defineAgentTool({
   title: "Open a schematic",
   description:
     "Open a saved schematic or snapshot, as Open does; it replaces the sheet. Asks first when the sheet has unsaved changes. " +
-    "Returns the file's kind (circuit or snapshot), and migratedFrom when it was of an older format.",
+    "Returns the file's kind (circuit or snapshot), and migratedFrom when it was of an older format. " +
+    "A circuit given by its path in Files becomes the sheet's file, as the strip's Open makes it: logic_save_schematic then writes it back. A snapshot or any other file there, and one given as text or base64, is read as a sheet that belongs to no file.",
   inputSchema: s.object({ file: fileArgument("A schematic as Download writes it (.json)") }, { required: ["file"] }),
   effect: "destructive",
   confirm: () => OPEN_OVER_UNSAVED_SCHEMATIC,
@@ -356,6 +358,33 @@ export const logicSaveFile = defineAgentTool({
   description: "Save the schematic to a file as Download does: the circuit, or a snapshot with every device's state. Returns it a page at a time; download: true saves it.",
   inputSchema: s.object({ kind: s.enumOf(["circuit", "snapshot"]), download: downloadArgument, ...pageArguments }),
   effect: "export",
+  untrustedOutput: true,
+});
+
+/**
+ * What is asked before an agent's save writes over a file in Files: Files
+ * keeps no earlier version. The binding names the file.
+ */
+export const SAVE_OVER_SCHEMATIC_FILE: AgentConfirmation = {
+  title: "Save Over the File?",
+  message: "The sheet's file in Files is replaced by the sheet. Files keeps no earlier version of it.",
+  confirmLabel: "Save",
+};
+
+export const logicSaveSchematic = defineAgentTool({
+  name: "logic_save_schematic",
+  title: "Save the schematic to Files",
+  description:
+    "Save the sheet to its file in Files, as the strip's Save does, or to a new file there with path. " +
+    "Without path it writes the file logic_get_state names, and is refused where there is none or it is locked. It asks first before it writes over that file. " +
+    "With path it makes a new file and takes it as the sheet's, as Save As does: a path that is taken is refused, the folder has to be there, and .wgl.json is added to a name with no extension. " +
+    "It writes a circuit, without runtime state. Returns the file's path. For a file to download, use logic_save_file.",
+  inputSchema: s.object({
+    path: s.string({ minLength: 2, maxLength: 1000, description: "Where to save a new file, as a path in Files: /Schematics/adder.wgl.json (default: the sheet's file)" }),
+  }),
+  // A file in Files has no undo: what a save writes over is gone.
+  effect: "destructive",
+  confirm: () => SAVE_OVER_SCHEMATIC_FILE,
   untrustedOutput: true,
 });
 
@@ -551,6 +580,7 @@ export const LOGIC_EDIT_SPECS = [
   logicNewSchematic,
   logicOpenFile,
   logicSaveFile,
+  logicSaveSchematic,
   logicRecover,
   logicExportImage,
   logicSetView,
