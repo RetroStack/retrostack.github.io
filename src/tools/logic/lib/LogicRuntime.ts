@@ -43,7 +43,7 @@ import {
   createInvalidBusValue,
   isPinBus,
 } from "@/tools/logic/lib/types";
-import { getDeviceDefinition } from "@/tools/logic/lib/devices/index";
+import { getDeviceDefinition, savedConfig } from "@/tools/logic/lib/devices/index";
 import type { DeviceDefinition, DeviceLayout } from "@/tools/logic/lib/devices/device-definition";
 import { formatId, nextIdFrom } from "@/tools/logic/lib/id-generators";
 import { validateGraph } from "@/tools/logic/lib/runtime-validation";
@@ -297,7 +297,8 @@ export class LogicRuntime {
         throw new Error(`Unknown device type: '${device.type}'`);
       }
 
-      const context = runtime.createDeviceContext(definition, device.config, device.pinConfig);
+      // A key the file does not have is read as the device says a saved circuit's is.
+      const context = runtime.createDeviceContext(definition, savedConfig(definition, device.config), device.pinConfig);
 
       // Restore state if present
       if (device.state) {

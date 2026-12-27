@@ -14,5 +14,5 @@
  * list and the devices that actually fail.
  */
 export const KNOWN_FAILING_DEVICES: ReadonlySet<string> = new Set([
-  "74LS636",
+
 ]);

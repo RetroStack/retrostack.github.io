@@ -366,7 +366,7 @@ exports[`74xx layouts 74LS595 1`] = `"60x128 OE@80,-24:input QA@80,-56:output QB
 
 exports[`74xx layouts 74LS630 1`] = `"70x160 D0@-20,-72:input D1@-20,-56:input D10@90,8:input D11@90,-8:input D12@90,-24:input D13@90,-40:input D14@90,-56:input D15@90,-72:input D2@-20,-40:input D3@-20,-24:input D4@-20,-8:input D5@-20,8:input D6@-20,24:input D7@-20,40:input D8@-20,56:input D9@90,24:input S@90,56:output SER@90,40:output"`;
 
-exports[`74xx layouts 74LS636 1`] = `"70x160 CB0@90,-8:output CB1@90,-24:output CB2@90,-40:output CB3@90,-56:output CB4@90,-72:output DB0@-20,-72:input DB1@-20,-56:input DB2@-20,-40:input DB3@-20,-24:input DB4@-20,-8:input DB5@-20,8:input DB6@-20,24:input DB7@-20,40:input DEF@90,24:output GP@90,56:input OE@90,40:input S@-20,56:input SEF@90,8:output"`;
+exports[`74xx layouts 74LS636 1`] = `"70x160 CB0@90,-24:bidirectional CB1@90,-8:bidirectional CB2@90,8:bidirectional CB3@90,24:bidirectional CB4@90,56:bidirectional DB0@-20,-56:bidirectional DB1@-20,-40:bidirectional DB2@-20,-24:bidirectional DB3@-20,-8:bidirectional DB4@-20,8:bidirectional DB5@-20,24:bidirectional DB6@-20,40:bidirectional DB7@-20,56:bidirectional DEF@-20,-72:output S0@90,-40:input S1@90,-56:input SEF@90,-72:output"`;
 
 exports[`74xx layouts 74LS670 1`] = `"60x128 D1@80,-56:input D2@-20,-56:input D3@-20,-40:input D4@-20,-24:input GR@80,-24:input GW@80,-40:input Q1@80,8:output Q2@-20,40:output Q3@-20,24:output Q4@80,-8:output RA0@-20,8:input RA1@-20,-8:input WA0@80,40:input WA1@80,24:input"`;
 

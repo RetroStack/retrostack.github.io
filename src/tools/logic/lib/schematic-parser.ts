@@ -21,7 +21,7 @@ import type {
   PinConfigOptions,
   SignalValue,
 } from "@/tools/logic/lib/types";
-import { getDeviceDefinition, getLayoutForConfigRecord, oversizedConfig } from "@/tools/logic/lib/devices/index";
+import { getDeviceDefinition, getLayoutForSavedConfig, oversizedConfig } from "@/tools/logic/lib/devices/index";
 import { DECORATION_GEOMETRY, getDecorationGeometry } from "@/tools/logic/lib/decoration-geometry";
 import { MAX_ID_NUMBER, isIdNumber } from "@/tools/logic/lib/id-generators";
 import { isIdentityTransform, parseRotation } from "@/tools/logic/lib/transform-utils";
@@ -419,7 +419,7 @@ function validateConnections(
       };
     }
 
-    const fromLayout = getLayoutForConfigRecord(fromDefinition, fromDevice.config);
+    const fromLayout = getLayoutForSavedConfig(fromDefinition, fromDevice.config);
     // Its own pins only: `in` finds what every object inherits, and
     // 'toString' passed for a pin
     if (!Object.hasOwn(fromLayout.pins, from.pinName)) {
@@ -436,7 +436,7 @@ function validateConnections(
       };
     }
 
-    const toLayout = getLayoutForConfigRecord(toDefinition, toDevice.config);
+    const toLayout = getLayoutForSavedConfig(toDefinition, toDevice.config);
     if (!Object.hasOwn(toLayout.pins, to.pinName)) {
       return {
         success: false,

@@ -477,6 +477,24 @@ The callback:
 - Returns an object with additional config updates, or `undefined` if no updates needed
 - Updates are applied by the editor's `applyDeviceConfigChange` helper (`lib/apply-device-config-change.ts`). `LogicRuntime.setConfig` itself only writes the one key, so duplicating a device copies its config verbatim without re-running the cascade
 
+### A Config Key Added Later (getSavedConfigDefaults)
+A saved circuit writes every config key a device has. A key given to a device
+afterwards is missing from the circuits saved before, and a missing key reads
+as its initial value, which is the value for a device placed now. Where a
+circuit from before has to go on being what it was, say what the key reads as
+in a file that lacks it:
+
+```typescript
+getInitialConfig: () => ({ pinout: "datasheet" }),        // a device placed now
+getSavedConfigDefaults: () => ({ pinout: "simplified" }), // a file that has no pinout
+```
+
+The file readers and `LogicRuntime.fromSerialized` lay these under a saved
+device's config (`savedConfig` in `index.ts`). The 74LS636 uses it: it was a
+stand-in with pins the part does not have, and a sheet saved with it opens as
+the stand-in it was wired to. A showcase that uses such a device names the key
+in the device's `config`, since a showcase is read as a file is.
+
 ## Special Behaviors
 
 ### Tick-Driven Devices

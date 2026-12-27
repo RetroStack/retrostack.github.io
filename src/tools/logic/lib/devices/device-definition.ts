@@ -175,6 +175,14 @@ export type DeviceDefinition = {
 
   // Config - OPTIONAL (defaults to empty object)
   getInitialConfig?: () => Record<string, unknown>;
+  /**
+   * What a config key reads as in a saved circuit that does not have it,
+   * where that is not the key's initial value: a key given to a device after
+   * circuits with that device were saved. A device placed now takes
+   * `getInitialConfig`; these are for a file from before, which has to go on
+   * being the circuit it was.
+   */
+  getSavedConfigDefaults?: () => Record<string, unknown>;
   /** Optional config field metadata for explicit type definitions and validation */
   getConfigMetadata?: () => ConfigMetadata;
   /**

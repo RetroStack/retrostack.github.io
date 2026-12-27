@@ -103,6 +103,21 @@ export function getLayoutForConfigRecord(
 }
 
 /**
+ * A saved device's config as the device is to read it: a key the file does
+ * not have takes the device's saved default, where it declares one. The
+ * config is returned as it is for a device that declares none.
+ */
+export function savedConfig(definition: DeviceDefinition, config: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
+  const defaults = definition.getSavedConfigDefaults?.();
+  return defaults ? { ...defaults, ...config } : config;
+}
+
+/** The layout of a device in a saved circuit: `getLayoutForConfigRecord` of its config as `savedConfig` reads it. */
+export function getLayoutForSavedConfig(definition: DeviceDefinition, config: Record<string, unknown> | undefined): DeviceLayout {
+  return getLayoutForConfigRecord(definition, savedConfig(definition, config) ?? {});
+}
+
+/**
  * How far past what the properties panel offers a size in a file may go.
  * Past it, because a file is not only written by the panel: an agent's call
  * may have set more than the panel goes to, and that file has to open.

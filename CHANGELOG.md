@@ -5063,3 +5063,11 @@ Landed early, as the part needed before Phase 2:
   with its inputs and outputs counted. It was a one-line text
   field that a whole saved file had to be pasted into. A file
   that carries no circuit is refused with the reason.
+- The Logic Simulator's 74LS636 is the part its data sheet
+  describes: the write, read, latch and correct cycles on S0 and
+  S1, the check word and the syndrome by the data sheet's tables,
+  one wrong bit corrected and two flagged, on the part's own
+  pins. It was a stand-in whose flags never rose and which failed
+  its own test cases. A sheet saved with the stand-in opens as
+  the stand-in, wired as it was; its Properties can make it the
+  part.

@@ -2638,15 +2638,17 @@ exports[`74xx behaviour 74LS630 1`] = `
 exports[`74xx behaviour 74LS636 1`] = `
 [
   "meta 74LS636|74xx-special|basic=0|ttl=1|fanout=10|role=-|8-Bit Error Detection and Correction (20-pin DIP)",
-  "state U config U",
-  "showcase 74LS636 Demo|400x380|devices=4|connections=3 tests truthTable=3",
-  "empty 0:{CB0=0,CB1=0,CB2=0,CB3=0,CB4=0,DEF=0,SEF=0}|{}",
-  "null 0:{CB0=0,CB1=0,CB2=0,CB3=0,CB4=0,DEF=0,SEF=0}|{}",
-  "false 0:{CB0=0,CB1=0,CB2=0,CB3=0,CB4=0,DEF=0,SEF=0}|{}",
-  "true 0:{CB0=Z,CB1=Z,CB2=Z,CB3=Z,CB4=Z,DEF=Z,SEF=Z}|{}",
-  "case0 {DB0=1,DB1=0,OE=0} -> 0:{CB0=1,CB1=1,CB2=0,CB3=0,CB4=1,DEF=0,SEF=0}|{}",
-  "case1 {DB0=0,DB1=0,OE=0} -> 0:{CB0=0,CB1=0,CB2=0,CB3=0,CB4=0,DEF=0,SEF=0}|{}",
-  "case2 {DB0=1,OE=1} -> 0:{CB0=Z,CB1=Z,CB2=Z,CB3=Z,CB4=Z,DEF=Z,SEF=Z}|{}",
+  "state {check=0,data=0} config {pinout="datasheet"}",
+  "showcase 74LS636 Demo|560x420|devices=8|connections=15 tests truthTable=5,sequences=6",
+  "empty 0:{CB0=0,CB1=0,CB2=0,CB3=0,CB4=0,DB0=Z,DB1=Z,DB2=Z,DB3=Z,DB4=Z,DB5=Z,DB6=Z,DB7=Z,DEF=0,SEF=0}|{check=0,data=0}",
+  "null 0:{CB0=0,CB1=0,CB2=0,CB3=0,CB4=0,DB0=Z,DB1=Z,DB2=Z,DB3=Z,DB4=Z,DB5=Z,DB6=Z,DB7=Z,DEF=0,SEF=0}|{check=0,data=0}",
+  "false 0:{CB0=0,CB1=0,CB2=0,CB3=0,CB4=0,DB0=Z,DB1=Z,DB2=Z,DB3=Z,DB4=Z,DB5=Z,DB6=Z,DB7=Z,DEF=0,SEF=0}|{check=0,data=0}",
+  "true 0:{CB0=Z,CB1=Z,CB2=Z,CB3=Z,CB4=Z,DB0=Z,DB1=Z,DB2=Z,DB3=Z,DB4=Z,DB5=Z,DB6=Z,DB7=Z,DEF=0,SEF=0}|{check=0,data=0}",
+  "case0 {DB0=0,DB1=0,DB2=0,DB3=0,DB4=0,DB5=0,DB6=0,DB7=0,S0=0,S1=0} -> 0:{CB0=0,CB1=0,CB2=0,CB3=0,CB4=0,DB0=Z,DB1=Z,DB2=Z,DB3=Z,DB4=Z,DB5=Z,DB6=Z,DB7=Z,DEF=0,SEF=0}|{check=0,data=0}",
+  "case1 {DB0=1,DB1=0,DB2=0,DB3=0,DB4=0,DB5=0,DB6=0,DB7=0,S0=0,S1=0} -> 0:{CB0=1,CB1=1,CB2=0,CB3=1,CB4=0,DB0=Z,DB1=Z,DB2=Z,DB3=Z,DB4=Z,DB5=Z,DB6=Z,DB7=Z,DEF=0,SEF=0}|{check=0,data=0}",
+  "case2 {DB0=1,DB1=1,DB2=1,DB3=1,DB4=1,DB5=1,DB6=1,DB7=1,S0=0,S1=0} -> 0:{CB0=0,CB1=1,CB2=1,CB3=1,CB4=1,DB0=Z,DB1=Z,DB2=Z,DB3=Z,DB4=Z,DB5=Z,DB6=Z,DB7=Z,DEF=0,SEF=0}|{check=0,data=0}",
+  "case3 {DB0=1,DB1=0,DB2=1,DB3=0,DB4=0,DB5=1,DB6=0,DB7=1,S0=0,S1=0} -> 0:{CB0=1,CB1=1,CB2=1,CB3=1,CB4=0,DB0=Z,DB1=Z,DB2=Z,DB3=Z,DB4=Z,DB5=Z,DB6=Z,DB7=Z,DEF=0,SEF=0}|{check=0,data=0}",
+  "case4 {CB0=1,CB1=1,CB2=1,CB3=1,CB4=1,DB0=1,DB1=1,DB2=1,DB3=1,DB4=1,DB5=1,DB6=1,DB7=1,S0=1,S1=0} -> 0:{CB0=Z,CB1=Z,CB2=Z,CB3=Z,CB4=Z,DB0=Z,DB1=Z,DB2=Z,DB3=Z,DB4=Z,DB5=Z,DB6=Z,DB7=Z,DEF=0,SEF=0}|{check=0,data=0}",
 ]
 `;
 

@@ -79,7 +79,7 @@ import {
   type ParseOutcome,
 } from "@/tools/logic/lib/schematic-parser";
 import { isStoredPicture } from "@/tools/logic/lib/decoration-geometry";
-import { getDeviceDefinition, getLayoutForConfigRecord } from "@/tools/logic/lib/devices/index";
+import { getDeviceDefinition, getLayoutForSavedConfig } from "@/tools/logic/lib/devices/index";
 import { MAX_ID_NUMBER, formatId, isIdNumber, nextIdFrom } from "@/tools/logic/lib/id-generators";
 import { errorMessage } from "@/core/lib/errors";
 import { isRecord } from "@/core/lib/guards";
@@ -372,7 +372,7 @@ function pinProblem(runtime: SerializedRuntime): (pin: unknown) => string | null
       if (!definition) {
         return `names device '${device.id}' of unknown type '${device.type}'`;
       }
-      pins = getLayoutForConfigRecord(definition, device.config).pins;
+      pins = getLayoutForSavedConfig(definition, device.config).pins;
       layouts.set(device.id, pins);
     }
     // Its own pins only: `in` finds what every object inherits
