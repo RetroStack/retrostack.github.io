@@ -12,8 +12,8 @@ import { encodeWavPcm, type WavBitDepth } from "@/core/lib/audio/wav";
 import { encodeMidi, MIDI_FILE_EXTENSION, MIDI_MIME } from "@/tools/chiptune/lib/export/midi";
 import { logSongRegisters } from "@/tools/chiptune/lib/export/registerLog";
 import { renderSongInWorker, toFileName, toPartFileNames } from "@/tools/chiptune/lib/export/renderJob";
-import { encodeSidDump, SID_DUMP_EXTENSION, SID_DUMP_MIME, sidTracks } from "@/tools/chiptune/lib/export/sidDump";
-import { encodeVgm, VGM_FILE_EXTENSION, VGM_MIME } from "@/tools/chiptune/lib/export/vgm";
+import { encodeRegisterDump, REGISTER_DUMP_EXTENSION, REGISTER_DUMP_MIME, REGISTER_DUMP_SUFFIX } from "@/tools/chiptune/lib/export/registerDump";
+import { encodeVgm, VGM_FILE_EXTENSION, VGM_MIME, vgmCoverage } from "@/tools/chiptune/lib/export/vgm";
 import type { EngineWorker } from "@/tools/chiptune/lib/playback/types";
 import type { Song } from "@/tools/chiptune/lib/types";
 
@@ -41,28 +41,36 @@ export function buildMidiFile(song: Song): ExportFile {
 }
 
 /**
- * The song as a VGM register log, plus a CSV dump per SID track.
+ * The song as a VGM register log, plus a CSV dump for each track the VGM
+ * cannot hold.
  *
- * A VGM only holds the AY tracks, so it is left out when there are none; the
- * register dumps are how SID tracks leave at all. `error` says why there is
- * nothing to export.
+ * A VGM holds up to two AY tracks of one clock and one kind, so it is left
+ * out when there are none. A register dump is how every other track leaves:
+ * a SID track always, and an AY track the VGM has no room for. `error` says
+ * why there is nothing to export.
  */
 export function buildVgmFiles(song: Song): { files: ExportFile[]; error?: string } {
   const log = logSongRegisters(song);
-  const dumps = sidTracks(log);
-  const hasAy = log.tracks.some((track) => !dumps.some((sid) => sid.trackId === track.trackId));
-  if (!hasAy && dumps.length === 0) return { files: [], error: "This song has no tracks to export." };
+  const { included, excluded } = vgmCoverage(log);
+  if (included.length === 0 && excluded.length === 0) return { files: [], error: "This song has no tracks to export." };
 
   const files: ExportFile[] = [];
-  if (hasAy) {
+  if (included.length > 0) {
     const { bytes } = encodeVgm(log, { title: song.metadata.name, author: song.metadata.author ?? "" });
     files.push({ name: toFileName(song.metadata.name, VGM_FILE_EXTENSION), mime: VGM_MIME, bytes });
   }
-  const dumpNames = toPartFileNames(song.metadata.name, dumps.map((track) => track.name), SID_DUMP_EXTENSION, "-sid");
-  dumps.forEach((track, index) => {
-    const { csv } = encodeSidDump(log, track.trackId);
-    files.push({ name: dumpNames[index], mime: SID_DUMP_MIME, bytes: new TextEncoder().encode(csv) });
-  });
+  // Named chip by chip, so two tracks of one name on different chips are still two files.
+  const dumped = excluded.map((entry) => entry.track);
+  const nameOf = new Map<string, string>();
+  for (const chip of ["ay", "sid"] as const) {
+    const tracks = dumped.filter((track) => track.chip === chip);
+    const names = toPartFileNames(song.metadata.name, tracks.map((track) => track.name), REGISTER_DUMP_EXTENSION, REGISTER_DUMP_SUFFIX[chip]);
+    tracks.forEach((track, index) => nameOf.set(track.trackId, names[index]));
+  }
+  for (const track of dumped) {
+    const { csv } = encodeRegisterDump(log, track.trackId);
+    files.push({ name: nameOf.get(track.trackId)!, mime: REGISTER_DUMP_MIME, bytes: new TextEncoder().encode(csv) });
+  }
   return { files };
 }
 

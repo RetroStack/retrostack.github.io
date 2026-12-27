@@ -4940,3 +4940,9 @@ Landed early, as the part needed before Phase 2:
   what each such value was and what it used, counts the notes and
   clips it brought back into range, and holds the song until the
   repairs are accepted.
+- A chiptune VGM export writes a register dump for every track
+  the VGM leaves out. Only a SID track had one: a third AY track,
+  or an AY track on another clock or of the other kind, was in no
+  register-level export at all. An AY dump names R0 to R13 and
+  says in which frames the envelope was struck; its file ends in
+  `-ay.csv`.

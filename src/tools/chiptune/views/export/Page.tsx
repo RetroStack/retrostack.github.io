@@ -392,7 +392,8 @@ function VgmCoverageNotice({ coverage }: { coverage: VgmCoverageState }) {
     );
   }
 
-  const sidCount = coverage.excluded.filter((entry) => entry.track.chip === "sid").length;
+  // Every track the VGM leaves out goes as a dump of its registers.
+  const dumped = coverage.excluded.length;
 
   return (
     <div className="flex flex-col gap-2 text-xs">
@@ -412,12 +413,10 @@ function VgmCoverageNotice({ coverage }: { coverage: VgmCoverageState }) {
               </li>
             ))}
           </ul>
-          {sidCount > 0 && (
-            <p className="mt-2 text-gray-300">
-              {sidCount === 1 ? "That track leaves" : `Those ${sidCount} tracks leave`} as SID register dumps
-              alongside the VGM — one CSV each, holding every register at every frame.
-            </p>
-          )}
+          <p className="mt-2 text-gray-300">
+            {dumped === 1 ? "That track leaves as a register dump" : `Those ${dumped} tracks leave as register dumps`}
+            {coverage.included.length > 0 ? " alongside the VGM" : ""} — one CSV each, holding every register at every frame.
+          </p>
         </div>
       )}
     </div>

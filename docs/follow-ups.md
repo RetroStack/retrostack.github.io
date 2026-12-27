@@ -499,9 +499,10 @@ left it.
 ### Formats
 
 - **VGM cannot carry SID, and that is permanent.** The VGM 1.71 chip list has no
-  6581 or 8580. The SID register dump exists so those tracks are not silently
-  missing; a real C64 format would be PSID/RSID, which embeds a 6502 player
-  program this tool has no way to produce.
+  6581 or 8580. The register dump exists so those tracks are not silently
+  missing, and an AY track the VGM has no room for gets one too; a real C64
+  format would be PSID/RSID, which embeds a 6502 player program this tool has
+  no way to produce.
 - **`validateSong` reports a value it repairs.** It used to put a bad value
   right without a word, and now says what the value was and what it used, at
   the value's path (`tempo.bpm`, `tracks[0].chipConfig.clockHz`). Notes and

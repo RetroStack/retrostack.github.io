@@ -16,7 +16,7 @@ Vocabulary, outside in: **Song** → **Track** (one lane, one chip, three voices
   `sequencer.ts` the arrangement flattener
 - `lib/model/` — types, validator, labelled reducers, arrangement resolution, voice
   allocation, diagnostics, the chord track
-- `lib/export/` — WAV via `core/lib/audio/wav`, MIDI, VGM, the SID register dump, the
+- `lib/export/` — WAV via `core/lib/audio/wav`, MIDI, VGM, the register dump, the
   `.rsong.json` file format and the share-link codec
 - `lib/playback/` — the `AudioEngine`: chunk queue, scheduling, audition
 - `lib/content/` — the authoring DSL, the three built-in songs, the new-song templates
@@ -99,8 +99,8 @@ driver's own per-tick warnings travel as far as `usePlayback` and are not shown.
 |---|---|---|
 | WAV, and per-track stems | Exactly what you heard | Anything editable |
 | MIDI (SMF format 1) | The arrangement, clip repeats expanded | Any of the chip sound |
-| VGM 1.51 | AY register writes, exactly | **SID** — the format has no 6581 or 8580, and holds at most two chips |
-| SID register dump (CSV) | Every SID register at every frame | Playability; it is a dump, not a format |
+| VGM 1.51 | AY register writes, exactly | **SID** — the format has no 6581 or 8580, and holds at most two AY chips of one clock and kind |
+| Register dump (CSV) | Every register at every frame, of each track the VGM leaves out: a SID track (`-sid.csv`), or an AY track it has no room for (`-ay.csv`, R0–R13 and when the envelope was struck) | Playability; it is a dump, not a format |
 | `.rsong.json` | Everything | — |
 | Share link | Everything, inside the URL: `#1:` and the song compressed, in URL-safe base64. A link made before links had a version still opens | Songs past the URL length limit |
 

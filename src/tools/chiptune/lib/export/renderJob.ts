@@ -168,7 +168,7 @@ export function toFileName(name: string, extension: string): string {
 
 /**
  * The names of the files an export writes one of for each part of a song: a
- * stem for each track, a register dump for each SID track. Each is
+ * stem for each track, a register dump for each track a VGM leaves out. Each is
  * `<song>-<part><suffix>`, and no two are the same.
  *
  * The song's name is cut before the part's is added. Cut afterwards, as a

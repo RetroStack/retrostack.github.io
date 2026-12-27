@@ -2,7 +2,7 @@
  * A song as the stream of chip register writes that produce it.
  *
  * This is what the hardware actually receives, and it is the form both VGM and
- * a SID register dump want: a list of writes with a frame boundary between
+ * a register dump want: a list of writes with a frame boundary between
  * them. Taking it from `SongRenderer` rather than re-deriving it means a logged
  * file and the preview cannot disagree — the same voice allocation, the same
  * macros, the same driver decisions.

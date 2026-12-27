@@ -92,7 +92,7 @@ export function vgmCoverage(log: SongRegisterLog): VgmCoverage {
     if (track.chip !== "ay") {
       excluded.push({
         track,
-        reason: "VGM has no SID chip. Use the SID register dump for this track.",
+        reason: "VGM has no SID chip.",
       });
       continue;
     }

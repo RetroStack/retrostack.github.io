@@ -173,6 +173,22 @@ describe("the export view", () => {
     // SID in it.
     await waitFor(() => expect(document.body.textContent).toMatch(/SID|not|exclude/i));
   });
+
+  // The notice promised a dump only for SID tracks, and only a SID track got one.
+  it("says that every track a VGM leaves out goes as a register dump, an AY track among them", async () => {
+    const base = twoChipSong();
+    const lead = base.tracks.find((track) => track.chip === "ay")!;
+    // Three AY tracks and the SID one: a VGM holds two AY chips.
+    const song = { ...base, tracks: [...base.tracks, { ...lead, id: "ay-2", name: "Second" }, { ...lead, id: "ay-3", name: "Third" }] };
+    await open(song);
+
+    fireEvent.click(screen.getByLabelText("Export format"));
+    fireEvent.click(await screen.findByText(/VGM/));
+
+    const left = (await screen.findByText("Not in the VGM:")).parentElement!;
+    expect(left).toHaveTextContent("Third — VGM allows at most 2 AY chips in one file.");
+    expect(left).toHaveTextContent("Those 2 tracks leave as register dumps alongside the VGM — one CSV each, holding every register at every frame.");
+  });
 });
 
 describe("the new-song view", () => {

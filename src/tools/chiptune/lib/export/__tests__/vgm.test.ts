@@ -72,10 +72,8 @@ describe("vgmCoverage", () => {
 
     expect(coverage.included).toEqual([]);
     expect(coverage.excluded).toHaveLength(lullaby.tracks.length);
-    for (const entry of coverage.excluded) {
-      expect(entry.reason).toMatch(/no SID chip/);
-      expect(entry.reason).toMatch(/register dump/);
-    }
+    // Why, and no more: where a track that is left out goes is the same for every one of them, and is said once.
+    for (const entry of coverage.excluded) expect(entry.reason).toBe("VGM has no SID chip.");
   });
 
   it("stops at VGM's two-chip limit", () => {
