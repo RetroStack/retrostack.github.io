@@ -1322,6 +1322,54 @@ runAgentContracts({
         },
       },
     ],
+    /*
+     * The analyzer kept what each sniffer read and could only clear it: the
+     * samples could not be opened in a waveform viewer.
+     */
+    logic_export_trace: [
+      {
+        name: "returns the samples as a VCD: a signal for the sniffer, and a value where it changes",
+        input: {},
+        arrange: async (ctx) => {
+          await place(ctx, "VALUE_TOGGLE", 40, 40);
+          await callOk(ctx, "logic_set_mode", { mode: "debug" });
+          await callOk(ctx, "logic_edit_sniffers", { op: "add", device: "D0", pin: "OUT", name: "Toggle out" });
+          await callOk(ctx, "logic_control_runtime", { op: "step", steps: 2 });
+          await callOk(ctx, "logic_click_device", { device: "D0" });
+          await callOk(ctx, "logic_control_runtime", { op: "step", steps: 2 });
+        },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: true, result: { name: "logic-trace.vcd" } });
+          expect(triggerDownload).not.toHaveBeenCalled();
+          const vcd = textOf(result).trimEnd().split("\n");
+          expect(vcd).toContain("$var wire 1 ! Toggle_out $end");
+          // High from power-up for two ticks, low after the click: one value at the start and one change.
+          const values = vcd.slice(vcd.indexOf("$enddefinitions $end") + 1).filter((line) => line.endsWith("!"));
+          expect(values).toEqual(["1!", "0!"]);
+        },
+      },
+      {
+        name: "downloads the file when asked, as the analyzer's Download VCD does",
+        input: { download: true },
+        arrange: async (ctx) => {
+          await place(ctx, "VALUE_TOGGLE", 40, 40);
+          await callOk(ctx, "logic_set_mode", { mode: "debug" });
+          await callOk(ctx, "logic_edit_sniffers", { op: "add", device: "D0", pin: "OUT" });
+          await callOk(ctx, "logic_control_runtime", { op: "step", steps: 1 });
+        },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: true, result: { name: "logic-trace.vcd", downloaded: true } });
+          expect(triggerDownload).toHaveBeenCalledTimes(1);
+          // The page's own button writes the same file.
+          expect(screen.getByRole("button", { name: "Download VCD" })).toBeEnabled();
+        },
+      },
+      {
+        name: "says there is nothing to export before any sniffer has read anything",
+        input: {},
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("logic_edit_sniffers") } }),
+      },
+    ],
     logic_get_trace: [
       {
         name: "returns a sample per step, each with that step's value",

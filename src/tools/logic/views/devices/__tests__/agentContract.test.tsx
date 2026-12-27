@@ -215,6 +215,26 @@ runAgentContracts({
         },
       },
     ],
+    devices_export_trace: [
+      {
+        name: "returns the demo's samples as a VCD",
+        input: {},
+        arrange: async (ctx) => {
+          await debug(ctx);
+          await callOk(ctx, "devices_edit_sniffers", { op: "add", device: "D2", pin: "Y", name: "Gate" });
+          await callOk(ctx, "devices_control_runtime", { op: "step", steps: 2 });
+        },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: true, result: { name: "logic-trace.vcd" } });
+          expect(resultOf<{ text: string }>(result).text).toContain("$var wire 1 ! Gate $end");
+        },
+      },
+      {
+        name: "names this page's tool when there is nothing to export",
+        input: {},
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("devices_edit_sniffers") } }),
+      },
+    ],
     devices_get_trace: [
       {
         name: "samples the gate's output on each step",

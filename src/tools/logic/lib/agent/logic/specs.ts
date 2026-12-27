@@ -463,6 +463,17 @@ export const logicGetTrace = defineAgentTool({
   untrustedOutput: true,
 });
 
+export const logicExportTrace = defineAgentTool({
+  name: "logic_export_trace",
+  title: "Export the trace",
+  description:
+    "Export the sniffers' samples as a VCD file, as the Digital Analyzer's Download VCD does. " +
+    "Returns it a page at a time; download: true saves it. GTKWave and PulseView open it; one time unit is a simulator tick.",
+  inputSchema: s.object({ download: downloadArgument, ...pageArguments }),
+  effect: "export",
+  untrustedOutput: true,
+});
+
 export const logicRunTruthTable = defineAgentTool({
   name: "logic_run_truth_table",
   title: "Run the truth table",
@@ -552,6 +563,7 @@ export const LOGIC_RUN_SPECS = [
   logicReadSignals,
   logicEditSniffers,
   logicGetTrace,
+  logicExportTrace,
   logicRunTruthTable,
   logicRunSheetTest,
   logicGetWarnings,

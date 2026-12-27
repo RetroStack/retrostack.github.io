@@ -28,6 +28,7 @@ export function useDemoAgentTools(): void {
     devices_read_signals: run.logic_read_signals,
     devices_edit_sniffers: run.logic_edit_sniffers,
     devices_get_trace: run.logic_get_trace,
+    devices_export_trace: run.logic_export_trace,
     devices_run_truth_table: run.logic_run_truth_table,
     devices_run_sheet_test: run.logic_run_sheet_test,
     devices_get_warnings: run.logic_get_warnings,

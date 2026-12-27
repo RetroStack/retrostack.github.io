@@ -27,6 +27,7 @@ const FEATURES: AgentCoverageMap<string, ToolName> = {
   "demo-signals": { tool: "devices_read_signals" },
   "demo-sniffers": { tool: "devices_edit_sniffers" },
   "demo-analyzer-and-tick-log": { tool: "devices_get_trace" },
+  "demo-analyzer-download-vcd": { tool: "devices_export_trace" },
   "demo-truth-table": { tool: "devices_run_truth_table" },
   "demo-sheet-test": { tool: "devices_run_sheet_test" },
   "demo-warnings": { tool: "devices_get_warnings" },

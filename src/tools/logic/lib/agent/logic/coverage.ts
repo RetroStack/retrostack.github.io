@@ -161,6 +161,7 @@ const FEATURES: AgentCoverageMap<string, ToolName> = {
   "runtime-queue": { excluded: "the panel's view of pending events; logic_get_state reports the queue's size and logic_get_trace what each tick computed" },
   "tick-log-panel": { tool: "logic_get_trace", op: "tick_log" },
   "digital-analyzer": { tool: "logic_get_trace", op: "sniffers" },
+  "analyzer-download-vcd": { tool: "logic_export_trace" },
   "truth-table": { tool: "logic_run_truth_table" },
   "sheet-test": { tool: "logic_run_sheet_test" },
   "sheet-test-script-editor": { tool: "logic_run_sheet_test", op: "the script is the call's rows" },

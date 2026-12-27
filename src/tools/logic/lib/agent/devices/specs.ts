@@ -20,6 +20,7 @@ import {
   logicClickDevice,
   logicControlRuntime,
   logicEditSniffers,
+  logicExportTrace,
   logicGetTrace,
   logicGetWarnings,
   logicReadSignals,
@@ -88,6 +89,7 @@ export const devicesClickDevice = defineAgentTool({ ...logicClickDevice, name: "
 export const devicesReadSignals = defineAgentTool({ ...logicReadSignals, name: "devices_read_signals" });
 export const devicesEditSniffers = defineAgentTool({ ...logicEditSniffers, name: "devices_edit_sniffers" });
 export const devicesGetTrace = defineAgentTool({ ...logicGetTrace, name: "devices_get_trace" });
+export const devicesExportTrace = defineAgentTool({ ...logicExportTrace, name: "devices_export_trace" });
 export const devicesRunTruthTable = defineAgentTool({ ...logicRunTruthTable, name: "devices_run_truth_table" });
 export const devicesRunSheetTest = defineAgentTool({ ...logicRunSheetTest, name: "devices_run_sheet_test" });
 export const devicesGetWarnings = defineAgentTool({ ...logicGetWarnings, name: "devices_get_warnings" });
@@ -105,6 +107,7 @@ export const DEMO_SPECS = [
   devicesReadSignals,
   devicesEditSniffers,
   devicesGetTrace,
+  devicesExportTrace,
   devicesRunTruthTable,
   devicesRunSheetTest,
   devicesGetWarnings,

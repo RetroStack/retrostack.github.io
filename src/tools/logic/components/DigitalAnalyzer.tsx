@@ -18,6 +18,8 @@ import { useRuntimeStatus } from "@/tools/logic/hooks/useRuntimeStatus";
 import { formatBusValue } from "@/tools/logic/lib/utils";
 import { tickColumns } from "@/tools/logic/lib/sniffer-timeline";
 import { isImeComposing } from "@/core/lib/utils/composition";
+import { downloadText } from "@/core/lib/downloadFile";
+import { hasSamples, snifferTracesToVcd, VCD_FILE_NAME, VCD_MEDIA_TYPE } from "@/tools/logic/lib/export/vcd";
 
 /** Height of each signal row */
 const ROW_HEIGHT = 40;
@@ -27,6 +29,14 @@ const TICK_WIDTH = 24;
 const LABEL_WIDTH = 100;
 /** Padding around the waveform */
 const WAVEFORM_PADDING = 4;
+
+/** Download icon */
+const DownloadIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 18 18" fill="none">
+    <path d="M9 3V11M9 11L6 8M9 11L12 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M4 14H14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+  </svg>
+);
 
 /** Clear history icon */
 const ClearHistoryIcon = () => (
@@ -95,6 +105,12 @@ function DigitalAnalyzerComponent({ embedded = false }: DigitalAnalyzerProps) {
 
   const currentTick = useRuntimeStatus(runtime.status, (s) => s.tickCount);
 
+  // The samples as a file GTKWave and PulseView open
+  const canDownload = hasSamples(snifferData.values());
+  const handleDownloadVcd = useCallback(() => {
+    downloadText(snifferTracesToVcd(snifferData.values()), VCD_FILE_NAME, VCD_MEDIA_TYPE);
+  }, [snifferData]);
+
   // Only show in debug mode with sniffers
   const shouldShow = mode === "debug" && snifferCount > 0;
 
@@ -146,6 +162,25 @@ function DigitalAnalyzerComponent({ embedded = false }: DigitalAnalyzerProps) {
             </span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <button
+              onClick={handleDownloadVcd}
+              disabled={!canDownload}
+              title="Download VCD"
+              aria-label="Download VCD"
+              style={{
+                background: "none",
+                border: "none",
+                color: "var(--text-secondary)",
+                cursor: canDownload ? "pointer" : "not-allowed",
+                opacity: canDownload ? 1 : 0.5,
+                padding: 4,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <DownloadIcon />
+            </button>
             <button
               onClick={clearSnifferHistory}
               title="Clear History"
@@ -202,22 +237,43 @@ function DigitalAnalyzerComponent({ embedded = false }: DigitalAnalyzerProps) {
           >
             Tick: {currentTick}
           </span>
-          <button
-            onClick={clearSnifferHistory}
-            title="Clear History"
-            style={{
-              background: "none",
-              border: "none",
-              color: "var(--text-secondary)",
-              cursor: "pointer",
-              padding: 2,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <ClearHistoryIcon />
-          </button>
+          <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+            <button
+              onClick={handleDownloadVcd}
+              disabled={!canDownload}
+              title="Download VCD"
+              aria-label="Download VCD"
+              style={{
+                background: "none",
+                border: "none",
+                color: "var(--text-secondary)",
+                cursor: canDownload ? "pointer" : "not-allowed",
+                opacity: canDownload ? 1 : 0.5,
+                padding: 2,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <DownloadIcon />
+            </button>
+            <button
+              onClick={clearSnifferHistory}
+              title="Clear History"
+              style={{
+                background: "none",
+                border: "none",
+                color: "var(--text-secondary)",
+                cursor: "pointer",
+                padding: 2,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <ClearHistoryIcon />
+            </button>
+          </div>
         </div>
       )}
 

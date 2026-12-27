@@ -21,6 +21,7 @@ const LOGIC_TOOLS = [
   "logic_edit_history",
   "logic_edit_sniffers",
   "logic_export_image",
+  "logic_export_trace",
   "logic_get_schematic",
   "logic_get_state",
   "logic_get_trace",

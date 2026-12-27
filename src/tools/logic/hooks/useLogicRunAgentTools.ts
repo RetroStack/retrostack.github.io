@@ -9,11 +9,13 @@
 
 import { useAgentTools, type AgentBindingContext } from "@/core/agent/hooks/useAgentTools";
 import type { AgentToolInput } from "@/core/agent/lib/types";
+import { textOutput } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { useLatestSchematic } from "@/tools/logic/hooks/useLatestSchematic";
 import { LOGIC_RUN_SPECS } from "@/tools/logic/lib/agent/logic/specs";
 import { deviceSignals, noDevice } from "@/tools/logic/lib/agent/logic/describe";
 import { mergeValidationResults } from "@/tools/logic/lib/diagnostics";
+import { hasSamples, snifferTracesToVcd, VCD_FILE_NAME, VCD_MEDIA_TYPE } from "@/tools/logic/lib/export/vcd";
 import { pauseRuntime, playRuntime, resetRuntime, stepTicks } from "@/tools/logic/lib/runtime-controls";
 import { runSheetScript } from "@/tools/logic/lib/sheet-test";
 import { evaluateTruthTable } from "@/tools/logic/lib/truth-table";
@@ -121,6 +123,15 @@ export function useLogicRunBindings(prefix: Prefix): LogicRunBindings {
       if (!name) throw new AgentToolError("invalid-input", "rename needs name.");
       ctx.commit(() => debug().renameSniffer(sniffer as SnifferId, name));
       return { id: sniffer, name };
+    },
+
+    logic_export_trace: ({ download, offset, limit }) => {
+      const traces = [...state().debug.snifferData.values()];
+      if (!hasSamples(traces)) {
+        throw new AgentToolError("conflict", `No sniffer has a sample yet: add one with ${prefix}_edit_sniffers and step the simulation in debug mode.`);
+      }
+      // What the Digital Analyzer's Download VCD writes.
+      return textOutput(snifferTracesToVcd(traces), { name: VCD_FILE_NAME, type: VCD_MEDIA_TYPE, download, offset, limit });
     },
 
     logic_get_trace: ({ view, limit = 50 }) => {

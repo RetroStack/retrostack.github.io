@@ -5075,3 +5075,7 @@ Landed early, as the part needed before Phase 2:
   same data sheet, in its twenty-eight pins, with six check bits.
   It was a sixteen-input parity checker in twenty pins. Sheets
   saved with that open as it was, as the 74LS636's do.
+- The Logic Simulator's Digital Analyzer downloads its samples as
+  a VCD file, which GTKWave and PulseView open, and
+  `logic_export_trace` returns the same file to an agent. The
+  analyzer could only clear what it had captured.
