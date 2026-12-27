@@ -5304,3 +5304,10 @@ Landed early, as the part needed before Phase 2:
   set were read by nothing and are gone from them (`resetVector`,
   `jumpAddress`, `interruptMode`, `interruptFrequencyHz`), as is a
   "halt" reason for a pause that nothing ever sent.
+- The Tape Converter shows what a Coleco Adam data pack holds. A
+  `.ddp` is the pack's blocks, not a recording, and the signal the
+  converter makes of one is its own, which no encoding reads back:
+  a pack opened with a waveform and no Hex Dump. Its bytes are now
+  shown with no encoding chosen, and the source-encoding choice
+  says so ("None: the file is its data"). The reader's notes no
+  longer call that signal the Adam's.

@@ -12,7 +12,7 @@ import { cswFormat } from "@/tools/ide/lib/core/emulator/cassette/formats/csw";
 import { casFile } from "@/tools/ide/lib/core/emulator/components/trs80/cas-encoding";
 import { casTrs80Format } from "./cas-trs80-format";
 import { encodingAdapters, getEncodingAdapter } from "./encoding-adapters";
-import { DEFAULT_PARSE_CLOCK, FORMAT_TO_ENCODING, REFERENCE_CLOCKS } from "./constants";
+import { DATA_IMAGE_FORMATS, DEFAULT_PARSE_CLOCK, FORMAT_TO_ENCODING, REFERENCE_CLOCKS } from "./constants";
 import type { CheckedDecode } from "@/tools/ide/lib/core/emulator/cassette/encodings/checked-decode";
 
 // Ensure formats are registered (idempotent)
@@ -139,6 +139,15 @@ export function reEncode(
 /** Get the implied source encoding for a detected format */
 export function getImpliedEncoding(formatId: string): string | null {
   return FORMAT_TO_ENCODING[formatId] ?? null;
+}
+
+/**
+ * The bytes a tape file holds with no encoding to read them by: the file
+ * itself, where its format is its data (`DATA_IMAGE_FORMATS`). Null for a
+ * recording, which shows nothing until an encoding is chosen.
+ */
+export function heldData(formatId: string | null, file: Uint8Array | null): Uint8Array | null {
+  return formatId !== null && DATA_IMAGE_FORMATS.has(formatId) ? file : null;
 }
 
 /** Estimate duration in seconds from transitions and clock */

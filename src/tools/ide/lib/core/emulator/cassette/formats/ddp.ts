@@ -10,13 +10,17 @@
  *   Block 0: directory
  *   Blocks 1–255: data
  *
- * For cassette transport emulation, blocks are serialized as a continuous
- * bit stream using the Adam's tape encoding:
- *   - Preamble/sync per block
- *   - Data bytes with start/stop framing
- *   - Inter-block gap
+ * The signal made of one here is this reader's own, and not the Adam's
+ * recording: no Adam reads it, and no encoding in the repository reads it
+ * back. It is there to draw as a waveform and to save as audio. Each block is
+ * sent as:
+ *   - A gap of the higher tone
+ *   - Sixteen bytes of 16H, then the block's number
+ *   - The block's bytes with start/stop framing, 4 kHz for a 0 and 8 kHz for a 1
+ *   - The sum of them, as a byte
  *
- * Approximate data rate: ~8000 bps.
+ * The bytes a pack holds are the file itself, which is how the Tape
+ * Converter shows them (`DATA_IMAGE_FORMATS`).
  *
  * Systems: Coleco Adam.
  */

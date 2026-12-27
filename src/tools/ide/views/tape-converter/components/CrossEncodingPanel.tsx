@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
+import { DATA_IMAGE_FORMATS } from "@/tools/ide/lib/tape-converter/constants";
 import { encodingAdapters } from "@/tools/ide/lib/tape-converter/encoding-adapters";
 import { formatFileSize } from "@/core/lib/utils/formatting";
 import EncodingTable from "./EncodingTable";
@@ -16,6 +17,8 @@ export default function CrossEncodingPanel() {
   const formatId = useTapeConverterStore((s) => s.formatId);
 
   const needsManualSelection = formatId === "csw" || formatId === "wav";
+  // A data pack is its data: its bytes are shown with no encoding, and there is none to detect.
+  const isDataImage = formatId !== null && DATA_IMAGE_FORMATS.has(formatId);
 
   /*
     The empty value stays a real option rather than a placeholder.
@@ -28,13 +31,13 @@ export default function CrossEncodingPanel() {
   */
   const encodingOptions = useMemo(
     () => [
-      { value: "", label: needsManualSelection ? "Select encoding..." : "Auto-detect" },
+      { value: "", label: isDataImage ? "None: the file is its data" : needsManualSelection ? "Select encoding..." : "Auto-detect" },
       ...encodingAdapters.map((adapter) => ({
         value: adapter.id,
         label: `${adapter.name} (${adapter.system})`,
       })),
     ],
-    [needsManualSelection],
+    [needsManualSelection, isDataImage],
   );
 
   return (

@@ -49,6 +49,12 @@ const TZX_WITH_AN_UNKNOWN_BLOCK = Buffer.from([
   0x12, 0x78, 0x08, 100, 0,
 ]).toString("base64");
 
+/** A Coleco Adam data pack: 256 blocks of 1,024 bytes, each full of its own number. */
+const DATA_PACK = Buffer.from(Uint8Array.from({ length: 256 * 1024 }, (_, i) => i >> 10)).toString("base64");
+const openPack = async ({ call }: AgentContractContext) => {
+  await call("tape_open_file", { file: { name: "games.ddp", base64: DATA_PACK } });
+};
+
 const openKcs = async ({ call }: AgentContractContext) => {
   await call("tape_open_file", { file: { name: "data.wav", base64: wav("kcs", PAYLOAD) } });
 };
@@ -119,6 +125,17 @@ runAgentContracts({
         },
       },
       {
+        // It opened with a waveform and nothing else: the signal made of a pack is the converter's own, and no encoding reads it.
+        name: "opens a data pack with its bytes shown, as no encoding is needed to read a file that is its data",
+        input: { file: { name: "games.ddp", base64: DATA_PACK } },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { format: { id: "ddp" }, encoding: null, decodedBytes: 262_144, decodeError: null, basic: null, tabs: ["waveform", "hex"] } });
+          expect(screen.getByRole("tab", { name: "Hex Dump" })).toBeInTheDocument();
+          expect(screen.getByRole("button", { name: "Source encoding" })).toHaveTextContent("None: the file is its data");
+          expect(screen.queryByText(/Select a source encoding/)).toBeNull();
+        },
+      },
+      {
         name: "says why a file is not a tape, as the page does",
         input: { file: { name: "notes.tap", text: "not a tape" } },
         assert: (outcome) => {
@@ -175,6 +192,15 @@ runAgentContracts({
         input: { encoding: "none" },
         arrange: decodeKcs,
         assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { encoding: null, decodedBytes: null, tabs: ["waveform"] } }),
+      },
+      {
+        name: "shows a data pack's bytes again for none, which is the file itself",
+        input: { encoding: "none" },
+        arrange: async (ctx) => {
+          await openPack(ctx);
+          useTapeConverterStore.setState({ sourceEncodingId: "kcs", decodedBytes: null });
+        },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { encoding: null, decodedBytes: 262_144, tabs: ["waveform", "hex"] } }),
       },
       {
         name: "refuses when no tape is open",

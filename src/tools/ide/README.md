@@ -375,7 +375,7 @@ These are file formats that store tape data on disk:
 | **CAS (MSX)** | The MSX cassette format with in-stream leader detection for MSX, SVI-318, and SVI-328 computers. |
 | **CAS (TRS-80)** | The TRS-80's own tape file: a leader of zero bytes, the sync byte A5, and the data, at Level II's 500 baud. Known by its leader and sync byte, since Atari and MSX tapes are `.cas` files too. Read by the converter; the emulator's deck gives the same file to the machine as it is. |
 | **UEF** | The BBC Micro and Acorn Electron tape format. Chunk-based with optional gzip compression. |
-| **DDP** | The Coleco Adam digital data pack format, using 256 x 1024-byte blocks for the Adam's proprietary tape drive. |
+| **DDP** | The Coleco Adam digital data pack format, using 256 x 1024-byte blocks for the Adam's proprietary tape drive. The file is the pack's data, not a recording of it, so the converter shows its bytes with no encoding chosen; the signal it draws and saves as audio is the converter's own, which no Adam reads. |
 | **CSW** | Compressed Square Wave — a cross-platform format that stores tape signals as RLE-encoded transitions. Compact representation of any tape signal. |
 | **WAV** | Standard PCM audio files. The converter can read tape data from audio recordings using zero-crossing detection, and generate audio files using square wave synthesis for playback on real hardware. |
 

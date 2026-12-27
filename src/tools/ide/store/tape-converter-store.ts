@@ -9,6 +9,7 @@ import {
   decodeTape,
   reEncode,
   getImpliedEncoding,
+  heldData,
   estimateDuration,
   ensureFormatsRegistered,
 } from "@/tools/ide/lib/tape-converter/convert";
@@ -207,7 +208,8 @@ export const useTapeConverterStore = create<TapeConverterState>((set, get) => ({
     }
 
     const implied = getImpliedEncoding(result.formatId);
-    let decoded: Uint8Array | null = null;
+    // A file that is its data shows it with no encoding: a data pack opened with a waveform and no bytes.
+    let decoded: Uint8Array | null = heldData(result.formatId, data);
     let decError: string | null = null;
     let problems: string[] = [];
 
@@ -219,7 +221,8 @@ export const useTapeConverterStore = create<TapeConverterState>((set, get) => ({
 
     let basicListing: string | null = null;
     let basicVariant: string | null = null;
-    if (decoded && decoded.length > 0) {
+    // What an encoding read is looked through for a program. A whole volume is not: no lister here is its machine's.
+    if (implied && decoded && decoded.length > 0) {
       const basicResult = detectAndDetokenize(decoded, implied);
       if (basicResult) {
         basicListing = basicResult.listing;
@@ -255,7 +258,7 @@ export const useTapeConverterStore = create<TapeConverterState>((set, get) => ({
     const state = get();
     if (!state._transitions) return;
 
-    let decoded: Uint8Array | null = null;
+    let decoded: Uint8Array | null = id ? null : heldData(state.formatId, state._inputData);
     let decError: string | null = null;
     let problems: string[] = [];
 
@@ -267,7 +270,7 @@ export const useTapeConverterStore = create<TapeConverterState>((set, get) => ({
 
     let basicListing: string | null = null;
     let basicVariant: string | null = null;
-    if (decoded && decoded.length > 0) {
+    if (id && decoded && decoded.length > 0) {
       const basicResult = detectAndDetokenize(decoded, id);
       if (basicResult) {
         basicListing = basicResult.listing;

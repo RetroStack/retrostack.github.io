@@ -51,7 +51,7 @@ export const tapeListFormats = defineAgentTool({
 export const tapeSetEncoding = defineAgentTool({
   name: "tape_set_encoding",
   title: "Choose the source encoding",
-  description: `Choose the encoding to decode the open tape with, as the Source encoding dropdown does. "${NO_ENCODING}" decodes nothing, as its empty choice does. Returns what it decoded, with decodeProblems: what the tape's checksums, parity bits and second copies say of it.`,
+  description: `Choose the encoding to decode the open tape with, as the Source encoding dropdown does. "${NO_ENCODING}" decodes nothing, as its empty choice does, and shows a data pack (.ddp), which is its data, as the file itself. Returns what it decoded, with decodeProblems: what the tape's checksums, parity bits and second copies say of it.`,
   inputSchema: s.object(
     { encoding: s.enumOf([...ENCODING_IDS, NO_ENCODING], { description: "An encoding id from tape_list_formats" }) },
     { required: ["encoding"] },

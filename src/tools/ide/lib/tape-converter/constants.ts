@@ -30,8 +30,16 @@ export const FORMAT_TO_ENCODING: Record<string, string> = {
   "cas-msx":       "msx-1200",
   "cas-trs80":     "trs80-cas",
   "uef":           "bbc-micro",
-  // csw, wav, ddp — user must select
+  // csw, wav — user must select. ddp is no recording: see DATA_IMAGE_FORMATS.
 };
+
+/**
+ * Formats whose file is the data itself and no recording of it: a Coleco
+ * Adam data pack, which is the pack's 256 blocks of 1,024 bytes. The signal
+ * the converter makes of one is its own, for the waveform and the audio it
+ * saves, and no encoding reads it back; the bytes are the file.
+ */
+export const DATA_IMAGE_FORMATS: ReadonlySet<string> = new Set(["ddp"]);
 
 /** Accepted file extensions for the file input */
 /**
