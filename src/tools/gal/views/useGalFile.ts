@@ -22,6 +22,8 @@ import { useFileSystem } from "@/core/vfs/hooks/useFileSystem";
 import { useVfsDocument, type UseVfsDocumentResult } from "@/core/vfs/hooks/useVfsDocument";
 import { VfsError } from "@/core/vfs/lib/errors";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
+import { getFileType } from "@/core/vfs/lib/fileTypes";
+import { matchExtension } from "@/core/vfs/lib/path";
 import { getFileSystem } from "@/core/vfs/lib/instance";
 import type { VfsNode } from "@/core/vfs/lib/types";
 import { GAL_SOURCE_TYPE_ID, GAL_STORAGE_KEY_OPEN_FILE, GAL_TOOL_ID } from "@/tools/gal/lib/storage/keys";
@@ -35,6 +37,19 @@ export class NotAGalSource extends Error {
     super(message);
     this.name = "NotAGalSource";
   }
+}
+
+const GAL_SOURCE = getFileType(GAL_SOURCE_TYPE_ID)!;
+
+/**
+ * Whether a file in Files is a GAL source: one of the type, or one of no type
+ * under a name a GAL source has. Any other file is somebody else's document.
+ * Taken as the open file, Save would write a GAL source into it.
+ */
+export function isGalSource(node: Pick<VfsNode, "kind" | "typeId" | "name">): boolean {
+  if (node.kind !== "file") return false;
+  if (node.typeId === GAL_SOURCE_TYPE_ID) return true;
+  return node.typeId === "" && matchExtension(node.name, GAL_SOURCE.extensions) !== "";
 }
 
 /** A file that was read, and not yet taken as the document. */
@@ -57,6 +72,12 @@ export interface GalFile {
   edited(next: string): void;
   /** The source was replaced by something that is no file in Files: no file is open. */
   forget(): void;
+  /**
+   * What the open file holds, as far as this page knows, and the file's own
+   * date when it knew: what was read from it or last written to it. A file
+   * with another date has been changed by somebody else since.
+   */
+  holds(): { text: string | null; updatedAt: number | null };
 }
 
 export interface UseGalFileOptions {
@@ -86,6 +107,8 @@ export function useGalFile({ source, loadSource, fs: provided }: UseGalFileOptio
 
   /** What the open file holds, as far as this page knows: what was read from it or last written to it. */
   const stored = useRef<string | null>(null);
+  /** The file's own date when that was read or written. */
+  const storedAt = useRef<number | null>(null);
   /** Counts what the user chose, so a read that ends late does not put an older choice over a newer one. */
   const choice = useRef(0);
 
@@ -96,12 +119,14 @@ export function useGalFile({ source, loadSource, fs: provided }: UseGalFileOptio
       const node = pathOrId.startsWith("/") ? fs.stat(pathOrId) : fs.statById(pathOrId);
       if (!node) throw new VfsError("NOT_FOUND", "That file is no longer in Files.", pathOrId);
       if (node.kind !== "file") throw new VfsError("NOT_A_FILE", `"${node.name}" is a folder.`, node.path);
+      if (!isGalSource(node)) throw new NotAGalSource(`"${node.name}" is not a GAL source.`);
       // By its recorded size, before any of it is read.
       if (node.size > MAX_SOURCE_CHARS * 4) throw new NotAGalSource(`"${node.name}" is too large to be a GAL source.`);
-      const { payload } = await fs.readFileById(node.id);
+      const { node: read, payload } = await fs.readFileById(node.id);
       if (payload.encoding !== "text") throw new NotAGalSource(`"${node.name}" is not a text file, so it is no GAL source.`);
       if (payload.data.length > MAX_SOURCE_CHARS) throw new NotAGalSource(`"${node.name}" is too large to be a GAL source.`);
-      return { node, text: payload.data };
+      // The node as it was read with the text, so the two are of one moment.
+      return { node: read, text: payload.data };
     },
     [provided],
   );
@@ -110,6 +135,7 @@ export function useGalFile({ source, loadSource, fs: provided }: UseGalFileOptio
     ({ node, text }: ReadGalFile) => {
       choice.current += 1;
       stored.current = text;
+      storedAt.current = node.updatedAt;
       latest.current.loadSource(text);
       // Closed first: taking a file is a clean start, whatever was unsaved before.
       latest.current.document.close();
@@ -128,6 +154,7 @@ export function useGalFile({ source, loadSource, fs: provided }: UseGalFileOptio
       const written = target ? await open.saveAs({ path: target.path, typeId: target.typeId }, payload) : (await open.save(payload)) ? (fs?.stat(path) ?? null) : null;
       if (!written) return null;
       stored.current = text;
+      storedAt.current = written.updatedAt;
       remember(written.id);
       return written;
     },
@@ -144,6 +171,7 @@ export function useGalFile({ source, loadSource, fs: provided }: UseGalFileOptio
   const forget = useCallback(() => {
     choice.current += 1;
     stored.current = null;
+    storedAt.current = null;
     latest.current.document.close();
     remember(null);
   }, [latest]);
@@ -162,10 +190,11 @@ export function useGalFile({ source, loadSource, fs: provided }: UseGalFileOptio
     }
     const chosen = choice.current;
     void fs.readFileById(id).then(
-      ({ payload }) => {
+      ({ node, payload }) => {
         // Something was opened or closed meanwhile: that is the newer word.
         if (chosen !== choice.current) return;
         stored.current = payload.encoding === "text" ? payload.data : null;
+        storedAt.current = node.updatedAt;
         latest.current.document.adopt(id);
         if (stored.current !== latest.current.source) latest.current.document.markDirty();
       },
@@ -173,5 +202,7 @@ export function useGalFile({ source, loadSource, fs: provided }: UseGalFileOptio
     );
   }, [fs, latest]);
 
-  return { document, savedInFile: document.node !== null && !document.isDirty, read, take, save, edited, forget };
+  const holds = useCallback(() => ({ text: stored.current, updatedAt: storedAt.current }), []);
+
+  return { document, savedInFile: document.node !== null && !document.isDirty, read, take, save, edited, forget, holds };
 }

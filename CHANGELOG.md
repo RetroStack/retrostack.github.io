@@ -5151,5 +5151,7 @@ Landed early, as the part needed before Phase 2:
   on a GAL source in Files loads it. The working copy the page
   always kept stays, with the file it belongs to remembered beside
   it, and "Open .pld" and "Save .pld" still read and write this
-  computer. Agents save with `gal_save_file`, and `gal_open_file`
-  takes a path in Files as the open file.
+  computer. Agents save with `gal_save_file`, which asks before
+  it writes over what a file holds unless that is its own earlier
+  save, and `gal_open_file` takes a GAL source's path in Files as
+  the open file.

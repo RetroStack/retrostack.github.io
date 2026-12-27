@@ -222,6 +222,18 @@ describe("opening a GAL source from Files", () => {
     expect(source().value).toBe(GATES.code);
   });
 
+  it("refuses a file that is no GAL source, whatever link named it: Save would write a source into it", async () => {
+    const node = await fs.writeFile("/Notes/todo.txt", { encoding: "text", data: "buy solder" }, { createParents: true });
+    window.history.replaceState(null, "", `/tools/gal/?file=${node.id}`);
+    navigation.searchParams = new URLSearchParams(window.location.search);
+
+    await renderPage();
+
+    expect(await within(screen.getByLabelText("Notifications")).findByRole("alert")).toHaveTextContent('"todo.txt" is not a GAL source.');
+    expect(source().value).toBe(GATES.code);
+    expect(stripName()).toHaveTextContent("Source Code (*.pld)");
+  });
+
   it("refuses a file that is no text, by what it is", async () => {
     const node = await fs.writeFile("/GAL/chip.pld", { encoding: "bytes", data: new Uint8Array([1, 2, 3]) }, { typeId: "gal-source" });
     window.history.replaceState(null, "", `/tools/gal/?file=${node.id}`);

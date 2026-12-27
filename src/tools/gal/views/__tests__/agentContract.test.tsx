@@ -224,8 +224,9 @@ runAgentContracts({
           expect(await call("gal_set_source", { text: MINE })).toMatchObject({ ok: true });
           expect(await call("gal_get_source", {})).toMatchObject({ ok: true, result: { file: { path: "/PLD/gates.pld", unsaved: true } } });
           expect((await fs.readFile("/PLD/gates.pld")).payload.data).toBe(third.code);
-          expect(await call("gal_save_file", {})).toEqual({ ok: true, result: { path: "/PLD/gates.pld", name: "gates.pld" } });
-          expect((await fs.readFile("/PLD/gates.pld")).payload.data).toBe(MINE);
+          // And it is not written over the file unasked: this case's user says no.
+          expect(await call("gal_save_file", {})).toMatchObject({ ok: false, error: { code: "declined" } });
+          expect((await fs.readFile("/PLD/gates.pld")).payload.data).toBe(third.code);
         },
       },
       {
@@ -260,6 +261,24 @@ runAgentContracts({
         },
       },
       {
+        // Taken as the open file, a save would have written a GAL source into somebody's notes.
+        name: "opens a text file in Files that is no GAL source as a source with no file: a save has nothing to write over",
+        input: { file: { path: "/Notes/todo.txt" } },
+        confirm: false,
+        arrange: async () => {
+          await fs.writeFile("/Notes/todo.txt", { encoding: "text", data: second.code }, { createParents: true });
+          await fs.writeFile("/Assembly/boot.asm", { encoding: "text", data: third.code }, { typeId: "assembly", createParents: true });
+        },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({ ok: true, result: { name: "todo.txt", file: null, success: true } });
+          expect(editor()).toBe(second.code);
+          expect(await call("gal_save_file", {})).toMatchObject({ ok: false, error: { code: "conflict" } });
+          // And a file of another tool's type the same.
+          expect(await call("gal_open_file", { file: { path: "/Assembly/boot.asm" } })).toMatchObject({ ok: true, result: { file: null } });
+          expect(await call("gal_get_source", {})).toMatchObject({ ok: true, result: { file: null } });
+        },
+      },
+      {
         name: "refuses a file in Files that is no text, and one that is not there, each for what it is",
         input: { file: { path: "/GAL/chip.pld" } },
         confirm: false,
@@ -275,8 +294,93 @@ runAgentContracts({
     ],
     gal_save_file: [
       {
+        /*
+         * A file in Files has no undo. An agent could open a user's file, put its own text in
+         * the editor and save: three calls, none asked about, and the file's design was gone.
+         */
+        name: "writes its own text over a file the user had in Files only once they confirm",
+        input: {},
+        arrange: async ({ call }) => {
+          await fs.writeFile("/GAL/users.pld", { encoding: "text", data: MINE }, { typeId: "gal-source" });
+          expect(await call("gal_open_file", { file: { path: "/GAL/users.pld" } })).toMatchObject({ ok: true });
+          expect(await call("gal_set_source", { text: second.code })).toMatchObject({ ok: true });
+        },
+        assert: async (result, ctx) => {
+          expect(ctx.asked.map(({ confirmation }) => confirmation)).toEqual([
+            {
+              title: "Save Over the File?",
+              message: '"/GAL/users.pld" in Files is replaced by the source in the editor. Files keeps no earlier version of it.',
+              confirmLabel: "Save",
+            },
+          ]);
+          expect(result).toEqual({ ok: true, result: { path: "/GAL/users.pld", name: "users.pld" } });
+          expect((await fs.readFile("/GAL/users.pld")).payload.data).toBe(second.code);
+        },
+      },
+      {
+        name: "leaves the user's file as it was where they say no",
+        input: {},
+        confirm: false,
+        arrange: async ({ call }) => {
+          await fs.writeFile("/GAL/users.pld", { encoding: "text", data: MINE }, { typeId: "gal-source" });
+          expect(await call("gal_open_file", { file: { path: "/GAL/users.pld" } })).toMatchObject({ ok: true });
+          expect(await call("gal_set_source", { text: second.code })).toMatchObject({ ok: true });
+        },
+        assert: async (result) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "declined" } });
+          expect((await fs.readFile("/GAL/users.pld")).payload.data).toBe(MINE);
+        },
+      },
+      {
+        name: "asks nothing to save again over a file it wrote itself, so a design can be worked on in steps",
+        input: {},
+        confirm: false,
+        arrange: async ({ call }) => {
+          expect(await call("gal_set_source", { text: second.code })).toMatchObject({ ok: true });
+          expect(await call("gal_save_file", { path: "/GAL/agents.pld" })).toMatchObject({ ok: true });
+          expect(await call("gal_set_source", { text: third.code })).toMatchObject({ ok: true });
+        },
+        assert: async (result, ctx) => {
+          expect(titles(ctx)).toEqual([]);
+          expect(result).toEqual({ ok: true, result: { path: "/GAL/agents.pld", name: "agents.pld" } });
+          expect((await fs.readFile("/GAL/agents.pld")).payload.data).toBe(third.code);
+        },
+      },
+      {
+        name: "asks again once the file it wrote has been changed by somebody else",
+        input: {},
+        arrange: async ({ call }) => {
+          expect(await call("gal_set_source", { text: second.code })).toMatchObject({ ok: true });
+          expect(await call("gal_save_file", { path: "/GAL/agents.pld" })).toMatchObject({ ok: true });
+          // In another tab, or in Files: the file is the user's again.
+          await act(async () => {
+            await fs.writeFile("/GAL/agents.pld", { encoding: "text", data: MINE });
+          });
+          expect(await call("gal_set_source", { text: third.code })).toMatchObject({ ok: true });
+        },
+        assert: (result, ctx) => {
+          expect(titles(ctx)).toEqual(["Save Over the File?"]);
+          expect(result).toMatchObject({ ok: true });
+        },
+      },
+      {
+        name: "asks nothing to save what the file already holds",
+        input: {},
+        confirm: false,
+        arrange: async ({ call }) => {
+          await fs.writeFile("/GAL/users.pld", { encoding: "text", data: MINE }, { typeId: "gal-source" });
+          expect(await call("gal_open_file", { file: { path: "/GAL/users.pld" } })).toMatchObject({ ok: true });
+        },
+        assert: async (result, ctx) => {
+          expect(titles(ctx)).toEqual([]);
+          expect(result).toMatchObject({ ok: true });
+          expect((await fs.readFile("/GAL/users.pld")).payload.data).toBe(MINE);
+        },
+      },
+      {
         name: "saves the source as a new GAL source in Files, which is then the open file",
         input: { path: "/GAL/mine" },
+        confirm: false,
         arrange: typed,
         assert: async (result, { call }) => {
           // .pld is added to a name that has no extension, as the dialog adds it.

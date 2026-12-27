@@ -70,24 +70,36 @@ export const galOpenFile = defineAgentTool({
   title: "Open a .pld file",
   description:
     "Open a .pld file as the source and compile it, as Open .pld does. Returns the compile summary. Asks first over a design the user wrote, unless Files holds it as it is. " +
-    "A file given by its path in Files becomes the open file, as the bar's Open makes it: gal_save_file then writes it back. Given as text or base64, the source belongs to no file.",
+    "A GAL source given by its path in Files becomes the open file, as the bar's Open makes it: gal_save_file then writes it back. Any other file there, and one given as text or base64, is read as a source that belongs to no file.",
   inputSchema: s.object({ file: fileArgument("The .pld file") }, { required: ["file"] }),
   effect: "destructive",
   confirm: () => REPLACE_SOURCE,
   untrustedOutput: true,
 });
 
+/**
+ * What is asked before an agent's save writes over what a file in Files
+ * holds: Files keeps no earlier version. The binding names the file.
+ */
+export const SAVE_OVER_FILE: AgentConfirmation = {
+  title: "Save Over the File?",
+  message: "The source's file in Files is replaced by the source in the editor. Files keeps no earlier version of it.",
+  confirmLabel: "Save",
+};
+
 export const galSaveFile = defineAgentTool({
   name: "gal_save_file",
   title: "Save the source to Files",
   description:
     "Save the source to its file in Files, as Save does, or to a new file there with path. " +
-    "Without path it writes the file gal_get_source names, and is refused where there is none or it is locked. " +
+    "Without path it writes the file gal_get_source names, and is refused where there is none or it is locked. It asks first before it writes over what the file holds, unless that is what this tool last saved there. " +
     "With path it makes a new file and opens it, as Save As does: a path that is taken is refused, the folder has to be there, and .pld is added to a name with no extension. Returns the file's path.",
   inputSchema: s.object({
     path: s.string({ minLength: 2, maxLength: 1000, description: "Where to save a new file, as a path in Files: /GAL/decoder.pld (default: the open file)" }),
   }),
-  effect: "edit",
+  // A file in Files has no undo: what a save writes over is gone.
+  effect: "destructive",
+  confirm: () => SAVE_OVER_FILE,
   untrustedOutput: true,
 });
 
