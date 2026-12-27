@@ -1,4 +1,5 @@
-import type { BusComponent } from "@/tools/ide/lib/types/emulator";
+import type { BusComponent, InterruptLine } from "@/tools/ide/lib/types/emulator";
+import { interruptLineOf } from "@/tools/ide/lib/types/emulator";
 import { parseComponentRange } from "@/tools/ide/lib/core/emulator/components/config-utils";
 import type { KeyLine } from "@/tools/ide/lib/core/emulator/components/generic/keypad";
 import { parseNum } from "@/tools/ide/lib/parse-num";
@@ -18,6 +19,10 @@ const FIFO_DEPTH = 8;
  * A `display` in the config says how the board wires the display RAM to its
  * digits: which bit is which segment (`segmentBits`, a first), and whether a
  * 0 lights it (`activeLow`), as the SDK-85's inverting drivers have it.
+ *
+ * An `interruptLine` in the config says which of the CPU's inputs the board
+ * wires the interrupt request to: RST 5.5 on the SDK-85, whose monitor waits
+ * for a key by it.
  *
  * The queue of keys and the status register are as MAME's i8279 device has
  * them: eight keys at most; the count in bits 0 to 2, full in bit 3, a read
@@ -54,6 +59,8 @@ export class Chip8279 implements BusComponent {
   /** What a digit that shows nothing holds: all ones where a 0 lights a segment. */
   private readonly blank: number;
   private readonly resetKey?: number;
+  /** The CPU input the board wires the interrupt request to: RST 5.5 on the SDK-85. With none, it reaches nothing. */
+  readonly interruptLine?: InterruptLine;
 
   constructor(id: string, config: Record<string, unknown>) {
     this.id = id;
@@ -70,6 +77,12 @@ export class Chip8279 implements BusComponent {
     this.blank = display?.activeLow ? 0xff : 0x00;
     this.displayRam.fill(this.blank);
     this.resetKey = config.resetKey !== undefined ? parseNum(config.resetKey as string | number) : undefined;
+    this.interruptLine = interruptLineOf(config.interruptLine, "chip-8279");
+  }
+
+  /** The IRQ output: up while a key waits in the queue, down once the last is read. */
+  interruptRequest(): boolean {
+    return this.interruptLine !== undefined && this.fifo.length > 0;
   }
 
   /** What a read would give, with nothing changed by it: for a debugger looking at the register. */

@@ -5236,3 +5236,10 @@ Landed early, as the part needed before Phase 2:
   01H, status at 00H. Its own example, which sends each character
   with `OUT 01H`, printed nothing, and no instruction could read
   a key that was typed.
+- The 8085's RST 5.5, RST 6.5, RST 7.5 and TRAP inputs can be
+  driven by the chips on a board, where only a test could raise
+  them. On the SDK-85 a key raises RST 5.5 and the 8155's timer
+  raises TRAP as its count ends, which is how the board's monitor
+  waits for a key and single-steps. RST 7.5 is remembered on its
+  rising edge only, and the first RIM after a TRAP says whether
+  interrupts were on before it.

@@ -1,4 +1,4 @@
-import type { BusComponent, Bus, DisplayCapable } from "@/tools/ide/lib/types/emulator";
+import type { BusComponent, Bus, DisplayCapable, InterruptLine } from "@/tools/ide/lib/types/emulator";
 import { isDisplayCapable } from "@/tools/ide/lib/types/emulator";
 
 export class SystemBus implements Bus {
@@ -18,6 +18,8 @@ export class SystemBus implements Bus {
   // Cached component lists for hot-path iteration
   private tickables: { tick(tStates: number): void }[] = [];
   private irqSources: { interruptRequest(): boolean }[] = [];
+  /** The chips wired to one of the CPU's named inputs, by the input. */
+  private lineSources = new Map<InterruptLine, { interruptRequest(): boolean }[]>();
   private nmiSources: { nmiRequest(): boolean }[] = [];
   private prevNmi = false; // For edge detection — real NMI is edge-triggered
   private displayComponent: (BusComponent & DisplayCapable) | null = null;
@@ -48,11 +50,14 @@ export class SystemBus implements Bus {
   private rebuildCaches(): void {
     this.tickables = [];
     this.irqSources = [];
+    this.lineSources.clear();
     this.nmiSources = [];
     this.displayComponent = null;
     for (const c of this.components) {
       if (c.tick) this.tickables.push(c as { tick(tStates: number): void });
-      if (c.interruptRequest) this.irqSources.push(c as { interruptRequest(): boolean });
+      // A chip wired to one of the CPU's other inputs asks there, and not at INT.
+      if (c.interruptRequest && c.interruptLine) this.lineSources.set(c.interruptLine, [...(this.lineSources.get(c.interruptLine) ?? []), c as { interruptRequest(): boolean }]);
+      else if (c.interruptRequest) this.irqSources.push(c as { interruptRequest(): boolean });
       if (c.nmiRequest) this.nmiSources.push(c as { nmiRequest(): boolean });
       if (isDisplayCapable(c)) {
         this.displayComponent = c;
@@ -243,6 +248,15 @@ export class SystemBus implements Bus {
 
   checkInterrupts(): boolean {
     const arr = this.irqSources;
+    for (let i = 0; i < arr.length; i++) {
+      if (arr[i].interruptRequest()) return true;
+    }
+    return false;
+  }
+
+  checkInterruptLine(line: InterruptLine): boolean {
+    const arr = this.lineSources.get(line);
+    if (arr === undefined) return false;
     for (let i = 0; i < arr.length; i++) {
       if (arr[i].interruptRequest()) return true;
     }

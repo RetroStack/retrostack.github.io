@@ -1,4 +1,5 @@
-import type { BusComponent } from "@/tools/ide/lib/types/emulator";
+import type { BusComponent, InterruptLine } from "@/tools/ide/lib/types/emulator";
+import { interruptLineOf } from "@/tools/ide/lib/types/emulator";
 import { parseComponentRange } from "@/tools/ide/lib/core/emulator/components/config-utils";
 import { parseNum } from "@/tools/ide/lib/parse-num";
 
@@ -33,6 +34,10 @@ const TIMER_TC_PULSE = 0x80;
  * and its latch as an output; and the timer is loaded and started by the
  * command, counts the clock it is ticked with, and raises the status's timer
  * flag at the terminal count of a pulse mode.
+ *
+ * A `timerOut` in the config says which of the CPU's inputs the board wires
+ * TIMER OUT to: TRAP on the SDK-85, whose monitor single-steps by it. The
+ * output is taken for its rising edge, which every mode has as a count ends.
  */
 export class Chip8155 implements BusComponent {
   readonly id: string;
@@ -55,6 +60,10 @@ export class Chip8155 implements BusComponent {
   private countLoaded = 0;
   private timerCounter = 0;
   private timerRunning = false;
+  /** The CPU input the board wires TIMER OUT to: TRAP on the SDK-85. With none, the output reaches nothing. */
+  readonly interruptLine?: InterruptLine;
+  /** TIMER OUT's rising edge: up from the tick the count ended in until the next. */
+  private timerOut = false;
 
   private inputA = 0;
   private inputB = 0;
@@ -69,6 +78,12 @@ export class Chip8155 implements BusComponent {
     this.ram = new Uint8Array(this.ramSize);
     const portBase = config.ioPortBase !== undefined ? parseNum(config.ioPortBase as string | number) : 0x20;
     this.ioPortRange = { start: portBase, end: portBase + 5 };
+    this.interruptLine = interruptLineOf(config.timerOut, "chip-8155 timerOut");
+  }
+
+  /** TIMER OUT, on the line the board wires it to. In every mode it rises as a count ends. */
+  interruptRequest(): boolean {
+    return this.interruptLine !== undefined && this.timerOut;
   }
 
   read(address: number): number | undefined {
@@ -163,11 +178,13 @@ export class Chip8155 implements BusComponent {
   }
 
   tick(tStates: number): void {
+    this.timerOut = false;
     if (!this.timerRunning) return;
     this.timerCounter -= tStates;
     while (this.timerRunning && this.timerCounter <= 0) {
       const mode = (this.countLoaded >> 8) & 0xc0;
       if (mode & TIMER_TC_PULSE) this.status |= STATUS_TIMER;
+      this.timerOut = true;
       const over = -this.timerCounter;
       if ((mode & TIMER_AUTO_RELOAD) && (this.command & COMMAND_TIMER_MASK) !== COMMAND_TIMER_STOP_AFTER_TC) {
         this.loadTimer();
@@ -185,6 +202,7 @@ export class Chip8155 implements BusComponent {
     this.portA = this.portB = this.portC = 0;
     this.status &= ~STATUS_TIMER;
     this.timerRunning = false;
+    this.timerOut = false;
   }
 
   getState(): Record<string, unknown> {

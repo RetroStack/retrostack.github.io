@@ -67,6 +67,12 @@ export interface BusComponent {
 
   /** Assert INT/IRQ line */
   interruptRequest?(): boolean;
+  /**
+   * Which of the CPU's interrupt inputs `interruptRequest` is wired to, on a
+   * CPU with more than one and a board that wires this chip to one of them.
+   * With none named it is the CPU's INT/IRQ, as it was for every chip.
+   */
+  interruptLine?: InterruptLine;
 
   /** Assert NMI line (Z80, 6502) */
   nmiRequest?(): boolean;
@@ -101,6 +107,17 @@ export interface CpuComponent extends BusComponent {
   setState(state: Record<string, unknown>): void;
 }
 
+/** The 8085's interrupt inputs beside INTR: the three restarts, and TRAP. */
+export const INTERRUPT_LINES = ["rst55", "rst65", "rst75", "trap"] as const;
+export type InterruptLine = (typeof INTERRUPT_LINES)[number];
+
+/** A line as a machine's definition names it for a chip; undefined where it names none. */
+export function interruptLineOf(value: unknown, chip: string): InterruptLine | undefined {
+  if (value === undefined) return undefined;
+  if (INTERRUPT_LINES.includes(value as InterruptLine)) return value as InterruptLine;
+  throw new TypeError(`${chip}: ${JSON.stringify(value)} is not an interrupt line. The lines are ${INTERRUPT_LINES.join(", ")}.`);
+}
+
 /** The system bus connecting all components */
 export interface Bus {
   /** Read a byte from memory address */
@@ -131,8 +148,10 @@ export interface Bus {
   getComponents(): readonly BusComponent[];
   /** Tick all timing-sensitive components */
   tick(tStates: number): void;
-  /** Check for interrupt requests from any component */
+  /** Check for interrupt requests from any component that names no line of its own */
   checkInterrupts(): boolean;
+  /** Whether a component wired to this input of the CPU asks. A stand-in for the system bus need not have it. */
+  checkInterruptLine?(line: InterruptLine): boolean;
   /** Check for NMI requests */
   checkNmi(): boolean;
 }

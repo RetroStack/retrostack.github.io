@@ -36,7 +36,7 @@ Six CPU architectures are fully supported, each with its own assembler, disassem
 |-----|-------------|
 | **Zilog Z80** | The most popular 8-bit CPU, used in the TRS-80, ZX Spectrum, MSX, and many others. Extends the 8080 with index registers (IX/IY), block instructions, and bit manipulation. Supports multiple syntax variants including Zilog, EDTASM, TDL, SJASM, and TASM. |
 | **Intel 8080** | The predecessor to the Z80, used in the Altair 8800 and IMSAI 8080. Uses Intel-standard mnemonics with H-suffix hexadecimal notation. |
-| **Intel 8085** | An enhanced 8080 with on-chip clock generation and serial I/O (RIM/SIM instructions). Used in the SDK-85 and various single-board computers. |
+| **Intel 8085** | An enhanced 8080 with on-chip clock generation and serial I/O (RIM/SIM instructions). Used in the SDK-85 and various single-board computers. Its four extra interrupt inputs are read from the chips a machine wires to them: a component's config names `rst55`, `rst65`, `rst75` or `trap`, and the CPU takes RST 5.5 and 6.5 as levels, RST 7.5 as a remembered rising edge and TRAP as an edge no mask holds off. |
 | **MOS 6502** | The CPU behind the Apple I, Commodore 64, and NES. A minimalist design with a single accumulator, two index registers, and 256-byte zero page for fast access. Supports Standard, CA65 (cc65), DASM, and Merlin syntax variants. |
 | **MOS 6510** | The Commodore 64 variant of the 6502, adding a built-in I/O port at addresses $00-$01 for memory bank switching between RAM, ROM, and I/O. Uses the same instruction set and syntax as the 6502. |
 | **Motorola 6800** | A dual-accumulator CPU (ACCA/ACCB) used in the SWTPC 6800 and Heathkit trainers. Supports Motorola and Motorola AS syntax variants. |
@@ -68,7 +68,7 @@ Fifteen complete machine configurations are provided, each defining the CPU, mem
 
 | Machine | Description |
 |---------|-------------|
-| **Intel SDK-85** | Intel's official 8085 System Design Kit. A single-board trainer computer with six-digit seven-segment LED display and hex keypad for entering and running machine code programs. |
+| **Intel SDK-85** | Intel's official 8085 System Design Kit. A single-board trainer computer with six-digit seven-segment LED display and hex keypad for entering and running machine code programs. A key raises RST 5.5 (the 8279's interrupt request), and the 8155's timer raises TRAP as its count ends, as on the board. |
 | **SBC-85** | A generic 8085 single-board computer with a serial terminal interface, used for learning 8085 assembly with a more modern terminal-style interaction. |
 | **Microprofessor MPF-1** | A popular Z80-based educational trainer with six-digit seven-segment display, membrane keypad and a speaker, widely used in electronics education. The speaker is heard: it follows bit 7 of the 8255's port C, which is how the monitor makes its beeps, and a program makes a tone by toggling that bit. |
 | **Heathkit ET-3400** | A Heathkit educational trainer for learning microprocessor fundamentals, featuring a six-digit seven-segment display and hex keypad. |

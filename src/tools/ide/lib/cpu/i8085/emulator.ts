@@ -40,6 +40,26 @@ export class I8085 extends I8080 {
   trapPending: boolean = false;
   /** Previous TRAP pin state for edge detection */
   private trapPrevState: boolean = false;
+  /** Previous RST 7.5 pin state, as `setRst75` was last called: the request is its rising edge. */
+  private pin75: boolean = false;
+
+  /**
+   * The four lines as the chips wired to them hold them, read from the bus
+   * between instructions. Beside what the setters were given, not in place
+   * of it: a line is up if either says so.
+   */
+  private wired55: boolean = false;
+  private wired65: boolean = false;
+  private wired75: boolean = false;
+  private wiredTrap: boolean = false;
+
+  /**
+   * TRAP turns interrupts off, and its routine has to know whether to turn
+   * them on again: the first RIM after a TRAP gives the enable as it was
+   * before, and those after it as it is. Whether one is owed, and what it says.
+   */
+  private rimOwesTrapEnable: boolean = false;
+  private enableBeforeTrap: boolean = false;
 
   /** Serial Input Data (SID pin) */
   sid: boolean = false;
@@ -62,6 +82,8 @@ export class I8085 extends I8080 {
     this.trapPrevState = false;
     this.sid = false;
     this.sod = false;
+    this.rimOwesTrapEnable = false;
+    this.enableBeforeTrap = false;
   }
 
   override setState(state: Record<string, unknown>): void {
@@ -75,6 +97,8 @@ export class I8085 extends I8080 {
     this.pending65 = stateFlag(state, "pending65", this.pending65);
     this.latch75 = stateFlag(state, "latch75", this.latch75);
     this.trapPending = stateFlag(state, "trapPending", this.trapPending);
+    this.rimOwesTrapEnable = stateFlag(state, "rimOwesTrapEnable", this.rimOwesTrapEnable);
+    this.enableBeforeTrap = stateFlag(state, "enableBeforeTrap", this.enableBeforeTrap);
     this.sid = stateFlag(state, "sid", this.sid);
     this.sod = stateFlag(state, "sod", this.sod);
   }
@@ -99,6 +123,8 @@ export class I8085 extends I8080 {
       pending65: this.pending65,
       latch75: this.latch75,
       trapPending: this.trapPending,
+      rimOwesTrapEnable: this.rimOwesTrapEnable,
+      enableBeforeTrap: this.enableBeforeTrap,
       sid: this.sid,
       sod: this.sod,
     };
@@ -116,11 +142,10 @@ export class I8085 extends I8080 {
     this.pending65 = active;
   }
 
-  /** Rising edge on RST 7.5 sets the latch */
+  /** Rising edge on RST 7.5 sets the latch. A line held up is one request: every call with it up used to be another. */
   setRst75(active: boolean): void {
-    if (active) {
-      this.latch75 = true;
-    }
+    if (active && !this.pin75) this.latch75 = true;
+    this.pin75 = active;
   }
 
   /** Assert TRAP (non-maskable) */
@@ -144,11 +169,12 @@ export class I8085 extends I8080 {
     // Bit 6: I7.5 pending (latched)
     if (this.latch75) result |= 0x40;
     // Bit 5: I6.5 pending
-    if (this.pending65) result |= 0x20;
+    if (this.pending65 || this.wired65) result |= 0x20;
     // Bit 4: I5.5 pending
-    if (this.pending55) result |= 0x10;
-    // Bit 3: IE (interrupt enable)
-    if (this.interruptEnabled) result |= 0x08;
+    if (this.pending55 || this.wired55) result |= 0x10;
+    // Bit 3: IE (interrupt enable): as it was before a TRAP, for the first RIM after one
+    if (this.rimOwesTrapEnable ? this.enableBeforeTrap : this.interruptEnabled) result |= 0x08;
+    this.rimOwesTrapEnable = false;
     // Bit 2: M7.5 mask (1 = masked)
     if (this.mask75) result |= 0x04;
     // Bit 1: M6.5 mask
@@ -198,11 +224,38 @@ export class I8085 extends I8080 {
 
   // --- Override interrupt handling for 8085 interrupt system ---
 
+  /**
+   * Read the four lines from the bus, as the chips wired to them hold them.
+   * RST 5.5 and 6.5 are levels. RST 7.5 is remembered on its rising edge,
+   * masked or not; TRAP counts on its rising edge, and so does the bus's NMI,
+   * which on an 8085 is TRAP. No chip could reach any of them: only the
+   * setters raised them, and nothing called those.
+   */
+  private readLines(): void {
+    const bus = this.bus;
+    if (bus.checkInterruptLine) {
+      this.wired55 = bus.checkInterruptLine("rst55");
+      this.wired65 = bus.checkInterruptLine("rst65");
+      const rst75 = bus.checkInterruptLine("rst75");
+      if (rst75 && !this.wired75) this.latch75 = true;
+      this.wired75 = rst75;
+      const trap = bus.checkInterruptLine("trap");
+      if (trap && !this.wiredTrap) this.trapPending = true;
+      this.wiredTrap = trap;
+    }
+    if (bus.checkNmi()) this.trapPending = true;
+  }
+
   override handleInterrupts(): number {
+    this.readLines();
+
     // TRAP is highest priority and non-maskable
     if (this.trapPending) {
       this.trapPending = false;
       this.halted = false;
+      // The enable as it was, for the routine's first RIM.
+      this.enableBeforeTrap = this.interruptEnabled;
+      this.rimOwesTrapEnable = true;
       // TRAP disables interrupts (like DI)
       this.interruptEnabled = false;
       this.eiPending = false;
@@ -227,7 +280,7 @@ export class I8085 extends I8080 {
     }
 
     // RST 6.5: level-triggered
-    if (this.pending65 && !this.mask65) {
+    if ((this.pending65 || this.wired65) && !this.mask65) {
       this.interruptEnabled = false;
       this.eiPending = false;
       this.halted = false;
@@ -237,7 +290,7 @@ export class I8085 extends I8080 {
     }
 
     // RST 5.5: level-triggered
-    if (this.pending55 && !this.mask55) {
+    if ((this.pending55 || this.wired55) && !this.mask55) {
       this.interruptEnabled = false;
       this.eiPending = false;
       this.halted = false;

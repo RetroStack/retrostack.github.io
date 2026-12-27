@@ -18,7 +18,7 @@ import { I8085OpcodeTable } from "@/tools/ide/lib/cpu/i8085/assembler";
 import { cpuDefinition } from "@/tools/ide/lib/cpu/i8085";
 import type { Bus } from "@/tools/ide/lib/types/emulator";
 
-type TestBus = Bus & { memory: Uint8Array; setInterrupt(): void };
+type TestBus = Bus & { memory: Uint8Array; setInterrupt(): void; lines: Record<string, boolean>; pulseNmi(): void };
 
 /**
  * A memory-only bus. Deliberately a local copy rather than a shared helper:
@@ -28,8 +28,16 @@ function createTestBus(): TestBus {
   const memory = new Uint8Array(65536);
   const io = new Uint8Array(256);
   let intPending = false;
+  let nmiEdge = false;
+  const lines: Record<string, boolean> = {};
   return {
     memory,
+    // The CPU's named inputs, as the chips wired to them hold them, and an edge on the bus's NMI.
+    lines,
+    checkInterruptLine: (line: string) => lines[line] === true,
+    pulseNmi: () => {
+      nmiEdge = true;
+    },
     readByte: (addr: number) => memory[addr & 0xffff],
     writeByte: (addr: number, val: number) => {
       memory[addr & 0xffff] = val & 0xff;
@@ -48,7 +56,11 @@ function createTestBus(): TestBus {
       intPending = false;
       return pending;
     },
-    checkNmi: () => false,
+    checkNmi: () => {
+      const edge = nmiEdge;
+      nmiEdge = false;
+      return edge;
+    },
     setInterrupt: () => {
       intPending = true;
     },
@@ -578,5 +590,175 @@ describe("how long an instruction takes", () => {
     }
 
     expect(actual).toEqual(expected);
+  });
+});
+
+/*
+ * The four lines could be raised only by calling the CPU's own setters, which
+ * nothing but this suite did: no chip on a board could reach them. A chip now
+ * names the line it is wired to, and the CPU reads the lines from the bus
+ * between instructions.
+ *
+ * How each line behaves is Intel's: RST 5.5 and 6.5 are levels, RST 7.5 a
+ * rising edge that is remembered (set even while masked or disabled), and TRAP
+ * an edge that must fall before it counts again.
+ */
+describe("the lines as a chip on the bus drives them", () => {
+  it("takes RST 5.5 while the chip holds it, and not once it lets go", () => {
+    enableInterrupts();
+    cpu.mask55 = false;
+    bus.lines.rst55 = true;
+
+    expect(cpu.handleInterrupts()).toBe(12);
+    expect(cpu.regs.pc).toBe(0x002c);
+
+    // A level: still asked for when interrupts are on again.
+    reenableInterrupts();
+    expect(cpu.handleInterrupts()).toBe(12);
+
+    bus.lines.rst55 = false;
+    reenableInterrupts();
+    expect(cpu.handleInterrupts()).toBe(0);
+  });
+
+  it("takes RST 6.5 the same way, at its own vector", () => {
+    enableInterrupts();
+    cpu.mask65 = false;
+    bus.lines.rst65 = true;
+
+    cpu.handleInterrupts();
+
+    expect(cpu.regs.pc).toBe(0x0034);
+  });
+
+  it("leaves a masked line alone, and shows it as pending to RIM", () => {
+    enableInterrupts();
+    bus.lines.rst55 = true;
+
+    expect(cpu.handleInterrupts()).toBe(0);
+    run([0x20]);
+    // Bit 4: RST 5.5 is asking. Bit 3: interrupts are on. Bits 2 to 0: all three masked.
+    expect(cpu.regs.a).toBe(0x1f);
+  });
+
+  it("remembers a rising edge on RST 7.5 once, however long the line stays up", () => {
+    bus.lines.rst75 = true;
+    // Masked and disabled, as after reset: the request is remembered all the same.
+    cpu.handleInterrupts();
+    expect(cpu.latch75).toBe(true);
+
+    // Served: the latch is cleared, and the line still being high is no new edge.
+    enableInterrupts();
+    cpu.mask75 = false;
+    expect(cpu.handleInterrupts()).toBe(12);
+    expect(cpu.regs.pc).toBe(0x003c);
+    reenableInterrupts();
+    expect(cpu.handleInterrupts()).toBe(0);
+    expect(cpu.latch75).toBe(false);
+
+    // Down and up again is one.
+    bus.lines.rst75 = false;
+    cpu.handleInterrupts();
+    bus.lines.rst75 = true;
+    expect(cpu.handleInterrupts()).toBe(12);
+  });
+
+  it("takes TRAP on an edge, masked or not, and not again while the line stays up", () => {
+    bus.lines.trap = true;
+
+    expect(cpu.handleInterrupts()).toBe(12);
+    expect(cpu.regs.pc).toBe(0x0024);
+    expect(cpu.handleInterrupts()).toBe(0);
+
+    bus.lines.trap = false;
+    cpu.handleInterrupts();
+    bus.lines.trap = true;
+    expect(cpu.handleInterrupts()).toBe(12);
+  });
+
+  it("takes an edge on the bus's NMI as TRAP, which is the 8085's", () => {
+    bus.pulseNmi();
+
+    expect(cpu.handleInterrupts()).toBe(12);
+    expect(cpu.regs.pc).toBe(0x0024);
+    expect(cpu.handleInterrupts()).toBe(0);
+  });
+
+  it("still takes INTR from a chip that names no line", () => {
+    enableInterrupts();
+    bus.setInterrupt();
+
+    expect(cpu.handleInterrupts()).toBe(11);
+    expect(cpu.regs.pc).toBe(0x38);
+  });
+
+  it("runs as before on a bus that knows no named lines", () => {
+    const plain = createTestBus();
+    delete (plain as Partial<TestBus>).checkInterruptLine;
+    const other = new I8085("cpu", plain);
+    other.reset();
+
+    expect(other.handleInterrupts()).toBe(0);
+    other.setRst55(true);
+    other.mask55 = false;
+    other.setState({ inte: true });
+    expect(other.handleInterrupts()).toBe(12);
+  });
+});
+
+describe("the setters, called by hand", () => {
+  it("remember RST 7.5 on its rising edge only: holding it up is not a second request", () => {
+    cpu.setRst75(true);
+    run([0x3e, 0x10, 0x30]); // MVI A,10H ; SIM: reset the request
+    expect(cpu.latch75).toBe(false);
+
+    cpu.setRst75(true); // still up
+    expect(cpu.latch75).toBe(false);
+
+    cpu.setRst75(false);
+    cpu.setRst75(true);
+    expect(cpu.latch75).toBe(true);
+  });
+});
+
+describe("RIM after a TRAP", () => {
+  // TRAP turns interrupts off, and the routine it enters has to know whether to turn them on again.
+  it("says once whether interrupts were on before the TRAP, and after that whether they are on now", () => {
+    enableInterrupts();
+    cpu.setTrap(true);
+    cpu.handleInterrupts();
+
+    // The routine at 0024H: RIM, RIM.
+    bus.memory[0x0024] = 0x20;
+    bus.memory[0x0025] = 0x20;
+    cpu.step();
+    expect(cpu.regs.a & 0x08).toBe(0x08);
+    cpu.step();
+    expect(cpu.regs.a & 0x08).toBe(0x00);
+  });
+
+  it("says they were off where they were", () => {
+    cpu.setTrap(true);
+    cpu.handleInterrupts();
+    bus.memory[0x0024] = 0x20;
+
+    cpu.step();
+
+    expect(cpu.regs.a & 0x08).toBe(0x00);
+  });
+
+  it("keeps what it has to say across a saved state", () => {
+    enableInterrupts();
+    cpu.setTrap(true);
+    cpu.handleInterrupts();
+    const saved = cpu.getState();
+    const restored = new I8085("cpu", bus);
+    restored.reset();
+    restored.setState(saved);
+    bus.memory[0x0024] = 0x20;
+
+    restored.step();
+
+    expect(restored.regs.a & 0x08).toBe(0x08);
   });
 });
