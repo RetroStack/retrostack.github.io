@@ -5018,6 +5018,5 @@ Landed early, as the part needed before Phase 2:
 - The Logic Simulator's Breakpoint device pauses a run in Debug
   mode when its condition becomes true, and a notice names it. It
   was described as a breakpoint and only drove an output. Its
-  trigger mode is a list of the two modes, and
-  `logic_control_runtime` and `logic_get_state` say which
-  breakpoints a run stopped at.
+  trigger mode is a list of the two modes, and `logic_get_state`
+  says which breakpoints a run stopped at.

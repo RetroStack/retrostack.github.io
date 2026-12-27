@@ -967,8 +967,16 @@ runAgentContracts({
               notice: { kind: "warning", title: "Paused at breakpoint D1" },
             }),
           );
+          /*
+           * Only logic_get_state names them. A device id is whatever an
+           * opened file called the device, and this tool's result is marked
+           * as carrying no text the site did not write.
+           */
+          expect(await callOk(ctx, "logic_control_runtime", { op: "pause" })).toEqual({ mode: "debug", tick: expect.any(Number), queue: expect.any(Number), running: false, intervalMs: 5 });
+          expect(await callOk(ctx, "logic_get_state")).toMatchObject({ runtime: { stoppedAt: ["D1"] } });
           // A step on from it: the circuit is no longer where the breakpoint stopped it.
-          expect((await callOk<{ stoppedAt?: string[] }>(ctx, "logic_control_runtime", { op: "step" })).stoppedAt).toBeUndefined();
+          await callOk(ctx, "logic_control_runtime", { op: "step" });
+          expect((await callOk<{ runtime: { stoppedAt?: string[] } }>(ctx, "logic_get_state")).runtime.stoppedAt).toBeUndefined();
         },
       },
       {

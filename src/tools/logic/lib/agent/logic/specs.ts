@@ -64,7 +64,8 @@ export const logicGetState = defineAgentTool({
   name: "logic_get_state",
   title: "Read the simulator's state",
   description:
-    "Read the simulator's state: mode, counts, selection, clock, queue, undo, unsaved work, any notice. Start here; logic_get_schematic lists what is on the sheet.",
+    "Read the simulator's state: mode, counts, selection, clock, queue, undo, unsaved work, any notice. Start here; logic_get_schematic lists what is on the sheet. " +
+    "runtime.stoppedAt names the breakpoints a run in debug mode stopped at.",
   inputSchema: s.object({}),
   effect: "read",
   untrustedOutput: true,
@@ -337,7 +338,7 @@ export const logicControlRuntime = defineAgentTool({
   title: "Play, pause or step",
   description:
     "Play, pause, reset or step the simulation, or set its clock, as the Runtime panel does. Step records the sniffers after each step. " +
-    "In debug mode a run stops by itself when a Breakpoint device's condition becomes true: running is then false and stoppedAt names the breakpoints, here and in logic_get_state.",
+    "In debug mode a run stops by itself when a Breakpoint device's condition becomes true: running is then false.",
   inputSchema: s.object(
     {
       op: s.enumOf(["play", "pause", "reset", "step", "set_clock"]),
