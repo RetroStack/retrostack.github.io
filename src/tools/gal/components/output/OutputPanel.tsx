@@ -33,6 +33,22 @@ interface OutputPanelProps {
   /** Whether the JEDEC file carries its security fuse, for a page that holds it; otherwise the panel keeps its own, off. */
   securityFuse?: boolean;
   onSecurityFuseChange?: (on: boolean) => void;
+  /**
+   * A .jed file opened to look at: `result` is then the design read from its
+   * fuses. The panel says whose output this is and gives the way back, and
+   * the file is shown as it is, so the security fuse's switch is not offered.
+   */
+  openedFile?: OpenedFile;
+}
+
+export interface OpenedFile {
+  /** The file's name, as it was given. */
+  name: string;
+  /** What is to be said of the file besides, if anything. */
+  note: string | null;
+  /** Whether the file sets the security fuse. */
+  securityFuse: boolean;
+  onClose: () => void;
 }
 
 const TABS = GAL_OUTPUT_TAB_IDS.map((id) => ({ id, label: GAL_OUTPUT_TAB_LABELS[id] }));
@@ -45,6 +61,7 @@ export function OutputPanel({
   internalsZoomRef,
   securityFuse: controlledFuse,
   onSecurityFuseChange,
+  openedFile,
 }: OutputPanelProps) {
   const [ownFuse, setOwnFuse] = useState(false);
   const securityFuse = controlledFuse ?? ownFuse;
@@ -138,15 +155,16 @@ export function OutputPanel({
     switch (activeTab) {
       case 'jedec': {
         // The file as it would leave the page: the compile's own, or that with its security fuse set.
-        const file = jedecOutput(result, securityFuse);
+        // A file that was opened is shown as it is, its fuse as the file has it.
+        const file = openedFile ? { text: result.jedecText, fuseChecksum: result.fuseChecksum, fileChecksum: result.fileChecksum } : jedecOutput(result, securityFuse);
         return (
           <JedecViewer
             jedecText={file.text}
             fuseChecksum={file.fuseChecksum}
             fileChecksum={file.fileChecksum}
             galType={result.galType}
-            securityFuse={securityFuse}
-            onSecurityFuseChange={setSecurityFuse}
+            securityFuse={openedFile ? openedFile.securityFuse : securityFuse}
+            onSecurityFuseChange={openedFile ? undefined : setSecurityFuse}
           />
         );
       }
@@ -205,6 +223,32 @@ export function OutputPanel({
   return (
     <div className="h-full flex flex-col bg-retro-navy/50">
       {/*
+        Whose output this is, while it is not the source's. The tabs below look
+        the same for a file as for a compile, so it is said above them, with the
+        way back beside it.
+      */}
+      {openedFile && (
+        <div
+          data-gal-opened-file
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-1.5 text-xs border-b border-retro-cyan/40 bg-retro-cyan/10 text-text-secondary"
+        >
+          <p className="min-w-0">
+            Showing <span className="font-mono break-all text-text-primary">{openedFile.name}</span>, read back from its fuses. Pins are named by their
+            numbers, and the source is as it was.
+            {openedFile.note && <span className="block text-retro-amber-text">{openedFile.note}</span>}
+          </p>
+          <button
+            type="button"
+            onClick={openedFile.onClose}
+            className="shrink-0 px-3 py-1 rounded bg-retro-grid/30 hover:bg-retro-grid/50 text-text-primary transition-colors"
+          >
+            Back to the Source
+          </button>
+        </div>
+      )}
+
+      {/*
         Tab bar. `overflow-x-auto` plus `shrink-0` on each tab is what makes the
         later tabs reachable: the strip is 435px of content inside a 195px pane on
         a phone, and with neither of those it simply clipped - Pin Table, Chip
@@ -243,7 +287,12 @@ export function OutputPanel({
           right now rather than about the last result.
         */}
         <div className="ml-auto shrink-0 whitespace-nowrap px-4 py-2 text-sm text-text-muted flex items-center gap-2">
-          {isCompiling ? (
+          {openedFile ? (
+            <>
+              <span className="w-2 h-2 bg-retro-cyan rounded-full" />
+              <span>From a file</span>
+            </>
+          ) : isCompiling ? (
             <>
               <span className="w-2 h-2 bg-status-warn rounded-full animate-pulse" />
               <span>Compiling...</span>

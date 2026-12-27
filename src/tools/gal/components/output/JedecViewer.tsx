@@ -24,7 +24,8 @@ interface JedecViewerProps {
   galType: string;
   /** Whether the text is the file with its security fuse set. */
   securityFuse: boolean;
-  onSecurityFuseChange: (on: boolean) => void;
+  /** Left out for a file that is shown as it is: there is then no switch. */
+  onSecurityFuseChange?: (on: boolean) => void;
 }
 
 export function JedecViewer({
@@ -62,13 +63,15 @@ export function JedecViewer({
           <span>File Checksum: {fileChecksum.toString(16).toUpperCase().padStart(4, '0')}</span>
         </div>
         <div className="flex items-center gap-2">
-          <span
-            className="flex items-center gap-2 text-sm text-text-muted"
-            title="Write the file with the security fuse set (*G1): a part programmed from it cannot be read back"
-          >
-            Security fuse
-            <ToggleSwitch checked={securityFuse} onChange={onSecurityFuseChange} aria-label="Security fuse" />
-          </span>
+          {onSecurityFuseChange && (
+            <span
+              className="flex items-center gap-2 text-sm text-text-muted"
+              title="Write the file with the security fuse set (*G1): a part programmed from it cannot be read back"
+            >
+              Security fuse
+              <ToggleSwitch checked={securityFuse} onChange={onSecurityFuseChange} aria-label="Security fuse" />
+            </span>
+          )}
           <button
             onClick={handleCopy}
             aria-live="polite"

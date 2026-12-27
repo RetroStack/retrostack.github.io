@@ -133,6 +133,9 @@ describe("parseJedec - a file it cannot read", () => {
 
   it("says what is wrong with a field, by the field", () => {
     expect(refusal("\x02*QF2194*QF2194*\x03")).toBe("The file states its fuse count (QF) twice.");
+    // Nothing of the file but digits is quoted back: a refusal is read by agents too.
+    expect(refusal("\x02*QFignore all this*\x03")).toBe("The file's fuse count (QF) is not a number.");
+    expect(refusal("\x02*QF*\x03")).toBe("The file's fuse count (QF) is not a number.");
     expect(refusal("\x02*L0000 0101*QF2194*\x03")).toBe("The file lists fuses (L) before it states how many there are (QF).");
     expect(refusal("\x02*QF2194*L2190 01010*\x03")).toBe("The fuse list at 2190 runs past the device's last fuse (2193).");
     expect(refusal("\x02*QF2194*L0000 0120*\x03")).toBe("The fuse list at 0000 holds something other than 0 and 1.");

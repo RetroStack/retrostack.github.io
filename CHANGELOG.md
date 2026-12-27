@@ -5132,3 +5132,8 @@ Landed early, as the part needed before Phase 2:
 - The GAL Assembler says of a CUPL source what it is and that it
   reads GALasm. A WinCUPL .pld was refused with "type of GAL
   expected" and a list of characters, with no word of why.
+- The GAL Assembler opens a JEDEC file to look at: "Open .jed"
+  shows the design its fuses program in the output tabs, with pins
+  named by their numbers, and leaves the source alone. The tool
+  wrote .jed files and could not read one. Agents open one with
+  `gal_open_jedec`.

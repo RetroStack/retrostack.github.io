@@ -17,6 +17,7 @@ import { formatOLMCEquation, traceActivePaths } from "@/tools/gal/lib/chip-inter
 import { getInputColumns, getOLMCDisplayInfos } from "@/tools/gal/lib/chip-internals/layoutCalculator";
 import { getChipConfig } from "@/tools/gal/lib/compiler/constants";
 import type { CompilationResult, CompileResult } from "@/tools/gal/lib/compiler/types";
+import type { OpenedJedec } from "@/tools/gal/lib/openedJedec";
 
 export const GAL_OUTPUT_PARTS = ["summary", "jedec", "pins", "olmcs", "terms", "fuse"] as const;
 export type GalOutputPart = (typeof GAL_OUTPUT_PARTS)[number];
@@ -71,21 +72,30 @@ export interface DescribeOptions {
   fuse?: number;
   /** Whether the JEDEC tab shows the file with its security fuse set, for part "jedec". */
   securityFuse?: boolean;
+  /** The .jed file `result` was read from, where the tabs show one in place of the compile. */
+  opened?: Pick<OpenedJedec, "name" | "securityFuse" | "note">;
   offset?: number;
   limit?: number;
 }
 
 /** One part of the output, as JSON. */
 export function describeOutput(result: CompilationResult, part: GalOutputPart, options: DescribeOptions = {}): unknown {
-  if (part === "summary") return compileSummary(result);
+  const { opened } = options;
+  if (part === "summary") {
+    // Of a file: what it is a file of, besides what a compile's summary says.
+    return opened ? { ...compileSummary(result), file: opened.name, securityFuse: opened.securityFuse, note: opened.note } : compileSummary(result);
+  }
   const ok = compiled(result);
   switch (part) {
-    case "jedec":
-      // What the JEDEC tab shows: the compile's own file, or that with its security fuse set.
-      return { galType: ok.galType, securityFuse: options.securityFuse ?? false, ...pageText(jedecOutput(ok, options.securityFuse ?? false).text, options) } satisfies TextPage & {
+    case "jedec": {
+      // What the JEDEC tab shows: a file that was opened as it is, else the compile's own file, or that with its security fuse set.
+      const securityFuse = opened ? opened.securityFuse : (options.securityFuse ?? false);
+      const text = opened ? ok.jedecText : jedecOutput(ok, securityFuse).text;
+      return { galType: ok.galType, securityFuse, ...pageText(text, options) } satisfies TextPage & {
         galType: string;
         securityFuse: boolean;
       };
+    }
     case "pins": {
       // Where a pin enters the AND array, as its label says in the internals view.
       const inputs = new Map(getInputColumns(ok.galType, ok.mode, ok.pinInfo).map((input) => [input.pinNumber, input]));

@@ -4,6 +4,7 @@ import { compile } from "@/tools/gal/lib/compiler/compile";
 import { EXAMPLES } from "@/tools/gal/lib/examples";
 import type { CompileFailure, CompileResult } from "@/tools/gal/lib/compiler/types";
 import { jedecOutput } from "@/tools/gal/lib/jedecOutput";
+import { openJedec } from "@/tools/gal/lib/openedJedec";
 import { downloads } from "@/core/lib/__tests__/moduleMocks";
 
 jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
@@ -307,5 +308,93 @@ describe("OutputPanel - the security fuse", () => {
     expect(shown()).toBe(RESULT.jedecText);
     rerender(<OutputPanel result={RESULT} isCompiling={false} securityFuse onSecurityFuseChange={onSecurityFuseChange} />);
     expect(shown()).toBe(LOCKED.text);
+  });
+});
+
+/*
+ * A .jed file opened to look at. The tabs are the same for a file as for a
+ * compile, so the panel says whose output it shows, gives the way back, and
+ * shows the file as it is.
+ */
+describe("OutputPanel - a .jed file that was opened", () => {
+  const LOCKED = jedecOutput(RESULT, true).text;
+  const opened = (text: string, onClose = jest.fn()) => {
+    const file = openJedec("mine.jed", text);
+    render(
+      <OutputPanel
+        result={file.design}
+        isCompiling={false}
+        securityFuse={false}
+        openedFile={{ name: file.name, note: file.note, securityFuse: file.securityFuse, onClose }}
+      />,
+    );
+    return onClose;
+  };
+  const notice = () => document.querySelector("[data-gal-opened-file]") as HTMLElement;
+
+  it("says whose output it shows and that the source is as it was, in place of the compile's status", () => {
+    opened(RESULT.jedecText);
+
+    expect(notice()).toHaveTextContent("Showing mine.jed, read back from its fuses. Pins are named by their numbers, and the source is as it was.");
+    expect(notice()).toHaveAttribute("role", "status");
+    expect(screen.getByText("From a file")).toBeInTheDocument();
+    expect(screen.queryByText("Compiled")).toBeNull();
+  });
+
+  it("says nothing of a file while the output is a compile's", () => {
+    render(<OutputPanel result={RESULT} isCompiling={false} />);
+
+    expect(notice()).toBeNull();
+    expect(screen.getByText("Compiled")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Back to the Source" })).toBeNull();
+  });
+
+  it("gives the way back", () => {
+    const onClose = opened(RESULT.jedecText);
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to the Source" }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the file as it is, with no switch to write it another way, and says that its fuse is set where it is", () => {
+    opened(LOCKED);
+
+    expect(document.querySelector("pre")!.textContent).toBe(LOCKED);
+    expect(screen.queryByRole("switch", { name: "Security fuse" })).toBeNull();
+    expect(screen.getByText("The security fuse is set: a part programmed from this file cannot be read back.")).toBeInTheDocument();
+  });
+
+  it("does not let the page's own switch write a file that was opened another way", () => {
+    const file = openJedec("mine.jed", RESULT.jedecText);
+    render(<OutputPanel result={file.design} isCompiling={false} securityFuse openedFile={{ name: file.name, note: null, securityFuse: false, onClose: jest.fn() }} />);
+
+    expect(document.querySelector("pre")!.textContent).toBe(RESULT.jedecText);
+    expect(screen.queryByText(/cannot be read back/)).toBeNull();
+  });
+
+  it("downloads the file it shows, named after its device", async () => {
+    downloads.length = 0;
+    opened(LOCKED);
+
+    fireEvent.click(screen.getByRole("button", { name: "Download .jed" }));
+
+    expect(downloads.map(({ name }) => name)).toEqual(["gal16v8.jed"]);
+    expect(new TextDecoder().decode(await downloads[0]!.blob.arrayBuffer())).toBe(LOCKED);
+  });
+
+  it("says where the file's stated checksum does not fit its fuses", () => {
+    opened(RESULT.jedecText.replace(/\*C[0-9a-f]{4}/, "*C0000"));
+
+    expect(notice()).toHaveTextContent(/The file states the fuse checksum 0000, and its fuses sum to [0-9A-F]{4}: it was changed after it was written\./);
+  });
+
+  it("names the pins of a file by their numbers in the pin table", () => {
+    opened(RESULT.jedecText);
+
+    fireEvent.click(tab("Pin Table"));
+
+    // Pin 19 is the gates' first output; a fuse map holds no name for it.
+    expect(screen.getByText("P19")).toBeInTheDocument();
   });
 });

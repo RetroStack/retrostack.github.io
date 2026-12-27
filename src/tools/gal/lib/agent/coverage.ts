@@ -25,6 +25,8 @@ type GalFeature =
   | "copy-jedec"
   | "download-jedec"
   | "security-fuse"
+  | "open-jed"
+  | "close-jed"
   | "internals-zoom"
   | "hover-details"
   | "remember-source"
@@ -48,6 +50,8 @@ const FEATURES: AgentCoverageMap<GalFeature, GalToolName> = {
   "copy-jedec": { tool: "gal_export_jedec" },
   "download-jedec": { tool: "gal_export_jedec" },
   "security-fuse": { tool: "gal_export_jedec", op: "securityFuse" },
+  "open-jed": { tool: "gal_open_jedec" },
+  "close-jed": { tool: "gal_set_view", op: "jedecFile" },
   "internals-zoom": { tool: "gal_set_view" },
   "hover-details": { tool: "gal_get_output", op: "fuse; pins for an input's columns" },
   "remember-source": { excluded: "Automatic: every change to the source is saved for the next visit" },

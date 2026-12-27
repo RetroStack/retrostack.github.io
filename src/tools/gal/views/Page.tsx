@@ -24,6 +24,7 @@ import { createLocalStorageWrapper } from '@/core/lib/storage/interfaces';
 import { storageFailure } from '@/core/lib/storage/storageErrors';
 import { EXAMPLES, isOwnDesign } from '@/tools/gal/lib/examples';
 import { pldFileName } from '@/tools/gal/lib/files';
+import { assertJedecSize, openJedec, type OpenedJedec } from '@/tools/gal/lib/openedJedec';
 import { REPLACE_SOURCE } from '@/tools/gal/lib/agent/specs';
 import { ConfirmDialog } from '@/core/components/ConfirmDialog';
 import { triggerDownload } from '@/core/lib/download';
@@ -32,7 +33,7 @@ import type { InternalsZoomHandle } from '@/tools/gal/components/chip-internals/
 import { useGalAgentTools } from '@/tools/gal/views/useGalAgentTools';
 import { ToolLayout } from '@/layout/ToolLayout';
 import { EditorStatusBar } from '@/core/editor/sections/EditorStatusBar';
-import { FolderOpenIcon, SaveIcon } from '@/core/components/icons/FileIcons';
+import { FileWithLinesIcon, FolderOpenIcon, SaveIcon } from '@/core/components/icons/FileIcons';
 import type { ToolbarItem } from '@/core/components/ResponsiveToolbar';
 
 // Default to first example
@@ -67,9 +68,24 @@ function readStoredSecurityFuse(): boolean {
 }
 
 export function Page() {
-  const [source, setSource] = useState(readStoredSource);
+  const [source, setSourceState] = useState(readStoredSource);
   const { result, isCompiling, compile } = useCompiler(source, { debounceMs: 300 });
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const jedecInputRef = useRef<HTMLInputElement>(null);
+
+  /**
+   * A .jed file opened to look at. The output tabs show the design read from
+   * its fuses in place of the compile, until the file is closed or the source
+   * is written: an edit, an example, a .pld or an agent's call each go back to
+   * the output of the source, which is what they are about. The source itself
+   * is never touched by a file that is looked at.
+   */
+  const [openedJedec, setOpenedJedec] = useState<OpenedJedec | null>(null);
+  const closeJedec = useCallback(() => setOpenedJedec(null), []);
+  const setSource = useCallback((next: string) => {
+    setOpenedJedec(null);
+    setSourceState(next);
+  }, []);
   const [outputTab, setOutputTab] = useState<GalOutputTab>('jedec');
   const internalsZoom = useRef<InternalsZoomHandle | null>(null);
 
@@ -87,7 +103,7 @@ export function Page() {
     }
   }, []);
 
-  useGalAgentTools({ source, setSource, result, isCompiling, compile, outputTab, setOutputTab, internalsZoom, securityFuse });
+  useGalAgentTools({ source, setSource, result, isCompiling, compile, outputTab, setOutputTab, internalsZoom, securityFuse, openedJedec, showJedec: setOpenedJedec });
 
   /**
    * Persist on every change.
@@ -132,6 +148,26 @@ export function Page() {
       const reason = error instanceof Error && error.message ? `: ${error.message}` : '.';
       showError(`"${file.name}" could not be read, so the source is as it was${reason}`);
     }
+  }, [showError, setSource]);
+
+  /** Open a `.jed` file to look at. JEDEC files were written and could not be read. */
+  const handleOpenJedec = useCallback(() => {
+    jedecInputRef.current?.click();
+  }, []);
+
+  const handleJedecChange = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      // Refused by its size before any of it is read.
+      assertJedecSize(file.size);
+      setOpenedJedec(openJedec(file.name, await file.text()));
+    } catch (error) {
+      // The output stays what it was, and the file is told what is wrong with it.
+      const reason = error instanceof Error && error.message ? error.message : 'It could not be read.';
+      showError(`"${file.name}" was not opened. ${reason}`);
+    }
   }, [showError]);
 
   /**
@@ -160,14 +196,14 @@ export function Page() {
   const handleSelectExample = useCallback((code: string) => {
     if (code !== source && isOwnDesign(source)) setPendingExample(code);
     else setSource(code);
-  }, [source]);
+  }, [source, setSource]);
   const confirmExample = useCallback(() => {
     if (pendingExample === null) return;
     setSource(pendingExample);
     setPendingExample(null);
     const name = EXAMPLES.find((example) => example.code === pendingExample)?.name;
     showSuccess(name ? `Loaded "${name}"` : 'Example loaded');
-  }, [pendingExample, showSuccess]);
+  }, [pendingExample, showSuccess, setSource]);
 
   /**
    * Extract errors for editor markers.
@@ -181,7 +217,7 @@ export function Page() {
   /**
    * The header controls, as toolbar entries.
    *
-   * "Open .pld" and "Save .pld" are ordinary actions. Examples and the repository link render
+   * "Open .pld", "Save .pld" and "Open .jed" are ordinary actions. Examples and the repository link render
    * their own markup - a dropdown and an anchor - so they ride along as custom
    * items, which keeps them inside the toolbar's collapse behaviour instead of
    * pinning the row open on a phone.
@@ -203,6 +239,14 @@ export function Page() {
         icon: <SaveIcon className="w-4 h-4" />,
         onClick: handleSaveFile,
         priority: 3,
+      },
+      {
+        id: 'open-jed',
+        label: 'Open .jed',
+        tooltip: 'Open a JEDEC file to look at; the source is not changed',
+        icon: <FileWithLinesIcon className="w-4 h-4" />,
+        onClick: handleOpenJedec,
+        priority: 2,
       },
       {
         type: 'custom',
@@ -238,7 +282,7 @@ export function Page() {
         ),
       },
     ],
-    [handleOpenFile, handleSaveFile, handleSelectExample],
+    [handleOpenFile, handleSaveFile, handleOpenJedec, handleSelectExample],
   );
 
   return (
@@ -254,6 +298,13 @@ export function Page() {
         type="file"
         accept=".pld,.PLD,text/plain"
         onChange={handleFileChange}
+        className="hidden"
+      />
+      <input
+        ref={jedecInputRef}
+        type="file"
+        accept=".jed,.JED,.jedec,text/plain"
+        onChange={handleJedecChange}
         className="hidden"
       />
       <ConfirmDialog
@@ -303,13 +354,18 @@ export function Page() {
             </div>
             <div className="flex-1 min-h-0">
               <OutputPanel
-                result={result}
-                isCompiling={isCompiling}
+                result={openedJedec ? openedJedec.design : result}
+                isCompiling={openedJedec ? false : isCompiling}
                 activeTab={outputTab}
                 onTabChange={setOutputTab}
                 internalsZoomRef={internalsZoom}
                 securityFuse={securityFuse}
                 onSecurityFuseChange={setSecurityFuse}
+                openedFile={
+                  openedJedec
+                    ? { name: openedJedec.name, note: openedJedec.note, securityFuse: openedJedec.securityFuse, onClose: closeJedec }
+                    : undefined
+                }
               />
             </div>
           </div>

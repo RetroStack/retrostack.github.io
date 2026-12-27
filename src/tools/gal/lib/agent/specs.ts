@@ -1,9 +1,9 @@
 /**
  * The GAL Assembler's agent tools.
  *
- * Seven tools cover the page: read and write the source, open a .pld, load
- * an example, read any part of the compiler output, export the JEDEC file,
- * and change the view.
+ * Nine tools cover the page: read and write the source, open a .pld, load
+ * an example, read any part of the compiler output, export the source and
+ * the JEDEC file, open a .jed file to look at, and change the view.
  *
  * The source is the document, and the page keeps one copy of it: what the
  * editor holds, stored as it changes. A replacement goes on the editor's
@@ -86,7 +86,7 @@ export const galGetOutput = defineAgentTool({
   name: "gal_get_output",
   title: "Read the compiler output",
   description:
-    "Read the compiler output: a summary or errors, JEDEC text, pins, OLMC equations, terms or a fuse. Parts: summary (device and checksums, or each error with its line), jedec (paged; as the JEDEC tab shows it, with the security fuse where its switch is on), pins (each with its columns in the AND array, where it feeds it), olmcs (with traced equations), terms (active product terms, each with its role: output, or E, CLK, ARST or APRST for a control row), fuse (one fuse by index). Every part but the summary needs a source that compiles.",
+    "Read the compiler output: a summary or errors, JEDEC text, pins, OLMC equations, terms or a fuse. Parts: summary (device and checksums, or each error with its line), jedec (paged; as the JEDEC tab shows it, with the security fuse where its switch is on), pins (each with its columns in the AND array, where it feeds it), olmcs (with traced equations), terms (active product terms, each with its role: output, or E, CLK, ARST or APRST for a control row), fuse (one fuse by index). Every part but the summary needs a source that compiles. While a .jed file is open (gal_open_jedec), every part describes that file, and the summary names it.",
   inputSchema: s.object(
     {
       part: s.enumOf(GAL_OUTPUT_PARTS),
@@ -113,7 +113,8 @@ export const galExportJedec = defineAgentTool({
   title: "Export the JEDEC file",
   description:
     "Get the compiled JEDEC fuse map as text, named after its device. Pass download: true to also save it as a .jed file. " +
-    "securityFuse: true writes it with the security fuse set, which locks the programmed part; left out, the file is as the JEDEC tab's Security fuse switch is set. The result says which.",
+    "securityFuse: true writes it with the security fuse set, which locks the programmed part; left out, the file is as the JEDEC tab's Security fuse switch is set. The result says which. " +
+    "While a .jed file is open, that file is what the JEDEC tab shows and what this gives, as it is.",
   inputSchema: s.object({
     securityFuse: s.boolean({ description: "Set the security fuse (*G1) in this file: a part programmed from it cannot be read back. Default: as the JEDEC tab's switch is set" }),
     download: downloadArgument,
@@ -123,18 +124,31 @@ export const galExportJedec = defineAgentTool({
   untrustedOutput: true,
 });
 
+export const galOpenJedec = defineAgentTool({
+  name: "gal_open_jedec",
+  title: "Open a .jed file",
+  description:
+    "Open a JEDEC fuse map (.jed) to look at, as Open .jed does; the source is not changed. " +
+    "The output tabs, gal_get_output and gal_export_jedec then show the design its fuses program, with pins named P1, P2 and so on (a fuse map holds no names), " +
+    'until the source changes or gal_set_view closes it with jedecFile "close". Returns its device, mode and checksums, and a note where its stated checksum does not fit its fuses.',
+  inputSchema: s.object({ file: fileArgument("The .jed file: a fuse map for a GAL16V8, GAL20V8, GAL22V10 or GAL20RA10") }, { required: ["file"] }),
+  effect: "view",
+  untrustedOutput: true,
+});
+
 export const galSetView = defineAgentTool({
   name: "gal_set_view",
   title: "Change the view",
-  description: "Show an output tab (jedec, fuse, pin, chip or internals) and zoom the internals view.",
+  description: "Show an output tab, zoom the internals view, or close an opened .jed file. Tabs: jedec, fuse, pin, chip, internals. The result says whether the tabs show the source's output or a file's.",
   inputSchema: s.object({
     tab: s.enumOf(GAL_OUTPUT_TAB_IDS),
     zoom: s.enumOf(["in", "out", "reset", "fit"], { description: "Zoom the internals view; shows it first" }),
+    jedecFile: s.enumOf(["close"], { description: "close: go back from a .jed file opened with gal_open_jedec to the output of the source" }),
   }),
   effect: "view",
   untrustedOutput: false,
 });
 
-export const GAL_SPECS = [galGetSource, galSetSource, galOpenFile, galLoadExample, galGetOutput, galExportSource, galExportJedec, galSetView] as const;
+export const GAL_SPECS = [galGetSource, galSetSource, galOpenFile, galLoadExample, galGetOutput, galExportSource, galExportJedec, galOpenJedec, galSetView] as const;
 
 export const AGENT_SURFACES = { "/tools/gal": GAL_SPECS } satisfies AgentSurfaces;

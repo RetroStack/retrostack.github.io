@@ -43,6 +43,8 @@ import { downloads } from "@/core/lib/__tests__/moduleMocks";
 import { Page } from "@/tools/gal/views/Page";
 import { EXAMPLES } from "@/tools/gal/lib/examples";
 import { GAL_STORAGE_KEY_SECURITY_FUSE, GAL_STORAGE_KEY_SOURCE } from "@/tools/gal/lib/storage/keys";
+import { compile } from "@/tools/gal/lib/compiler/compile";
+import type { CompileResult } from "@/tools/gal/lib/compiler/types";
 
 const DEFAULT_CODE = EXAMPLES[0].code;
 
@@ -486,5 +488,131 @@ describe("Page - the security fuse", () => {
     await settle();
 
     expect(fuse()).toHaveAttribute("aria-checked", "false");
+  });
+});
+
+/*
+ * Open .jed. JEDEC files were written and could not be read. One is opened to
+ * look at: the output tabs show the design its fuses program, the source is
+ * not touched, and the output is the source's again as soon as the source
+ * changes or the user goes back.
+ */
+describe("Page - opening a .jed file", () => {
+  /** A design that is not the one the page opens with, so the two outputs can be told apart. */
+  const COUNTER = compile(EXAMPLES.find((example) => example.name === "4-Bit Counter")!.code) as CompileResult;
+  const jedecInput = () => document.querySelector('input[type="file"][accept*=".jed"]') as HTMLInputElement;
+  const notice = () => document.querySelector("[data-gal-opened-file]");
+  const shown = () => document.querySelector("pre")!.textContent;
+  const settle = async () => {
+    await act(async () => {
+      jest.advanceTimersByTime(400);
+    });
+  };
+  const choose = async (text: string, name = "counter.jed", size?: number) => {
+    const file = new File([text], name, { type: "text/plain" });
+    if (size !== undefined) Object.defineProperty(file, "size", { value: size });
+    await act(async () => {
+      fireEvent.change(jedecInput(), { target: { files: [file] } });
+    });
+  };
+  /** Chosen, and read: the file's text arrives a moment after the choice. */
+  const open = async (text: string, name?: string) => {
+    await choose(text, name);
+    await waitFor(() => expect(notice()).not.toBeNull());
+  };
+
+  it("offers the entry beside the others, with an input of its own that takes .jed files", async () => {
+    renderPage();
+
+    expect(screen.getByRole("button", { name: "Open .jed" })).toBeInTheDocument();
+    expect(jedecInput().accept).toContain(".jed");
+    // The .pld input is the first, as it was: it does not take fuse maps.
+    expect((document.querySelector('input[type="file"]') as HTMLInputElement).accept).not.toContain(".jed");
+  });
+
+  it("shows the file in the output tabs and leaves the source as it was", async () => {
+    renderPage();
+    await settle();
+    expect(shown()).not.toBe(COUNTER.jedecText);
+
+    await open(COUNTER.jedecText);
+
+    expect(notice()).toHaveTextContent("Showing counter.jed, read back from its fuses.");
+    expect(shown()).toBe(COUNTER.jedecText);
+    expect(source().value).toBe(DEFAULT_CODE);
+    expect(window.localStorage.getItem(GAL_STORAGE_KEY_SOURCE)).toBe(DEFAULT_CODE);
+    // Nothing was asked and nothing confirmed, so nothing is announced either.
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("goes back to the output of the source when the user says so", async () => {
+    renderPage();
+    await settle();
+    const compiled = shown();
+    await open(COUNTER.jedecText);
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to the Source" }));
+
+    expect(notice()).toBeNull();
+    expect(shown()).toBe(compiled);
+  });
+
+  it("goes back to the output of the source as soon as the source is another", async () => {
+    renderPage();
+    await settle();
+    await open(COUNTER.jedecText);
+
+    await type(`${DEFAULT_CODE}\n`);
+
+    expect(notice()).toBeNull();
+    expect(shown()).not.toBe(COUNTER.jedecText);
+  });
+
+  it("keeps the file's own security fuse and offers no switch for it, whatever the page's switch says", async () => {
+    window.localStorage.setItem(GAL_STORAGE_KEY_SECURITY_FUSE, "true");
+    renderPage();
+    await settle();
+
+    await open(COUNTER.jedecText);
+
+    expect(shown()).toContain("*G0");
+    expect(screen.queryByRole("switch", { name: "Security fuse" })).toBeNull();
+    // The page's own setting is as it was, for when the source's output is back.
+    fireEvent.click(screen.getByRole("button", { name: "Back to the Source" }));
+    expect(screen.getByRole("switch", { name: "Security fuse" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("says what is wrong with a file that is no fuse map, and shows what it showed", async () => {
+    renderPage();
+    await settle();
+    const compiled = shown();
+
+    await choose(DEFAULT_CODE, "gates.pld");
+
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent('"gates.pld" was not opened. The file states no fuse count (QF), so it is not a JEDEC fuse map.'),
+    );
+    expect(notice()).toBeNull();
+    expect(shown()).toBe(compiled);
+  });
+
+  it("refuses a file by its size before any of it is read", async () => {
+    renderPage();
+    await settle();
+    const text = jest.spyOn(File.prototype, "text");
+
+    await choose("x", "huge.jed", 50_000_000);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("\"huge.jed\" was not opened. The file is too large to be a GAL's JEDEC fuse map.");
+    expect(text).not.toHaveBeenCalled();
+  });
+
+  it("clears the input so the same file can be chosen twice in a row", async () => {
+    renderPage();
+    await settle();
+
+    await choose(COUNTER.jedecText);
+
+    expect(jedecInput().value).toBe("");
   });
 });

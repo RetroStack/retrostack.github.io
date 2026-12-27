@@ -50,6 +50,8 @@ export interface ParsedJedec {
 
 /** A GAL's fuse map is a few kilobytes. This is room for one with notes and test vectors, and no more. */
 export const MAX_JEDEC_CHARS = 1_000_000;
+/** What a file over that is refused with, by whoever sees its size first. */
+export const JEDEC_TOO_LARGE = "The file is too large to be a GAL's JEDEC fuse map.";
 
 const STX = '\x02';
 const ETX = '\x03';
@@ -69,7 +71,7 @@ function fieldsOf(text: string): string[] {
 
 /** Reads a JEDEC fuse map for one of the four GALs. Throws a JedecParseError that says what is wrong with the file. */
 export function parseJedec(text: string): ParsedJedec {
-  if (text.length > MAX_JEDEC_CHARS) throw new JedecParseError('The file is too large to be a GAL\'s JEDEC fuse map.');
+  if (text.length > MAX_JEDEC_CHARS) throw new JedecParseError(JEDEC_TOO_LARGE);
 
   // Said first, and of the file as a whole: a source or a letter opened as a fuse map has
   // asterisks too, and would otherwise be told of a checksum or a fuse list it never had.
@@ -89,8 +91,10 @@ export function parseJedec(text: string): ParsedJedec {
         if (value[0]?.toUpperCase() !== 'F') break;
         const count = value.slice(1).trim();
         if (fuses) throw new JedecParseError('The file states its fuse count (QF) twice.');
-        const device = /^\d{1,7}$/.test(count) ? GAL_TYPES.find((candidate) => getChipConfig(candidate).numFuses === Number(count)) : undefined;
-        if (!device) throw new JedecParseError(`The file is for a device with ${count.slice(0, 12) || 'no'} fuses. The GAL Assembler reads ${DEVICES}.`);
+        // A refusal is read by people and by agents: it quotes digits of the file, and nothing else of it.
+        if (!/^\d+$/.test(count)) throw new JedecParseError('The file\'s fuse count (QF) is not a number.');
+        const device = count.length <= 7 ? GAL_TYPES.find((candidate) => getChipConfig(candidate).numFuses === Number(count)) : undefined;
+        if (!device) throw new JedecParseError(`The file is for a device with ${count.slice(0, 12)} fuses. The GAL Assembler reads ${DEVICES}.`);
         galType = device;
         // Not set yet: a fuse no list names takes the default, which may stand after the lists.
         fuses = new Array<number>(getChipConfig(device).numFuses).fill(-1);
