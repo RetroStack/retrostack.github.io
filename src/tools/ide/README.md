@@ -96,7 +96,7 @@ The IDE provides a professional code editing experience powered by Monaco Editor
 - **Syntax highlighting** — CPU-specific keyword coloring for all supported assembly languages and BASIC dialects. Mnemonics, registers, directives, labels, numbers, and comments are each distinctly colored for readability.
 - **Inline error markers** — Assembly errors and warnings appear as underlined squiggles directly in the editor with messages in the gutter, so you can see exactly which line and column has a problem.
 - **Breakpoint gutter** — Click in the editor gutter to set and remove breakpoints. Active breakpoints appear as red dots, letting you control where the debugger pauses execution.
-- **Instruction documentation** — Hover over any mnemonic or register to see a tooltip with the instruction's description, affected flags, cycle count, and byte size. Available for all supported CPUs.
+- **Instruction documentation** — Hover over any mnemonic or register to see a tooltip with the instruction's description, affected flags, cycle count, and byte size. Available for all supported CPUs; a test holds the 6800, the 8080 and the 8085 to a doc for every instruction they have.
 - **BASIC mode** — Toggle between assembly and BASIC editing modes. BASIC mode provides its own syntax highlighting, keyword completion, and documentation tooltips for the active BASIC dialect.
 - **Font size control** — Adjustable editor font size (10-20 pt) to suit your display and preference.
 - **Auto-assemble** — Optionally reassemble your code automatically each time you stop typing, giving instant feedback as you write.

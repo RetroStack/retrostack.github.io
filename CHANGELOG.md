@@ -5226,3 +5226,9 @@ Landed early, as the part needed before Phase 2:
   the Terminal panel comes in at the machine's serial port, where
   every key used to be dropped. Agents type there with
   `ide_type_keys` and `to: "terminal"`.
+- The IDE documents every instruction of the 6800, the 8080 and the
+  8085 in hover, completion and the Instructions panel. The 6800
+  had 47 of its 107 mnemonics, the 8080 lacked sixteen conditional
+  calls and returns and four jumps, and the 8085 had nothing on
+  RIM and SIM. ABA, SBA, CBA, INS and DES are colored as
+  instructions in 6800 source.
