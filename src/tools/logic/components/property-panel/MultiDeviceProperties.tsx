@@ -6,7 +6,7 @@
 
 import { memo } from "react";
 import { pinsOnEveryDevice } from "@/tools/logic/lib/common-pins";
-import type { DeviceId, PinConfigInfo, PinConfigOptionType, RegisteredDevice, WireId, WireSegment } from "@/tools/logic/lib/types";
+import type { Decoration, DecorationId, DeviceId, Junction, JunctionId, PinConfigInfo, PinConfigOptionType, RegisteredDevice, WireId, WireSegment } from "@/tools/logic/lib/types";
 import { formatDeviceIdentifier, oneOrMixed } from "@/tools/logic/lib/utils";
 import { PropertySection } from "@/tools/logic/components/property-panel/PropertySection";
 import { PropertyRow } from "@/tools/logic/components/property-panel/PropertyRow";
@@ -22,6 +22,11 @@ export interface MultiDevicePropertiesProps {
   wireIds?: WireId[];
   /** The sheet's wires, to say where each selected one runs */
   wires?: ReadonlyMap<WireId, WireSegment>;
+  /** The junctions and decorations selected with the devices, if any, and the sheet's own to describe them from */
+  junctionIds?: JunctionId[];
+  junctions?: ReadonlyMap<JunctionId, Junction>;
+  decorationIds?: DecorationId[];
+  decorations?: ReadonlyMap<DecorationId, Decoration>;
   mode: string;
   runtime: UseLogicRuntimeReturn;
 }
@@ -136,6 +141,10 @@ function MultiDevicePropertiesComponent({
   deviceIds,
   wireIds = [],
   wires,
+  junctionIds = [],
+  junctions,
+  decorationIds = [],
+  decorations,
   mode,
   runtime,
 }: MultiDevicePropertiesProps) {
@@ -169,6 +178,8 @@ function MultiDevicePropertiesComponent({
       <PropertySection title="Selection Summary">
         <PropertyRow label="Selected" value={formatCount(deviceIds.length, "device")} />
         {wireIds.length > 0 && <PropertyRow label="Wires" value={String(wireIds.length)} />}
+        {junctionIds.length > 0 && <PropertyRow label="Junctions" value={String(junctionIds.length)} />}
+        {decorationIds.length > 0 && <PropertyRow label="Decorations" value={String(decorationIds.length)} />}
         <PropertyRow
           label="Type"
           value={oneOrMixed(types, "type")}
@@ -270,6 +281,40 @@ function MultiDevicePropertiesComponent({
                       ? `${wire.fromPin.deviceId}.${wire.fromPin.pinName} → ${wire.toPin.deviceId}.${wire.toPin.pinName}`
                       : "Incomplete"}
                   </span>
+                </div>
+              );
+            })}
+          </div>
+        </PropertySection>
+      )}
+
+      {junctionIds.length > 0 && (
+        <PropertySection title="Selected Junctions">
+          <div style={styles.list}>
+            {junctionIds.map((junctionId) => {
+              const junction = junctions?.get(junctionId);
+              if (!junction) return null;
+              return (
+                <div key={junctionId} style={styles.listItem}>
+                  <span style={styles.listItemName}>{junctionId}</span>
+                  <span style={styles.listItemDetail}>{`${Math.round(junction.position.x)}, ${Math.round(junction.position.y)}`}</span>
+                </div>
+              );
+            })}
+          </div>
+        </PropertySection>
+      )}
+
+      {decorationIds.length > 0 && (
+        <PropertySection title="Selected Decorations">
+          <div style={styles.list}>
+            {decorationIds.map((decorationId) => {
+              const decoration = decorations?.get(decorationId);
+              if (!decoration) return null;
+              return (
+                <div key={decorationId} style={styles.listItem}>
+                  <span style={styles.listItemName}>{decorationId}</span>
+                  <span style={styles.listItemDetail}>{decoration.type}</span>
                 </div>
               );
             })}

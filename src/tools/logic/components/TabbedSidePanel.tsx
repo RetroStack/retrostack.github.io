@@ -11,7 +11,7 @@
 
 import { memo, useState, useCallback, type ReactNode } from "react";
 import { useTabList } from "@/core/hooks/useTabList";
-import type { ComponentMode, DeviceId, CompositePin, PinConfigInfo, RegisteredDevice, WireId, WireSegment } from "@/tools/logic/lib/types";
+import type { ComponentMode, Decoration, DecorationId, DeviceId, CompositePin, Junction, JunctionId, PinConfigInfo, RegisteredDevice, WireId, WireSegment } from "@/tools/logic/lib/types";
 import { useSchematicMode, useSchematicRuntime, useSchematicDocument, useSchematicSelection, useSchematicFile } from "@/tools/logic/lib/SchematicContext";
 import { detachedWiresNotice } from "@/tools/logic/lib/notices";
 import { pinsOnEveryDevice } from "@/tools/logic/lib/common-pins";
@@ -19,6 +19,7 @@ import { ItemListPanel } from "@/tools/logic/components/ItemListPanel";
 import { RuntimeControlPanel } from "@/tools/logic/components/RuntimeControlPanel";
 import { TickLogPanel } from "@/tools/logic/components/TickLogPanel";
 import { DecorationProperties } from "@/tools/logic/components/property-panel/DecorationProperties";
+import { JunctionProperties } from "@/tools/logic/components/property-panel/JunctionProperties";
 import { formatDeviceId, formatDeviceIdentifier, oneOrMixed } from "@/tools/logic/lib/utils";
 import { ConfigRow } from "@/tools/logic/components/property-panel/ConfigRow";
 import { StringArrayConfigRow } from "@/tools/logic/components/property-panel/StringArrayConfigRow";
@@ -144,7 +145,7 @@ function TabbedSidePanelComponent({ floating = false }: { floating?: boolean }) 
 function PropertiesContent() {
   const { mode } = useSchematicMode();
   const { runtime } = useSchematicRuntime();
-  const { wires, positions, updateWirePoints, updateWire } = useSchematicDocument();
+  const { wires, positions, junctions, decorations, updateWirePoints, updateWire } = useSchematicDocument();
   const { showNotice } = useSchematicFile();
   const { selection, setHighlightedPin } = useSchematicSelection();
 
@@ -374,9 +375,13 @@ function PropertiesContent() {
       <MultiSelectionContent
         deviceIds={selection.deviceIds}
         wireIds={selection.wireIds}
+        junctionIds={selection.junctionIds ?? []}
+        decorationIds={selection.decorationIds ?? []}
         mode={mode}
         runtime={runtime}
         wires={wires}
+        junctions={junctions}
+        decorations={decorations}
       />
     );
   }
@@ -385,7 +390,12 @@ function PropertiesContent() {
     return <DecorationProperties decorationId={selection.decorationId} />;
   }
 
-  return <div style={styles.empty}>Unknown selection type</div>;
+  if (selection.type === "junction") {
+    return <JunctionProperties junctionId={selection.junctionId} />;
+  }
+
+  // Every kind of selection is drawn above: a new kind fails typecheck here.
+  return selection satisfies never;
 }
 
 /**
@@ -479,15 +489,23 @@ function PinConfigRow({
 function MultiSelectionContent({
   deviceIds,
   wireIds,
+  junctionIds,
+  decorationIds,
   mode,
   runtime,
   wires,
+  junctions,
+  decorations,
 }: {
   deviceIds: string[];
   wireIds: string[];
+  junctionIds: JunctionId[];
+  decorationIds: DecorationId[];
   mode: string;
   runtime: UseLogicRuntimeReturn;
   wires: Map<WireId, WireSegment>;
+  junctions: ReadonlyMap<JunctionId, Junction>;
+  decorations: ReadonlyMap<DecorationId, Decoration>;
 }) {
   // Get all devices
   const devices = deviceIds
@@ -518,6 +536,18 @@ function MultiSelectionContent({
           <div style={styles.row}>
             <span style={styles.label}>Wires</span>
             <span style={styles.value}>{wireIds.length}</span>
+          </div>
+        )}
+        {junctionIds.length > 0 && (
+          <div style={styles.row}>
+            <span style={styles.label}>Junctions</span>
+            <span style={styles.value}>{junctionIds.length}</span>
+          </div>
+        )}
+        {decorationIds.length > 0 && (
+          <div style={styles.row}>
+            <span style={styles.label}>Decorations</span>
+            <span style={styles.value}>{decorationIds.length}</span>
           </div>
         )}
         <div style={styles.row}>
@@ -619,6 +649,44 @@ function MultiSelectionContent({
                       ? `${wire.fromPin.deviceId}.${wire.fromPin.pinName} → ${wire.toPin.deviceId}.${wire.toPin.pinName}`
                       : "Incomplete"}
                   </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Selected junctions list */}
+      {junctionIds.length > 0 && (
+        <div style={styles.section}>
+          <div style={styles.sectionTitle}>Selected Junctions</div>
+          <div style={styles.deviceList}>
+            {junctionIds.map((junctionId) => {
+              const junction = junctions.get(junctionId);
+              if (!junction) return null;
+              return (
+                <div key={junctionId} style={styles.selectedDeviceItem}>
+                  <span style={styles.selectedDeviceId}>{junctionId}</span>
+                  <span style={styles.selectedDeviceType}>{`${Math.round(junction.position.x)}, ${Math.round(junction.position.y)}`}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Selected decorations list */}
+      {decorationIds.length > 0 && (
+        <div style={styles.section}>
+          <div style={styles.sectionTitle}>Selected Decorations</div>
+          <div style={styles.deviceList}>
+            {decorationIds.map((decorationId) => {
+              const decoration = decorations.get(decorationId);
+              if (!decoration) return null;
+              return (
+                <div key={decorationId} style={styles.selectedDeviceItem}>
+                  <span style={styles.selectedDeviceId}>{decorationId}</span>
+                  <span style={styles.selectedDeviceType}>{decoration.type}</span>
                 </div>
               );
             })}

@@ -5050,3 +5050,8 @@ Landed early, as the part needed before Phase 2:
   Open knew both and told nobody. The notice is of a new "info"
   kind, a polite status in place of an alert, which a run stopped
   at a breakpoint now uses too.
+- The Logic Simulator's Properties tab shows a selected junction:
+  its id, where it is, and the wires that meet at it with what is
+  at each one's other end. It answered "Unknown selection type".
+  A selection of several things counts and lists its junctions and
+  decorations beside its devices and wires.

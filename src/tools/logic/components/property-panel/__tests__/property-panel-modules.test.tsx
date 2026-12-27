@@ -18,8 +18,8 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { SchematicProvider, useSchematicDocument, useSchematicMode, useSchematicRuntime } from "@/tools/logic/lib/SchematicContext";
 import { DeviceProperties } from "@/tools/logic/components/property-panel/DeviceProperties";
-import { MultiDeviceProperties } from "@/tools/logic/components/property-panel/MultiDeviceProperties";
-import type { DeviceId, SchematicData, WireId, WireSegment } from "@/tools/logic/lib/types";
+import { MultiDeviceProperties, type MultiDevicePropertiesProps } from "@/tools/logic/components/property-panel/MultiDeviceProperties";
+import type { DeviceId, SchematicData, WireId, WireSegment, Decoration, Junction } from "@/tools/logic/lib/types";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
 
 /** An AND gate with nothing connected, a pull-up (whose one pin goes both ways) and a second AND gate. */
@@ -55,11 +55,11 @@ function OneDevice({ id }: { id: DeviceId }) {
   return <DeviceProperties deviceId={id} mode={mode} runtime={runtime} positions={positions} onPinClick={ignorePin} />;
 }
 
-function Several({ ids, wireIds, wires }: { ids: DeviceId[]; wireIds?: WireId[]; wires?: Map<WireId, WireSegment> }) {
+function Several({ ids, wireIds, wires, ...others }: { ids: DeviceId[]; wireIds?: WireId[]; wires?: Map<WireId, WireSegment> } & Pick<MultiDevicePropertiesProps, "junctionIds" | "junctions" | "decorationIds" | "decorations">) {
   const { mode } = useSchematicMode();
   const { runtime } = useSchematicRuntime();
   useKept(runtime);
-  return <MultiDeviceProperties deviceIds={ids} wireIds={wireIds} wires={wires} mode={mode} runtime={runtime} />;
+  return <MultiDeviceProperties deviceIds={ids} wireIds={wireIds} wires={wires} {...others} mode={mode} runtime={runtime} />;
 }
 
 const under = (data: SchematicData, panel: React.ReactElement) => render(<SchematicProvider schematicData={data}>{panel}</SchematicProvider>);
@@ -170,6 +170,28 @@ describe("several devices", () => {
     const list = section("Selected Wires");
     expect(list).toHaveTextContent(`${gate}.Y → ${other}.IN0`);
     expect(list).toHaveTextContent("Incomplete");
+  });
+
+  // A selection of several things may hold junctions and decorations as well, and neither was counted or listed.
+  it("counts and lists the junctions and decorations selected with them, and says nothing of either when there is none", () => {
+    const { data, gate, other } = sheet();
+    const junction: Junction = { id: "J0", position: { x: 120.4, y: 80 }, wireIds: ["W0" as WireId] };
+    const frame: Decoration = { id: "R0", type: "rectangle", style: { strokeColor: "#fff", strokeWidth: 2, opacity: 1 }, position: { x: 0, y: 0 }, width: 80, height: 40 };
+    const first = under(
+      data,
+      <Several ids={[gate, other]} junctionIds={["J0"]} junctions={new Map([["J0", junction]])} decorationIds={["R0"]} decorations={new Map([["R0", frame]])} />,
+    );
+
+    expect(screen.getByText("Junctions").parentElement).toHaveTextContent("1");
+    expect(screen.getByText("Decorations").parentElement).toHaveTextContent("1");
+    expect(section("Selected Junctions")).toHaveTextContent("J0");
+    expect(section("Selected Junctions")).toHaveTextContent("120, 80");
+    expect(section("Selected Decorations")).toHaveTextContent("R0");
+    expect(section("Selected Decorations")).toHaveTextContent("rectangle");
+    first.unmount();
+
+    under(data, <Several ids={[gate, other]} />);
+    for (const absent of ["Junctions", "Decorations", "Selected Junctions", "Selected Decorations"]) expect(screen.queryByText(absent)).toBeNull();
   });
 
   it("shows an option as set on all of them once its switch is clicked", () => {
