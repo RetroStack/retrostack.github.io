@@ -6,6 +6,7 @@ import type {
   Point,
   WireSegment,
   WireId,
+  Junction,
   JunctionId,
   DeviceId,
   PinConfiguration,
@@ -626,28 +627,32 @@ export function findClickedWireSegment(
 }
 
 /**
- * Check if a point is near a floating wire endpoint (endpoint not connected to a pin or junction)
+ * Check if a point is near a floating wire endpoint: one on no pin, and on
+ * no junction where another wire meets it.
+ *
+ * A wire drawn into empty space ends on a junction of its own, which holds
+ * that wire and nothing else. With `junctions` given, such an end is loose
+ * too, and the junction it gives up is named: an end on any junction was
+ * taken for attached, so the one loose end a user draws was never found.
  */
 export function findFloatingWireEndpointNear(
   point: Point,
   wires: Map<WireId, WireSegment>,
-  tolerance: number = PIN_HIT_RADIUS
-): { wireId: WireId; end: "from" | "to"; position: Point } | null {
+  tolerance: number = PIN_HIT_RADIUS,
+  junctions?: ReadonlyMap<JunctionId, Pick<Junction, "wireIds">>
+): { wireId: WireId; end: "from" | "to"; position: Point; junctionId?: JunctionId } | null {
   for (const [wireId, wire] of wires) {
-    // Check "from" end (first point)
-    if (!wire.fromPin && !wire.fromJunction && wire.points.length > 0) {
-      const startPoint = wire.points[0];
-      if (distance(point, startPoint) <= tolerance) {
-        return { wireId, end: "from", position: startPoint };
-      }
-    }
-
-    // Check "to" end (last point)
-    if (!wire.toPin && !wire.toJunction && wire.points.length > 0) {
-      const endPoint = wire.points[wire.points.length - 1];
-      if (distance(point, endPoint) <= tolerance) {
-        return { wireId, end: "to", position: endPoint };
-      }
+    if (wire.points.length === 0) continue;
+    const ends = [
+      { end: "from" as const, pin: wire.fromPin, junctionId: wire.fromJunction, position: wire.points[0] },
+      { end: "to" as const, pin: wire.toPin, junctionId: wire.toJunction, position: wire.points[wire.points.length - 1] },
+    ];
+    for (const { end, pin, junctionId, position } of ends) {
+      if (pin || distance(point, position) > tolerance) continue;
+      if (!junctionId) return { wireId, end, position };
+      // A junction that no other wire meets is a place for this end, and no more.
+      const meeting = junctions?.get(junctionId)?.wireIds;
+      if (meeting && meeting.every((id) => id === wireId)) return { wireId, end, position, junctionId };
     }
   }
 

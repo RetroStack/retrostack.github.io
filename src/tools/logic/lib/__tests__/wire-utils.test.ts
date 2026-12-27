@@ -416,6 +416,40 @@ describe("floating endpoints", () => {
     expect(findFloatingWireEndpointNear(at(100, 0), attached)).toBeNull();
   });
 
+  // A wire drawn into empty space ends on a junction of its own. With the
+  // junctions to go by, that end is loose too; one where another wire meets it is not.
+  describe("with the sheet's junctions to go by", () => {
+    const onJunction = () => new Map<WireId, WireSegment>([["W1" as WireId, wire([at(0, 0), at(100, 0)], { id: "W1" as WireId, fromPin: { deviceId: "D0" as DeviceId, pinName: "OUT" }, toJunction: junction })]]);
+
+    it("finds an end on a junction that holds that wire alone, and names the junction", () => {
+      const junctions = new Map([[junction, { wireIds: ["W1" as WireId] }]]);
+
+      expect(findFloatingWireEndpointNear(at(100, 2), onJunction(), PIN_HIT_RADIUS, junctions)).toEqual({ wireId: "W1", end: "to", position: at(100, 0), junctionId: junction });
+    });
+
+    it("leaves an end on a junction where another wire meets it", () => {
+      const junctions = new Map([[junction, { wireIds: ["W1" as WireId, "W2" as WireId] }]]);
+
+      expect(findFloatingWireEndpointNear(at(100, 0), onJunction(), PIN_HIT_RADIUS, junctions)).toBeNull();
+    });
+
+    it("leaves an end on a junction the sheet does not have, which says nothing of what meets there", () => {
+      expect(findFloatingWireEndpointNear(at(100, 0), onJunction(), PIN_HIT_RADIUS, new Map())).toBeNull();
+    });
+
+    it("leaves the end that is on a pin, as ever", () => {
+      const junctions = new Map([[junction, { wireIds: ["W1" as WireId] }]]);
+
+      expect(findFloatingWireEndpointNear(at(0, 0), onJunction(), PIN_HIT_RADIUS, junctions)).toBeNull();
+    });
+
+    it("finds an end on nothing as it did, and names no junction for it", () => {
+      const wires = new Map<WireId, WireSegment>([["W1" as WireId, wire([at(0, 0), at(100, 0)], { id: "W1" as WireId })]]);
+
+      expect(findFloatingWireEndpointNear(at(2, 0), wires, PIN_HIT_RADIUS, new Map())).toEqual({ wireId: "W1", end: "from", position: at(0, 0) });
+    });
+  });
+
   it("takes a tolerance, defaulting to the pin hit radius", () => {
     const wires = new Map<WireId, WireSegment>([["W1" as WireId, wire([at(0, 0), at(100, 0)], { id: "W1" as WireId })]]);
 

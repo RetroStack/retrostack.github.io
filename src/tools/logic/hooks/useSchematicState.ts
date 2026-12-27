@@ -518,7 +518,7 @@ export function useSchematicState(
     incrementSchematicVersion,
     showNotice,
   });
-  const { junctions, nextJunctionId, addWireToJunction, removeWireFromJunction, deleteJunction } = junctionState;
+  const { junctions, nextJunctionId, addWireToJunction, removeWireFromJunction, deleteJunction, removeJunction } = junctionState;
 
   // Wire drawing
   const startWireDraw = useCallback((startPin: CompositePin, startPoint: Point) => {
@@ -742,8 +742,9 @@ export function useSchematicState(
         const pinPos = getPinAbsolutePosition(position, layout.pins, pinName, layout.width, layout.height, transform);
         if (!pinPos) continue;
 
-        // Find floating wire endpoints near this pin
-        const floatingEndpoint = findFloatingWireEndpointNear(pinPos, wires, PIN_HIT_RADIUS);
+        // Find floating wire endpoints near this pin: an end on nothing, or on
+        // the junction of its own that a wire drawn into empty space ends on
+        const floatingEndpoint = findFloatingWireEndpointNear(pinPos, wires, PIN_HIT_RADIUS, junctions);
         if (!floatingEndpoint) continue;
 
         const wire = wires.get(floatingEndpoint.wireId);
@@ -765,18 +766,21 @@ export function useSchematicState(
           incrementSchematicVersion();
         }
 
-        // Attach the endpoint and move its point onto the pin
+        // Attach the endpoint and move its point onto the pin. The junction
+        // it was on, if it had one of its own, was a place for a loose end:
+        // the end is on a pin now, and the junction goes.
         const newPoints = [...wire.points];
-        const attached = floatingEndpoint.end === "from" ? { fromPin: pin } : { toPin: pin };
+        const attached = floatingEndpoint.end === "from" ? { fromPin: pin, fromJunction: undefined } : { toPin: pin, toJunction: undefined };
         newPoints[floatingEndpoint.end === "from" ? 0 : newPoints.length - 1] = pinPos;
         setWires((prev) => {
           const next = new Map(prev);
           next.set(floatingEndpoint.wireId, { ...wire, ...attached, points: newPoints });
           return next;
         });
+        if (floatingEndpoint.junctionId) removeJunction(floatingEndpoint.junctionId);
       }
     },
-    [positions, runtime, wires, incrementSchematicVersion, showNotice]
+    [positions, runtime, wires, junctions, removeJunction, incrementSchematicVersion, showNotice]
   );
 
   // Groups of devices and decorations (the functions are further down). The

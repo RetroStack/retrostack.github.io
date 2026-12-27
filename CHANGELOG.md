@@ -5358,3 +5358,9 @@ Landed early, as the part needed before Phase 2:
   the carry out are as they were. The 74LS182's own carry pins are
   not changed here: they still read and drive the other way up
   from the chip, so a look-ahead adder needs an inverter on each.
+- In the Logic Simulator, a device moved so that a pin lands on the
+  end of a wire drawn into empty space is connected to it. Such a
+  wire ends on a junction of its own, and only an end on no
+  junction counted as loose, so the pin sat on the wire's end and
+  nothing was connected. The junction goes when the end is taken
+  by a pin; one where wires meet is left alone, as before.
