@@ -78,6 +78,8 @@ export interface UseSchematicFileOpsDeps {
   setHighlightedPin: (pin: CompositePin | null) => void;
   setHighlightedConnection: (connection: HighlightedConnection | null) => void;
   resetProbes: () => void;
+  /** Keep the probes on pins for which this holds: what Undo and Redo do with them. */
+  keepProbes: (has: (target: CompositePin) => boolean) => void;
   /**
    * Called when New or Open has put another document on the sheet, in the same
    * update as the document itself. Not called for undo and redo, which put
@@ -113,6 +115,7 @@ export function useSchematicFileOps({
   setHighlightedPin,
   setHighlightedConnection,
   resetProbes,
+  keepProbes,
   onDocumentReplaced,
   cancelInteractions,
 }: UseSchematicFileOpsDeps): UseSchematicFileOpsReturn {
@@ -122,6 +125,10 @@ export function useSchematicFileOps({
    * Shared by New and Open so the two cannot drift apart - the reason Open was
    * able to leave the runtime holding the previous circuit is that it had its
    * own, shorter idea of what "start from nothing" meant.
+   *
+   * The debug probes are not document state. New and Open drop them, since
+   * they point at devices of the circuit thrown away; Undo and Redo, which
+   * also come through here, keep the ones whose pin is still there.
    */
   const resetDocumentState = useCallback(() => {
     setPositions(new Map());
@@ -133,8 +140,7 @@ export function useSchematicFileOps({
     nextWireIdRef.current = 0;
     setNextGroupId(0);
     setSelection(null);
-    // Probes, logs and highlights all point at devices of the old circuit.
-    resetProbes();
+    // Highlights point at devices of the old circuit.
     setHighlightedPin(null);
     setHighlightedConnection(null);
     // So does a gesture in progress. Undo, Redo and Open are keys on the
@@ -142,17 +148,18 @@ export function useSchematicFileOps({
     // undo then took away was added on the next click, and the file saved
     // after that would not open.
     cancelInteractions();
-  }, [cancelInteractions, setPositions, setWires, replaceJunctions, replaceDecorations, setGroups, setNextWireId, nextWireIdRef, setNextGroupId, setSelection, resetProbes, setHighlightedPin, setHighlightedConnection]);
+  }, [cancelInteractions, setPositions, setWires, replaceJunctions, replaceDecorations, setGroups, setNextWireId, nextWireIdRef, setNextGroupId, setSelection, setHighlightedPin, setHighlightedConnection]);
 
   const newSchematic = useCallback(() => {
     resetDocumentState();
+    resetProbes();
     // clear(), not reset(): reset only returns pins to their power-on values
     // and leaves every device in place, so the canvas looked empty while the
     // runtime still held the old circuit - and the next save wrote it back out.
     runtime.clearRuntime();
     incrementSchematicVersion();
     onDocumentReplaced();
-  }, [runtime, resetDocumentState, incrementSchematicVersion, onDocumentReplaced]);
+  }, [runtime, resetDocumentState, resetProbes, incrementSchematicVersion, onDocumentReplaced]);
 
   /**
    * Replace every document collection from a saved document.
@@ -229,9 +236,10 @@ export function useSchematicFileOps({
     // Past this point the load cannot fail, so it is safe to replace the
     // document wholesale.
     applyDocumentState(saved);
+    resetProbes();
     onDocumentReplaced();
     return { ok: true, fileName, kind: saved.kind, migratedFrom };
-  }, [runtime, applyDocumentState, onDocumentReplaced]);
+  }, [runtime, applyDocumentState, resetProbes, onDocumentReplaced]);
 
   /**
    * Download the document. By default it is a circuit: the runtime is saved
@@ -267,7 +275,9 @@ export function useSchematicFileOps({
   const applyDocument = useCallback((saved: SavedSchematic) => {
     runtime.loadRuntime(saved.runtime);
     applyDocumentState(saved);
-  }, [runtime, applyDocumentState]);
+    // The probes on a pin the circuit put back still has are still the user's.
+    keepProbes(({ deviceId, pinName }) => Object.hasOwn(runtime.runtime.getDeviceLayout(deviceId)?.pins ?? {}, pinName));
+  }, [runtime, applyDocumentState, keepProbes]);
 
   const saveSchematic = useCallback((options?: { includeState?: boolean }) => {
     const includeState = options?.includeState ?? false;

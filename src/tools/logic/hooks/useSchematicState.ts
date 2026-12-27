@@ -265,7 +265,7 @@ export function useSchematicState(
   const configVersion = useRuntimeStatus(runtime.status, (s) => s.configVersion);
 
   // Debug-mode instrumentation: sniffers and the tick log
-  const { probes: debugSlice, resetProbes } = useDebugProbes(runtime, mode);
+  const { probes: debugSlice, resetProbes, keepProbes } = useDebugProbes(runtime, mode);
 
   // Device positions with transforms (initialized from schematicData)
   const [positions, setPositions] = useState<Map<DeviceId, DevicePosition>>(
@@ -1296,6 +1296,7 @@ export function useSchematicState(
     setHighlightedPin,
     setHighlightedConnection,
     resetProbes,
+    keepProbes,
   });
 
   const modeSlice = useMemo<SchematicModeSlice>(

@@ -49,7 +49,7 @@ export interface UseDebugProbesReturn {
 export function useDebugProbes(
   runtime: UseLogicRuntimeReturn,
   mode: ComponentMode
-): { probes: UseDebugProbesReturn; resetProbes: () => void } {
+): { probes: UseDebugProbesReturn; resetProbes: () => void; keepProbes: (has: (target: CompositePin) => boolean) => void } {
   // Sniffer state (debug mode signal probes)
   const [sniffers, setSniffers] = useState<Map<SnifferId, Sniffer>>(() => new Map());
   const [snifferData, setSnifferData] = useState<Map<SnifferId, SnifferData>>(() => new Map());
@@ -240,6 +240,24 @@ export function useDebugProbes(
     currentTickEntriesRef.current = [];
   }, []);
 
+  /**
+   * Keep the probes on pins the circuit still has, and drop what they
+   * recorded. Undo and Redo put a document back with its circuit at power-on,
+   * as Reset leaves it: the probes are still the user's, and their samples
+   * and the tick log are of a run that is over.
+   */
+  const keepProbes = useCallback(
+    (has: (target: CompositePin) => boolean) => {
+      const kept = new Map([...sniffers].filter(([, sniffer]) => has(sniffer.target)));
+      setSniffers(kept);
+      setSnifferData(new Map([...kept].map(([id, sniffer]) => [id, { sniffer, samples: [] }])));
+      setSelectedSniffer((selected) => (selected !== null && kept.has(selected) ? selected : null));
+      setTickLogs([]);
+      currentTickEntriesRef.current = [];
+    },
+    [sniffers],
+  );
+
   const probes = useMemo<UseDebugProbesReturn>(
     () => ({
       sniffers,
@@ -257,5 +275,5 @@ export function useDebugProbes(
     [sniffers, snifferData, selectedSniffer, addSniffer, removeSniffer, renameSniffer, recordSnifferValues, clearSnifferHistory, tickLogs, clearTickLogs]
   );
 
-  return { probes, resetProbes };
+  return { probes, resetProbes, keepProbes };
 }

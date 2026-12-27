@@ -385,6 +385,89 @@ describe("the tick log", () => {
   });
 });
 
+/*
+ * Undo and Redo put a whole document back, and with it they dropped every
+ * sniffer, as New and Open do: one Undo in Edit mode and the probes the
+ * analyzer and the Truth Table read were gone.
+ */
+describe("sniffers and Undo", () => {
+  /** A sniffer on the toggle, set in Debug mode, and then an OR gate placed in Edit mode: a step to undo. */
+  function probedThenEdited() {
+    const { data, ids } = circuit();
+    const view = mount(data);
+    let onToggle!: SnifferId;
+    act(() => {
+      onToggle = view.result.current.debug.addSniffer({ deviceId: ids.toggle, pinName: "OUT" }, "Input");
+    });
+    act(() => view.result.current.debug.recordSnifferValues());
+    act(() => view.result.current.mode.setMode("edit"));
+    let placed!: DeviceId;
+    act(() => view.result.current.interaction.startDevicePlacement("OR"));
+    act(() => {
+      placed = view.result.current.interaction.completeDevicePlacement({ x: 300, y: 300 })!;
+    });
+    return { ...view, ids, onToggle, placed };
+  }
+
+  it("keeps a sniffer through an Undo of an edit, and through the Redo", () => {
+    const { result, ids, onToggle, placed } = probedThenEdited();
+
+    act(() => result.current.file.undo());
+
+    expect(result.current.document.positions.has(placed)).toBe(false);
+    expect([...result.current.debug.sniffers.values()]).toEqual([expect.objectContaining({ id: onToggle, name: "Input", target: { deviceId: ids.toggle, pinName: "OUT" } })]);
+    expect(result.current.debug.selectedSniffer).toBe(onToggle);
+
+    act(() => result.current.file.redo());
+
+    expect(result.current.document.positions.has(placed)).toBe(true);
+    expect([...result.current.debug.sniffers.keys()]).toEqual([onToggle]);
+  });
+
+  it("drops the sniffer on a device the Undo took away, and keeps the others", () => {
+    const { result, onToggle, placed } = probedThenEdited();
+    // A second sniffer, on the gate that the step placed.
+    act(() => result.current.mode.setMode("debug"));
+    let onGate!: SnifferId;
+    act(() => {
+      onGate = result.current.debug.addSniffer({ deviceId: placed, pinName: "Y" });
+    });
+    act(() => result.current.mode.setMode("edit"));
+    expect(result.current.debug.selectedSniffer).toBe(onGate);
+
+    act(() => result.current.file.undo());
+
+    expect(result.current.document.positions.has(placed)).toBe(false);
+    expect([...result.current.debug.sniffers.keys()]).toEqual([onToggle]);
+    expect([...result.current.debug.snifferData.keys()]).toEqual([onToggle]);
+    // The selected one went with its device.
+    expect(result.current.debug.selectedSniffer).toBeNull();
+  });
+
+  it("gives the next sniffer an id no kept sniffer has", () => {
+    const { result, ids, onToggle } = probedThenEdited();
+    act(() => result.current.file.undo());
+
+    let next!: SnifferId;
+    act(() => {
+      next = result.current.debug.addSniffer({ deviceId: ids.buffer, pinName: "Y" });
+    });
+
+    expect(next).not.toBe(onToggle);
+    expect(result.current.debug.sniffers.size).toBe(2);
+  });
+
+  it("clears what the sniffers had recorded: the circuit is back at power-on, as after Reset", () => {
+    const { result, onToggle } = probedThenEdited();
+    expect(result.current.debug.snifferData.get(onToggle)!.samples).toHaveLength(1);
+
+    act(() => result.current.file.undo());
+
+    expect(result.current.debug.snifferData.get(onToggle)!.samples).toEqual([]);
+    expect(result.current.debug.tickLogs).toEqual([]);
+  });
+});
+
 describe("bezier point editing", () => {
   function addCurve(result: ReturnType<typeof mount>["result"]): DecorationId {
     let id!: DecorationId;

@@ -5020,3 +5020,6 @@ Landed early, as the part needed before Phase 2:
   was described as a breakpoint and only drove an output. Its
   trigger mode is a list of the two modes, and `logic_get_state`
   says which breakpoints a run stopped at.
+- The Logic Simulator's sniffers survive Undo and Redo. Either
+  dropped every one, as New and Open do; a sniffer now stays
+  while the pin it is on is still there.
