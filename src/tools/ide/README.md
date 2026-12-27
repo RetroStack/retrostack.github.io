@@ -53,7 +53,7 @@ Fifteen complete machine configurations are provided, each defining the CPU, mem
 |---------|-------------|
 | **TRS-80 Model 1** | Tandy/Radio Shack TRS-80 with Z80 at 1.78 MHz, 48 KB RAM, Level II BASIC ROM, 64x16 video RAM display, and cassette I/O. The definitive Z80 home computer. |
 | **TRS-80 Model 1 Level I** | A stripped-down TRS-80 running the simpler Level I BASIC ROM with more limited features but smaller ROM footprint. |
-| **TRS-80 Model 1 + Expansion Interface** | TRS-80 with the Expansion Interface card, adding floppy disk controller, printer port, and additional I/O capabilities. |
+| **TRS-80 Model 1 + Expansion Interface** | TRS-80 with the Expansion Interface card, adding floppy disk controller, printer port, and additional I/O capabilities. Its cassette select puts the cassette port on a second deck (bit 0 of port E0 in this emulation; the Cassette Deck panel shows the one deck). |
 | **TRS-80 Model 1 + EI + Double Density** | TRS-80 with Expansion Interface and upgraded WD1793 double-density disk controller for higher-capacity floppy disk support. |
 | **TRS-80 Model 1 Diagnostics** | A diagnostic/test configuration for TRS-80 hardware verification, using a test ROM instead of BASIC. |
 

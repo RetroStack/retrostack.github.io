@@ -5258,3 +5258,8 @@ Landed early, as the part needed before Phase 2:
   showed `??`, and the breakpoint went by without a word. The
   6502's flags can be watched and asked about by letter, as 1 or
   0: `C == 1`.
+- On a TRS-80 with the Expansion Interface, selecting the second
+  cassette deck puts the cassette port on it: the port had the two
+  decks and the interface had the select, and nothing told the one
+  of the other. The select is still where the emulated interface
+  has it, on port E0.

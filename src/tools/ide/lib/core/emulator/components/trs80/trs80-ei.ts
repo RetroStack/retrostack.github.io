@@ -1,4 +1,4 @@
-import type { BusComponent } from "@/tools/ide/lib/types/emulator";
+import type { Bus, BusComponent } from "@/tools/ide/lib/types/emulator";
 
 /**
  * TRS-80 Model 1 Expansion Interface — full I/O controller.
@@ -42,7 +42,7 @@ export class Trs80EI implements BusComponent {
   private nmiMask = false;
   private waitStateEnabled = false;
 
-  // Callback for cassette select — set by the worker when wiring to Trs80IO
+  // Who is told which deck is selected: the machine's cassette port, found when the interface is attached.
   private onCassetteSelectChange: ((deck: 0 | 1) => void) | null = null;
 
   constructor(id: string, config: Record<string, unknown>) {
@@ -59,6 +59,17 @@ export class Trs80EI implements BusComponent {
   /** Register callback for cassette select changes */
   setCassetteSelectCallback(cb: (deck: 0 | 1) => void): void {
     this.onCassetteSelectChange = cb;
+  }
+
+  /**
+   * Once every component is on the bus: the cassette port, which has the two
+   * decks, is told which one is selected from here on. Nothing told it, so a
+   * program that selected the second deck went on reading the first.
+   */
+  attach(bus: Bus): void {
+    const port = bus.getComponents().find((component) => component.type === "trs80-io") as (BusComponent & { setCassetteSelect?(deck: 0 | 1): void }) | undefined;
+    const select = port?.setCassetteSelect?.bind(port);
+    if (select) this.onCassetteSelectChange = select;
   }
 
   get currentCassetteSelect(): 0 | 1 {
