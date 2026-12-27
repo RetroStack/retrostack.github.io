@@ -9,6 +9,10 @@
  * - CB prefix (bit/shift/rotate) instructions
  * - ED prefix (block, 16-bit arithmetic, I/O) instructions
  * - All addressing modes and operand combinations
+ *
+ * And the undocumented ones the core runs and the disassembler prints: the
+ * halves of IX and IY as registers, IN (C), OUT (C),0, SLL, and the DDCB
+ * forms that copy their result to a register.
  */
 
 import type { OpcodeTable, OpcodeEntry, ImmediateSpec } from "@/tools/ide/lib/core/assembler/opcodes/types";
@@ -19,6 +23,16 @@ import { imm8, imm16, rel8, opcodeEntry } from "@/tools/ide/lib/core/assembler/o
 // ---------------------------------------------------------------------------
 const REG8: Record<string, number> = {
   B: 0, C: 1, D: 2, E: 3, H: 4, L: 5, "(HL)": 6, A: 7,
+};
+
+/**
+ * The halves of IX and IY. Behind a DD or FD prefix the codes of H and L mean
+ * these instead, in the instructions that copy, load, count or do arithmetic
+ * on an 8-bit register.
+ */
+const INDEX_HALVES: Record<string, { prefix: number; code: number }> = {
+  IXH: { prefix: 0xDD, code: 4 }, IXL: { prefix: 0xDD, code: 5 },
+  IYH: { prefix: 0xFD, code: 4 }, IYL: { prefix: 0xFD, code: 5 },
 };
 
 const REG16: Record<string, number> = { BC: 0, DE: 1, HL: 2, SP: 3 };
@@ -149,6 +163,31 @@ function copyRegister(op: Operand): number | null {
   return code === undefined || code === 6 ? null : code;
 }
 
+/** The half of IX or IY an operand names, if it names one. */
+function indexHalf(op: Operand): { prefix: number; code: number } | undefined {
+  return op.type === "register" ? INDEX_HALVES[regVal(op)] : undefined;
+}
+
+/**
+ * The codes of two 8-bit registers of which one at least is half of an index
+ * register, and the prefix they go behind; null where the two cannot be in
+ * one instruction. Behind the prefix H and L are not themselves and (HL) is
+ * (IX+d), and one prefix names one index register.
+ */
+function withIndexHalf(ops: Operand[]): { prefix: number; codes: number[] } | null {
+  let prefix: number | null = null;
+  const codes: number[] = [];
+  for (const op of ops) {
+    const half = indexHalf(op);
+    if (half && prefix !== null && prefix !== half.prefix) return null;
+    const code = half ? half.code : copyRegister(op);
+    if (code === null || (!half && (code === 4 || code === 5))) return null;
+    if (half) prefix = half.prefix;
+    codes.push(code);
+  }
+  return prefix === null ? null : { prefix, codes };
+}
+
 // entry() is an alias for opcodeEntry() from shared helpers
 const entry = opcodeEntry;
 
@@ -220,6 +259,9 @@ export class Z80OpcodeTable implements OpcodeTable {
         case "OTDR":  return entry([0xED, 0xBB], 16, undefined, 21);
       }
     }
+
+    // --- The halves of IX and IY: an instruction that names one is theirs or is none ---
+    if (ops.some((op) => indexHalf(op))) return this.lookupIndexHalves(m, ops);
 
     // --- IX/IY indexed instructions (checked before LD/ALU for precedence) ---
     {
@@ -526,7 +568,10 @@ export class Z80OpcodeTable implements OpcodeTable {
   // IN
   // =========================================================================
   private lookupIN(ops: Operand[]): OpcodeEntry | null {
+    // IN (C), also written IN F,(C): the port is read for its flags and the byte kept nowhere. Undocumented.
+    if (ops.length === 1 && isIndirect(ops[0], "(C)")) return entry([0xED, 0x70], 12);
     if (ops.length !== 2) return null;
+    if (regVal(ops[0]) === "F" && isIndirect(ops[1], "(C)")) return entry([0xED, 0x70], 12);
 
     // IN A,(n)
     if (regVal(ops[0]) === "A" && isMemPtr(ops[1])) {
@@ -557,6 +602,39 @@ export class Z80OpcodeTable implements OpcodeTable {
     if (isIndirect(ops[0], "(C)") && isReg8(ops[1])) {
       const r = REG8[regVal(ops[1])];
       return entry([0xED, 0x41 | (r << 3)], 12);
+    }
+
+    // OUT (C),0: a zero and no other number, the code being (HL)'s, which has no meaning here. Undocumented.
+    if (isIndirect(ops[0], "(C)") && isImm(ops[1]) && ops[1].value === 0) return entry([0xED, 0x71], 12);
+
+    return null;
+  }
+
+  // =========================================================================
+  // The halves of IX and IY as 8-bit registers (undocumented)
+  // =========================================================================
+  private lookupIndexHalves(m: string, ops: Operand[]): OpcodeEntry | null {
+    // Each is the plain instruction on H or L, behind the prefix, and four states longer for it.
+    if (m === "LD" && ops.length === 2) {
+      const half = indexHalf(ops[0]);
+      // LD IXH,n
+      if (half && isImm(ops[1])) return entry([half.prefix, 0x06 | (half.code << 3)], 11, imm8(1));
+      // LD r,r'
+      const pair = withIndexHalf(ops);
+      return pair && entry([pair.prefix, 0x40 | (pair.codes[0] << 3) | pair.codes[1]], 8);
+    }
+
+    // INC IXH / DEC IXH
+    if ((m === "INC" || m === "DEC") && ops.length === 1) {
+      const half = indexHalf(ops[0])!;
+      return entry([half.prefix, (m === "INC" ? 0x04 : 0x05) | (half.code << 3)], 8);
+    }
+
+    // ADD A,IXH / SUB IXH and the rest of the eight, with A written or not
+    if (m in ALU_OPS) {
+      const written = ops.length === 2 && regVal(ops[0]) === "A" ? ops[1] : ops.length === 1 ? ops[0] : undefined;
+      const half = written && indexHalf(written);
+      return half ? entry([half.prefix, 0x80 | (ALU_OPS[m] << 3) | half.code], 8) : null;
     }
 
     return null;

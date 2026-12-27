@@ -278,6 +278,8 @@ function z80ToI8080Transform(mnemonic: string, ops: Operand[]): MappedInstructio
   // Z80-only instructions. A bare RLC is one of them: it is not RLCA, which
   // has its own line below, and no rule there takes it.
   if (Z80_ONLY.has(mn)) return null;
+  // And so is anything on half of IX or IY: an 8080 has neither register.
+  if (ops.some((op) => op.type === "register" && /^I[XY][HL]$/i.test(String(op.value)))) return null;
 
   // LD — the big one
   if (mn === "LD") {

@@ -5280,3 +5280,12 @@ Landed early, as the part needed before Phase 2:
 - The Terminal panel answers a program that asks what terminal it
   has: ESC Z is answered ESC / K, down the line the keys go. The
   VT52 gave its answer to a callback nothing had set.
+- The Z80 assembler writes the halves of IX and IY as registers
+  (`IXH`, `IXL`, `IYH`, `IYL`), `IN (C)` and `OUT (C),0`: the
+  emulated Z80 ran them and the disassembler printed them, and
+  `LD A,IXH` was "Undefined symbol: IXH". A disassembly now
+  assembles again to the bytes it came from, for every opcode. The
+  four names are registers from here on, so a program that used
+  one as a label gets the register where it writes that name as an
+  operand, as it always has with `H` or `L`. The converter says an
+  instruction on one has no 8080 equivalent.

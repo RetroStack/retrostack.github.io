@@ -75,28 +75,18 @@ describe("round-trip: Z80", () => {
     }
   }
 
-  /**
-   * Forms the disassembler renders that the assembler cannot encode yet. These are real
-   * gaps, kept visible and counted exactly so they can only shrink: when the assembler
-   * learns one, the count here must go down.
-   */
-  const UNASSEMBLABLE = {
-    // The undocumented IXH/IXL/IYH/IYL register halves: LD, INC, DEC and the eight ALU ops.
-    indexHalves: { pattern: /\bI[XY][HL]\b/, count: 92 },
-    // Undocumented ED forms with no assembler syntax.
-    ed: { "ed 70": "IN (C)", "ed 71": "OUT (C),0" } as Record<string, string>,
-  };
+  // There was a list here of forms the disassembler prints and the assembler could not
+  // write: the 92 on the IXH/IXL/IYH/IYL register halves, and IN (C) and OUT (C),0. It
+  // writes them all now, so they are held to the same rule as every other opcode.
 
   function sweep() {
     return roundTripAll("z80", "z80-zilog", PREFIXES, LAYOUTS);
   }
 
-  it("re-assembles every decoded opcode in every prefix family, modulo documented aliases and known gaps", () => {
+  it("re-assembles every decoded opcode in every prefix family, modulo documented aliases", () => {
     const failures = sweep();
 
     const unexpected = failures.filter((f) => {
-      if (UNASSEMBLABLE.indexHalves.pattern.test(f.text)) return false;
-      if (f.opcode in UNASSEMBLABLE.ed) return false;
       const canonical = ALIASES[f.opcode];
       if (!canonical) return true;
       // The alias must produce exactly the canonical encoding, with the same operands.
@@ -113,14 +103,12 @@ describe("round-trip: Z80", () => {
     }
   });
 
-  it("still reports every known assembler gap, so the counts can only shrink", () => {
+  it("writes the undocumented forms the disassembler prints: the index halves and the two bare port instructions", () => {
     const failures = sweep();
-    const indexHalves = failures.filter((f) => UNASSEMBLABLE.indexHalves.pattern.test(f.text));
-    expect(indexHalves.length).toBe(UNASSEMBLABLE.indexHalves.count); // "the assembler learned some IXH/IXL forms — lower UNASSEMBLABLE.indexHalves.count"
-    const seen = new Map(failures.map((f) => [f.opcode, f.text]));
-    for (const [opcode, text] of Object.entries(UNASSEMBLABLE.ed)) {
-      expect(seen.get(opcode)).toBe(text); // `${opcode} (${text}) now assembles — remove it from the gap list`
-    }
+
+    // All 92 opcodes on a half of IX or IY, and ED 70 and ED 71, were failures here until the assembler learned them.
+    expect(failures.filter((f) => /\bI[XY][HL]\b/.test(f.text))).toEqual([]);
+    expect(failures.filter((f) => f.opcode === "ed 70" || f.opcode === "ed 71")).toEqual([]);
   });
 });
 

@@ -117,6 +117,8 @@ Each CPU supports multiple commonly used assembler syntax conventions. The assem
 - **6502/6510:** Standard ($-prefix hex), CA65 (cc65 toolchain), DASM, Merlin
 - **6800:** Motorola standard, Motorola AS
 
+The Z80 assembler writes the undocumented instructions the emulated Z80 runs and the disassembler prints, so a disassembly assembles again: the halves of IX and IY as registers (`IXH`, `IXL`, `IYH`, `IYL`, in `LD`, `INC`, `DEC` and the eight operations on A), `IN (C)` (also `IN F,(C)`), `OUT (C),0` and `SLL`. Those four names are registers, as `H` and `L` are: a label given one of them is not what an operand of that name means.
+
 ### Directives
 
 Standard assembler directives for controlling code generation:

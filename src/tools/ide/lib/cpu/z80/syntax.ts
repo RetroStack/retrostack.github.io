@@ -17,6 +17,8 @@ import type { SyntaxProfile } from "@/tools/ide/lib/types/assembler";
 const Z80_REGISTERS = [
   "A", "B", "C", "D", "E", "H", "L", "F",
   "AF", "BC", "DE", "HL", "SP", "IX", "IY", "I", "R",
+  // The halves of IX and IY: undocumented, and what the core runs and the disassembler prints.
+  "IXH", "IXL", "IYH", "IYL",
   // Condition codes (used as operands to JP, CALL, RET, JR)
   "NZ", "Z", "NC", "PO", "PE", "P", "M",
 ];
