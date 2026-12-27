@@ -5345,3 +5345,7 @@ Landed early, as the part needed before Phase 2:
   validation warns of sheet ports that share a label; and a sheet
   test no longer logs a change at every tick for two outputs of
   one label.
+- The Logic Simulator's 74LS114 has a 2Q output. Its second
+  flip-flop had the complement only, so its true output could not
+  be wired. Every other pin is where it was, and saved circuits
+  open as before.

@@ -945,11 +945,11 @@ exports[`74xx behaviour 74LS114 1`] = `
 [
   "meta 74LS114|74xx-flip-flops|basic=0|ttl=1|fanout=10|role=-|Dual JK Flip-Flops with Preset/Clear/Common Clock (14-pin DIP)",
   "state {prevClk=0,q1=0,q2=0} config U",
-  "showcase 74LS114 Demo|400x350|devices=5|connections=7 tests sequences=5",
-  "empty 0:{1Q=0,1QN=1,2QN=1}|{prevClk=0,q1=0,q2=0}",
-  "null 0:{1Q=0,1QN=1,2QN=1}|{prevClk=0,q1=0,q2=0}",
-  "false 0:{1Q=1,1QN=1,2QN=1}|{prevClk=0,q1=0,q2=0}",
-  "true 0:{1Q=0,1QN=1,2QN=1}|{prevClk=0,q1=0,q2=0}",
+  "showcase 74LS114 Demo|400x350|devices=5|connections=7 tests sequences=9",
+  "empty 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prevClk=0,q1=0,q2=0}",
+  "null 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prevClk=0,q1=0,q2=0}",
+  "false 0:{1Q=1,1QN=1,2Q=1,2QN=1}|{prevClk=0,q1=0,q2=0}",
+  "true 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prevClk=0,q1=0,q2=0}",
 ]
 `;
 

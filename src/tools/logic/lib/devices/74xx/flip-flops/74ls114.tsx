@@ -4,14 +4,20 @@
  * 74LS114 - Dual JK Edge-Triggered Flip-Flops with Preset, Clear, Common Clock
  * 14-pin DIP package
  *
- * Pinout:
- * 1: 1PRE   14: VCC (not simulated)
- * 2: 1J     13: 1CLR
- * 3: 1K     12: 2CLR
- * 4: CLK    11: 2K
- * 5: 2J     10: 2PRE
- * 6: 2QN     9: 1QN
- * 7: GND     8: 1Q
+ * The chip's pinout:
+ * 1: CLR (both)   14: VCC
+ * 2: 1K           13: CLK (both)
+ * 3: 1J           12: 2K
+ * 4: 1PRE         11: 2J
+ * 5: 1Q           10: 2PRE
+ * 6: 1QN           9: 2Q
+ * 7: GND           8: 2QN
+ *
+ * The device here is not laid out as the chip is, and differs from it in one
+ * pin: it has a clear for each flip-flop (1CLR, 2CLR) where the chip has one
+ * for both. Circuits saved with it are wired to those two, so they stay.
+ * Each flip-flop has its Q and its complement; the second had the complement
+ * only, and its true output could not be wired.
  *
  * Note: Common clock for both flip-flops
  * Negative-edge triggered JK flip-flops with asynchronous preset and clear
@@ -32,6 +38,7 @@ const PIN_TABLE: DipPinTable = {
     { name: "CLK", slot: 0 },
     { name: "2J", slot: 1 },
     { name: "2QN", slot: 2, kind: "output" },
+    { name: "2Q", slot: 3, kind: "output" },
   ],
   right: [
     { name: "1CLR", slot: -3 },
@@ -118,6 +125,7 @@ export const IC_74LS114_DEFINITION = defineDipDevice({
       output: {
         "1Q": q1,
         "1QN": bothLow1 || !q1,
+        "2Q": q2,
         "2QN": bothLow2 || !q2,
       },
       state: { q1, q2, prevClk: clk },
@@ -130,7 +138,38 @@ export const IC_74LS114_DEFINITION = defineDipDevice({
         // The function table's row "L L": both outputs HIGH for as long as both are held low.
         description: "PRE=CLR=L: Q and QN both high",
         steps: [
-          { tick: 0, inputs: { "1CLR": false, "1PRE": false, "2CLR": false, "2PRE": false }, expectedOutputs: { "1Q": true, "1QN": true, "2QN": true } },
+          { tick: 0, inputs: { "1CLR": false, "1PRE": false, "2CLR": false, "2PRE": false }, expectedOutputs: { "1Q": true, "1QN": true, "2Q": true, "2QN": true } },
+        ],
+      },
+      // The second flip-flop had its complement for an output and no Q: its true output could not be wired.
+      {
+        description: "2CLR=L (active-low): clears 2Q",
+        initialState: { q1: false, q2: true, prevClk: true },
+        steps: [
+          { tick: 0, inputs: { "2CLR": false, "2PRE": true, CLK: true }, expectedOutputs: { "2Q": false, "2QN": true } },
+        ],
+      },
+      {
+        description: "2PRE=L (active-low): presets 2Q",
+        initialState: { q1: false, q2: false, prevClk: true },
+        steps: [
+          { tick: 0, inputs: { "2CLR": true, "2PRE": false, CLK: true }, expectedOutputs: { "2Q": true, "2QN": false } },
+        ],
+      },
+      {
+        description: "2J=1,2K=0: sets 2Q on the falling edge, and 2J=0,2K=1 resets it on the next",
+        initialState: { q1: false, q2: false, prevClk: true },
+        steps: [
+          { tick: 0, inputs: { "2CLR": true, "2PRE": true, "2J": true, "2K": false, CLK: false }, expectedOutputs: { "2Q": true, "2QN": false } },
+          { tick: 1, inputs: { "2CLR": true, "2PRE": true, "2J": false, "2K": true, CLK: true }, expectedOutputs: { "2Q": true, "2QN": false } },
+          { tick: 2, inputs: { "2CLR": true, "2PRE": true, "2J": false, "2K": true, CLK: false }, expectedOutputs: { "2Q": false, "2QN": true } },
+        ],
+      },
+      {
+        description: "The common clock: one falling edge toggles both flip-flops, each by its own J and K",
+        initialState: { q1: false, q2: true, prevClk: true },
+        steps: [
+          { tick: 0, inputs: { "1CLR": true, "1PRE": true, "2CLR": true, "2PRE": true, "1J": true, "1K": true, "2J": true, "2K": true, CLK: false }, expectedOutputs: { "1Q": true, "1QN": false, "2Q": false, "2QN": true } },
         ],
       },
       {
