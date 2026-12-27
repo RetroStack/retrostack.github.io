@@ -91,6 +91,13 @@ export const ERROR_MESSAGES: Record<number, string> = {
  * The messages that say what the stock text cannot: which pin, how many, and
  * where the other one is. "Unknown pin name" left the reader to find it.
  */
+/**
+ * Error 1 for a source that is CUPL: what it is, and what is read here. "Type
+ * of GAL expected" is true of it and says nothing of why.
+ */
+export const CUPL_SOURCE_MESSAGE =
+  'This looks like a CUPL source (Name, PartNo, Device). The GAL Assembler reads GALasm sources, which name the device on line 1: GAL16V8, GAL20V8, GAL22V10 or GAL20RA10.';
+
 export const describeError = {
   unknownPin: (name: string) => `Unknown pin name "${name}"; declare it in the pin rows`,
   pinDefinedTwice: (name: string, firstPin: number) => `Pin name "${name}" is defined twice; pin ${firstPin} already has it`,

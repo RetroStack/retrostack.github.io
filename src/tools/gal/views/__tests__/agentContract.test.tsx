@@ -5,6 +5,7 @@ import { createMemoryFileSystem, setFileSystem } from "@/core/vfs/lib/instance";
 import { GAL_SPECS } from "@/tools/gal/lib/agent/specs";
 import { getInputColumns } from "@/tools/gal/lib/chip-internals/layoutCalculator";
 import { compile } from "@/tools/gal/lib/compiler/compile";
+import { CUPL_SOURCE_MESSAGE } from "@/tools/gal/lib/compiler/errors";
 import type { CompileResult } from "@/tools/gal/lib/compiler/types";
 import { EXAMPLES } from "@/tools/gal/lib/examples";
 import { Page } from "@/tools/gal/views/Page";
@@ -34,6 +35,8 @@ const [gates, second, third] = EXAMPLES;
 const TRISTATE = EXAMPLES.find((example) => /Y1\.E\s*=/.test(example.code) && example.galType === "GAL16V8")!;
 const BROKEN = "GAL16V8\nBroken\n\nA B C D E F G H I GND\nJ K L M N O P Q R VCC\n\nQ = A * NOPE\n\nDESCRIPTION:\n";
 const base64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
+/** A source as WinCUPL writes one. */
+const CUPL = "Name     AndGate ;\nPartNo   00 ;\nDevice   g16v8a ;\n\nPIN 2 = a ;\nPIN 3 = b ;\nPIN 19 = y ;\n\ny = a & b ;\n";
 
 /** A design that is nobody's example: what a user has typed into the editor. */
 const MINE = gates.code.replace("W = A * B * C", "W = A * B");
@@ -164,6 +167,17 @@ runAgentContracts({
         assert: (result, ctx) => {
           expect(titles(ctx)).toEqual(["Replace the Source?"]);
           expect(editor()).toBe(second.code);
+        },
+      },
+      {
+        // WinCUPL saves .pld files too. "Type of GAL expected" said nothing of why one would not compile.
+        name: "says of a CUPL source what it is, in the one error it is refused with",
+        input: { file: { name: "and.pld", text: CUPL } },
+        confirm: false,
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: true, result: { name: "and.pld", success: false, errors: [{ line: 1, column: 1, message: CUPL_SOURCE_MESSAGE }] } });
+          expect(editor()).toBe(CUPL);
+          expect(screen.getByText(CUPL_SOURCE_MESSAGE)).toBeInTheDocument();
         },
       },
       {

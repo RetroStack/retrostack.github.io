@@ -53,11 +53,12 @@ import type {
   GalType,
   Token,
 } from './types';
-import { createError } from './errors';
+import { createError, CUPL_SOURCE_MESSAGE } from './errors';
 import { tokenize } from './lexer';
 import { parse } from './parser';
 import { analyze } from './analyzer';
 import { generate } from './generator';
+import { looksLikeCupl } from './cupl';
 import { formatJedec } from './jedec';
 import { getChipConfig } from './constants';
 
@@ -82,6 +83,17 @@ function missingGalTypeError(tokens: Token[]): CompilerError[] {
   return [createError(1, first.line, first.column)];
 }
 
+/**
+ * The errors of a source that names no device, said as what it is where it
+ * is CUPL: one error, in place of that and a list of the characters and
+ * words GALasm does not have.
+ */
+function withCuplHint(source: string, errors: CompilerError[]): CompilerError[] {
+  const noDevice = errors.find((error) => error.code === 1);
+  if (!noDevice || !looksLikeCupl(source)) return errors;
+  return [{ ...noDevice, message: CUPL_SOURCE_MESSAGE }];
+}
+
 export function compile(source: string): CompilationResult {
   // Stage 1: Lexical Analysis (Tokenization)
   const { tokens, errors: lexerErrors } = tokenize(source);
@@ -89,7 +101,7 @@ export function compile(source: string): CompilationResult {
   if (lexerErrors.length > 0) {
     return {
       success: false,
-      errors: [...missingGalTypeError(tokens), ...lexerErrors],
+      errors: withCuplHint(source, [...missingGalTypeError(tokens), ...lexerErrors]),
     };
   }
 
@@ -99,7 +111,7 @@ export function compile(source: string): CompilationResult {
   if (parserErrors.length > 0 || !ir) {
     return {
       success: false,
-      errors: parserErrors,
+      errors: withCuplHint(source, parserErrors),
     };
   }
 

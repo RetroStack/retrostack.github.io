@@ -1,0 +1,20 @@
+Name     AndGate ;
+PartNo   00 ;
+Date     27/12/2026 ;
+Revision 01 ;
+Designer RetroStack ;
+Company  RetroStack ;
+Assembly None ;
+Location U1 ;
+Device   g16v8a ;
+
+/* A two-input AND gate, as WinCUPL writes a source. */
+
+/* *************** INPUT PINS *********************/
+PIN 2 = a ;
+PIN 3 = b ;
+
+/* *************** OUTPUT PINS *********************/
+PIN 19 = y ;
+
+y = a & b ;

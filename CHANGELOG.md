@@ -5129,3 +5129,6 @@ Landed early, as the part needed before Phase 2:
   fuse set: a switch on the JEDEC tab, off until it is turned on,
   that warns the programmed part cannot be read back. The writer
   could set the fuse and no control reached it.
+- The GAL Assembler says of a CUPL source what it is and that it
+  reads GALasm. A WinCUPL .pld was refused with "type of GAL
+  expected" and a list of characters, with no word of why.
