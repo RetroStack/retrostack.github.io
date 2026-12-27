@@ -79,10 +79,12 @@ export function asciiToSerial(key: string): number | null {
  * Maps keyboard keys 0-9, a-f to hex values 0x0-0xF.
  */
 export function keyToHex(key: string): number | null {
-  const k = key.toLowerCase();
-  if (k >= "0" && k <= "9") return parseInt(k);
-  if (k >= "a" && k <= "f") return 10 + (k.charCodeAt(0) - 97);
-  return null;
+  // One character, or it is a key's name. The name was compared with "a" and
+  // "f" as text, and "Enter" sorts between them: it was E, Backspace was B,
+  // and Control, held for a shortcut, typed a C.
+  if (key.length !== 1) return null;
+  const digit = parseInt(key, 16);
+  return Number.isNaN(digit) ? null : digit;
 }
 
 /**

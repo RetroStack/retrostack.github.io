@@ -5320,3 +5320,9 @@ Landed early, as the part needed before Phase 2:
   now read by levels taken from its own swing. A recording the
   fixed levels read is read exactly as it was, in the Tape
   Converter and on the emulator's cassette deck alike.
+- A trainer's keypad takes the sixteen hex digits from the
+  keyboard and no other key. Every key whose name begins with A to
+  F was read as that digit: Enter and Escape typed E, Backspace B,
+  Delete D, and Control, held for a shortcut, typed a C on the
+  KIM-1, the MPF-1, the SDK-85 and the ET-3400. A line end in text
+  an agent types there is passed over, where it typed an E.
