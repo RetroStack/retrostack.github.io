@@ -1,18 +1,25 @@
 /**
  * Song storage.
  *
- * IndexedDB through the shared database, with a localStorage fallback for the
- * one failure that warrants it: no usable IndexedDB at all. A blocked or errored
- * open throws instead, so the UI can offer a retry rather than silently moving a
- * user's library to a smaller, more fragile store.
+ * A song is a file in the file store (`vfsSongs.ts`), where Files shows it
+ * and a song file put there is in the library. In a browser with no usable
+ * IndexedDB at all the file store lasts only the visit, so there the songs
+ * stay in localStorage, as they were before they were files. A blocked or
+ * errored open throws instead, so the UI can offer a retry rather than
+ * silently moving a user's library to a smaller, more fragile store.
  *
- * Saves resolve on **transaction commit**, not on request success. Resolving
- * early would let the editor mark itself clean and clear its autosave before the
+ * The first use brings across what an earlier release saved in the shared
+ * database's own store (`legacyAdoption.ts`).
+ *
+ * Saves resolve once the file store has committed the write. Resolving early
+ * would let the editor mark itself clean and clear its autosave before the
  * data was durable.
  */
 
 import { openSharedDatabase, resetToolStores, StorageInitError } from "@/core/lib/storage/database";
-import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
+import { isVfsError } from "@/core/vfs/lib/errors";
+import type { FileSystem } from "@/core/vfs/lib/FileSystem";
+import { getFileSystem } from "@/core/vfs/lib/instance";
 import {
   createLocalStorageWrapper,
   type IKeyValueStorage,
@@ -21,29 +28,35 @@ import { sharedDatabaseCorruption, type CorruptionCallback, type CorruptionState
 import { readStoredJson } from "@/core/lib/storage/storedJson";
 import type { IChiptuneStorage, SerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
 import { chipsKeyFor, toSerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
-import {
-  CHIPTUNE_SNAPSHOTS_STORE,
-  CHIPTUNE_STORAGE_KEY_AUTOSAVE,
-  CHIPTUNE_STORAGE_KEY_BUILTIN_VERSION,
-  CHIPTUNE_STORAGE_KEY_FALLBACK,
-  CHIPTUNE_STORE_NAME,
-} from "@/tools/chiptune/lib/storage/keys";
+import { CHIPTUNE_SNAPSHOTS_STORE, CHIPTUNE_STORAGE_KEY_AUTOSAVE, CHIPTUNE_STORAGE_KEY_FALLBACK } from "@/tools/chiptune/lib/storage/keys";
+import { adoptLegacySongs, browserLegacySource, type LegacySongSource } from "@/tools/chiptune/lib/storage/legacyAdoption";
+import { createVfsSongStore, type VfsSongStore } from "@/tools/chiptune/lib/storage/vfsSongs";
 import { newId } from "@/core/lib/id";
 
 const isSongList = (value: unknown): value is SerializedSong[] => Array.isArray(value);
 
+export interface ChiptuneStorageOptions {
+  /** The file store the songs are kept in; the app's own unless a test gives one held in memory. */
+  fileSystem?: () => Promise<FileSystem>;
+  /** Where an earlier release's songs are read from, for the adoption. */
+  legacySource?: LegacySongSource;
+}
+
 export class ChiptuneStorage implements IChiptuneStorage {
-  private db: IDBDatabase | null = null;
+  /** The songs in the file store, or null where there is no IndexedDB and they are in localStorage. */
+  private files: VfsSongStore | null = null;
   private initialized = false;
   private initPromise: Promise<void> | null = null;
   private readonly kvStorage: IKeyValueStorage;
+  private readonly options: ChiptuneStorageOptions;
 
-  constructor(kvStorage?: IKeyValueStorage) {
+  constructor(kvStorage?: IKeyValueStorage, options: ChiptuneStorageOptions = {}) {
     this.kvStorage = kvStorage ?? createLocalStorageWrapper();
+    this.options = options;
   }
 
   get backend(): "indexeddb" | "localstorage" {
-    return this.db === null ? "localstorage" : "indexeddb";
+    return this.files === null ? "localstorage" : "indexeddb";
   }
 
   async initialize(): Promise<void> {
@@ -60,22 +73,32 @@ export class ChiptuneStorage implements IChiptuneStorage {
   }
 
   private async openDatabase(): Promise<void> {
+    // The shared database is still what says whether this browser has IndexedDB at all, and it is
+    // where the snapshots are and where an earlier release's songs are read from.
     const { db, success, error, reason } = await openSharedDatabase();
-    if (success && db) {
-      this.db = db;
-      this.initialized = true;
-      return;
+    if (!(success && db)) {
+      if (reason === "unavailable") {
+        this.files = null;
+        this.initialized = true;
+        return;
+      }
+      throw new StorageInitError(reason ?? "failed", error ?? "Could not open the song database.");
     }
-    if (reason === "unavailable") {
-      this.db = null;
-      this.initialized = true;
-      return;
-    }
-    throw new StorageInitError(reason ?? "failed", error ?? "Could not open the song database.");
-  }
 
-  private useFallback(): boolean {
-    return this.db === null;
+    let fs: FileSystem;
+    try {
+      fs = await (this.options.fileSystem ?? getFileSystem)();
+    } catch (cause) {
+      // The library names a blocked open, which clears once the other tab closes: the file store's is one too.
+      if (isVfsError(cause, "BLOCKED")) throw new StorageInitError("blocked", cause.message);
+      throw cause;
+    }
+    // What an earlier release saved is adopted before the first read, so a returning user's library
+    // is whole the first time it is listed. The adoption reports its own failures and is tried again
+    // on the next visit; it never keeps the library from opening.
+    await adoptLegacySongs({ fs, source: this.options.legacySource ?? browserLegacySource(this.kvStorage), kvStorage: this.kvStorage });
+    this.files = createVfsSongStore(fs);
+    this.initialized = true;
   }
 
   private fallbackGetAll(): SerializedSong[] {
@@ -99,26 +122,13 @@ export class ChiptuneStorage implements IChiptuneStorage {
 
   async getAll(): Promise<SerializedSong[]> {
     await this.initialize();
-    if (this.useFallback()) return ChiptuneStorage.sort(this.fallbackGetAll());
-
-    const transaction = this.db!.transaction([CHIPTUNE_STORE_NAME], "readonly");
-    const songs = await promisifyRequest<SerializedSong[]>(
-      transaction.objectStore(CHIPTUNE_STORE_NAME).getAll(),
-    );
-    return ChiptuneStorage.sort(songs);
+    return ChiptuneStorage.sort(this.files ? await this.files.all() : this.fallbackGetAll());
   }
 
   async getById(id: string): Promise<SerializedSong | null> {
     await this.initialize();
-    if (this.useFallback()) {
-      return this.fallbackGetAll().find((song) => song.metadata.id === id) ?? null;
-    }
-
-    const transaction = this.db!.transaction([CHIPTUNE_STORE_NAME], "readonly");
-    const song = await promisifyRequest<SerializedSong | undefined>(
-      transaction.objectStore(CHIPTUNE_STORE_NAME).get(id),
-    );
-    return song ?? null;
+    if (this.files) return this.files.load(id);
+    return this.fallbackGetAll().find((song) => song.metadata.id === id) ?? null;
   }
 
   async save(song: SerializedSong): Promise<string> {
@@ -126,18 +136,16 @@ export class ChiptuneStorage implements IChiptuneStorage {
     // Recompute the derived index rather than trusting the caller's copy.
     const record = { ...song, chipsKey: chipsKeyFor(song) };
 
-    if (this.useFallback()) {
-      const songs = this.fallbackGetAll();
-      const index = songs.findIndex((entry) => entry.metadata.id === record.metadata.id);
-      if (index >= 0) songs[index] = record;
-      else songs.push(record);
-      this.fallbackSaveAll(songs);
+    if (this.files) {
+      await this.files.save(record);
       return record.metadata.id;
     }
 
-    const transaction = this.db!.transaction([CHIPTUNE_STORE_NAME], "readwrite");
-    transaction.objectStore(CHIPTUNE_STORE_NAME).put(record);
-    await promisifyTransaction(transaction, "Save song");
+    const songs = this.fallbackGetAll();
+    const index = songs.findIndex((entry) => entry.metadata.id === record.metadata.id);
+    if (index >= 0) songs[index] = record;
+    else songs.push(record);
+    this.fallbackSaveAll(songs);
     return record.metadata.id;
   }
 
@@ -161,29 +169,24 @@ export class ChiptuneStorage implements IChiptuneStorage {
 
   async delete(id: string): Promise<void> {
     await this.initialize();
-    if (this.useFallback()) {
-      this.fallbackSaveAll(this.fallbackGetAll().filter((song) => song.metadata.id !== id));
-      return;
-    }
-
-    const transaction = this.db!.transaction([CHIPTUNE_STORE_NAME], "readwrite");
-    transaction.objectStore(CHIPTUNE_STORE_NAME).delete(id);
-    await promisifyTransaction(transaction, "Delete song");
+    if (this.files) return this.files.remove(id);
+    this.fallbackSaveAll(this.fallbackGetAll().filter((song) => song.metadata.id !== id));
   }
 
   async clear(): Promise<void> {
     await this.initialize();
-    if (this.useFallback()) {
-      this.fallbackSaveAll([]);
+    if (this.files) {
+      for (const song of await this.files.all()) await this.files.remove(song.metadata.id);
       return;
     }
-
-    const transaction = this.db!.transaction([CHIPTUNE_STORE_NAME], "readwrite");
-    transaction.objectStore(CHIPTUNE_STORE_NAME).clear();
-    await promisifyTransaction(transaction, "Clear songs");
+    this.fallbackSaveAll([]);
   }
 
   async togglePinned(id: string): Promise<boolean> {
+    await this.initialize();
+    // On the file, where Files shows it: the song itself is not written again.
+    if (this.files) return (await this.files.togglePinned(id)) ?? false;
+
     const song = await this.getById(id);
     if (!song) return false;
 
@@ -247,17 +250,23 @@ export function getDatabaseCorruptionState(): CorruptionState {
 /**
  * Recover from a corrupted database.
  *
- * Clears only this tool's stores. Deleting the whole shared database would take
- * every other tool's data with it, so that is the last resort and not the first
- * move; see `resetToolStores`.
+ * Clears what is this tool's alone in the shared database: the snapshots,
+ * and with them the copy of unsaved changes kept for recovery. The songs are
+ * files now, in stores that are every tool's, and are not touched: a song
+ * that has to go is deleted in the library or in Files. Nor are the store and
+ * the localStorage list an earlier release kept its songs in. They are the
+ * only copy of a returning user's songs until `legacyAdoption.ts` has brought
+ * them across, and they stay afterwards; the record of what was adopted stays
+ * too. An example song that is missing comes back by itself (`seed.ts`).
  *
- * The seeding marker goes too. Left behind, it told the next visit that the
- * example songs were all there, and they never came back.
+ * Deleting the whole shared database would take every other tool's data with
+ * it, so that is the last resort and not the first move; see
+ * `resetToolStores`.
  */
 export async function resetDatabase(reload?: () => void): Promise<void> {
   await resetToolStores({
-    stores: [CHIPTUNE_STORE_NAME, CHIPTUNE_SNAPSHOTS_STORE],
-    localKeys: [CHIPTUNE_STORAGE_KEY_FALLBACK, CHIPTUNE_STORAGE_KEY_AUTOSAVE, CHIPTUNE_STORAGE_KEY_BUILTIN_VERSION],
+    stores: [CHIPTUNE_SNAPSHOTS_STORE],
+    localKeys: [CHIPTUNE_STORAGE_KEY_AUTOSAVE],
     reload,
   });
 }

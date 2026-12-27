@@ -137,7 +137,7 @@ export const VFS_FILE_TYPES: readonly VfsFileType[] = [
     defaultFolder: "/Songs",
     openRoute: "/tools/chiptune-studio/edit",
     openParam: "file",
-    opensFiles: false,
+    opensFiles: true,
     toolLabel: "Chiptune Studio",
     toolHref: "/tools/chiptune-studio",
     icon: "song",

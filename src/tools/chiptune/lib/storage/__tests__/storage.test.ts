@@ -1,5 +1,8 @@
 import { createLocalStorageWrapper, createMemoryStorage } from "@/core/lib/storage/interfaces";
-import { closeSharedDatabase, resetSharedDatabase } from "@/core/lib/storage/database";
+import { closeSharedDatabase, openSharedDatabase, resetSharedDatabase } from "@/core/lib/storage/database";
+import { createMemoryFileSystem } from "@/core/vfs/lib/instance";
+import { VfsError } from "@/core/vfs/lib/errors";
+import type { LegacySongSource } from "../legacyAdoption";
 import { createSong, DEFAULT_MASTER } from "@/tools/chiptune/lib/model/defaults";
 import { addTrack } from "@/tools/chiptune/lib/model/reducers";
 import { ChiptuneStorage, resetDatabase } from "../storage";
@@ -10,6 +13,7 @@ import {
   CHIPTUNE_STORAGE_KEY_AUTOSAVE,
   CHIPTUNE_STORAGE_KEY_BUILTIN_VERSION,
   CHIPTUNE_STORAGE_KEY_FALLBACK,
+  CHIPTUNE_STORAGE_KEY_VFS_ADOPTION,
   CHIPTUNE_STORE_NAME,
 } from "../keys";
 import { corruptKeyFor } from "@/core/lib/storage/storedJson";
@@ -22,10 +26,14 @@ function song(name: string, chips: Array<"ay" | "sid"> = ["ay"]): SerializedSong
   return toSerializedSong(value);
 }
 
+/** No songs of an earlier release: each test's library is what the test saved. */
+const NOTHING_SAVED_BEFORE: LegacySongSource = { read: async () => [] };
+
+/** A library of its own, in a file store of its own. */
 async function freshStorage(): Promise<ChiptuneStorage> {
-  const storage = new ChiptuneStorage(createMemoryStorage());
+  const fs = await createMemoryFileSystem();
+  const storage = new ChiptuneStorage(createMemoryStorage(), { fileSystem: async () => fs, legacySource: NOTHING_SAVED_BEFORE });
   await storage.initialize();
-  await storage.clear();
   return storage;
 }
 
@@ -130,8 +138,118 @@ describe("fromSerializedSong — records older than the fields they lack", () =>
   });
 });
 
+/*
+ * Songs are files. The library reads and writes the file store, where Files
+ * shows a song and a song file put there is in the library. What an earlier
+ * release kept in the shared database's own store is brought across on the
+ * first read, and that store is not written any more.
+ */
+describe("ChiptuneStorage — songs are files", () => {
+  const stores = async () => {
+    const { db } = await openSharedDatabase();
+    return {
+      put: (record: unknown) =>
+        new Promise<void>((resolve, reject) => {
+          const transaction = db!.transaction([CHIPTUNE_STORE_NAME], "readwrite");
+          transaction.objectStore(CHIPTUNE_STORE_NAME).put(record);
+          transaction.oncomplete = () => resolve();
+          transaction.onerror = () => reject(transaction.error);
+        }),
+      all: () =>
+        new Promise<SerializedSong[]>((resolve, reject) => {
+          const request = db!.transaction([CHIPTUNE_STORE_NAME], "readonly").objectStore(CHIPTUNE_STORE_NAME).getAll();
+          request.onsuccess = () => resolve(request.result as SerializedSong[]);
+          request.onerror = () => reject(request.error);
+        }),
+    };
+  };
+
+  beforeEach(async () => {
+    await resetSharedDatabase();
+  });
+  afterEach(async () => {
+    closeSharedDatabase();
+    await resetSharedDatabase();
+  });
+
+  it("saves a song as a file in the Songs folder, under the song's id, and writes the old store no more", async () => {
+    const fs = await createMemoryFileSystem();
+    const storage = new ChiptuneStorage(createMemoryStorage(), { fileSystem: async () => fs });
+    const saved = song("Neon Arcade");
+
+    const id = await storage.save(saved);
+
+    expect(storage.backend).toBe("indexeddb");
+    expect(fs.stat("/Songs/Neon Arcade.rsong.json")).toMatchObject({ id, typeId: "song", toolId: "chiptune" });
+    expect(await (await stores()).all()).toEqual([]);
+  });
+
+  it("lists a song file that was put into Files", async () => {
+    const fs = await createMemoryFileSystem();
+    const storage = new ChiptuneStorage(createMemoryStorage(), { fileSystem: async () => fs });
+    const uploaded = await fs.writeFile("/Songs/from a friend.rsong.json", { encoding: "json", data: JSON.parse(JSON.stringify(fromSerializedSong(song("Inner")))) }, { createParents: true, typeId: "song" });
+
+    const listed = await storage.getAll();
+
+    expect(listed.map((entry) => [entry.metadata.id, entry.metadata.name])).toEqual([[uploaded.id, "from a friend"]]);
+    expect((await storage.getById(uploaded.id))?.tracks).toHaveLength(1);
+  });
+
+  it("has a returning user's songs in the library the first time it is listed, under the ids they had", async () => {
+    const { put, all } = await stores();
+    const old = song("Three months of work", ["ay", "sid"]);
+    await put({ ...old, metadata: { ...old.metadata, isPinned: true } });
+    const fs = await createMemoryFileSystem();
+    const kv = createMemoryStorage();
+
+    const listed = await new ChiptuneStorage(kv, { fileSystem: async () => fs }).getAll();
+
+    expect(listed.map((entry) => [entry.metadata.id, entry.metadata.name, entry.metadata.isPinned, entry.chipsKey])).toEqual([[old.metadata.id, "Three months of work", true, "ay+sid"]]);
+    expect(fs.statById(old.metadata.id)).toMatchObject({ kind: "file", typeId: "song" });
+    // The old record is where it was.
+    expect(await all()).toHaveLength(1);
+  });
+
+  it("brings them across once: a song deleted since stays deleted on the next visit", async () => {
+    const { put } = await stores();
+    const old = song("Deleted later");
+    await put(old);
+    const fs = await createMemoryFileSystem();
+    const kv = createMemoryStorage();
+    const first = new ChiptuneStorage(kv, { fileSystem: async () => fs });
+    expect(await first.count()).toBe(1);
+
+    await first.delete(old.metadata.id);
+
+    expect(await new ChiptuneStorage(kv, { fileSystem: async () => fs }).getAll()).toEqual([]);
+  });
+
+  it("pins the song's file, where Files shows it, and says which it is now", async () => {
+    const fs = await createMemoryFileSystem();
+    const storage = new ChiptuneStorage(createMemoryStorage(), { fileSystem: async () => fs, legacySource: NOTHING_SAVED_BEFORE });
+    const id = await storage.save(song("Pinned"));
+
+    expect(await storage.togglePinned(id)).toBe(true);
+    expect(fs.statById(id)!.isPinned).toBe(true);
+    expect(await storage.togglePinned(id)).toBe(false);
+    expect(fs.statById(id)!.isPinned).toBe(false);
+  });
+
+  it("reports a file store another tab holds at an older version as the blocked open the library names", async () => {
+    const storage = new ChiptuneStorage(createMemoryStorage(), {
+      fileSystem: async () => {
+        throw new VfsError("BLOCKED", "Another tab is using an older version of the file store.");
+      },
+    });
+
+    await expect(storage.initialize()).rejects.toMatchObject({ name: "StorageInitError", reason: "blocked" });
+    // And a failed open is not kept: the next try opens again.
+    await expect(storage.initialize()).rejects.toMatchObject({ reason: "blocked" });
+  });
+});
+
 describe("ChiptuneStorage — round trip", () => {
-  it("uses IndexedDB when it is available", async () => {
+  it("is the durable store when IndexedDB is available", async () => {
     const storage = await freshStorage();
 
     expect(storage.backend).toBe("indexeddb");
@@ -253,7 +371,8 @@ describe("ChiptuneStorage — saveAs", () => {
     const copy = await storage.getById(await storage.saveAs(builtIn, "My Demo"));
 
     expect(copy?.metadata.isBuiltIn).toBe(false);
-    expect(copy?.metadata.isPinned).toBe(false);
+    // Not pinned: the file's own flag, which a song that is not pinned does not carry.
+    expect(copy?.metadata.isPinned ?? false).toBe(false);
   });
 });
 
@@ -378,13 +497,13 @@ describe("song snapshots", () => {
 });
 
 describe("shared database", () => {
-  it("creates the chiptune stores at the current version", async () => {
+  it("still has the chiptune stores: the snapshots', and the one an earlier release's songs are read from", async () => {
     await resetSharedDatabase();
-    const storage = new ChiptuneStorage(createMemoryStorage());
-    await storage.initialize();
 
-    // Saving proves both the store and its indexes exist.
-    await expect(storage.save(song("Schema Check", ["ay", "sid"]))).resolves.toBeTruthy();
+    const { db } = await openSharedDatabase();
+
+    expect(db!.objectStoreNames.contains(CHIPTUNE_SNAPSHOTS_STORE)).toBe(true);
+    expect(db!.objectStoreNames.contains(CHIPTUNE_STORE_NAME)).toBe(true);
   });
 });
 
@@ -431,37 +550,78 @@ describe("ChiptuneStorage — without IndexedDB", () => {
 });
 
 describe("resetDatabase", () => {
-  afterEach(() => {
+  afterEach(async () => {
     localStorage.clear();
+    // What a test put in the old store is not there for the next one to adopt.
+    closeSharedDatabase();
+    await resetSharedDatabase();
   });
 
-  it("deletes the songs and recovery copies, and lets the example songs come back", async () => {
-    // The reset clears the browser's localStorage, so the seeding marker has
-    // to live there for this to say anything.
+  /*
+   * The songs are files now, in a store that is every tool's. A reset of this
+   * tool's part of the shared database takes the snapshots and the recovery
+   * copy, and leaves the songs, and what an earlier release kept them in,
+   * where they are.
+   */
+  it("deletes the snapshots and the recovery copy, and leaves the songs and what an earlier release kept", async () => {
     const kv = createLocalStorageWrapper();
-    const storage = new ChiptuneStorage(kv);
+    const fs = await createMemoryFileSystem();
+    const storage = new ChiptuneStorage(kv, { fileSystem: async () => fs, legacySource: NOTHING_SAVED_BEFORE });
     await storage.initialize();
-    await storage.clear();
     await seedBuiltinSongs(storage, kv);
     await storage.save(song("Mine"));
+    const { db } = await openSharedDatabase();
+    const put = (store: string, record: unknown) =>
+      new Promise<void>((resolve, reject) => {
+        const transaction = db!.transaction([store], "readwrite");
+        transaction.objectStore(store).put(record);
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+      });
+    const count = (store: string) =>
+      new Promise<number>((resolve, reject) => {
+        const request = db!.transaction([store], "readonly").objectStore(store).count();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    await put(CHIPTUNE_STORE_NAME, song("From an earlier release"));
+    await put(CHIPTUNE_SNAPSHOTS_STORE, { id: "snap-1", songId: "x", name: "Before the solo", createdAt: 1 });
     localStorage.setItem(CHIPTUNE_STORAGE_KEY_AUTOSAVE, "{}");
     localStorage.setItem(CHIPTUNE_STORAGE_KEY_FALLBACK, "[]");
+    const adoption = localStorage.getItem(CHIPTUNE_STORAGE_KEY_VFS_ADOPTION);
     const reload = jest.fn();
 
     await resetDatabase(reload);
 
     expect(reload).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem(CHIPTUNE_STORAGE_KEY_AUTOSAVE)).toBeNull();
-    expect(localStorage.getItem(CHIPTUNE_STORAGE_KEY_FALLBACK)).toBeNull();
-    // Left behind, this marker told the next visit the examples were all
-    // there, and the dialog's promise to restore them was never kept.
-    expect(localStorage.getItem(CHIPTUNE_STORAGE_KEY_BUILTIN_VERSION)).toBeNull();
+    expect(await count(CHIPTUNE_SNAPSHOTS_STORE)).toBe(0);
+    // The only copy of a returning user's songs until they are adopted, and kept afterwards.
+    expect(await count(CHIPTUNE_STORE_NAME)).toBe(1);
+    expect(localStorage.getItem(CHIPTUNE_STORAGE_KEY_FALLBACK)).toBe("[]");
+    // Cleared, it would bring back every song deleted since the adoption.
+    expect(adoption).not.toBeNull();
+    expect(localStorage.getItem(CHIPTUNE_STORAGE_KEY_VFS_ADOPTION)).toBe(adoption);
 
-    const afterReload = new ChiptuneStorage(kv);
-    await afterReload.initialize();
-    expect(await afterReload.getAll()).toEqual([]);
-    const seeded = await seedBuiltinSongs(afterReload, kv);
-    expect(seeded.written).toBe(builtinSongs().length);
-    expect((await afterReload.getAll()).every((entry) => entry.metadata.isBuiltIn)).toBe(true);
+    const afterReload = new ChiptuneStorage(kv, { fileSystem: async () => fs });
+    const names = (await afterReload.getAll()).map((entry) => entry.metadata.name);
+    expect(names).toContain("Mine");
+    expect(names).toHaveLength(builtinSongs().length + 1);
+  });
+
+  it("lets an example song that has gone missing come back by itself", async () => {
+    const kv = createLocalStorageWrapper();
+    const fs = await createMemoryFileSystem();
+    const storage = new ChiptuneStorage(kv, { fileSystem: async () => fs });
+    await seedBuiltinSongs(storage, kv);
+    const [example] = builtinSongs();
+    await storage.delete(example!.metadata.id);
+    expect(localStorage.getItem(CHIPTUNE_STORAGE_KEY_BUILTIN_VERSION)).not.toBeNull();
+
+    await resetDatabase(jest.fn());
+    const seeded = await seedBuiltinSongs(new ChiptuneStorage(kv, { fileSystem: async () => fs }), kv);
+
+    expect(seeded.written).toBe(1);
+    expect((await storage.getById(example!.metadata.id))?.metadata.isBuiltIn).toBe(true);
   });
 });

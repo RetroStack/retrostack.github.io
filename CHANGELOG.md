@@ -5137,3 +5137,11 @@ Landed early, as the part needed before Phase 2:
   named by their numbers, and leaves the source alone. The tool
   wrote .jed files and could not read one. Agents open one with
   `gal_open_jedec`.
+- Chiptune Studio keeps its songs as files. A song is in Files
+  under /Songs as the .rsong.json it exports as, Open there loads
+  it in the editor, and a song file put into Files is in the
+  library. Songs saved before are brought across once, under the
+  ids they had, and the store they were in is kept. In a browser
+  with no IndexedDB they stay in localStorage, as before. A reset
+  no longer deletes songs: it clears their snapshots and the
+  recovery copy.

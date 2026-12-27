@@ -131,6 +131,18 @@ describe("the studio", () => {
     expect(screen.getByText("Neon Drive")).toBeInTheDocument();
   });
 
+  // Songs are files, under their own ids: Files opens one with `?file=`, which the editor did not read.
+  it("opens the song a link from Files names", async () => {
+    const song = audibleSong();
+    song.metadata.name = "Opened from Files";
+    storageRef.current = createStorageDouble([toStored(song)]);
+    navigation.searchParams = new URLSearchParams(`file=${song.metadata.id}`);
+
+    render(<Page />);
+
+    expect(await screen.findByText("Opened from Files")).toBeInTheDocument();
+  });
+
   it("says so when the song is not there", async () => {
     storageRef.current = createStorageDouble();
     navigation.searchParams = new URLSearchParams("id=gone");

@@ -50,6 +50,28 @@ test.describe("the Files browser", () => {
     await expect(listing(page).getByRole("option")).not.toHaveCount(0);
   });
 
+  test("shows a song Chiptune Studio keeps, and Open loads it in the editor", async ({ page }) => {
+    // Songs are files. The example songs are put into the library the first
+    // time it opens, which is the same store this browses; before songs were
+    // files, /Songs stayed empty and Open only went to the tool.
+    await gotoSettled(page, "/tools/chiptune-studio");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText("Neon Arcade", { exact: true }).first()).toBeVisible({ timeout: 30_000 });
+
+    await openFiles(page);
+    await listing(page).getByRole("option", { name: /Songs/ }).dblclick();
+    await settle(page);
+    const song = listing(page).getByRole("option", { name: /Neon Arcade\.rsong\.json/ });
+    await expect(song).toBeVisible();
+
+    await song.click();
+    await details(page).getByRole("button", { name: "Open", exact: true }).click();
+
+    await expect(page).toHaveURL(/\/tools\/chiptune-studio\/edit\/\?file=/);
+    await expect(page.getByText("Neon Arcade", { exact: true }).first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/no longer in your library/i)).toHaveCount(0);
+  });
+
   test("creates a folder, and it is there afterwards", async ({ page }) => {
     await openFiles(page);
 

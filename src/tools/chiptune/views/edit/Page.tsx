@@ -153,7 +153,8 @@ export function Page() {
   const searchParams = useSearchParams();
   const toast = useToast();
 
-  const songId = searchParams.get("id");
+  // A song is a file under its own id: Files opens one with `?file=`, and every older link names it with `?id=`.
+  const songId = searchParams.get("id") ?? searchParams.get("file");
   const editor = useSongEditor({ songId });
   const [quality, setQuality] = useState<QualityTier>(() => readQualityPreference());
   /*

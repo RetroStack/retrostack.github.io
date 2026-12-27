@@ -132,6 +132,16 @@ over the song the link carries; `chiptune_play_shared_song`) before anything is 
   `core/lib/audio` and `core/lib/errors.ts`.
 - **Reducers carry a human label.** The history slider shows them, so "Moved clip to bar 9"
   reads as a history you can navigate.
+- **Songs are files.** `ChiptuneStorage` (`lib/storage/storage.ts`) keeps a song as a file
+  of type Song in the shared file store (`lib/storage/vfsSongs.ts`), under the song's own
+  id, so `?id=` links, snapshots and the recovery copy name the file, and Files' Open
+  (`?file=`) is the same id. The payload is the `.rsong.json` file itself, so a song
+  downloads from Files as a file Import reads; the pin and tags are the file's. A song file
+  this tool did not write (an upload) goes through `validateSong` and is never a built-in.
+  Songs saved before are brought across once (`lib/storage/legacyAdoption.ts`) and the old
+  store is kept. With no IndexedDB the songs stay in localStorage. The example songs are
+  the tool's own seeding (`lib/content/seed.ts`), not the file store's bundled content:
+  that would give them new ids.
 - **Snapshots are whole songs, and a restore is an edit.** `useSongSnapshots` wraps the
   shared snapshot hook around `lib/storage/snapshots.ts`, and the toolbar's Snapshots opens
   the shared dialog (`core/components/SnapshotsModal`). Restore goes through `restoreSong`,

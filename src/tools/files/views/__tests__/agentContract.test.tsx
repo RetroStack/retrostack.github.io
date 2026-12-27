@@ -34,6 +34,11 @@ beforeEach(async () => {
   await fs.writeFile("/Songs/notes.txt", { encoding: "text", data: "Remember the bridge." });
 });
 
+/** A file whose tool does not read Files yet, for the cases that are about one. */
+const withGalSource = async () => {
+  await fs.writeFile("/GAL Sources/gates.pld", { encoding: "text", data: "GAL16V8" }, { typeId: "gal-source", createParents: true });
+};
+
 const data = <T,>(outcome: AgentResult) => (outcome.ok ? outcome.result : undefined) as T;
 const listing = () => within(screen.getByRole("listbox", { name: "Files" }));
 const details = () => within(screen.getByRole("complementary", { name: "Selected item" }));
@@ -75,7 +80,16 @@ runAgentContracts({
         name: "reads a file's details and the tool that opens it",
         input: { path: "/Songs/intro.rsong.json" },
         assert: (outcome) =>
-          expect(outcome).toMatchObject({ ok: true, result: { kind: "file", type: "Song", locked: false, pinned: false, opensIn: "/tools/chiptune-studio/", loadsFile: false } }),
+          expect(outcome).toMatchObject({
+            ok: true,
+            result: { kind: "file", type: "Song", locked: false, pinned: false, opensIn: `/tools/chiptune-studio/edit/?file=${fs.stat("/Songs/intro.rsong.json")!.id}`, loadsFile: true },
+          }),
+      },
+      {
+        name: "says of a file whose tool does not read Files yet that the tool only opens",
+        input: { path: "/GAL Sources/gates.pld" },
+        arrange: withGalSource,
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { kind: "file", opensIn: "/tools/gal/", loadsFile: false } }),
       },
       {
         name: "says that a character ROM's editor loads the file",
@@ -471,15 +485,26 @@ runAgentContracts({
         },
       },
       {
-        name: "goes to Chiptune Studio for a song, saying that the song is not loaded",
+        // Songs are files: the editor reads the one the link names.
+        name: "opens a song in Chiptune Studio's editor, which loads it",
         input: { path: "/Songs/intro.rsong.json" },
         assert: (outcome) =>
           expect(outcome).toEqual({
             ok: true,
+            result: { navigatingTo: `/tools/chiptune-studio/edit/?file=${fs.stat("/Songs/intro.rsong.json")!.id}`, loadsFile: true },
+          }),
+      },
+      {
+        name: "goes to the GAL Assembler for a GAL source, saying that the file is not loaded",
+        input: { path: "/GAL Sources/gates.pld" },
+        arrange: withGalSource,
+        assert: (outcome) =>
+          expect(outcome).toEqual({
+            ok: true,
             result: {
-              navigatingTo: "/tools/chiptune-studio/",
+              navigatingTo: "/tools/gal/",
               loadsFile: false,
-              note: "Chiptune Studio does not open files from Files yet. This goes to the tool; the file is not loaded.",
+              note: "GAL Assembler does not open files from Files yet. This goes to the tool; the file is not loaded.",
             },
           }),
       },

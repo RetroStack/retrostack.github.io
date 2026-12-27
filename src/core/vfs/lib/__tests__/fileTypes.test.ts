@@ -236,7 +236,7 @@ describe("which tools load a file from Files", () => {
 
   it("says so only for the tools that read the link's file", () => {
     const loading = VFS_FILE_TYPES.filter((type) => type.opensFiles).map((type) => type.id);
-    expect(loading).toEqual(["character-rom", "binary-rom", "machine-rom", "kicad-project"]);
+    expect(loading).toEqual(["character-rom", "binary-rom", "machine-rom", "song", "kicad-project"]);
   });
 
   it("names each type's tool as the navigation does, at the navigation's address", () => {
@@ -261,8 +261,12 @@ describe("which tools load a file from Files", () => {
       label: "Go to GAL Assembler",
       note: "GAL Assembler does not open files from Files yet. This goes to the tool; the file is not loaded.",
     });
-    // The tool's own page, not an editor route with no document to show.
-    expect(openActionFor({ id: "abc", typeId: "song" })?.href).toBe("/tools/chiptune-studio/");
+    // The tool's own page, not a route with no document to show.
+    expect(openActionFor({ id: "abc", typeId: "schematic" })?.href).toBe("/tools/logic/");
+  });
+
+  it("opens a song in Chiptune Studio's editor, which reads the file the link names", () => {
+    expect(openActionFor({ id: "abc", typeId: "song" })).toEqual({ href: "/tools/chiptune-studio/edit/?file=abc", label: "Open", note: null });
   });
 
   it("opens both kinds of ROM in the binary editor, which reads the file the link names", () => {

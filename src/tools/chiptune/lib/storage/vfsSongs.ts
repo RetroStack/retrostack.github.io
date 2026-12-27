@@ -17,7 +17,7 @@ import { freeFileName, joinPath, parentOf } from "@/core/vfs/lib/path";
 import type { VfsNode } from "@/core/vfs/lib/types";
 import type { SerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
 import { CHIPTUNE_SONGS_FOLDER, CHIPTUNE_SONG_TOOL_ID, CHIPTUNE_SONG_TYPE_ID } from "@/tools/chiptune/lib/storage/keys";
-import { fileNameFor, metaFor, nameOf, payloadFor, songOf, type SongFileMeta } from "@/tools/chiptune/lib/storage/vfsMapping";
+import { fileNameFor, metaFor, payloadFor, songOf } from "@/tools/chiptune/lib/storage/vfsMapping";
 import type { Song, SongMetadata } from "@/tools/chiptune/lib/types";
 
 export type VfsSongStore = ReturnType<typeof createVfsSongStore>;
@@ -46,8 +46,7 @@ export function createVfsSongStore(fs: FileSystem) {
       if (existing?.kind === "file") {
         // Renamed in the editor or the library: the file follows. Otherwise its name is left as it is.
         const stored = songOf(await fs.readFileById(existing.id));
-        const { meta } = await fs.readMeta(existing.id);
-        const sameName = stored !== null && nameOf(existing, meta as SongFileMeta, stored.metadata.name) === song.metadata.name;
+        const sameName = stored !== null && stored.metadata.name === song.metadata.name;
         const name = sameName ? existing.name : freeName(parentOf(existing.path) ?? "/", wanted, existing.id);
         const at = name === existing.name ? existing : await fs.rename(existing.path, name);
         const written = await fs.writeFile(at.path, payloadFor(song), { toolId: CHIPTUNE_SONG_TOOL_ID, meta: metaFor(name) });
