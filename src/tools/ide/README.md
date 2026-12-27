@@ -200,7 +200,7 @@ A standalone tool (at `/tools/disassembler`) and an integrated debugger panel fo
 A dedicated tool (at `/tools/assembly-converter`) for translating assembly source code between different syntax conventions without changing the program logic.
 
 - **Cross-syntax translation** — Convert between any supported syntax variants for a given CPU. For example, convert Z80 code from Zilog syntax (`LD A,B`) to Intel 8080 syntax (`MOV A,B`) or EDTASM syntax.
-- **Mnemonic mapping** — Automatically translates mnemonics, register names, addressing mode notation, and numeric literal formats between conventions.
+- **Mnemonic mapping** — Automatically translates mnemonics, register names, addressing mode notation, and numeric literal formats between conventions. A Z80 instruction the 8080 has no like of (`DJNZ`, `LDIR`, the bit instructions) is left as a comment with an error; a relative jump is not one of them, and becomes `JMP` or the conditional jump for its condition.
 - **Auto-detection** — The converter can detect the source CPU and syntax variant from the code, with confidence scoring to handle ambiguous cases.
 - **Comment and label preservation** — Labels, comments, and program structure are preserved during conversion; only the syntax changes.
 - **Bidirectional** — Convert in any direction between supported variants. Useful for reading code written in an unfamiliar syntax or adapting published code to your preferred assembler.

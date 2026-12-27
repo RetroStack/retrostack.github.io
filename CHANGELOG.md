@@ -5243,3 +5243,8 @@ Landed early, as the part needed before Phase 2:
   waits for a key and single-steps. RST 7.5 is remembered on its
   rising edge only, and the first RIM after a TRAP says whether
   interrupts were on before it.
+- The Assembly Converter turns a Z80 `JR` into the 8080's `JMP`,
+  and `JR NZ`, `Z`, `NC` and `C` into `JNZ`, `JZ`, `JNC` and `JC`,
+  where each was "No 8080 equivalent" with an error. A `JR` whose
+  target is counted from the instruction itself (`$+3`) is still
+  left for the reader, since a `JMP` is a byte longer.

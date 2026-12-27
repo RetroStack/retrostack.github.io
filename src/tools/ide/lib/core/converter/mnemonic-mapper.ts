@@ -235,6 +235,8 @@ const i8080ToZ80: Record<string, TransformFn> = {
 const Z80_CC_TO_8080_JMP: Record<string, string> = {
   NZ: "JNZ", Z: "JZ", NC: "JNC", C: "JC", PO: "JPO", PE: "JPE", P: "JP", M: "JM",
 };
+/** The conditions a relative jump can test. */
+const JR_CONDITIONS = new Set(["NZ", "Z", "NC", "C"]);
 const Z80_CC_TO_8080_CALL: Record<string, string> = {
   NZ: "CNZ", Z: "CZ", NC: "CNC", C: "CC", PO: "CPO", PE: "CPE", P: "CP", M: "CM",
 };
@@ -260,7 +262,7 @@ const Z80_ALU2_TO_8080_IMM: Record<string, string> = {
 
 /** Z80-only instructions that have no 8080 equivalent */
 const Z80_ONLY = new Set([
-  "EXX", "DJNZ", "JR", "NEG", "RETI", "RETN",
+  "EXX", "DJNZ", "NEG", "RETI", "RETN",
   "LDI", "LDIR", "LDD", "LDDR", "CPI", "CPIR", "CPD", "CPDR",
   "INI", "INIR", "IND", "INDR", "OUTI", "OTIR", "OUTD", "OTDR",
   "RLD", "RRD", "IM",
@@ -301,6 +303,18 @@ function z80ToI8080Transform(mnemonic: string, ops: Operand[]): MappedInstructio
       if (jmpMn) return { mnemonic: jmpMn, operands: [ops[1]] };
     }
     return null;
+  }
+
+  // JR: the 8080 has no relative jump and needs none here, since a JMP goes
+  // to the same label. Not where the target is counted from the instruction
+  // itself ($+3): a JMP is a byte longer, and the count would land elsewhere.
+  if (mn === "JR") {
+    const target = ops[ops.length - 1];
+    if (!target || String(target.value).includes("$")) return null;
+    if (ops.length === 1) return { mnemonic: "JMP", operands: ops };
+    // JR has four conditions, of the eight a JP has.
+    const cc = String(ops[0].value).toUpperCase();
+    return ops.length === 2 && JR_CONDITIONS.has(cc) ? { mnemonic: Z80_CC_TO_8080_JMP[cc], operands: [target] } : null;
   }
 
   // CALL

@@ -289,6 +289,49 @@ describe("Z80 → 8080 conversion", () => {
     });
     expect(result.errors.length).toBeGreaterThan(0);
   });
+
+  /*
+   * A relative jump was "No 8080 equivalent", with an error for each one. The
+   * 8080 has no relative jump, and needs none for these: JMP and the four
+   * conditional jumps JR's conditions have go to the same place.
+   */
+  describe("JR", () => {
+    const to8080 = (source: string) => convert({ source, fromVariant: "z80-zilog", toVariant: "i8080-intel" });
+    /** The converted lines that are instructions, without their indentation. */
+    const code = (output: string) => output.split("\n").map((line) => line.trim()).filter((line) => line && !line.startsWith(";"));
+
+    it("becomes JMP to the same label", () => {
+      const result = to8080("\tJR LOOP\n");
+
+      expect(result.errors).toEqual([]);
+      expect(code(result.output)).toEqual(["JMP LOOP"]);
+    });
+
+    it.each([
+      ["NZ", "JNZ"],
+      ["Z", "JZ"],
+      ["NC", "JNC"],
+      ["C", "JC"],
+    ])("with the condition %s becomes %s", (condition, jump) => {
+      const result = to8080(`\tJR ${condition},LOOP\n`);
+
+      expect(result.errors).toEqual([]);
+      expect(code(result.output)).toEqual([`${jump} LOOP`]);
+    });
+
+    it("is left unconverted where its target is counted from the instruction, which is a byte longer as a JMP", () => {
+      for (const source of ["\tJR $+3\n", "\tJR NZ,$-2\n"]) {
+        const result = to8080(source);
+
+        expect(result.errors.length).toBeGreaterThan(0);
+        expect(result.output).toContain("No 8080 equivalent");
+      }
+    });
+
+    it("leaves DJNZ, which counts as well as jumps, unconvertible", () => {
+      expect(to8080("\tDJNZ LOOP\n").errors.length).toBeGreaterThan(0);
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------
