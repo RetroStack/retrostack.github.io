@@ -150,6 +150,8 @@ const FEATURES: AgentCoverageMap<string, ToolName> = {
   "decoration-style": { tool: "logic_edit_decoration", op: "style" },
   "default-style": { tool: "logic_add_decoration", op: "style" },
   "properties-config": { tool: "logic_configure_device", op: "config" },
+  "sub-sheet-load": { tool: "logic_configure_device", op: "config: schematicJson takes the saved sheet's text" },
+  "sub-sheet-download": { tool: "logic_get_schematic", op: "a Schematic device's config carries its sheet's text" },
   "properties-pin-options": { tool: "logic_configure_device", op: "pinOptions" },
   "items-list": { tool: "logic_get_schematic" },
   "highlight-pin": { tool: "logic_set_view", op: "highlight" },

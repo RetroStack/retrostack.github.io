@@ -521,6 +521,25 @@ runAgentContracts({
         },
       },
       {
+        // The panel loads a sub-sheet from a file; a call gives the file's text.
+        name: "gives a Schematic device its sub-sheet as a saved sheet's text, and the device gets the sheet's ports as pins",
+        input: { device: "D0", config: [{ key: "schematicJson", value: BUFFER }] },
+        arrange: async (ctx) => {
+          await place(ctx, "SCHEMATIC", 200, 200);
+        },
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: true, result: { device: "D0", config: { schematicJson: BUFFER } } });
+          const pins = resultOf<{ pinConfig: { pinName: string; direction: string }[] }>(result).pinConfig;
+          expect(pins.map((pin) => [pin.pinName, pin.direction])).toEqual([
+            ["A", "input"],
+            ["Y", "output"],
+          ]);
+          // And it comes out again as it went in: what the panel's Download Sheet writes.
+          const sheet = JSON.parse((await callOk<{ text: string }>(ctx, "logic_get_schematic")).text);
+          expect(sheet.devices[0].config.schematicJson).toBe(BUFFER);
+        },
+      },
+      {
         name: "leaves a wire on the sheet, loose at that end, when its pin is configured away",
         input: { device: "D1", config: [{ key: "inputCount", value: "2" }] },
         arrange: async (ctx) => {

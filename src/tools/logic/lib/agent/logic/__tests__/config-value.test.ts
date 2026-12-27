@@ -46,3 +46,16 @@ describe("configValue for a choice", () => {
     expect(refusal("TRUTH_TABLE_INPUT", "label", "Q")).toBe('label is A, B, C, D, E, F, G or H, not "Q".');
   });
 });
+
+/*
+ * A Schematic device's sub-sheet is a file in the panel. A call has no file
+ * picker: it gives the sheet's text, as it always did.
+ */
+describe("configValue for a sub-sheet", () => {
+  it("takes the sheet's text as it is given", () => {
+    const sheet = '{"devices":[],"connections":[],"nextDeviceId":0}';
+
+    expect(read("SCHEMATIC", "schematicJson", sheet, "")).toBe(sheet);
+    expect(read("SCHEMATIC", "schematicJson", "", sheet)).toBe("");
+  });
+});

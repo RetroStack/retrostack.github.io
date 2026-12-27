@@ -77,6 +77,7 @@ export type ShowcaseSchematic = {
  * - 'ref': Reference designator (e.g., U1, IC0)
  * - 'string-array': Editable list of strings (e.g., pin names)
  * - 'select': One of the field's `options`, chosen from a list
+ * - 'schematic-file': A saved sheet's text, loaded from a file and downloaded as one
  * - 'readonly': Display only, not editable
  */
 export type ConfigFieldType =
@@ -88,6 +89,7 @@ export type ConfigFieldType =
   | "ref"
   | "string-array"
   | "select"
+  | "schematic-file"
   | "readonly";
 
 /**

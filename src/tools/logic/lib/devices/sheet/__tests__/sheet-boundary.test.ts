@@ -14,7 +14,7 @@
  */
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { DEVICE_INDEX } from "@/tools/logic/lib/devices/index";
-import { parseSchematicConfig } from "@/tools/logic/lib/devices/sheet/schematic-device";
+import { parseSchematicConfig } from "@/tools/logic/lib/sub-sheet";
 import type { DeviceId, SignalValue } from "@/tools/logic/lib/types";
 
 function settle(runtime: LogicRuntime, ticks = 8): void {

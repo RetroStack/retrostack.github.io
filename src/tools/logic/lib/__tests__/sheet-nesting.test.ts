@@ -1,7 +1,7 @@
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { HeadlessLogicRuntime } from "@/tools/logic/lib/HeadlessLogicRuntime";
 import { buildSavedSchematic } from "@/tools/logic/lib/saved-schematic";
-import { parseSchematicConfig } from "@/tools/logic/lib/devices/sheet/schematic-device";
+import { parseSchematicConfig } from "@/tools/logic/lib/sub-sheet";
 import type { DeviceId, SerializedRuntime } from "@/tools/logic/lib/types";
 
 /**

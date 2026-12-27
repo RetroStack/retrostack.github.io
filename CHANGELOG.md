@@ -5058,3 +5058,8 @@ Landed early, as the part needed before Phase 2:
 - `devices_save_file` saves the Device Showcase's open demo as the
   file its Download writes, which `logic_open_file` opens in the
   Logic Simulator. An agent could read a demo and not save it.
+- A Schematic device's sub-sheet is loaded from a file and
+  downloaded as one in the Logic Simulator's Properties panel,
+  with its inputs and outputs counted. It was a one-line text
+  field that a whole saved file had to be pasted into. A file
+  that carries no circuit is refused with the reason.

@@ -8,6 +8,7 @@
  * - percentage: slider (0-100% displayed, 0-1 stored)
  * - string: text input
  * - select: a list of the field's options
+ * - schematic-file: a saved sheet, loaded and downloaded (SchematicFileConfigRow)
  *
  * A field that has a description shows it under itself, and as the row's tooltip.
  * - ref: reference designator input with validation
@@ -18,6 +19,7 @@
 
 import { memo, useId, useState, useCallback } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
+import { SchematicFileConfigRow } from "@/tools/logic/components/property-panel/SchematicFileConfigRow";
 import { ToggleSwitch } from "@/tools/logic/components/property-panel/ToggleSwitch";
 import type { ConfigFieldMetadata, ConfigFieldType } from "@/tools/logic/lib/devices/device-definition";
 import { constrainNumber, numberRule } from "@/tools/logic/lib/config-values";
@@ -384,6 +386,11 @@ function ConfigField({
         )}
       </div>
     );
+  }
+
+  // A saved sheet: a file to load and download, not text to paste
+  if (effectiveType === "schematic-file") {
+    return <SchematicFileConfigRow label={displayLabel} value={typeof value === "string" ? value : ""} onChange={onChange} />;
   }
 
   // One of a few values: a list of them, so that nothing else can be set

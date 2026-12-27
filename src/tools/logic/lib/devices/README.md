@@ -410,6 +410,7 @@ getConfigMetadata: (): ConfigMetadata => ({
 | `"percentage"` | 0-1 stored, 0-100% displayed | Slider |
 | `"string-array"` | Array of distinct names (e.g., pin names) | List of text inputs |
 | `"select"` | One of the field's `options` | Dropdown list |
+| `"schematic-file"` | A saved sheet's text (a sub-circuit) | Load Sheet and Download Sheet, with the sheet's ports counted |
 | `"readonly"` | Display only | Static text |
 
 ### Config Field Options
@@ -434,6 +435,11 @@ A setting that takes one of a few values is a `"select"` and names them in
 panel shows a list of them, and the agent's tools take one in any capitals and
 refuse anything else. A saved file is not refused for an older value; the
 device reads it as it always did, and the list shows none chosen.
+
+A `"schematic-file"` holds a whole saved sheet as text, as the Schematic
+device's `schematicJson` does. The panel loads it from a file, refusing one
+that carries no circuit, and downloads it again; an agent's
+`logic_configure_device` gives the text itself.
 
 A field's `description` is shown under its row in the panel and as the row's
 tooltip, so write it for the person setting the field: what the setting does,

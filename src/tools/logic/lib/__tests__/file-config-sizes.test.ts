@@ -6,7 +6,7 @@
  * by whoever opens it, and nothing looked at those numbers before the pins
  * were built.
  */
-import { parseSchematicConfig } from "@/tools/logic/lib/devices/sheet/schematic-device";
+import { parseSchematicConfig } from "@/tools/logic/lib/sub-sheet";
 import { validateDevice } from "@/tools/logic/lib/schematic-parser";
 
 const read = (type: string, config: Record<string, unknown>) => validateDevice(1, { id: "d1", type, config }, 0, new Set());
