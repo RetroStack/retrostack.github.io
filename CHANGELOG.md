@@ -5002,3 +5002,6 @@ Landed early, as the part needed before Phase 2:
   shared page said "have a look before you keep it" and showed a
   picture; it now has Play and Stop, and
   `chiptune_play_shared_song` for agents.
+- `logic_export_image` pages a long SVG. One over a page came
+  back with a `nextOffset`, and the tool's schema refused the
+  `offset` the rest was to be asked for with.

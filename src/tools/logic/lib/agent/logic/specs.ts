@@ -303,7 +303,7 @@ export const logicSaveFile = defineAgentTool({
 export const logicExportImage = defineAgentTool({
   name: "logic_export_image",
   title: "Export an image",
-  description: "Export the schematic as PNG, SVG or PDF, as the Export dialog does. download: true saves it.",
+  description: "Export the schematic as PNG, SVG or PDF, as the Export dialog does. download: true saves it. An SVG comes back as text: ask for the rest of a long one at nextOffset.",
   inputSchema: s.object(
     {
       format: s.enumOf(["png", "svg", "pdf"]),
@@ -312,6 +312,8 @@ export const logicExportImage = defineAgentTool({
       pageSize: s.enumOf(["a4", "letter", "custom"], { description: "PDF: the page (default a4)" }),
       pixelsPerMm: s.number({ minimum: 0.5, maximum: 50, description: "PDF: units per millimetre (default 3.78)" }),
       download: downloadArgument,
+      // An SVG comes back as text, which a long one gives a page at a time.
+      ...pageArguments,
     },
     { required: ["format"] },
   ),

@@ -779,6 +779,39 @@ runAgentContracts({
         },
         assert: (result) => expect(result).toMatchObject({ ok: true, result: { name: expect.stringMatching(/\.svg$/), text: expect.stringContaining("<svg") } }),
       },
+      {
+        /*
+         * An SVG longer than a page came back with a nextOffset, and the
+         * schema refused the offset it was to be asked for with.
+         */
+        name: "hands a long SVG over a page at a time, each asked for at the last one's nextOffset",
+        input: { format: "svg", limit: 300 },
+        arrange: async (ctx) => {
+          await place(ctx, "AND", 200, 80);
+        },
+        assert: async (result, ctx) => {
+          type Page = { text: string; offset: number; total: number; nextOffset: number | null };
+          const first = resultOf<Page>(result);
+          expect(first).toMatchObject({ offset: 0, nextOffset: 300 });
+          expect(first.text).toHaveLength(300);
+          expect(first.total).toBeGreaterThan(300);
+
+          // Read to the end, a page at a time.
+          let text = first.text;
+          for (let next = first.nextOffset; next !== null; ) {
+            const page = await callOk<Page>(ctx, "logic_export_image", { format: "svg", offset: next, limit: 300 });
+            expect(page.offset).toBe(next);
+            text += page.text;
+            next = page.nextOffset;
+          }
+
+          // The pages, end to end, are the drawing whole.
+          const whole = await callOk<Page>(ctx, "logic_export_image", { format: "svg" });
+          expect(whole.nextOffset).toBeNull();
+          expect(text).toBe(whole.text);
+          expect(text).toContain("</svg>");
+        },
+      },
     ],
     logic_set_view: [
       {

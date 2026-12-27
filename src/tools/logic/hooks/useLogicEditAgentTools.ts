@@ -397,14 +397,14 @@ export function useLogicEditAgentTools({ getSvg, viewportRef }: LogicEditAgentTo
       return output;
     },
 
-    logic_export_image: async ({ format, padding, scale, pageSize, pixelsPerMm, download }) => {
+    logic_export_image: async ({ format, padding, scale, pageSize, pixelsPerMm, download, offset, limit }) => {
       let file: { blob: Blob; name: string };
       try {
         file = await buildExport({ format, padding, scale, pageSize, pixelsPerMm });
       } catch (error) {
         throw new AgentToolError("conflict", errorMessage(error));
       }
-      if (format === "svg" && !download) return textOutput(await file.blob.text(), { name: file.name, type: "image/svg+xml" });
+      if (format === "svg" && !download) return textOutput(await file.blob.text(), { name: file.name, type: "image/svg+xml", offset, limit });
       return fileOutput(new Uint8Array(await file.blob.arrayBuffer()), { name: file.name, type: file.blob.type, download });
     },
 
