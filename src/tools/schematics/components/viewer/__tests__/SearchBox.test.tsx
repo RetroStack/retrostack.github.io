@@ -1,6 +1,8 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { SearchBox } from "@/tools/schematics/components/viewer/SearchBox";
 import { loadMiniProject, renderInView, storeFor } from "@/tools/schematics/components/viewer/__tests__/viewerFixture";
+import { SPLIT_BOARD } from "@/tools/schematics/lib/viewer/__tests__/splitBoard";
+import { loadMini } from "@/tools/schematics/testing/miniProject";
 
 async function renderSearch() {
   const loaded = await loadMiniProject();
@@ -50,5 +52,51 @@ describe("SearchBox", () => {
     const part = within(screen.getByRole("listbox")).getAllByRole("option").find((option) => option.textContent?.startsWith("Part"))!;
     fireEvent.mouseDown(part);
     expect(store.getState().selection.items).toEqual([expect.objectContaining({ kind: "device", ref: "R11" })]);
+  });
+
+  /*
+   * The box found what the schematic has. A board net the board splits off, and a part
+   * only the board has, could be selected by a link and not found here.
+   */
+  describe("on a board that differs from its schematic", () => {
+    async function renderSplit() {
+      const loaded = await loadMini({ "mini.kicad_pcb": SPLIT_BOARD });
+      const store = storeFor(loaded);
+      renderInView(<SearchBox loaded={loaded} />, store);
+      return { loaded, store, input: screen.getByRole("combobox", { name: "Search nets, parts and pins" }) };
+    }
+
+    it("lists a board net as the board's, and selects it on the board's side", async () => {
+      const { loaded, store, input } = await renderSplit();
+      fireEvent.change(input, { target: { value: "D6" } });
+      const [option] = within(screen.getByRole("listbox")).getAllByRole("option");
+      expect(option).toHaveTextContent("PCB");
+      expect(option).toHaveTextContent("/D6");
+      fireEvent.keyDown(input, { key: "Enter" });
+
+      const net = loaded.board!.nets.findIndex((candidate) => candidate.name === "/D6");
+      expect(store.getState().selection.items).toEqual([expect.objectContaining({ kind: "net", side: "board", net })]);
+    });
+
+    it("tells the schematic's /D0 from the board's, and selects the one chosen", async () => {
+      const { loaded, store, input } = await renderSplit();
+      fireEvent.change(input, { target: { value: "/D0" } });
+      const options = within(screen.getByRole("listbox")).getAllByRole("option");
+      expect(options.slice(0, 2).map((option) => option.textContent?.slice(0, 3))).toEqual(["Net", "PCB"]);
+      fireEvent.mouseDown(options[1]!);
+
+      expect(store.getState().selection.items).toEqual([expect.objectContaining({ kind: "net", side: "board", net: loaded.board!.nets.findIndex((candidate) => candidate.name === "/D0") })]);
+    });
+
+    it("lists a part only the board has, says so, and selects it", async () => {
+      const { store, input } = await renderSplit();
+      fireEvent.change(input, { target: { value: "H1" } });
+      const [option] = within(screen.getByRole("listbox")).getAllByRole("option");
+      expect(option).toHaveTextContent("Part");
+      expect(option).toHaveTextContent("board only");
+      fireEvent.mouseDown(option!);
+
+      expect(store.getState().selection.items).toEqual([expect.objectContaining({ kind: "device", ref: "H1", side: "board" })]);
+    });
   });
 });

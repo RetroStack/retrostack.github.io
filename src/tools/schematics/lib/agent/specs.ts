@@ -162,7 +162,8 @@ export const kicadFindItems = defineAgentTool({
   name: "kicad_find_items",
   title: "Find nets, parts and pins",
   description:
-    "Find nets by name, parts by reference and pins as REF:PIN, as the search box does. Each result carries the token kicad_select_items takes.",
+    "Find nets by name, parts by reference and pins as REF:PIN, as the search box does. Each result carries the token kicad_select_items takes. " +
+    "What only the board has is found too: a board net the schematic has no net of its own for, and a part with boardOnly.",
   inputSchema: s.object(
     {
       query: s.string({ minLength: 1, maxLength: 200, description: 'A net name, a reference, or REF:PIN ("Z40:6", also "Z40 6")' }),

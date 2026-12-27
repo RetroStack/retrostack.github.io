@@ -5111,3 +5111,7 @@ Landed early, as the part needed before Phase 2:
   Project File in the viewer's header and in the project's card
   menu. The import page asked for "a .kicad.json saved from the
   viewer", which the viewer could not give.
+- The KiCad Viewer's search finds what only the board has: a part
+  with no symbol, and a board net that is not one schematic net,
+  such as one the board splits off. Links and agents could
+  select them, and the search box could not find them.

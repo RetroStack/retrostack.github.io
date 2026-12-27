@@ -3,6 +3,7 @@ import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
 import { buildDeviceIndex } from "@/tools/schematics/lib/viewer/devices";
 import { buildSearchIndex, searchExact, searchIndex, type SearchEntry } from "@/tools/schematics/lib/viewer/netSearch";
 import { loadMini } from "@/tools/schematics/testing/miniProject";
+import { AGREEING_BOARD, SPLIT_BOARD } from "@/tools/schematics/lib/viewer/__tests__/splitBoard";
 
 let loaded: LoadedProject;
 let index: SearchEntry[];
@@ -67,5 +68,55 @@ describe("searchExact", () => {
 
   it("returns nothing for an empty query", () => {
     expect(exact(" ")).toEqual([]);
+  });
+});
+
+/*
+ * A link and an agent can select a board net, and a part only the board
+ * has. The search box could find neither: it knew the schematic alone.
+ *
+ * On the split board, R21:1 sits on /D6, so the board splits the
+ * schematic's /D0 over /D0 and /D6; the board's GND joins the schematic's
+ * GND and /D1; and H1 is on the board alone.
+ */
+describe("the board's side of a search", () => {
+  let split: LoadedProject;
+  let entries: SearchEntry[];
+  const boardNet = (name: string) => split.board!.nets.findIndex((net) => net.name === name);
+  const found = (query: string) => searchIndex(entries, query);
+
+  beforeAll(async () => {
+    split = await loadMini({ "mini.kicad_pcb": SPLIT_BOARD });
+    entries = buildSearchIndex(split, buildDeviceIndex(split));
+  });
+
+  it("finds a board net the schematic has no net of its own for, on the board's side", () => {
+    expect(found("D6")).toEqual([{ kind: "net", side: "board", net: boardNet("/D6"), name: "/D6" }]);
+  });
+
+  it("lists a board net beside the schematic net of the same name where the two are not one and the same, the schematic's first", () => {
+    const nets = found("/D0").filter((result) => result.kind === "net");
+
+    expect(nets).toEqual([
+      { kind: "net", side: "schematic", net: split.netlist.nets.findIndex((net) => net.name === "/D0"), name: "/D0" },
+      { kind: "net", side: "board", net: boardNet("/D0"), name: "/D0" },
+    ]);
+  });
+
+  it("finds a part only the board has, by its reference", () => {
+    expect(found("H1")).toEqual([{ kind: "device", side: "board", ref: "H1" }]);
+    // A part of the schematic is found once, as the schematic's.
+    expect(found("R11").filter((result) => result.kind === "device")).toEqual([{ kind: "device", side: "schematic", ref: "R11", value: "R" }]);
+  });
+
+  it("leaves out a board net that is one schematic net and no more: that net is found already", async () => {
+    const agreeing = await loadMini({ "mini.kicad_pcb": AGREEING_BOARD });
+    const nets = searchIndex(buildSearchIndex(agreeing, buildDeviceIndex(agreeing)), "/D0").filter((result) => result.kind === "net");
+
+    expect(nets).toEqual([{ kind: "net", side: "schematic", net: agreeing.netlist.nets.findIndex((net) => net.name === "/D0"), name: "/D0" }]);
+  });
+
+  it("has nothing of the board's for a project without one", () => {
+    expect(index.some((entry) => entry.result.kind !== "pin" && entry.result.side === "board")).toBe(false);
   });
 });

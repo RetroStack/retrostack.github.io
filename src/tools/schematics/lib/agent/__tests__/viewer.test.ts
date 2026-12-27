@@ -90,6 +90,19 @@ describe("resolveItem", () => {
     expect(resolve("pin:H1:1")).toEqual({ kind: "pin", ref: "H1", pin: "1", side: "board", net: boardNet("GND") });
   });
 
+  /*
+   * The search box now lists the board's nets beside the schematic's. A bare name still means
+   * what it meant: the schematic's net where there is one, and the board's only where not.
+   */
+  it("takes a bare name for the schematic's net where both sides have one, and for the board's where only the board does", () => {
+    expect(resolve("/D0")).toEqual({ kind: "net", net: net("/D0") });
+    expect(resolve("GND")).toEqual({ kind: "net", net: net("GND") });
+    expect(resolve("net:/D0")).toEqual({ kind: "net", net: net("/D0") });
+    expect(resolve("/D6")).toEqual({ kind: "board-net", net: boardNet("/D6") });
+    // The schematic has no net called /D6: its token names nothing.
+    expect(failure(() => resolve("net:/D6"))).toMatchObject({ code: "not-found" });
+  });
+
   it("says so for what the design does not have", () => {
     for (const token of ["Z99", "pcb:/D7", "ref:Z9", "pin:U1:99", "net:/NOPE"]) expect(failure(() => resolve(token))).toMatchObject({ code: "not-found" });
   });
@@ -104,6 +117,16 @@ describe("describeResult", () => {
       { kind: "part", ref: "R11", value: "R", select: "ref:R11" },
     ]);
     expect(results("clk")[0]).toEqual({ kind: "net", name: "CLK", select: "net:CLK" });
+  });
+
+  it("names a board net and a part only the board has as what they are, with the tokens that select them", () => {
+    const results = (query: string) => searchIndex(index, query).map((result) => describeResult(loaded, result));
+
+    expect(results("D6")).toEqual([{ kind: "board net", name: "/D6", select: "pcb:/D6" }]);
+    expect(results("H1")).toEqual([{ kind: "part", ref: "H1", boardOnly: true, select: "ref:H1" }]);
+    // Each token selects what it was given for.
+    expect(resolve("pcb:/D6")).toEqual({ kind: "board-net", net: boardNet("/D6") });
+    expect(resolve("ref:H1")).toEqual({ kind: "device", ref: "H1" });
   });
 });
 

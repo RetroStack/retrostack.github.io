@@ -58,7 +58,7 @@ export type ViewerItem =
 
 /** The token that selects a search result: KiCad's own names, as links carry them. */
 export function resultToken(loaded: LoadedProject, result: SearchResult): string {
-  if (result.kind === "net") return `net:${loaded.netlist.nets[result.net]!.name}`;
+  if (result.kind === "net") return result.side === "board" ? `pcb:${loaded.board?.nets[result.net]?.name ?? ""}` : `net:${loaded.netlist.nets[result.net]!.name}`;
   if (result.kind === "device") return `ref:${result.ref}`;
   return `pin:${result.ref}:${result.pin}`;
 }
@@ -66,8 +66,8 @@ export function resultToken(loaded: LoadedProject, result: SearchResult): string
 /** A search result as `kicad_find_items` lists it. */
 export function describeResult(loaded: LoadedProject, result: SearchResult) {
   const select = resultToken(loaded, result);
-  if (result.kind === "net") return { kind: "net", name: plain(result.name), select };
-  if (result.kind === "device") return { kind: "part", ref: result.ref, ...(result.value && { value: result.value }), select };
+  if (result.kind === "net") return { kind: result.side === "board" ? "board net" : "net", name: plain(result.name), select };
+  if (result.kind === "device") return { kind: "part", ref: result.ref, ...(result.value && { value: result.value }), ...(result.side === "board" && { boardOnly: true }), select };
   return { kind: "pin", pin: `${result.ref}:${result.pin}`, ...(result.pinName && { name: plain(result.pinName) }), net: plain(netDisplayName(loaded, result.net)), select };
 }
 
@@ -100,7 +100,7 @@ export function resolveItem(loaded: LoadedProject, devices: DeviceIndex, index: 
       const net = loaded.netlist.nets.findIndex((candidate) => candidate.name === value || plain(candidate.name) === value);
       if (net >= 0) return { kind: "net", net };
       // A net by its name on its sheet, as the search box matches it.
-      const nets = searchExact(index, value).filter((result) => result.kind === "net");
+      const nets = searchExact(index, value).filter((result): result is Extract<SearchResult, { kind: "net" }> => result.kind === "net" && result.side === "schematic");
       if (nets.length > 1) throw ambiguous(nets);
       if (nets[0]) return { kind: "net", net: nets[0].net };
       throw missing();
@@ -120,14 +120,15 @@ export function resolveItem(loaded: LoadedProject, devices: DeviceIndex, index: 
       throw missing();
     }
   }
-  const matches = searchExact(index, wanted);
+  const exact = searchExact(index, wanted);
+  // A bare name is the schematic's where the schematic has it, and the board's only where it does not.
+  const ofSchematic = exact.filter((result) => result.kind === "pin" || result.side === "schematic");
+  const matches = ofSchematic.length > 0 ? ofSchematic : exact;
   if (matches.length > 1) throw ambiguous(matches);
   const [only] = matches;
-  if (only?.kind === "net") return { kind: "net", net: only.net };
+  if (only?.kind === "net") return only.side === "board" ? { kind: "board-net", net: only.net } : { kind: "net", net: only.net };
   if (only?.kind === "device") return { kind: "device", ref: only.ref };
   if (only?.kind === "pin") return { kind: "pin", ref: only.ref, pin: only.pin, side: "schematic", net: only.net, sheet: only.sheet, symbol: only.symbol };
-  // Parts only the board has are not in the search box; their references still name them.
-  if (hasDevice(loaded, devices, wanted)) return { kind: "device", ref: wanted };
   throw missing();
 }
 

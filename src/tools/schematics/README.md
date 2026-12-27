@@ -122,6 +122,9 @@ shows once, read from the bundle's `import-report.json`.
 - **View back** (the icon after "PCB · Front") flips the board, as pcbnew does.
 
 **Search.** Type a net name, a reference (`Z40`) or a pin (`Z40:6` or `Z40 6`).
+What only the board has is found as well, and selected on the board's side: a
+part with no symbol (listed as "board only"), and a board net that is not one
+schematic net and no more (listed as "PCB"), such as one the board splits off.
 
 **Notes and captures.** Pins with something recorded on them carry a marker in
 both views: coloured like the scope channel for captures, white for notes.
