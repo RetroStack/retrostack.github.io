@@ -4953,3 +4953,8 @@ Landed early, as the part needed before Phase 2:
 - Chiptune Studio's status bar shows where the playhead is. It
   showed "001:1:00" wherever the song was: the position of row
   zero, written once.
+- Chiptune Studio's transport has one Stop. The button drawn as
+  "back to the start" was a second Stop; it is now Back to Start,
+  and a song that is playing plays on from the first row. The
+  status bar shows the zoom as a multiple of the size the editor
+  opens at ("×1", "×2") in place of pixels to a row.

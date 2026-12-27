@@ -474,6 +474,31 @@ describe("auditioning before the first play", () => {
 });
 
 /*
+ * Back to Start is a seek to the first row: a song that is playing plays on
+ * from there. The button used to stop it.
+ */
+describe("going back to the start while playing", () => {
+  it("plays on, from the first row", async () => {
+    const fakes = harness();
+    const song = audibleSong({ loopMode: "untilNext", lengthBars: 4 });
+    const { result } = render(song, fakes);
+    act(() => result.current.seekRow(24));
+    await act(async () => {
+      await result.current.play();
+    });
+    await waitFor(() => expect(result.current.isPlaying).toBe(true));
+    expect(result.current.frameToRow(result.current.getPositionFrame())).toBeGreaterThanOrEqual(24);
+
+    act(() => result.current.seekRow(0));
+
+    expect(result.current.isPlaying).toBe(true);
+    expect(result.current.frameToRow(result.current.getPositionFrame())).toBeLessThan(1);
+    // The same engine: nothing was stopped and started again.
+    expect(fakes.created).toBe(1);
+  }, AUDITION_TIMEOUT_MS);
+});
+
+/*
  * The quality tier was read once and could not be changed: the tiers, their
  * descriptions and the write of the preference were there, with no caller.
  * An engine is built for one tier, worker and filters, so a change of tier

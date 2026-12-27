@@ -244,6 +244,7 @@ const PANELS = {
     onPlay: { tool: "chiptune_transport", op: "play" },
     onPause: { tool: "chiptune_transport", op: "pause" },
     onStop: { tool: "chiptune_transport", op: "stop" },
+    onSkipBack: { tool: "chiptune_transport", op: "seek, to row 0" },
     onLoopToggle: { tool: "chiptune_transport", op: "loop" },
     onTempoChange: { tool: "chiptune_set_song", op: "bpm" },
     onSwingChange: { tool: "chiptune_set_song", op: "swing" },

@@ -112,6 +112,7 @@ import {
   DEFAULT_ZOOM_INDEX,
   fitZoomIndex,
   stepZoomIndex,
+  zoomLabel,
   ZOOM_LEVELS,
   type ArrangementScale,
 } from "@/tools/chiptune/lib/arrangementGeometry";
@@ -956,6 +957,7 @@ export function Page() {
             onPlay={play}
             onPause={playback.pause}
             onStop={playback.stop}
+            onSkipBack={() => playback.seekRow(0)}
             onLoopToggle={() => playback.setLoop(!playback.loop)}
             onTempoChange={(bpm) =>
               isReadOnly ? setListening({ songId: song.metadata.id, bpm }) : edit((current) => setTempo(current, bpm))
@@ -1021,7 +1023,7 @@ export function Page() {
                 minZoom={ZOOM_LEVELS[0]}
                 maxZoom={ZOOM_LEVELS[ZOOM_LEVELS.length - 1]}
                 zoomStep={1}
-                zoomUnit=""
+                formatZoom={() => zoomLabel(zoomIndex)}
                 onZoomChange={(requested) => setZoomIndex((index) => stepZoomIndex(index, requested))}
                 onZoomToFit={() => setZoomIndex(zoomIndexToFit())}
               />

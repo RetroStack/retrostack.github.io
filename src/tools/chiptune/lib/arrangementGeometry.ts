@@ -23,6 +23,14 @@ export const ZOOM_LEVELS = [1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24] as const;
 export const DEFAULT_ZOOM_INDEX = 3;
 
 /**
+ * A zoom stop as the status bar writes it: how many times the size the editor
+ * opens at. The stop itself is pixels to a row, which says nothing to anyone.
+ */
+export function zoomLabel(index: number): string {
+  return `×${Number((ZOOM_LEVELS[index] / ZOOM_LEVELS[DEFAULT_ZOOM_INDEX]).toFixed(2))}`;
+}
+
+/**
  * Move one zoom stop in the direction a request implies.
  *
  * The shared `ZoomControls` is a stepper over a continuous number, while this

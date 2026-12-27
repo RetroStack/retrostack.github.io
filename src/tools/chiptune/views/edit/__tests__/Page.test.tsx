@@ -225,11 +225,11 @@ describe("the studio", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Zoom to fit" }));
 
-    // The readout between the two zoom buttons: 2, where a song opens at 3.
-    expect(screen.getByTestId("zoom-controls")).toHaveTextContent(/(^|\D)2(\D|$)/);
+    // The readout between the two zoom buttons: two pixels a row, where a song opens at three.
+    expect(screen.getByTestId("zoom-controls")).toHaveTextContent("×0.67");
     // And once more changes nothing: it is where the song fits, not a step along.
     fireEvent.click(screen.getByRole("button", { name: "Zoom to fit" }));
-    expect(screen.getByTestId("zoom-controls")).toHaveTextContent(/(^|\D)2(\D|$)/);
+    expect(screen.getByTestId("zoom-controls")).toHaveTextContent("×0.67");
   });
 
   it("counts the issues in the button that opens them", async () => {
@@ -675,6 +675,30 @@ describe("the status bar's position", () => {
     expect(screen.getByLabelText("Playback position")).toHaveTextContent("002:1:00");
     // Beside it, the tempo, as before.
     expect(status().parentElement).toHaveTextContent("002:1:00 · 240 BPM");
+  });
+
+  // The button drawn as "back to the start" was a second Stop.
+  it("goes back to the first row from Back to Start", async () => {
+    await open(audibleSong({ loopMode: "untilNext", lengthBars: 4 }));
+    fireEvent.pointerDown(screen.getByTestId("arrangement-ruler"), { clientX: 16 * ZOOM_LEVELS[DEFAULT_ZOOM_INDEX], clientY: 5 });
+    await waitFor(() => expect(screen.getByLabelText("Song position")).toHaveTextContent("002:1:00"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to Start" }));
+
+    await waitFor(() => expect(screen.getByLabelText("Song position")).toHaveTextContent("001:1:00"));
+  });
+});
+
+// The status bar showed the zoom as pixels to a row: "3" for the size the editor opens at.
+describe("the status bar's zoom", () => {
+  it("is how many times the size the editor opens at", async () => {
+    await open();
+    const zoom = within(screen.getByTestId("zoom-controls"));
+    expect(zoom.getByText("×1")).toBeInTheDocument();
+
+    fireEvent.click(zoom.getByRole("button", { name: "Zoom in" }));
+
+    expect(zoom.getByText("×1.33")).toBeInTheDocument();
   });
 });
 

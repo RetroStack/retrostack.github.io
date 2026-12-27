@@ -3,6 +3,7 @@ import {
   DEFAULT_ZOOM_INDEX,
   fitZoomIndex,
   stepZoomIndex,
+  zoomLabel,
   ZOOM_LEVELS,
   clipRect,
   laneTop,
@@ -164,5 +165,18 @@ describe("zoom stops", () => {
   it("falls back to the default rather than dividing by zero", () => {
     expect(fitZoomIndex(0, 500)).toBe(DEFAULT_ZOOM_INDEX);
     expect(fitZoomIndex(100, 0)).toBe(DEFAULT_ZOOM_INDEX);
+  });
+});
+
+// The status bar showed the zoom as pixels to a row: "3", which is the size the editor opens at.
+describe("zoomLabel", () => {
+  it("is how many times the size the editor opens at", () => {
+    expect(zoomLabel(DEFAULT_ZOOM_INDEX)).toBe("×1");
+    expect(zoomLabel(DEFAULT_ZOOM_INDEX + 2)).toBe("×2");
+    expect(zoomLabel(ZOOM_LEVELS.length - 1)).toBe("×8");
+  });
+
+  it("is to two places where it is not whole, and no longer than it needs", () => {
+    expect(ZOOM_LEVELS.map((_, index) => zoomLabel(index))).toEqual(["×0.33", "×0.5", "×0.67", "×1", "×1.33", "×2", "×2.67", "×4", "×5.33", "×8"]);
   });
 });

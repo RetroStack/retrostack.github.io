@@ -1325,8 +1325,9 @@ runAgentContracts({
         },
         input: { zoom: "fit" },
         assert: (result) => {
+          // The tool answers in pixels a row, as it takes them; the status bar says how many times the opening size.
           expect(result).toMatchObject({ ok: true, result: { zoom: 16 } });
-          expect(screen.getByTestId("zoom-controls")).toHaveTextContent(/(^|\D)16(\D|$)/);
+          expect(screen.getByTestId("zoom-controls")).toHaveTextContent("×5.33");
         },
       },
       {

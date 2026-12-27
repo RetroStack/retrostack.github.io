@@ -16,6 +16,8 @@ export interface TransportControlsProps {
   onPlay: () => void;
   onPause: () => void;
   onStop: () => void;
+  /** Go to the first row. A song that is playing plays on from there. */
+  onSkipBack: () => void;
   onLoopToggle: () => void;
   onTempoChange: (bpm: number) => void;
   /** Takes a swing from 0 to 1. Left out where the song is not edited: its swing is shown, and no other taken. */
@@ -39,6 +41,7 @@ export function TransportControls({
   onPlay,
   onPause,
   onStop,
+  onSkipBack,
   onLoopToggle,
   onTempoChange,
   onSwingChange,
@@ -65,13 +68,8 @@ export function TransportControls({
         </div>
       )}
       <div className="flex items-center gap-0.5">
-        <ToolbarButton
-          onClick={onStop}
-          disabled={disabled}
-          tooltip="Stop and return to the start"
-          ariaLabel="Stop"
-          tooltipPosition="bottom"
-        >
+        {/* Not a second Stop: a song that is playing plays on, from the top. */}
+        <ToolbarButton onClick={onSkipBack} disabled={disabled} tooltip="Back to the start" ariaLabel="Back to Start" tooltipPosition="bottom">
           <SkipBackIcon className="w-5 h-5" />
         </ToolbarButton>
 
@@ -91,8 +89,8 @@ export function TransportControls({
         <ToolbarButton
           onClick={onStop}
           disabled={disabled || !isPlaying}
-          tooltip="Stop"
-          ariaLabel="Stop playback"
+          tooltip="Stop and return to the start"
+          ariaLabel="Stop"
           tooltipPosition="bottom"
         >
           <StopIcon className="w-5 h-5" />

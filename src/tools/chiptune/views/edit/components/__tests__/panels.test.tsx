@@ -125,6 +125,7 @@ describe("TransportControls", () => {
       onPlay: jest.fn(),
       onPause: jest.fn(),
       onStop: jest.fn(),
+      onSkipBack: jest.fn(),
       onLoopToggle: jest.fn(),
       onTempoChange: jest.fn(),
     };
@@ -180,12 +181,42 @@ describe("TransportControls", () => {
     expect(onPlay).not.toHaveBeenCalled();
   });
 
-  it("stops and returns to the start", () => {
-    const { onStop } = mount();
+  /*
+   * Two buttons stopped the song: the one drawn as "back to the start" was
+   * named Stop and did what Stop does. Going back to the start is its own
+   * thing: a song that is playing plays on, from the top.
+   */
+  it("goes back to the start without stopping", () => {
+    const { onSkipBack, onStop } = mount({ isPlaying: true });
+
+    const back = screen.getByRole("button", { name: "Back to Start" });
+    fireEvent.click(back);
+
+    expect(onSkipBack).toHaveBeenCalledTimes(1);
+    expect(onStop).not.toHaveBeenCalled();
+  });
+
+  it("goes back to the start of a song that is not playing too", () => {
+    const { onSkipBack } = mount();
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to Start" }));
+
+    expect(onSkipBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops a song that is playing, from the one button named Stop", () => {
+    const { onStop, onSkipBack } = mount({ isPlaying: true });
 
     fireEvent.click(screen.getByRole("button", { name: "Stop" }));
 
-    expect(onStop).toHaveBeenCalled();
+    expect(onStop).toHaveBeenCalledTimes(1);
+    expect(onSkipBack).not.toHaveBeenCalled();
+  });
+
+  it("has nothing to stop while the song is not playing", () => {
+    mount();
+
+    expect(screen.getByRole("button", { name: "Stop" })).toBeDisabled();
   });
 
   it("toggles the loop", () => {

@@ -28,6 +28,8 @@ export interface ZoomControlsProps {
   showValue?: boolean;
   /** Unit suffix for zoom display (default: "x") */
   zoomUnit?: string;
+  /** How the zoom is written, in place of the number and its unit: for a zoom whose number means nothing by itself */
+  formatZoom?: (zoom: number) => string;
   /** Additional CSS classes */
   className?: string;
 }
@@ -44,6 +46,7 @@ export function ZoomControls({
   onZoomToFit,
   showValue = true,
   zoomUnit = "x",
+  formatZoom,
   className = "",
 }: ZoomControlsProps) {
   const handleZoomIn = () => {
@@ -72,7 +75,7 @@ export function ZoomControls({
       </Tooltip>
       {showValue && (
         <span className="text-s text-gray-400 w-10 text-center">
-          {zoom}{zoomUnit}
+          {formatZoom ? formatZoom(zoom) : `${zoom}${zoomUnit}`}
         </span>
       )}
       <Tooltip content="Zoom in" shortcut="+">

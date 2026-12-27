@@ -29,6 +29,14 @@ describe("ZoomControls", () => {
     expect(screen.getByText("16%")).toBeInTheDocument();
   });
 
+  // For a zoom whose number means nothing by itself, such as pixels to a row.
+  it("shows the zoom as its caller writes it", () => {
+    render(<ZoomControls zoom={4} onZoomChange={jest.fn()} formatZoom={(zoom) => `×${zoom / 2}`} />);
+
+    expect(screen.getByText("×2")).toBeInTheDocument();
+    expect(screen.queryByText("4x")).toBeNull();
+  });
+
   it("hides zoom value when showValue is false", () => {
     render(<ZoomControls {...defaultProps} showValue={false} />);
     expect(screen.queryByText("16x")).not.toBeInTheDocument();
