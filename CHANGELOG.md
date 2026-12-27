@@ -5152,6 +5152,5 @@ Landed early, as the part needed before Phase 2:
   always kept stays, with the file it belongs to remembered beside
   it, and "Open .pld" and "Save .pld" still read and write this
   computer. Agents save with `gal_save_file`, which asks before
-  it writes over what a file holds unless that is text of its own
-  from an earlier save, and `gal_open_file` takes a GAL source's
-  path in Files as the open file.
+  it changes what a file holds, and `gal_open_file` takes a GAL
+  source's path in Files as the open file.

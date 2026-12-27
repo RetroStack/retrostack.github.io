@@ -92,7 +92,7 @@ export const galSaveFile = defineAgentTool({
   title: "Save the source to Files",
   description:
     "Save the source to its file in Files, as Save does, or to a new file there with path. " +
-    "Without path it writes the file gal_get_source names, and is refused where there is none or it is locked. It asks first before it writes over what the file holds, unless that is text of this agent's own that this tool saved there. " +
+    "Without path it writes the file gal_get_source names, and is refused where there is none or it is locked. It asks first before it changes what the file holds. " +
     "With path it makes a new file and opens it, as Save As does: a path that is taken is refused, the folder has to be there, and .pld is added to a name with no extension. Returns the file's path.",
   inputSchema: s.object({
     path: s.string({ minLength: 2, maxLength: 1000, description: "Where to save a new file, as a path in Files: /GAL/decoder.pld (default: the open file)" }),

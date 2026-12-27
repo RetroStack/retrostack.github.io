@@ -30,7 +30,6 @@ import { getFileSystem } from "@/core/vfs/lib/instance";
 import { basenameOf, joinPath, matchExtension, nameProblem, normalizePath, parentOf, withExtension } from "@/core/vfs/lib/path";
 import { GAL_SOURCE_TYPE_ID } from "@/tools/gal/lib/storage/keys";
 import { isGalSource, NotAGalSource, type GalFile } from "@/tools/gal/views/useGalFile";
-import type { VfsNode } from "@/core/vfs/lib/types";
 
 const { extensions: GAL_SOURCE_EXTENSIONS, primaryExtension: GAL_SOURCE_EXTENSION } = getFileType(GAL_SOURCE_TYPE_ID)!;
 
@@ -86,16 +85,15 @@ export function useGalAgentTools(state: GalAgentState): void {
     return compileSummary(current(ctx));
   };
 
-  /** The file this agent's own save last wrote its own text to: its to write over until somebody else changes it. */
-  const agentSaved = useRef<{ id: string; text: string; updatedAt: number } | null>(null);
-
   /**
-   * Whether a save to the open file writes over something that is not the
-   * agent's own. Files has no undo and keeps no earlier version, so what the
-   * file holds is gone once it is written over. Nothing is lost where the
-   * file already holds the source, or holds the agent's own text, which its
-   * own save left there. A file that somebody else has changed since is
-   * theirs again, and so is one the agent only saved the user's text to.
+   * Whether a save to the open file changes what the file holds. Files has no
+   * undo and keeps no earlier version, so what a file holds is gone once it
+   * is written over, and that is asked about. Nothing is lost only where the
+   * file, unchanged since this page read or wrote it, already holds the source.
+   *
+   * No file is the agent's own to write over unasked. Reckoning one so, by who
+   * saved it last or by whose text it held, could each time be claimed for a
+   * design of the user's.
    */
   const saveWouldOverwrite = (): boolean => {
     const { file, source } = latest.current;
@@ -103,10 +101,7 @@ export function useGalAgentTools(state: GalAgentState): void {
     // Nothing to write over: the call is refused for having no file.
     if (!node) return false;
     const held = file.holds();
-    if (held.updatedAt !== node.updatedAt) return true;
-    if (held.text === source) return false;
-    const own = agentSaved.current;
-    return !(own !== null && own.id === node.id && own.updatedAt === node.updatedAt && own.text === held.text);
+    return held.updatedAt !== node.updatedAt || held.text !== source;
   };
 
   /** The file in Files the source belongs to, as the bar above the editor shows it. */
@@ -161,17 +156,8 @@ export function useGalAgentTools(state: GalAgentState): void {
         return node ? { ...SAVE_OVER_FILE, message: `${quoteName(node.path)} in Files is replaced by the source in the editor. Files keeps no earlier version of it.` } : undefined;
       },
       run: async ({ path }) => {
-        const { file, source: text } = latest.current;
+        const { file } = latest.current;
         const fs = await getFileSystem();
-        /**
-         * A save is the agent's own to write over later only where the text it wrote is the agent's:
-         * what its own call last put in the editor. Saving the user's text, back to its file or to a
-         * new one, leaves the file the user's, and the next save over it is asked about.
-         */
-        const mine = (written: VfsNode) => {
-          agentSaved.current = text === agentWrote.current ? { id: written.id, text, updatedAt: written.updatedAt } : null;
-          return { path: written.path, name: written.name };
-        };
         if (path === undefined) {
           // Save: to the file that is open, where there is one to write.
           const { node } = file.document;
@@ -179,7 +165,7 @@ export function useGalAgentTools(state: GalAgentState): void {
           if (node.locked || node.readOnly) throw new VfsError("LOCKED", `"${node.path}" is locked.`, node.path);
           const written = await file.save(null);
           if (!written) throw new AgentToolError("failed", "The file could not be saved.");
-          return mine(written);
+          return { path: written.path, name: written.name };
         }
         // Save As: a new file, and never over another. The name is checked as the dialog checks it.
         const full = normalizePath(path);
@@ -195,7 +181,7 @@ export function useGalAgentTools(state: GalAgentState): void {
         if (fs.stat(target)) throw new VfsError("EXISTS", `"${target}" is already there. Give another name, or open that file and save to it.`, target);
         const written = await file.save({ path: target, folder, name, typeId: GAL_SOURCE_TYPE_ID, overwrites: false });
         if (!written) throw new AgentToolError("failed", "The file could not be saved.");
-        return mine(written);
+        return { path: written.path, name: written.name };
       },
     },
     gal_load_example: {

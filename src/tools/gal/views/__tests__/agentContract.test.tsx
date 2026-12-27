@@ -332,18 +332,57 @@ runAgentContracts({
         },
       },
       {
-        name: "asks nothing to save again over a file it wrote itself, so a design can be worked on in steps",
+        /*
+         * No file is the agent's own to write over. Three ways of reckoning one "its own" were
+         * tried, by who saved it last and by whose text it held, and each could be claimed for
+         * the user's design. What a file holds is asked about before it is written over. That is all.
+         */
+        name: "asks before it writes over a file it made itself, as over any other",
         input: {},
-        confirm: false,
         arrange: async ({ call }) => {
           expect(await call("gal_set_source", { text: second.code })).toMatchObject({ ok: true });
           expect(await call("gal_save_file", { path: "/GAL/agents.pld" })).toMatchObject({ ok: true });
           expect(await call("gal_set_source", { text: third.code })).toMatchObject({ ok: true });
         },
         assert: async (result, ctx) => {
-          expect(titles(ctx)).toEqual([]);
+          expect(titles(ctx)).toEqual(["Save Over the File?"]);
           expect(result).toEqual({ ok: true, result: { path: "/GAL/agents.pld", name: "agents.pld" } });
           expect((await fs.readFile("/GAL/agents.pld")).payload.data).toBe(third.code);
+        },
+      },
+      {
+        // Its own text, then the file's text again, made the file's text "what the agent wrote".
+        name: "does not make a user's file its own by writing the file's own text back into the editor",
+        input: {},
+        arrange: async ({ call }) => {
+          await fs.writeFile("/GAL/users.pld", { encoding: "text", data: MINE }, { typeId: "gal-source" });
+          expect(await call("gal_open_file", { file: { path: "/GAL/users.pld" } })).toMatchObject({ ok: true });
+          expect(await call("gal_set_source", { text: third.code })).toMatchObject({ ok: true });
+          expect(await call("gal_set_source", { text: MINE })).toMatchObject({ ok: true });
+          // The file holds exactly this: nothing changes, and nothing is asked.
+          expect(await call("gal_save_file", {})).toMatchObject({ ok: true });
+          expect(await call("gal_set_source", { text: second.code })).toMatchObject({ ok: true });
+        },
+        assert: async (result, ctx) => {
+          expect(titles(ctx)).toEqual(["Save Over the File?"]);
+          expect(result).toMatchObject({ ok: true });
+        },
+      },
+      {
+        name: "leaves that file as the user had it where they say no",
+        input: {},
+        confirm: false,
+        arrange: async ({ call }) => {
+          await fs.writeFile("/GAL/users.pld", { encoding: "text", data: MINE }, { typeId: "gal-source" });
+          expect(await call("gal_open_file", { file: { path: "/GAL/users.pld" } })).toMatchObject({ ok: true });
+          expect(await call("gal_set_source", { text: third.code })).toMatchObject({ ok: true });
+          expect(await call("gal_set_source", { text: MINE })).toMatchObject({ ok: true });
+          expect(await call("gal_save_file", {})).toMatchObject({ ok: true });
+          expect(await call("gal_set_source", { text: second.code })).toMatchObject({ ok: true });
+        },
+        assert: async (result) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "declined" } });
+          expect((await fs.readFile("/GAL/users.pld")).payload.data).toBe(MINE);
         },
       },
       {
@@ -394,16 +433,15 @@ runAgentContracts({
         },
       },
       {
-        name: "asks again once the file it wrote has been changed by somebody else",
+        name: "asks over a file somebody else has changed since, even where the editor holds what it last knew the file to hold",
         input: {},
         arrange: async ({ call }) => {
           expect(await call("gal_set_source", { text: second.code })).toMatchObject({ ok: true });
           expect(await call("gal_save_file", { path: "/GAL/agents.pld" })).toMatchObject({ ok: true });
-          // In another tab, or in Files: the file is the user's again.
+          // In another tab, or in Files. The editor still holds what was saved here: not what the file holds now.
           await act(async () => {
             await fs.writeFile("/GAL/agents.pld", { encoding: "text", data: MINE });
           });
-          expect(await call("gal_set_source", { text: third.code })).toMatchObject({ ok: true });
         },
         assert: (result, ctx) => {
           expect(titles(ctx)).toEqual(["Save Over the File?"]);
