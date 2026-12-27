@@ -125,6 +125,7 @@ const FEATURES: AgentCoverageMap<string, ToolName> = {
   "files-save": { tool: "logic_save_schematic" },
   "files-save-as": { tool: "logic_save_schematic", op: "path" },
   "files-open-file-name": { tool: "logic_get_state", op: "file" },
+  "files-link": { excluded: "A link from Files (?file=) is how a person arrives; an agent opens the same file with logic_open_file and its path" },
   "recovery-dialog": { tool: "logic_recover" },
   "recovery-copy": { excluded: "written by itself while the sheet has unsaved work; logic_get_state says when one is waiting" },
   "key-undo-redo": { tool: "logic_edit_history" },

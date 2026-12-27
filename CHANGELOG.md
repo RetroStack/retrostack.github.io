@@ -5156,9 +5156,10 @@ Landed early, as the part needed before Phase 2:
   source's path in Files as the open file.
 - The Logic Simulator opens and saves its sheet in Files. A strip
   under the file toolbar names the sheet's file and marks work the
-  file does not have, with Open, Save and Save As there. New, and
-  a file opened from this computer, leave the sheet with no file,
-  so Save cannot write them over the one that was. A snapshot opens
+  file does not have, with Open, Save and Save As there; Open on a
+  schematic in Files puts it on the sheet. New, and a file opened
+  from this computer, leave the sheet with no file, so Save cannot
+  write them over the one that was. A snapshot opens from Files
   but is never the sheet's file, because Save writes a circuit and
   would drop the state the snapshot holds. Open, Save and Save
   Snapshot in the toolbar still read and write this computer.

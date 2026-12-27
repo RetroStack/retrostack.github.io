@@ -2,20 +2,23 @@
  * The Logic Simulator's sheet as a file in Files.
  *
  * A sheet was kept nowhere but in a download. The strip under the file
- * toolbar is where it meets Files: Open reads a schematic there, and Save
- * and Save As write it. The page runs on a file store held in memory, and
- * what it wrote is read back from the store as Files would read it.
+ * toolbar is where it meets Files: Open reads a schematic there, Save and
+ * Save As write it, and a link from Files opens the file it names. The page
+ * runs on a file store held in memory, and what it wrote is read back from
+ * the store as Files would read it.
  */
 
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { mountAgentSurface } from "@/core/agent/testing/runAgentContracts";
+import { navigation } from "@/core/lib/__tests__/moduleMocks";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { createMemoryFileSystem, setFileSystem } from "@/core/vfs/lib/instance";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { buildSavedSchematic, parseSavedSchematic } from "@/tools/logic/lib/saved-schematic";
 import { Page } from "@/tools/logic/views/Page";
 
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/logic/"));
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 
@@ -59,6 +62,8 @@ let fs: FileSystem;
 
 beforeEach(async () => {
   window.localStorage.clear();
+  window.history.replaceState(null, "", "/tools/logic/");
+  navigation.searchParams = new URLSearchParams();
   fs = await createMemoryFileSystem();
   await fs.ensureFolder("/Schematics");
   setFileSystem(fs);
@@ -193,6 +198,18 @@ describe("opening a schematic from Files", () => {
     expect(await within(screen.getByLabelText("Notifications")).findByText('Opened "buffer.wgl.json".')).toBeInTheDocument();
   });
 
+  it("opens the file a link from Files names, and takes the request off the address", async () => {
+    const node = await bufferInFiles();
+    window.history.replaceState(null, "", `/tools/logic/?file=${node.id}`);
+    navigation.searchParams = new URLSearchParams(window.location.search);
+
+    await openEditor();
+
+    await waitFor(() => expect(devicesDrawn()).toBe(2));
+    expect(stripName()).toBe("buffer.wgl.json");
+    expect(window.location.search).toBe("");
+  });
+
   it("opens a snapshot as a sheet with no file and says why: Save would write a circuit over its saved state", async () => {
     await fs.writeFile("/Schematics/running.wgl.json", { encoding: "json", data: { ...(BUFFER as object), kind: "snapshot" } }, { typeId: "schematic" });
     await openEditor();
@@ -217,6 +234,27 @@ describe("opening a schematic from Files", () => {
 
     expect(await screen.findByText("Could not open junk.wgl.json")).toBeInTheDocument();
     expect(stripName()).toBe("Untitled schematic");
+  });
+
+  it("refuses a file that is no schematic file, whatever link named it: Save would write a sheet into it", async () => {
+    const song = await fs.writeFile("/Songs/intro.rsong.json", { encoding: "json", data: BUFFER }, { typeId: "song", createParents: true });
+    window.history.replaceState(null, "", `/tools/logic/?file=${song.id}`);
+    navigation.searchParams = new URLSearchParams(window.location.search);
+
+    await openEditor();
+
+    expect(await within(screen.getByLabelText("Notifications")).findByRole("alert")).toHaveTextContent('"intro.rsong.json" is not a schematic.');
+    expect(devicesDrawn()).toBe(0);
+    expect(stripName()).toBe("Untitled schematic");
+  });
+
+  it("says so for a link to a file that is gone", async () => {
+    window.history.replaceState(null, "", "/tools/logic/?file=no-such-file");
+    navigation.searchParams = new URLSearchParams(window.location.search);
+
+    await openEditor();
+
+    expect(await within(screen.getByLabelText("Notifications")).findByRole("alert")).toHaveTextContent("That file no longer exists.");
   });
 });
 

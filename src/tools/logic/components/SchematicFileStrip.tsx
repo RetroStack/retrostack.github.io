@@ -4,8 +4,9 @@
  * SchematicFileStrip
  *
  * The sheet's file in Files, under the file toolbar: its name, a mark while
- * the sheet has work the file does not, and Open, Save and Save As there.
- * Rendered only by the editor: a showcase demo has no document to keep.
+ * the sheet has work the file does not, and Open, Save and Save As there. A
+ * link from Files (`?file=`) opens the file it names. Rendered only by the
+ * editor: a showcase demo has no document to keep.
  *
  * What the strip does is also what the editor's agent tools do, so they
  * reach it through a handle and never keep a second copy of the rules.
@@ -15,6 +16,7 @@ import { useCallback, useContext, useEffect, useImperativeHandle, useState, type
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
 import { ToastContext } from "@/core/components/toast/ToastProvider";
 import { DocumentFileBar } from "@/core/vfs/components/DocumentFileBar";
+import { FileFromLink } from "@/core/vfs/components/FileFromLink";
 import type { SaveFileTarget } from "@/core/vfs/components/SaveFileDialog";
 import { describeVfsError } from "@/core/vfs/lib/errors";
 import type { VfsNode } from "@/core/vfs/lib/types";
@@ -62,7 +64,7 @@ export function SchematicFileStrip({ handle }: { handle: RefObject<SchematicFile
     [open, showNotice, toast],
   );
 
-  /** From the strip's Open: asked about first where the sheet has unsaved work. */
+  /** From the strip's Open and from a link in Files: asked about first where the sheet has unsaved work. */
   const requestOpen = useCallback(
     (id: string) => {
       if (isDirty) setPending(id);
@@ -102,6 +104,7 @@ export function SchematicFileStrip({ handle }: { handle: RefObject<SchematicFile
         onSave={handleSave}
         untitledName="Untitled schematic"
       />
+      <FileFromLink onFile={requestOpen} />
       <ConfirmDialog
         isOpen={pending !== null}
         {...OPEN_OVER_UNSAVED_SCHEMATIC}

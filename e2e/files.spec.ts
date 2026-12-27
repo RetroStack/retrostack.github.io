@@ -97,6 +97,31 @@ test.describe("the Files browser", () => {
     await expect(page.getByLabel("Unsaved changes")).toHaveCount(0);
   });
 
+  test("keeps a schematic saved from the Logic Simulator, and Open restores it there", async ({ page }) => {
+    // A sheet was kept nowhere but in a download. The strip under the simulator's
+    // file toolbar saves it to Files; before, /Schematics stayed empty and Open
+    // only went to the tool.
+    await gotoSettled(page, "/tools/logic");
+    await page.getByRole("button", { name: "Save As", exact: true }).click();
+    await page.getByLabel("File name").fill("round-trip");
+    await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("round-trip.wgl.json", { exact: true })).toBeVisible();
+
+    await openFiles(page);
+    await listing(page).getByRole("option", { name: /Schematics/ }).dblclick();
+    await settle(page);
+    const file = listing(page).getByRole("option", { name: /round-trip\.wgl\.json/ });
+    await expect(file).toBeVisible();
+
+    await file.click();
+    await details(page).getByRole("button", { name: "Open", exact: true }).click();
+
+    // The link is a request made once: it is taken off the address, and the file is the sheet's.
+    await expect(page).toHaveURL(/\/tools\/logic\/$/);
+    await expect(page.getByText("round-trip.wgl.json", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Unsaved changes")).toHaveCount(0);
+  });
+
   test("creates a folder, and it is there afterwards", async ({ page }) => {
     await openFiles(page);
 

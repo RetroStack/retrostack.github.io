@@ -185,7 +185,7 @@ export const VFS_FILE_TYPES: readonly VfsFileType[] = [
     defaultFolder: "/Schematics",
     openRoute: "/tools/logic",
     openParam: "file",
-    opensFiles: false,
+    opensFiles: true,
     toolLabel: "Logic Simulator",
     toolHref: "/tools/logic",
     icon: "schematic",

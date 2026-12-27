@@ -29,7 +29,8 @@ import { createMemoryFileSystem, setFileSystem } from "@/core/vfs/lib/instance";
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 // The Device Showcase's agent tools lead to the catalogue through the router.
-jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn() }) }));
+// The editor reads the address for a file a link from Files names; these tests arrive with none.
+jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn() }), useSearchParams: () => new URLSearchParams() }));
 
 beforeAll(() => {
   Object.defineProperty(SVGElement.prototype, "getBBox", {

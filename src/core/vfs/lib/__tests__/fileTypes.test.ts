@@ -236,7 +236,7 @@ describe("which tools load a file from Files", () => {
 
   it("says so only for the tools that read the link's file", () => {
     const loading = VFS_FILE_TYPES.filter((type) => type.opensFiles).map((type) => type.id);
-    expect(loading).toEqual(["character-rom", "binary-rom", "machine-rom", "song", "gal-source", "kicad-project"]);
+    expect(loading).toEqual(["character-rom", "binary-rom", "machine-rom", "song", "gal-source", "schematic", "kicad-project"]);
   });
 
   it("names each type's tool as the navigation does, at the navigation's address", () => {
@@ -261,8 +261,10 @@ describe("which tools load a file from Files", () => {
       label: "Go to Assembly IDE",
       note: "Assembly IDE does not open files from Files yet. This goes to the tool; the file is not loaded.",
     });
-    // The tool's own page, not a route with no document to show.
-    expect(openActionFor({ id: "abc", typeId: "schematic" })?.href).toBe("/tools/logic/");
+  });
+
+  it("opens a schematic in the Logic Simulator, which takes the file the link names as its sheet", () => {
+    expect(openActionFor({ id: "abc", typeId: "schematic" })).toEqual({ href: "/tools/logic/?file=abc", label: "Open", note: null });
   });
 
   it("opens a GAL source in the GAL Assembler, which takes the file the link names as its source", () => {
