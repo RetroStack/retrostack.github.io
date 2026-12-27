@@ -76,7 +76,9 @@ test.describe("IDE dialogs", () => {
     });
 
     await ide.goto(page);
-    await page.getByRole("button", { name: "Save", exact: true }).click();
+    // The toolbar's Save, which keeps the program in this browser under a name. The strip
+    // under the toolbar has a Save of its own, for the program's file in Files.
+    await page.getByRole("button", { name: "Save", exact: true }).first().click();
     await settle(page);
 
     expect(nativeDialogs).toBe(0);
@@ -85,10 +87,10 @@ test.describe("IDE dialogs", () => {
     // Confirm is disabled until there is something to save under.
     const field = page.getByLabel("Name");
     await field.fill("");
-    await expect(page.getByRole("button", { name: "Save", exact: true }).last()).toBeDisabled();
+    await expect(page.getByRole("dialog").getByRole("button", { name: "Save", exact: true })).toBeDisabled();
 
     await field.fill("papercut-probe");
-    const confirm = page.getByRole("button", { name: "Save", exact: true }).last();
+    const confirm = page.getByRole("dialog").getByRole("button", { name: "Save", exact: true });
     await expect(confirm).toBeEnabled();
     await confirm.click();
     await settle(page);

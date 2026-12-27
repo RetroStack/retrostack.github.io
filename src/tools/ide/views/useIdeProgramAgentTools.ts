@@ -9,7 +9,9 @@ import { useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { pageText, readFileArgument } from "@/core/agent/lib/files";
 import { AgentToolError, type JsonValue } from "@/core/agent/lib/registry";
+import { getFileSystem } from "@/core/vfs/lib/instance";
 import { IDE_PROGRAM_SPECS } from "@/tools/ide/lib/agent/ide/specs";
+import { isAssemblySource, NotAnAssemblySource } from "@/tools/ide/lib/use-source-file";
 import { getCpu } from "@/tools/ide/lib/cpu/registry";
 import { switchEditorMode } from "@/tools/ide/lib/editor-mode";
 import { examplesFor } from "@/tools/ide/lib/examples";
@@ -140,6 +142,8 @@ export function useIdeProgramAgentTools(state: IdeAgentState): void {
             loadAddress: editor.loadAddress,
             autoAssemble: editor.autoAssemble,
             fileName: editor.fileName,
+            // The file in Files the assembly program belongs to, as the strip under the toolbar shows it.
+            file: s.sourceFile.node ? { path: s.sourceFile.node.path, unsaved: s.sourceFile.unsaved } : null,
             unsaved: editor.editorMode === "basic" ? editor.basicDirty : editor.dirty,
             lines: programText(editor.editorMode).split("\n").length,
           },
@@ -165,6 +169,22 @@ export function useIdeProgramAgentTools(state: IdeAgentState): void {
             if (mode !== undefined || fromLine !== undefined || toLine !== undefined) {
               throw new AgentToolError("invalid-input", "A file is opened whole, in the buffer its name says: give no mode and no lines with it.");
             }
+            // Only an assembly source in Files is taken as the program's file. Any other file is opened as a
+            // program that belongs to none: taken as the file, a save would write a program into somebody's document.
+            const inFiles = file.path !== undefined && file.base64 === undefined && file.text === undefined ? (await getFileSystem()).stat(file.path) : null;
+            if (inFiles && isAssemblySource(inFiles)) {
+              const read = await latest.current.sourceFile.read(inFiles.path).catch((error: unknown) => {
+                if (error instanceof NotAnAssemblySource) throw new AgentToolError("invalid-input", error.message);
+                throw error;
+              });
+              if (!askedAbout.current.has(input) && !disposable("assembly")) {
+                throw new AgentToolError("conflict", `The program "${read.node.name}" would replace has changed since this call was checked. Call again, and the user is asked first.`);
+              }
+              // As the strip's Open: the assembly buffer, shown, with the file as the program's.
+              ctx.commit(() => latest.current.sourceFile.take(read));
+              latest.current.programs.wrote("assembly", read.text);
+              return { mode: "assembly", lines: read.text.split("\n").length, opened: file.name ?? read.node.name, file: read.node.path };
+            }
             const { name, bytes } = await readFileArgument(file);
             const source = sourceTextOf(name, bytes);
             if (!source.ok) throw new AgentToolError("invalid-input", source.reason);
@@ -175,7 +195,7 @@ export function useIdeProgramAgentTools(state: IdeAgentState): void {
             // As Open File does: the buffer the name says, shown, under the file's name.
             const opened = ctx.commit(() => openSourceText(name, source.text));
             latest.current.programs.wrote(opened, source.text);
-            return { mode: opened, lines: source.text.split("\n").length, opened: name };
+            return { mode: opened, lines: source.text.split("\n").length, opened: name, file: null };
           }
           if (text === undefined) throw new AgentToolError("invalid-input", "Give the program as text or as a file, one of the two.");
           const m = modeFor(mode);

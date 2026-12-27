@@ -24,14 +24,28 @@ import { readFileBytes, reportFileReadError } from "@/tools/ide/lib/read-file";
 import { sourceFileText } from "@/tools/ide/lib/source-file";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { URL_LENGTH_MESSAGES } from "@/core/lib/storage/sharingUtils";
-import { useEditorStore, type EditorMode } from "@/tools/ide/store/editor-store";
+import { useEditorStore, WELCOME_BASIC_SOURCE, WELCOME_SOURCE, type EditorMode } from "@/tools/ide/store/editor-store";
+import { examplesFor } from "@/tools/ide/lib/examples";
 import { PROGRAM_FORMATS, programFile } from "@/tools/ide/lib/program-formats";
-import type { ProgramFormat } from "@/tools/ide/lib/types/machine-config";
+import { TUTORIALS } from "@/tools/ide/lib/tutorials";
+import type { MachineConfig, ProgramFormat } from "@/tools/ide/lib/types/machine-config";
 
 /** The program for a mode, as the editor holds it. */
 export function programText(mode: EditorMode): string {
   const editor = useEditorStore.getState();
   return mode === "basic" ? editor.basicSource : editor.source;
+}
+
+/**
+ * Whether a program is one nobody wrote: empty, the welcome text, an example
+ * of the machine's or a tutorial's step. Replacing one of those loses nothing.
+ */
+export function isStockProgram(mode: EditorMode, config: MachineConfig | null): boolean {
+  const text = programText(mode);
+  if (text.trim() === "") return true;
+  if (text === (mode === "basic" ? WELCOME_BASIC_SOURCE : WELCOME_SOURCE)) return true;
+  if (config && examplesFor(config, mode).some((example) => example.source === text)) return true;
+  return mode === "assembly" && TUTORIALS.some((tutorial) => tutorial.steps.some((step) => step.code === text));
 }
 
 /** What the program the editor shows is called as a file. */

@@ -27,9 +27,11 @@ import {
   deleteProjectFileQuestion,
   deleteProjectQuestion,
   deleteSavedSourceQuestion,
+  REPLACE_PROGRAM_QUESTION,
   replaceLayoutQuestion,
   replaceSavedSourceQuestion,
   replaceStateQuestion,
+  saveOverFileQuestion,
 } from "@/tools/ide/lib/confirm-questions";
 import { BLANK_DISK_FORMATS } from "@/tools/ide/lib/blank-disk";
 import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
@@ -58,7 +60,8 @@ export const ideGetState = defineAgentTool({
   name: "ide_get_state",
   title: "Read the IDE's state",
   description:
-    "Read the IDE's state: machine, run state, registers, last build and open file. Start here; it also says what the machine is waiting for, such as missing ROMs. machine.audio is needs-user-gesture while the browser holds the machine's sound back until the page has been clicked.",
+    "Read the IDE's state: machine, run state, registers, last build and open file. Start here; it also says what the machine is waiting for, such as missing ROMs. machine.audio is needs-user-gesture while the browser holds the machine's sound back until the page has been clicked. " +
+    "editor.file is the file in Files the assembly program belongs to (its path, and unsaved: whether the program differs from it), or null.",
   inputSchema: s.object({}),
   effect: "read",
   untrustedOutput: true,
@@ -81,7 +84,8 @@ export const ideWriteSource = defineAgentTool({
   name: "ide_write_source",
   title: "Write the program",
   description:
-    "Write the program in the editor, whole or by lines. Without fromLine and toLine it replaces all of it; lines count from 1, and toLine = fromLine - 1 inserts before fromLine. Asks first when it replaces a program the agent did not write. file opens a source file whole instead, as Open File does: a .bas in the BASIC program, anything else in the assembly one.",
+    "Write the program in the editor, whole or by lines. Without fromLine and toLine it replaces all of it; lines count from 1, and toLine = fromLine - 1 inserts before fromLine. Asks first when it replaces a program the agent did not write. file opens a source file whole instead, as Open File does: a .bas in the BASIC program, anything else in the assembly one. " +
+    "An assembly source given by its path in Files becomes the assembly program's file, as the strip's Open makes it: ide_save_file then writes it back. Any other file is opened as a program that belongs to no file.",
   inputSchema: s.object(
     {
       text: s.string({ description: "The new text; or give file" }),
@@ -95,7 +99,7 @@ export const ideWriteSource = defineAgentTool({
   effect: "destructive",
   // With a file, its result gives the name the file was opened under.
   untrustedOutput: true,
-  confirm: () => ({ title: "Replace the program?", message: "The program in the editor is replaced. Undo cannot bring it back.", confirmLabel: "Replace" }),
+  confirm: () => REPLACE_PROGRAM_QUESTION,
 });
 
 export const ideSetOptions = defineAgentTool({
@@ -214,6 +218,23 @@ export const ideManageSource = defineAgentTool({
       : op === "open"
         ? { title: `Open ${quoteName(name)}?`, message: "The editor has edits that are not saved yet, and opening another program may lose them.", confirmLabel: "Open" }
         : replaceSavedSourceQuestion(name),
+});
+
+export const ideSaveFile = defineAgentTool({
+  name: "ide_save_file",
+  title: "Save the assembly program to Files",
+  description:
+    "Save the assembly program to its file in Files, as Save does, or to a new file there with path. " +
+    "Without path it writes the file ide_get_state names as editor.file, and is refused where there is none or it is locked. It asks first before it writes over that file. " +
+    "With path it makes a new file and takes it as the program's, as Save As does: a path that is taken is refused, the folder has to be there, and .asm is added to a name with no extension. " +
+    "Refused while the editor shows the BASIC program or a project's file, which is saved in its project. For a file to download, use ide_export_file.",
+  inputSchema: s.object({
+    path: s.string({ minLength: 2, maxLength: 1000, description: "Where to save a new file, as a path in Files: /Assembly/blinker.asm (default: the program's file)" }),
+  }),
+  // A file in Files has no undo: what a save writes over is gone.
+  effect: "destructive",
+  confirm: () => saveOverFileQuestion("the program's file"),
+  untrustedOutput: true,
 });
 
 export const ideManageProject = defineAgentTool({
@@ -682,7 +703,7 @@ export const IDE_PROGRAM_SPECS = [
   ideLoadExample,
 ] as const;
 
-export const IDE_FILE_SPECS = [ideExportFile, ideManageSource, ideManageProject, ideImportProject, ideOpenShareLink] as const;
+export const IDE_FILE_SPECS = [ideExportFile, ideManageSource, ideSaveFile, ideManageProject, ideImportProject, ideOpenShareLink] as const;
 
 export const IDE_DEBUG_SPECS = [
   ideControl,

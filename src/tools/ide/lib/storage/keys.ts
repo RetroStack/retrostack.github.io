@@ -30,6 +30,10 @@ export function ideStateKey(machineId: string, slotName: string): string {
   return `${ideStateKeyPrefix(machineId)}${slotName}`;
 }
 
+/** The type an assembly program is saved as in Files, and the tool that wrote it. */
+export const IDE_ASSEMBLY_TYPE_ID = "assembly";
+export const IDE_TOOL_ID = "ide";
+
 /** What every localStorage key of the IDE starts with. */
 export const IDE_STORAGE_PREFIX = key("");
 

@@ -160,6 +160,11 @@ type IdeFeature =
   | "save"
   | "load"
   | "share"
+  // The assembly program's file in Files, in the strip under the toolbar
+  | "files-open"
+  | "files-save"
+  | "files-save-as"
+  | "files-open-file-name"
   | "settings"
   | "mode-assembly"
   | "mode-basic"
@@ -265,6 +270,10 @@ const FEATURES: AgentCoverageMap<IdeFeature, ToolName> = {
   save: { tool: "ide_manage_source", op: "save" },
   load: { tool: "ide_manage_source", op: "open" },
   share: { tool: "ide_export_file", op: "share_link" },
+  "files-open": { tool: "ide_write_source", op: "file.path" },
+  "files-save": { tool: "ide_save_file" },
+  "files-save-as": { tool: "ide_save_file", op: "path" },
+  "files-open-file-name": { tool: "ide_get_state", op: "editor.file" },
   settings: { tool: "ide_set_settings" },
   "mode-assembly": { tool: "ide_set_options", op: "mode" },
   "mode-basic": { tool: "ide_set_options", op: "mode" },

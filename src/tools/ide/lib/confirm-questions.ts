@@ -30,6 +30,20 @@ export const deleteProjectFileQuestion = (file: string, project: string) =>
 export const deleteLayoutQuestion = (name: string) =>
   deleting(`the layout ${quoteName(name)}`, "The saved layout is deleted for good.");
 
+/** Before a program somebody wrote is replaced by another: an agent's write, or a file opened from Files. */
+export const REPLACE_PROGRAM_QUESTION: ConfirmQuestion = {
+  title: "Replace the program?",
+  message: "The program in the editor is replaced. Undo cannot bring it back.",
+  confirmLabel: "Replace",
+};
+
+/** Before an agent's save writes over a file in Files, which keeps no earlier version. */
+export const saveOverFileQuestion = (path: string): ConfirmQuestion => ({
+  title: "Save Over the File?",
+  message: `${quoteName(path)} in Files is replaced by the program in the editor. Files keeps no earlier version of it.`,
+  confirmLabel: "Save",
+});
+
 export const replaceSavedSourceQuestion = (name: string) =>
   replacing(quoteName(name), "A program saved under this name is written over.");
 

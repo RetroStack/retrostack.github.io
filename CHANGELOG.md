@@ -5166,3 +5166,15 @@ Landed early, as the part needed before Phase 2:
   Agents save with `logic_save_schematic`, which asks before it
   writes over a file, and `logic_open_file` takes a circuit's path
   in Files as the sheet's file.
+- The Assembly IDE opens and saves its assembly program in Files.
+  A strip under the toolbar names the program's file and marks an
+  edit the file does not have, with Open, Save and Save As there.
+  The file is the program's until another program is put in the
+  editor: a machine switch, an example, a saved program, a share
+  link, a project's file or a file from this device leaves it with
+  no file, so Save cannot write them over the one that was. The
+  browser's own copy of each machine's program, the programs saved
+  by name and the downloads are as they were. Agents save with
+  `ide_save_file`, which asks before it writes over a file, and
+  `ide_write_source` takes an assembly source's path in Files as
+  the program's file.

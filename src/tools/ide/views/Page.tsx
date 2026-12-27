@@ -4,6 +4,7 @@ import "@/tools/ide/styles/ide.css";
 import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Toolbar from "@/tools/ide/components/ui/Toolbar";
+import SourceFileStrip from "@/tools/ide/components/ui/SourceFileStrip";
 import { ToolLayout } from "@/layout/ToolLayout";
 import { useScreensaverInhibit } from "@/core/screensaver/hooks/useScreensaverInhibit";
 import StatusBar from "@/tools/ide/components/ui/StatusBar";
@@ -37,6 +38,7 @@ import { useMachineOptionsStore } from "@/tools/ide/store/machine-options-store"
 import { getEnabledPeripherals } from "@/tools/ide/lib/peripherals";
 import { useGamepadJoystick } from "@/tools/ide/lib/use-gamepad-joystick";
 import { useMachineTyping } from "@/tools/ide/lib/use-machine-typing";
+import { useIdeSourceFile } from "@/tools/ide/lib/use-source-file";
 import { AgentPrograms, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
 import { useIdeDebugAgentTools } from "@/tools/ide/views/useIdeDebugAgentTools";
 import { useIdeDeviceAgentTools } from "@/tools/ide/views/useIdeDeviceAgentTools";
@@ -589,6 +591,7 @@ export function Page() {
   }, [runState, keyboardHandler, worker]);
 
   const [agentPrograms] = useState(() => new AgentPrograms());
+  const sourceFile = useIdeSourceFile();
   const agentState: IdeAgentState = {
     worker,
     machineConfig,
@@ -600,6 +603,7 @@ export function Page() {
     romChosen: handleConfigRomChange,
     push: router.push,
     programs: agentPrograms,
+    sourceFile,
   };
   useIdeProgramAgentTools(agentState);
   useIdeFileAgentTools(agentState);
@@ -621,6 +625,7 @@ export function Page() {
       className="ide-root flex flex-col !h-[calc(100dvh-var(--header-height))]"
     >
       <Toolbar />
+      <SourceFileStrip file={sourceFile} machineConfig={machineConfig} />
 
       {/* Main dockable layout */}
       <div className="flex-1 min-h-0 relative">

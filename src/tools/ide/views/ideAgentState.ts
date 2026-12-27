@@ -9,14 +9,13 @@
 import { AgentToolError } from "@/core/agent/lib/registry";
 import type { WorkerCommand, WorkerEvent } from "@/tools/ide/lib/core/emulator/worker/protocol";
 import type { KeyboardHandler } from "@/tools/ide/lib/keyboard-handler";
-import { programText } from "@/tools/ide/lib/programs";
+import { isStockProgram, programText } from "@/tools/ide/lib/programs";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 import type { WorkerRequest } from "@/tools/ide/lib/worker-requests";
 import type { AgentBindingContext } from "@/core/agent/hooks/useAgentTools";
 import type { EmulatorRunState } from "@/tools/ide/lib/types/emulator";
-import { examplesFor } from "@/tools/ide/lib/examples";
-import { TUTORIALS } from "@/tools/ide/lib/tutorials";
-import { useEditorStore, WELCOME_BASIC_SOURCE, WELCOME_SOURCE, type EditorMode } from "@/tools/ide/store/editor-store";
+import type { IdeSourceFile } from "@/tools/ide/lib/use-source-file";
+import { useEditorStore, type EditorMode } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 
 export interface IdeAgentState {
@@ -41,6 +40,8 @@ export interface IdeAgentState {
   push(href: string): void;
   /** What the agent has written into the editor, which it may write over without asking. */
   programs: AgentPrograms;
+  /** The assembly program's file in Files, as the strip under the toolbar has it. */
+  sourceFile: IdeSourceFile;
 }
 
 /**
@@ -56,11 +57,7 @@ export class AgentPrograms {
   }
 
   disposable(mode: EditorMode, config: MachineConfig | null): boolean {
-    const text = programText(mode);
-    if (text.trim() === "" || text === this.written[mode]) return true;
-    if (text === (mode === "basic" ? WELCOME_BASIC_SOURCE : WELCOME_SOURCE)) return true;
-    if (config && examplesFor(config, mode).some((example) => example.source === text)) return true;
-    return mode === "assembly" && TUTORIALS.some((tutorial) => tutorial.steps.some((step) => step.code === text));
+    return programText(mode) === this.written[mode] || isStockProgram(mode, config);
   }
 }
 

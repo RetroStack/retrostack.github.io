@@ -57,6 +57,19 @@ async function inFiles(path: string, text: string): Promise<void> {
   await fs.writeFile(path, { encoding: "text", data: text });
 }
 
+/** An assembly source in Files, as the strip's Save writes one. */
+async function sourceInFiles(path: string, text: string): Promise<void> {
+  const fs = await getFileSystem();
+  await fs.ensureFolder(path.slice(0, path.lastIndexOf("/")));
+  await fs.writeFile(path, { encoding: "text", data: text }, { typeId: "assembly", toolId: "ide" });
+}
+
+/** What a file in Files holds. */
+const textInFiles = async (path: string) => (await (await getFileSystem()).readFile(path)).payload.data;
+
+/** The file in Files the assembly program belongs to, as ide_get_state tells it. */
+const programFile = async ({ call }: AgentContractContext) => resultOf<{ editor: { file: unknown } }>(await call("ide_get_state", {})).editor.file;
+
 /** Puts back a Files read that a case slowed down. */
 let restoreRead: (() => void) | null = null;
 afterEach(() => {
@@ -261,7 +274,7 @@ runAgentContracts({
           await waitFor(() => expect(editor().basicDialect).not.toBeNull());
         },
         assert: (outcome) => {
-          expect(result(outcome)).toEqual({ mode: "basic", lines: 3, opened: "LANDER.BAS" });
+          expect(result(outcome)).toEqual({ mode: "basic", lines: 3, opened: "LANDER.BAS", file: null });
           expect(editor()).toMatchObject({ editorMode: "basic", basicSource: '10 PRINT "LANDER"\n20 END\n' });
         },
       },
@@ -270,7 +283,7 @@ runAgentContracts({
         input: { file: { name: "blink.asm", base64: Buffer.from(PROGRAM).toString("base64") } },
         arrange: () => editor().setSource("; my own program\n"),
         assert: (outcome) => {
-          expect(result(outcome)).toEqual({ mode: "assembly", lines: 6, opened: "blink.asm" });
+          expect(result(outcome)).toEqual({ mode: "assembly", lines: 6, opened: "blink.asm", file: null });
           expect(editor()).toMatchObject({ source: PROGRAM, fileName: "blink.asm", editorMode: "assembly" });
         },
       },
@@ -338,8 +351,37 @@ runAgentContracts({
         confirm: false,
         arrange: () => inFiles("/Programs/free.asm", "        RET\n"),
         assert: (outcome) => {
-          expect(result(outcome)).toEqual({ mode: "assembly", lines: 2, opened: "free.asm" });
+          // An assembly source in Files is the program's file from then on.
+          expect(result(outcome)).toEqual({ mode: "assembly", lines: 2, opened: "free.asm", file: "/Programs/free.asm" });
           expect(editor()).toMatchObject({ source: "        RET\n", fileName: "free.asm" });
+        },
+      },
+      {
+        // As the strip's Open makes it: the file is the program's, and a save writes it back.
+        name: "opens an assembly source from Files as the file the program belongs to",
+        input: { file: { path: "/Assembly/opened.asm" } },
+        confirm: false,
+        arrange: () => sourceInFiles("/Assembly/opened.asm", PROGRAM),
+        assert: async (outcome, ctx) => {
+          expect(result(outcome)).toEqual({ mode: "assembly", lines: 6, opened: "opened.asm", file: "/Assembly/opened.asm" });
+          expect(await programFile(ctx)).toEqual({ path: "/Assembly/opened.asm", unsaved: false });
+          // An edit is not in the file until it is saved there.
+          act(() => editor().setSource(LOOP));
+          expect(await programFile(ctx)).toEqual({ path: "/Assembly/opened.asm", unsaved: true });
+          expect(await textInFiles("/Assembly/opened.asm")).toBe(PROGRAM);
+        },
+      },
+      {
+        // Taken as the program's file, a save would have written a program into somebody's notes.
+        name: "opens a file in Files that is no assembly source as a program with no file: a save has nothing to write over",
+        input: { file: { path: "/Notes/routine.txt" } },
+        confirm: false,
+        arrange: () => inFiles("/Notes/routine.txt", PROGRAM),
+        assert: async (outcome, ctx) => {
+          expect(result(outcome)).toEqual({ mode: "assembly", lines: 6, opened: "routine.txt", file: null });
+          expect(await programFile(ctx)).toBeNull();
+          expect(await ctx.call("ide_save_file", {})).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect(await textInFiles("/Notes/routine.txt")).toBe(PROGRAM);
         },
       },
       {
@@ -816,6 +858,201 @@ runAgentContracts({
       },
     ],
 
+    ide_save_file: [
+      {
+        /*
+         * A file in Files has no undo and no earlier version. An agent that opens the user's
+         * source, changes the program and saves would have replaced it in three calls, none asked about.
+         */
+        name: "writes the program over the source the user had in Files only once they confirm",
+        input: {},
+        arrange: async ({ call }) => {
+          await sourceInFiles("/Assembly/users.asm", PROGRAM);
+          expect(await call("ide_write_source", { file: { path: "/Assembly/users.asm" } })).toMatchObject({ ok: true });
+          act(() => editor().setSource(LOOP));
+        },
+        assert: async (outcome, ctx) => {
+          expect(ctx.asked.map(({ confirmation }) => confirmation)).toEqual([
+            {
+              title: "Save Over the File?",
+              message: '"/Assembly/users.asm" in Files is replaced by the program in the editor. Files keeps no earlier version of it.',
+              confirmLabel: "Save",
+            },
+          ]);
+          expect(outcome).toEqual({ ok: true, result: { path: "/Assembly/users.asm", name: "users.asm" } });
+          expect(await textInFiles("/Assembly/users.asm")).toBe(LOOP);
+          expect(await programFile(ctx)).toEqual({ path: "/Assembly/users.asm", unsaved: false });
+        },
+      },
+      {
+        name: "leaves the user's source as it was where they say no",
+        input: {},
+        confirm: false,
+        arrange: async ({ call }) => {
+          await sourceInFiles("/Assembly/kept.asm", PROGRAM);
+          expect(await call("ide_write_source", { file: { path: "/Assembly/kept.asm" } })).toMatchObject({ ok: true });
+          act(() => editor().setSource(LOOP));
+        },
+        assert: async (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "declined" } });
+          expect(await textInFiles("/Assembly/kept.asm")).toBe(PROGRAM);
+        },
+      },
+      {
+        /*
+         * A program that is as its file was read is not a file that holds what a save writes: a
+         * DOS file's lines are read with the editor's line ends, and written back with them.
+         */
+        name: "asks before it writes over the file even where the program has no change the strip marks",
+        input: {},
+        confirm: false,
+        arrange: async (ctx) => {
+          await sourceInFiles("/Assembly/dos.asm", "        RET\r\n");
+          expect(await ctx.call("ide_write_source", { file: { path: "/Assembly/dos.asm" } })).toMatchObject({ ok: true });
+          expect(await programFile(ctx)).toEqual({ path: "/Assembly/dos.asm", unsaved: false });
+        },
+        assert: async (outcome, ctx) => {
+          expect(ctx.asked.map(({ confirmation }) => confirmation.title)).toEqual(["Save Over the File?"]);
+          expect(outcome).toMatchObject({ ok: false, error: { code: "declined" } });
+          expect(await textInFiles("/Assembly/dos.asm")).toBe("        RET\r\n");
+        },
+      },
+      {
+        // No file is the agent's own to write over: one it made itself is asked about as any other.
+        name: "asks before it writes over a file it made itself",
+        input: {},
+        arrange: async ({ call }) => {
+          await (await getFileSystem()).ensureFolder("/Assembly");
+          act(() => editor().setSource(PROGRAM));
+          expect(await call("ide_save_file", { path: "/Assembly/agents" })).toMatchObject({ ok: true });
+          act(() => editor().setSource(LOOP));
+        },
+        assert: async (outcome, ctx) => {
+          expect(ctx.asked.map(({ confirmation }) => confirmation.title)).toEqual(["Save Over the File?"]);
+          expect(outcome).toMatchObject({ ok: true });
+          expect(await textInFiles("/Assembly/agents.asm")).toBe(LOOP);
+        },
+      },
+      {
+        name: "saves the program as a new source in Files, which is then the program's file",
+        input: { path: "/Assembly/blinker" },
+        confirm: false,
+        arrange: async () => {
+          await (await getFileSystem()).ensureFolder("/Assembly");
+          act(() => editor().setSource(PROGRAM));
+        },
+        assert: async (outcome, ctx) => {
+          // .asm is added to a name that has no extension, as the dialog adds it.
+          expect(outcome).toEqual({ ok: true, result: { path: "/Assembly/blinker.asm", name: "blinker.asm" } });
+          expect(ctx.asked).toEqual([]);
+          expect((await getFileSystem()).stat("/Assembly/blinker.asm")).toMatchObject({ typeId: "assembly", toolId: "ide" });
+          expect(await textInFiles("/Assembly/blinker.asm")).toBe(PROGRAM);
+          expect(await programFile(ctx)).toEqual({ path: "/Assembly/blinker.asm", unsaved: false });
+          // The tab carries the file's name, as it does for a program saved under a name.
+          expect(editor().fileName).toBe("blinker.asm");
+        },
+      },
+      {
+        name: "has nowhere to save a program that has no file, until it is given a path",
+        input: {},
+        arrange: () => act(() => editor().setSource(PROGRAM)),
+        assert: (outcome) =>
+          expect(outcome).toEqual({
+            ok: false,
+            error: { code: "conflict", message: "The assembly program has no file in Files yet; give a path to save it under, as Save As does." },
+          }),
+      },
+      {
+        name: "never writes over a file that is there, and makes no folder",
+        input: { path: "/Assembly/taken" },
+        arrange: async () => {
+          await sourceInFiles("/Assembly/taken.asm", PROGRAM);
+          act(() => editor().setSource(LOOP));
+        },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining('"/Assembly/taken.asm" is already there.') } });
+          expect(await textInFiles("/Assembly/taken.asm")).toBe(PROGRAM);
+          expect(await ctx.call("ide_save_file", { path: "/No such folder/x" })).toMatchObject({ ok: false, error: { code: "not-found" } });
+          expect((await getFileSystem()).stat("/No such folder")).toBeNull();
+        },
+      },
+      {
+        // Another program in the buffer is no file's. Still the file's, a save would have written it over the user's source.
+        name: "is the program's file no more once another program is put in the editor",
+        input: {},
+        arrange: async (ctx) => {
+          await sourceInFiles("/Assembly/first.asm", PROGRAM);
+          expect(await ctx.call("ide_write_source", { file: { path: "/Assembly/first.asm" } })).toMatchObject({ ok: true });
+          expect(await ctx.call("ide_write_source", { file: { name: "other.asm", text: LOOP } })).toMatchObject({ ok: true });
+          expect(await programFile(ctx)).toBeNull();
+        },
+        assert: async (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect(await textInFiles("/Assembly/first.asm")).toBe(PROGRAM);
+        },
+      },
+      {
+        name: "is the program's file no more once the machine is switched, though the editor comes back to it",
+        input: {},
+        arrange: async (ctx) => {
+          await sourceInFiles("/Assembly/altair.asm", PROGRAM);
+          expect(await ctx.call("ide_write_source", { file: { path: "/Assembly/altair.asm" } })).toMatchObject({ ok: true });
+          expect(await ctx.call("ide_switch_machine", { machine: "imsai8080" })).toMatchObject({ ok: true });
+          expect(await ctx.call("ide_switch_machine", { machine: "altair8800" })).toMatchObject({ ok: true });
+          expect(await programFile(ctx)).toBeNull();
+        },
+        assert: async (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect(await textInFiles("/Assembly/altair.asm")).toBe(PROGRAM);
+        },
+      },
+      {
+        name: "does not save the BASIC program as an assembly source: Files keeps none of those",
+        input: { path: "/Assembly/listing" },
+        arrange: async ({ call }) => {
+          await (await getFileSystem()).ensureFolder("/Assembly");
+          expect(await call("ide_switch_machine", { machine: "trs80-model1" })).toMatchObject({ ok: true });
+          await waitFor(() => expect(editor().basicDialect).not.toBeNull());
+          expect(await call("ide_set_options", { mode: "basic" })).toMatchObject({ ok: true });
+        },
+        assert: async (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("The editor shows the BASIC program") } });
+          expect((await getFileSystem()).stat("/Assembly/listing.asm")).toBeNull();
+        },
+      },
+      {
+        name: "does not save a project's file to Files: its project holds it",
+        input: { path: "/Assembly/from-project" },
+        arrange: async ({ call }) => {
+          await (await getFileSystem()).ensureFolder("/Assembly");
+          expect(await call("ide_manage_project", { op: "create", project: "Held" })).toMatchObject({ ok: true });
+          expect(editor().projectFile).not.toBeNull();
+        },
+        assert: async (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("a file of a project") } });
+          expect((await getFileSystem()).stat("/Assembly/from-project.asm")).toBeNull();
+        },
+      },
+      {
+        // A call that will fail is not put to the user.
+        name: "does not write a file the user locked in Files, and asks nothing about a save that cannot be made",
+        input: {},
+        confirm: false,
+        arrange: async ({ call }) => {
+          await sourceInFiles("/Assembly/locked.asm", PROGRAM);
+          expect(await call("ide_write_source", { file: { path: "/Assembly/locked.asm" } })).toMatchObject({ ok: true });
+          act(() => editor().setSource(LOOP));
+          await act(async () => {
+            await (await getFileSystem()).setLocked("/Assembly/locked.asm", true);
+          });
+        },
+        assert: async (outcome, ctx) => {
+          expect(ctx.asked).toEqual([]);
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining('"/Assembly/locked.asm" is locked.') } });
+          expect(await textInFiles("/Assembly/locked.asm")).toBe(PROGRAM);
+        },
+      },
+    ],
     ide_manage_source: [
       {
         name: "saves over a saved program, once the user confirms",

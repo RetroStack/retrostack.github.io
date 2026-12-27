@@ -9,7 +9,12 @@ import { quoteName } from "@/core/agent/lib/confirmText";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { fileOutput, readFileArgument, textOutput, asFile } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
+import { VfsError } from "@/core/vfs/lib/errors";
+import { getFileSystem } from "@/core/vfs/lib/instance";
+import { newFileTarget } from "@/core/vfs/lib/newFileTarget";
 import { IDE_FILE_SPECS } from "@/tools/ide/lib/agent/ide/specs";
+import { saveOverFileQuestion } from "@/tools/ide/lib/confirm-questions";
+import { IDE_ASSEMBLY_TYPE_ID } from "@/tools/ide/lib/storage/keys";
 import { logCsv } from "@/tools/ide/lib/debugger-views";
 import { deleteSavedSource, listSavedSources, loadBasicSource, loadNamedSource, loadSource } from "@/tools/ide/lib/persistence";
 import { builtBinaryFile, noBinaryToDownload, openSavedProgram, openShare, programFileName, programText, saveProgramAs, shareLink } from "@/tools/ide/lib/programs";
@@ -145,6 +150,45 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
           return { opened: name, machine: data.machineId, mode: data.mode ?? "assembly" };
         },
         needsConfirm: ({ op, name }) => (op === "open" ? unsavedWork() : listSavedSources().includes(name)),
+      },
+
+      ide_save_file: {
+        // Asked about whenever it writes over a file: Files has no undo and keeps no earlier version,
+        // and no file is the agent's own to write over unasked. Nor is it reckoned whether the file
+        // already holds the program: it was read with its lines' ends made the editor's. A new file
+        // writes over nothing.
+        needsConfirm: ({ path }) => {
+          const { node } = latest.current.sourceFile;
+          const editor = useEditorStore.getState();
+          // A call that will be refused is not put to the user.
+          const refused = editor.editorMode === "basic" || editor.projectFile !== null || node === null || node.locked || node.readOnly;
+          return path === undefined && !refused;
+        },
+        confirmation: () => {
+          const { node } = latest.current.sourceFile;
+          return node ? saveOverFileQuestion(node.path) : undefined;
+        },
+        run: async ({ path }) => {
+          const editor = useEditorStore.getState();
+          if (editor.editorMode === "basic") {
+            throw new AgentToolError("conflict", "The editor shows the BASIC program, and Files keeps assembly sources; ide_export_file with kind source gives the BASIC program as a file.");
+          }
+          if (editor.projectFile) throw new AgentToolError("conflict", "The editor holds a file of a project, which is saved in its project as it is edited.");
+          const file = latest.current.sourceFile;
+          if (path === undefined) {
+            // Save: to the file the program belongs to, where there is one to write.
+            const { node } = file;
+            if (!node) throw new AgentToolError("conflict", "The assembly program has no file in Files yet; give a path to save it under, as Save As does.");
+            if (node.locked || node.readOnly) throw new VfsError("LOCKED", `"${node.path}" is locked.`, node.path);
+            const written = await file.save(null);
+            if (!written) throw new AgentToolError("failed", "The file could not be saved.");
+            return { path: written.path, name: written.name };
+          }
+          // Save As: a new file, and never over another. The path is checked as the dialog checks a name and a folder.
+          const written = await file.save(newFileTarget(await getFileSystem(), path, IDE_ASSEMBLY_TYPE_ID));
+          if (!written) throw new AgentToolError("failed", "The file could not be saved.");
+          return { path: written.path, name: written.name };
+        },
       },
 
       ide_manage_project: {
