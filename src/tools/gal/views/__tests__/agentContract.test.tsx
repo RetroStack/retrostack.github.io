@@ -3,6 +3,9 @@ import { runAgentContracts, type AgentContractContext } from "@/core/agent/testi
 import { triggerDownload } from "@/core/lib/download";
 import { createMemoryFileSystem, setFileSystem } from "@/core/vfs/lib/instance";
 import { GAL_SPECS } from "@/tools/gal/lib/agent/specs";
+import { getInputColumns } from "@/tools/gal/lib/chip-internals/layoutCalculator";
+import { compile } from "@/tools/gal/lib/compiler/compile";
+import type { CompileResult } from "@/tools/gal/lib/compiler/types";
 import { EXAMPLES } from "@/tools/gal/lib/examples";
 import { Page } from "@/tools/gal/views/Page";
 
@@ -246,6 +249,24 @@ runAgentContracts({
           const olmcs = await call("gal_get_output", { part: "olmcs" });
           const equations = ((olmcs.ok ? olmcs.result : []) as { name: string; equation: string | null }[]).filter((olmc) => olmc.equation).map((olmc) => olmc.equation);
           expect(equations.sort()).toEqual(["Y1 = B", "Y2 = C + D", "Y3 = /G"]);
+        },
+      },
+      {
+        // What the internals view says of an input when the pointer is on its label.
+        name: "gives each input's columns in the AND array, and says which are fed back",
+        input: { part: "pins" },
+        assert: (result) => {
+          const pins = (result.ok ? result.result : []) as { pin: number; name: string; columns?: { true: number; complement: number }; feedback?: boolean }[];
+          const compiled = compile(gates.code) as CompileResult;
+          const inputs = getInputColumns(compiled.galType, compiled.mode, compiled.pinInfo);
+          expect(inputs.length).toBeGreaterThan(0);
+          for (const input of inputs) {
+            const pin = pins.find((candidate) => candidate.pin === input.pinNumber)!;
+            expect(pin.columns).toEqual({ true: input.trueColumn, complement: input.complementColumn });
+            expect(pin.feedback === true).toBe(input.isFeedback);
+          }
+          // The supply pins feed nothing.
+          for (const name of ["VCC", "GND"]) expect(pins.find((candidate) => candidate.name === name)).not.toHaveProperty("columns");
         },
       },
       {

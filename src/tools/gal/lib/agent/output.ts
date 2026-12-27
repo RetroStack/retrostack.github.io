@@ -79,14 +79,21 @@ export function describeOutput(result: CompilationResult, part: GalOutputPart, o
   switch (part) {
     case "jedec":
       return { galType: ok.galType, ...pageText(ok.jedecText, options) } satisfies TextPage & { galType: string };
-    case "pins":
-      return ok.pinInfo.map((pin) => ({
-        pin: pin.number,
-        name: pin.name,
-        type: pin.type,
-        negated: pin.isNegated,
-        olmc: pin.olmcIndex ?? null,
-      }));
+    case "pins": {
+      // Where a pin enters the AND array, as its label says in the internals view.
+      const inputs = new Map(getInputColumns(ok.galType, ok.mode, ok.pinInfo).map((input) => [input.pinNumber, input]));
+      return ok.pinInfo.map((pin) => {
+        const input = inputs.get(pin.number);
+        return {
+          pin: pin.number,
+          name: pin.name,
+          type: pin.type,
+          negated: pin.isNegated,
+          olmc: pin.olmcIndex ?? null,
+          ...(input && { columns: { true: input.trueColumn, complement: input.complementColumn }, ...(input.isFeedback && { feedback: true }) }),
+        };
+      });
+    }
     case "olmcs": {
       const { olmcs, paths } = traced(ok);
       return olmcs.map((olmc) => {

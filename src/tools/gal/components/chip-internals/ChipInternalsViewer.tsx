@@ -14,7 +14,7 @@ import { getChipConfig, PIN_TYPE_LABELS, TRICON_LABELS, type ControlSuffix } fro
 import { useZoomPan } from '@/core/hooks/useZoomPan';
 import { useChipLayout } from '@/tools/gal/hooks/chip-internals/useChipLayout';
 import { getDetailLevel, type HoverTarget } from '@/tools/gal/lib/chip-internals/chipInternalsTypes';
-import { traceActivePaths, formatOLMCEquation } from '@/tools/gal/lib/chip-internals/fusePathTracer';
+import { traceActivePaths, formatOLMCEquation, getActiveFuseIndices } from '@/tools/gal/lib/chip-internals/fusePathTracer';
 import { ANDArray } from './ANDArray';
 import { OLMCBlock } from './OLMCBlock';
 import { ChipPackage } from './ChipPackage';
@@ -76,6 +76,9 @@ export function ChipInternalsViewer({
     () => traceActivePaths(galType, mode, jedec, inputColumns, olmcConfigs),
     [galType, mode, jedec, inputColumns, olmcConfigs],
   );
+
+  /** The fuses on those paths, which the array rings. */
+  const activeFuses = useMemo(() => getActiveFuseIndices(tracedOLMCs, layout.numColumns), [tracedOLMCs, layout.numColumns]);
 
   const termExpressions = useMemo(() => {
     const byRow = new Map<number, string>();
@@ -320,6 +323,7 @@ export function ChipInternalsViewer({
               inputColumns={inputColumns}
               olmcDisplayInfos={olmcDisplayInfos}
               termExpressions={termExpressions}
+              activeFuses={activeFuses}
               onHover={handleFuseHover}
               detailLevel={detailLevel}
             />

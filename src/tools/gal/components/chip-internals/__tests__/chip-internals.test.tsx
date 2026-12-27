@@ -11,6 +11,7 @@ import {
   getInputColumns,
   getOLMCDisplayInfos,
 } from "@/tools/gal/lib/chip-internals/layoutCalculator";
+import { getActiveFuseIndices, traceActivePaths } from "@/tools/gal/lib/chip-internals/fusePathTracer";
 import { compile } from "@/tools/gal/lib/compiler/compile";
 import { PIN_TYPE_LABELS } from "@/tools/gal/lib/compiler/constants";
 import { EXAMPLES } from "@/tools/gal/lib/examples";
@@ -172,6 +173,79 @@ describe("ANDArray", () => {
     const groups = container.querySelectorAll("g");
     for (const group of groups) fireEvent.mouseEnter(group);
     expect(onHover).toHaveBeenCalled();
+  });
+});
+
+/*
+ * Two things the drawing was built for and never did. A fuse on an active path
+ * was to be ringed: the cell took the flag and nothing set it. And an input's
+ * details had a tooltip that nothing could bring up.
+ */
+describe("ANDArray - the fuses on active paths", () => {
+  const TRACED = traceActivePaths(RESULT.galType, RESULT.mode, RESULT.jedec, INPUT_COLUMNS, RESULT.olmcConfigs);
+  const ACTIVE = getActiveFuseIndices(TRACED, LAYOUT.numColumns);
+  const rings = (container: HTMLElement) => [...container.querySelectorAll("circle")].filter((circle) => circle.getAttribute("stroke") === "#ffffff");
+  const renderArray = (activeFuses?: ReadonlySet<number>) =>
+    renderSvg(<ANDArray layout={LAYOUT} jedec={RESULT.jedec} inputColumns={INPUT_COLUMNS} olmcDisplayInfos={OLMC_INFOS} activeFuses={activeFuses} onHover={jest.fn()} detailLevel="high" />);
+
+  it("rings exactly the fuses that take part in a term that can be true", () => {
+    expect(ACTIVE.size).toBeGreaterThan(0);
+    // Fewer than the intact fuses: a row nothing programmed is all intact, and on no path.
+    expect(ACTIVE.size).toBeLessThan(RESULT.jedec.fuseMatrix.filter((fuse) => fuse === 0).length);
+
+    const { container } = renderArray(ACTIVE);
+
+    expect(rings(container)).toHaveLength(ACTIVE.size);
+    // Each ring is about the dot of a fuse of the set: its centre is that cell's.
+    const centres = new Set(rings(container).map((ring) => `${ring.getAttribute("cx")},${ring.getAttribute("cy")}`));
+    for (const fuse of ACTIVE) {
+      const [row, column] = [Math.floor(fuse / LAYOUT.numColumns), fuse % LAYOUT.numColumns];
+      expect(centres).toContain(`${LAYOUT.andArrayX + column * LAYOUT.cellWidth + LAYOUT.cellWidth / 2},${LAYOUT.andArrayY + row * LAYOUT.cellHeight + LAYOUT.cellHeight / 2}`);
+    }
+  });
+
+  it("rings none where it is told of none", () => {
+    expect(rings(renderArray().container)).toHaveLength(0);
+    expect(rings(renderArray(new Set()).container)).toHaveLength(0);
+  });
+});
+
+describe("ANDArray - an input's label", () => {
+  const renderArray = (detailLevel: DetailLevel, onHover = jest.fn()) =>
+    renderSvg(<ANDArray layout={LAYOUT} jedec={RESULT.jedec} inputColumns={INPUT_COLUMNS} olmcDisplayInfos={OLMC_INFOS} onHover={onHover} detailLevel={detailLevel} />);
+  const bands = (container: HTMLElement) => [...container.querySelectorAll<SVGRectElement>("rect[data-input-pin]")];
+
+  it("reports the input it names when the pointer is over it, and nothing when it leaves", () => {
+    const onHover = jest.fn();
+    const { container } = renderArray("high", onHover);
+    const [input] = INPUT_COLUMNS;
+    const band = bands(container).find((rect) => rect.dataset.inputPin === String(input!.pinNumber))!;
+
+    fireEvent.mouseEnter(band);
+    expect(onHover).toHaveBeenLastCalledWith({ type: "input", info: input });
+    fireEvent.mouseLeave(band);
+    expect(onHover).toHaveBeenLastCalledWith(null);
+  });
+
+  it("has a band for every input, over both of its labels and above the array", () => {
+    const { container } = renderArray("high");
+
+    expect(bands(container)).toHaveLength(INPUT_COLUMNS.length);
+    for (const input of INPUT_COLUMNS) {
+      const band = bands(container).find((rect) => rect.dataset.inputPin === String(input.pinNumber))!;
+      const [x, y, width, height] = ["x", "y", "width", "height"].map((name) => Number(band.getAttribute(name)));
+      const left = LAYOUT.andArrayX + Math.min(input.trueColumn, input.complementColumn) * LAYOUT.cellWidth;
+      expect(x).toBeCloseTo(left, 6);
+      expect(width).toBeCloseTo((Math.abs(input.trueColumn - input.complementColumn) + 1) * LAYOUT.cellWidth, 6);
+      // The labels sit just above the array: the band ends before the first row of fuses.
+      expect(y + height).toBeLessThanOrEqual(LAYOUT.andArrayY);
+      expect(band.getAttribute("fill")).toBe("transparent");
+    }
+  });
+
+  it("is there only where the labels are: at high detail", () => {
+    expect(bands(renderArray("medium").container)).toHaveLength(0);
+    expect(bands(renderArray("low").container)).toHaveLength(0);
   });
 });
 
@@ -526,6 +600,30 @@ describe("ChipInternalsViewer", () => {
     const type = screen.getByText(/^Type: /).textContent!;
     expect(Object.values(PIN_TYPE_LABELS).map((label) => `Type: ${label}`)).toContain(type);
     expect(type).not.toMatch(/NOTUSED|COMOUT|TRIOUT|REGOUT|COM_TRI_OUT/);
+  });
+
+  it("says which pin an input's label is for when the pointer is over it", () => {
+    const { container } = renderViewer();
+    // The labels are drawn once the view is zoomed in far enough to read them.
+    for (let clicks = 0; clicks < 12 && !container.querySelector("rect[data-input-pin]"); clicks++) fireEvent.click(screen.getByTitle("Zoom in"));
+    const [input] = INPUT_COLUMNS;
+    const band = container.querySelector(`rect[data-input-pin="${input!.pinNumber}"]`)!;
+
+    fireEvent.mouseEnter(band);
+
+    expect(screen.getByText(`Pin ${input!.pinNumber}`)).toBeInTheDocument();
+    expect(screen.getByText(`Name: ${input!.pinName}`)).toBeInTheDocument();
+    expect(screen.getByText(`Columns: ${input!.trueColumn}, ${input!.complementColumn}`)).toBeInTheDocument();
+    fireEvent.mouseLeave(band);
+    expect(screen.queryByText(`Pin ${input!.pinNumber}`)).toBeNull();
+  });
+
+  it("rings the fuses on the design's active paths", () => {
+    const { container } = renderViewer();
+    const traced = traceActivePaths(RESULT.galType, RESULT.mode, RESULT.jedec, INPUT_COLUMNS, RESULT.olmcConfigs);
+
+    const rings = [...container.querySelectorAll("circle")].filter((circle) => circle.getAttribute("stroke") === "#ffffff");
+    expect(rings).toHaveLength(getActiveFuseIndices(traced, LAYOUT.numColumns).size);
   });
 
   it("renders every device family", () => {

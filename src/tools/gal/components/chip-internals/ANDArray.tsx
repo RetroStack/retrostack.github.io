@@ -31,6 +31,8 @@ interface ANDArrayProps {
   olmcDisplayInfos: OLMCDisplayInfo[];
   /** Traced Boolean expression per active fuse-matrix row, for tooltips */
   termExpressions?: Map<number, string>;
+  /** The fuses that take part in a term that can be true, by index in the matrix: each is ringed. */
+  activeFuses?: ReadonlySet<number>;
   onHover: (target: HoverTarget) => void;
   detailLevel: DetailLevel;
 }
@@ -44,6 +46,7 @@ export const ANDArray = memo(function ANDArray({
   inputColumns,
   olmcDisplayInfos,
   termExpressions,
+  activeFuses,
   onHover,
   detailLevel,
 }: ANDArrayProps) {
@@ -143,6 +146,18 @@ export const ANDArray = memo(function ANDArray({
               >
                 /{input.pinName}
               </text>
+              {/* Over both labels: the pointer on either says which pin the columns are for. */}
+              <rect
+                data-input-pin={input.pinNumber}
+                x={Math.min(trueX, compX) - cellWidth / 2}
+                y={andArrayY - 10}
+                width={Math.abs(trueX - compX) + cellWidth}
+                height={8}
+                fill="transparent"
+                className="cursor-pointer"
+                onMouseEnter={() => onHover({ type: 'input', info: input })}
+                onMouseLeave={handleMouseLeave}
+              />
             </>
           )}
         </g>
@@ -349,6 +364,7 @@ export const ANDArray = memo(function ANDArray({
             width={cellWidth}
             height={cellHeight}
             state={state}
+            isHighlighted={activeFuses?.has(row * numColumns + col)}
             detailLevel={detailLevel}
             onMouseEnter={createFuseHoverHandler(row, col)}
             onMouseLeave={handleMouseLeave}

@@ -16,7 +16,6 @@
 import {
   traceActivePaths,
   getActiveFuseIndices,
-  getActiveRows,
   formatOLMCEquation,
 } from "@/tools/gal/lib/chip-internals/fusePathTracer";
 import { createInitialOLMCConfigs, getChipConfig, getOLMCRowMapping } from "@/tools/gal/lib/compiler/constants";
@@ -186,12 +185,11 @@ describe("traceActivePaths", () => {
 });
 
 describe("active-path summaries", () => {
-  it("collects exactly the fuses and rows on active paths", () => {
+  it("collects exactly the fuses on active paths", () => {
     const row = rowMapping[1];
     const jedec = makeJedec((m) => programRow(m, row, [0, 4]));
     const traced = trace(jedec);
 
-    expect(getActiveRows(traced)).toEqual(new Set([row]));
     expect(getActiveFuseIndices(traced, config.numColumns)).toEqual(
       new Set([row * config.numColumns, row * config.numColumns + 4]),
     );

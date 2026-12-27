@@ -47,7 +47,7 @@ const FEATURES: AgentCoverageMap<GalFeature, GalToolName> = {
   "copy-jedec": { tool: "gal_export_jedec" },
   "download-jedec": { tool: "gal_export_jedec" },
   "internals-zoom": { tool: "gal_set_view" },
-  "hover-details": { tool: "gal_get_output", op: "fuse" },
+  "hover-details": { tool: "gal_get_output", op: "fuse; pins for an input's columns" },
   "remember-source": { excluded: "Automatic: every change to the source is saved for the next visit" },
   "repository-link": { excluded: "A link to the site's source on GitHub, not a feature of the tool" },
 };

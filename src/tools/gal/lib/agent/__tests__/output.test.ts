@@ -69,8 +69,13 @@ describe("describeOutput", () => {
   it("gives the pin table as the device sees it", () => {
     const pins = describeOutput(gates, "pins") as { pin: number; name: string; type: string; olmc: number | null }[];
     expect(pins).toHaveLength(20);
-    expect(pins.find((pin) => pin.name === "W")).toEqual({ pin: 18, name: "W", type: "OUTPUT", negated: false, olmc: 6 });
+    // W is an output the device feeds back: in the GAL16V8's simple mode, pin 18 enters the array at columns 10 and 11.
+    expect(pins.find((pin) => pin.name === "W")).toEqual({ pin: 18, name: "W", type: "OUTPUT", negated: false, olmc: 6, columns: { true: 10, complement: 11 }, feedback: true });
+    // Pin 2 is the first input, at columns 0 and 1, and is no feedback.
+    expect(pins.find((pin) => pin.pin === 2)).toMatchObject({ columns: { true: 0, complement: 1 } });
+    expect(pins.find((pin) => pin.pin === 2)).not.toHaveProperty("feedback");
     expect(pins.find((pin) => pin.pin === 10)?.type).toBe("GND");
+    expect(pins.find((pin) => pin.pin === 10)).not.toHaveProperty("columns");
   });
 
   it("pages the JEDEC text", () => {

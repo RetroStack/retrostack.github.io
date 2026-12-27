@@ -219,21 +219,6 @@ export function getActiveFuseIndices(
 }
 
 /**
- * Get all active product term rows.
- */
-export function getActiveRows(tracedOLMCs: TracedOLMC[]): Set<number> {
-  const activeRows = new Set<number>();
-
-  for (const olmc of tracedOLMCs) {
-    for (const term of olmc.activeTerms) {
-      activeRows.add(term.globalRow);
-    }
-  }
-
-  return activeRows;
-}
-
-/**
  * Format OLMC equation for display.
  */
 export function formatOLMCEquation(

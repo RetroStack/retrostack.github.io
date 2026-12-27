@@ -5122,3 +5122,6 @@ Landed early, as the part needed before Phase 2:
   before an example replaces a design that is nobody's example.
   A .pld could be opened and not saved, and an example wrote over
   the only copy of the source without a word.
+- The GAL Assembler's internals view rings the fuses on the
+  design's active paths and says which pin an input's label is
+  for when the pointer is on it. Both were built and never wired.
