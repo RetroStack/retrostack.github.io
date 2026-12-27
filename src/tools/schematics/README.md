@@ -67,6 +67,9 @@ below. Below the `lg` breakpoint they stack.
   one where the browser cannot decode it. A picture may declare up to 4096 by
   4096 pixels, and a sheet's pictures twice that together: past either, a
   picture is not drawn, and the import notes say so.
+- Beside a global label, the pages its name is on: KiCad's intersheet
+  references, where the project shows them, with its own-page, short-form,
+  prefix and suffix settings. A page is written as the sheet's own page number.
 
 **Selecting.**
 - A click on a pin, wire, label, junction, pad, via, track or zone selects its

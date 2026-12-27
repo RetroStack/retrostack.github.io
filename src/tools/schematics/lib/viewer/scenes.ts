@@ -1,5 +1,8 @@
 import { copperLayers } from "@/tools/schematics/lib/kicad/board/boardLayers";
 import { mergeBounds, type Bounds } from "@/tools/schematics/lib/kicad/common/geometry";
+import { expandTextVariables, unescapeKicadString } from "@/tools/schematics/lib/kicad/common/kicadText";
+import { buildPageRefs, intersheetRefsText, type PageRefs } from "@/tools/schematics/lib/kicad/schematic/intersheetRefs";
+import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import { legacyInstanceMap, type SheetInstance } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
 import type { BoardHit } from "@/tools/schematics/lib/render/board/boardPaintContext";
 import { boardLayerOf, boardPolicy, type BoardSide } from "@/tools/schematics/lib/render/board/boardStyle";
@@ -17,6 +20,38 @@ const kicadVersion = (generatorVersion?: string) => (generatorVersion ? `KiCad E
 /** KiCad picks schematic items up to half the diagonal of its grid (50 mil by default) away. */
 const SCHEMATIC_HIT_FLOOR = Math.hypot(1.27, 1.27) / 2;
 
+/** What a sheet instance's text variables stand for. */
+const sheetVariables = (loaded: LoadedProject, instance: SheetInstance, file: SchematicFile): SheetVariables => ({
+  titleBlock: file.titleBlock,
+  paper: file.paper.name,
+  pageNumber: instance.page,
+  sheetCount: loaded.project.instances.length,
+  sheetName: instance.name,
+  sheetPath: instance.humanPath,
+  fileName: instance.file,
+  kicadVersion: kicadVersion(file.generatorVersion),
+  project: loaded.project.settings.textVariables,
+});
+
+const pageRefs = new WeakMap<LoadedProject, PageRefs>();
+
+/** The pages each global label is on, by the text it shows on each: read once for a project, and only when a sheet asks. */
+function pageRefsOf(loaded: LoadedProject): PageRefs {
+  let refs = pageRefs.get(loaded);
+  if (!refs) {
+    refs = buildPageRefs(
+      loaded.project.instances.map((instance) => {
+        const file = loaded.sheets.get(instance.file);
+        if (!file) return [];
+        const resolve = sheetVariableResolver(sheetVariables(loaded, instance, file));
+        return file.labels.filter((label) => label.kind === "global").map((label) => expandTextVariables(unescapeKicadString(label.text), resolve));
+      }),
+    );
+    pageRefs.set(loaded, refs);
+  }
+  return refs;
+}
+
 /** One schematic sheet instance with its drawing sheet, nets from the netlist. */
 export function schematicScene(loaded: LoadedProject, instance: SheetInstance): Scene<SchHit> {
   const { project, netlist } = loaded;
@@ -25,6 +60,8 @@ export function schematicScene(loaded: LoadedProject, instance: SheetInstance): 
   if (!file || !root) throw new Error(`Sheet ${instance.humanPath} (${instance.file}) is missing from the bundle`);
   const items = netlist.items.get(instance.path);
   const { settings } = project;
+  const pageNumbers = project.instances.map((each) => each.page);
+  const virtualPage = project.instances.indexOf(instance) + 1;
   const page = paintSchematicPage(file, {
     style: schematicStyle(settings),
     sheetPath: instance.path,
@@ -32,20 +69,14 @@ export function schematicScene(loaded: LoadedProject, instance: SheetInstance): 
     naming: { separator: settings.subpartIdSeparator, firstId: settings.subpartFirstId },
     netOf: (key) => items?.get(key)?.net ?? -1,
     isBus: (key) => items?.get(key)?.bus ?? false,
+    intersheetRefs: {
+      show: settings.drawing.intersheetRefsShow,
+      text: (label) => intersheetRefsText(label, virtualPage, pageRefsOf(loaded), pageNumbers, settings.drawing),
+    },
     drawingSheet: {
       sheet: project.drawingSheet,
       firstPage: instance.depth === 0,
-      variables: {
-        titleBlock: file.titleBlock,
-        paper: file.paper.name,
-        pageNumber: instance.page,
-        sheetCount: project.instances.length,
-        sheetName: instance.name,
-        sheetPath: instance.humanPath,
-        fileName: instance.file,
-        kicadVersion: kicadVersion(file.generatorVersion),
-        project: settings.textVariables,
-      },
+      variables: sheetVariables(loaded, instance, file),
     },
   });
   return {

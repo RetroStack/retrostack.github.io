@@ -5095,3 +5095,7 @@ Landed early, as the part needed before Phase 2:
   board if it has one, and says its settings are KiCad's
   defaults. A KiCad 5 project is told what it is and to save it
   in KiCad 6 or later, where it was told "No KiCad project".
+- The KiCad Viewer writes the pages a global label is on beside
+  it, where the project shows intersheet references, with the
+  project's own-page, short-form, prefix and suffix settings.
+  The settings were read and the references never drawn.

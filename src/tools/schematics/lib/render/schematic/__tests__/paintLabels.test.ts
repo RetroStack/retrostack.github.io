@@ -92,3 +92,58 @@ describe("paintLabels rules", () => {
     expect(new HitIndex(ctx.hits).pick([11.5, 9.2], 0.01)?.data).toEqual({ kind: "label", key: "l:l1", net: 4 });
   });
 });
+
+/*
+ * A global label carries a field that says which pages its name is on. The
+ * project's settings were read and the field was never filled in: with the
+ * references switched on in KiCad, they were missing here without a word.
+ */
+describe("a global label's intersheet references", () => {
+  const field = (value: string, hidden = false, name = "Intersheetrefs") => `(property "${name}" "${value}" (at 110 50 0) (effects (font (size 1.27 1.27))${hidden ? " (hide yes)" : ""}))`;
+  const label = (...fields: string[]) => `(global_label "CLK" (shape input) (at 100 50 180) ${effects("right")} (uuid "g1") ${fields.join(" ")})`;
+  const fieldStrokes = (items: string, options?: SchPaintOptions) => (paint(items, options).list.layers.get("fields") ?? []).flatMap((batch) => batch.shapes);
+  const refs = (show: boolean, asked: string[] = []) => ({
+    show,
+    text: (shown: string) => {
+      asked.push(shown);
+      return "[2,3]";
+    },
+  });
+
+  it("are written where the project shows them, for the text the label shows, even where the file hides the field", () => {
+    const asked: string[] = [];
+    const written = fieldStrokes(label(field("[2,3]", false, "Note")));
+    expect(written.length).toBeGreaterThan(0);
+
+    expect(fieldStrokes(label(field("${INTERSHEET_REFS}")), { intersheetRefs: refs(true, asked) })).toEqual(written);
+    expect(fieldStrokes(label(field("${INTERSHEET_REFS}", true)), { intersheetRefs: refs(true) })).toEqual(written);
+    expect(asked).toEqual(["CLK"]);
+  });
+
+  it("are not written where the project does not show them, whatever the file's field says", () => {
+    expect(fieldStrokes(label(field("${INTERSHEET_REFS}")), { intersheetRefs: refs(false) })).toEqual([]);
+    expect(fieldStrokes(label(field("${INTERSHEET_REFS}", true)), { intersheetRefs: refs(false) })).toEqual([]);
+  });
+
+  it("fill in the same reference in the label's other fields, which keep their own visibility", () => {
+    const written = fieldStrokes(label(field("x", true), field("see [2,3]", false, "Note")));
+    expect(written.length).toBeGreaterThan(0);
+
+    expect(fieldStrokes(label(field("${INTERSHEET_REFS}", true), field("see ${INTERSHEET_REFS}", false, "Note")), { intersheetRefs: refs(false) })).toEqual(written);
+    expect(fieldStrokes(label(field("${INTERSHEET_REFS}", true), field("see ${INTERSHEET_REFS}", true, "Note")), { intersheetRefs: refs(false) })).toEqual([]);
+  });
+
+  it("are a global label's alone: another label's first field is drawn by its own flag", () => {
+    const hier = (value: string) => `(hierarchical_label "CLK" (shape input) (at 100 50 180) ${effects("right")} (uuid "h1") ${field(value, false, "Note")})`;
+
+    expect(fieldStrokes(hier("page 2"), { intersheetRefs: refs(false) }).length).toBeGreaterThan(0);
+    // And no reference is made up for it.
+    expect(fieldStrokes(hier("${INTERSHEET_REFS}"), { intersheetRefs: refs(true) })).toEqual([]);
+  });
+
+  it("stay as they were for a painter that is told nothing of them: the field's own flag, and no reference", () => {
+    expect(fieldStrokes(label(field("${INTERSHEET_REFS}")))).toEqual([]);
+    expect(fieldStrokes(label(field("page 2"))).length).toBeGreaterThan(0);
+  });
+});
+

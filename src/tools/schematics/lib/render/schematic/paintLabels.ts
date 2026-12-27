@@ -128,10 +128,17 @@ function directiveShape(label: SchLabel, spin: Spin): { points: Vec2[]; circle?:
   };
 }
 
-/** Label fields (e.g. netclass names) are drawn centred on their text box, like symbol fields. */
-function paintLabelField(ctx: SchPaintContext, field: SchField): Bounds | undefined {
-  if (field.effects.hidden) return undefined;
-  const text = ctx.expandText(unescapeKicadString(field.showName ? `${field.name}: ${field.value}` : field.value));
+const INTERSHEET_REFS = "${INTERSHEET_REFS}";
+
+/**
+ * Label fields (e.g. netclass names) are drawn centred on their text box, like symbol fields.
+ * `refs` is what a global label's intersheet references read, and `shown` overrules the file's
+ * own flag: KiCad shows a global label's first field by the project's setting.
+ */
+function paintLabelField(ctx: SchPaintContext, field: SchField, refs?: () => string, shown?: boolean): Bounds | undefined {
+  if (shown === undefined ? field.effects.hidden : !shown) return undefined;
+  const written = field.showName ? `${field.name}: ${field.value}` : field.value;
+  const text = ctx.expandText(unescapeKicadString(refs && written.includes(INTERSHEET_REFS) ? written.replaceAll(INTERSHEET_REFS, refs()) : written));
   if (!text || text.includes("${")) return undefined;
   const e = field.effects;
   const attrs: StrokeTextAttributes = { width: e.width, height: e.height, strokeWidth: effectiveTextPenWidth(e), angle: field.angle, hJustify: e.hJustify, vJustify: e.vJustify, italic: e.italic };
@@ -158,6 +165,8 @@ export function paintLabels(ctx: SchPaintContext, sheet: SchematicFile): void {
     const outline = { layer, role: colorRole(label.effects.color, LABEL_COLOR[label.kind]), net };
     const textStyle = { layer, role: ctx.isBus(key) ? "bus" : outline.role, net };
     let bounds: Bounds | undefined;
+    /** The text the label shows, by which its intersheet references are found. */
+    let shown = "";
 
     if (label.kind === "directive") {
       const linePen = Math.max(effectiveTextPenWidth(label.effects, ctx.style.defaultLineWidth), ctx.style.minPenWidth);
@@ -172,6 +181,7 @@ export function paintLabels(ctx: SchPaintContext, sheet: SchematicFile): void {
       bounds = mergeBounds(bounds, pointsBounds(shape.points)!);
     } else {
       const text = ctx.expandText(unescapeKicadString(label.text));
+      shown = text;
       if (label.kind === "global" || label.kind === "hierarchical") {
         const points = label.kind === "global" ? globalLabelShape(ctx, label, text, spin, pen) : hierLabelShape(label.shape, spin, label.at, label.effects.height);
         ctx.builder.stroke(outline, Math.max(pen, ctx.style.minPenWidth), { kind: "polyline", points });
@@ -183,7 +193,15 @@ export function paintLabels(ctx: SchPaintContext, sheet: SchematicFile): void {
       if (drawn) bounds = mergeBounds(bounds, drawn);
     }
 
-    for (const field of label.fields) paintLabelField(ctx, field);
+    const refs = label.kind === "global" ? ctx.intersheetRefs : undefined;
+    if (refs) {
+      let text: string | undefined;
+      const read = () => (text ??= refs.text(shown));
+      // The first field is the references' own (`SCHEMATIC::RecomputeIntersheetRefs`).
+      label.fields.forEach((field, index) => paintLabelField(ctx, field, read, index === 0 ? refs.show : undefined));
+    } else {
+      for (const field of label.fields) paintLabelField(ctx, field);
+    }
     const box = mergeBounds(bounds, { minX: label.at[0], minY: label.at[1], maxX: label.at[0], maxY: label.at[1] });
     addHit(ctx, "label", key, net, { kind: "box", bounds: inflateBounds(box, pen / 2) });
   });

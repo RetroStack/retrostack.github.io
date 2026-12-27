@@ -1,7 +1,7 @@
 /** @jest-environment node */
 import { hitTolerance } from "@/tools/schematics/lib/render/core/hitIndex";
 import { boardScene, netBounds, paintBoardPicture, schematicScene } from "@/tools/schematics/lib/viewer/scenes";
-import { loadMini as load } from "@/tools/schematics/testing/miniProject";
+import { loadMini as load, readMini } from "@/tools/schematics/testing/miniProject";
 
 const BOARD = `(kicad_pcb (version 20240108) (generator "pcbnew") (generator_version "8.0") (paper "A4")
   (layers (0 "F.Cu" signal) (31 "B.Cu" signal) (44 "Edge.Cuts" user))
@@ -101,3 +101,56 @@ describe("boardScene", () => {
     expect(pick(["F.Cu", "B.Cu"], 60)).toBe("via");
   });
 });
+
+/*
+ * The mini project's CLK is a global label on the root sheet and on the
+ * sub-sheet, which is used twice: three pages. Its settings say nothing of
+ * intersheet references, which is KiCad's "off".
+ */
+describe("intersheet references in the viewer", () => {
+  const pro = JSON.parse(readMini("mini.kicad_pro")!) as { schematic: { drawing: Record<string, unknown> } };
+  const withRefs = (drawing: Record<string, unknown>) => ({
+    "mini.kicad_pro": JSON.stringify({ ...pro, schematic: { ...pro.schematic, drawing: { ...pro.schematic.drawing, intersheets_ref_show: true, ...drawing } } }),
+  });
+  /** The sheet's file with `text` written beside CLK as a field of its own, where the reference goes. */
+  const literally = (file: string, text: string) => {
+    const hidden = /\(property "Intersheetrefs" "\$\{INTERSHEET_REFS\}" (\(at [^)]*\)) \(effects \(font \(size 1\.27 1\.27\)\) \(hide yes\)\)\)/;
+    const source = readMini(file)!;
+    expect(source).toMatch(hidden);
+    return { [file]: source.replace(hidden, (property, at: string) => `${property} (property "Note" "${text}" ${at} (effects (font (size 1.27 1.27))))`) };
+  };
+  const fields = async (files: Record<string, string>, humanPath: string) => {
+    const loaded = await load(files);
+    const scene = schematicScene(loaded, loaded.project.instances.find((instance) => instance.humanPath === humanPath)!);
+    return (scene.list.layers.get("fields") ?? []).flatMap((batch) => batch.shapes);
+  };
+
+  it("numbers the mini project's pages 1 to 3", async () => {
+    const loaded = await load();
+    expect(loaded.project.instances.map((instance) => [instance.humanPath, instance.page])).toEqual([["/", "1"], ["/ChanA/", "2"], ["/ChanB/", "3"]]);
+  });
+
+  it("writes the pages a global label is on beside it, where the project shows them", async () => {
+    expect(await fields(withRefs({}), "/")).toEqual(await fields(literally("mini.kicad_sch", "[1,2,3]"), "/"));
+    // Each use of the sub-sheet is a page of its own.
+    expect(await fields(withRefs({}), "/ChanB/")).toEqual(await fields(literally("sub.kicad_sch", "[1,2,3]"), "/ChanB/"));
+  });
+
+  it("honours the project's own page, short form, prefix and suffix settings", async () => {
+    const settings = { intersheets_ref_own_page: false, intersheets_ref_prefix: "(", intersheets_ref_suffix: ")" };
+
+    expect(await fields(withRefs(settings), "/ChanA/")).toEqual(await fields(literally("sub.kicad_sch", "(1,3)"), "/ChanA/"));
+    expect(await fields(withRefs({ intersheets_ref_short: true }), "/")).toEqual(await fields(literally("mini.kicad_sch", "[1..3]"), "/"));
+  });
+
+  it("draws a project that does not show them exactly as before", async () => {
+    const loaded = await load();
+    const shown = await fields({}, "/");
+
+    // The field is in the file and hidden, and the project's settings leave it so.
+    expect(loaded.project.settings.drawing.intersheetRefsShow).toBe(false);
+    expect(shown).not.toEqual(await fields(withRefs({}), "/"));
+    expect(await fields(withRefs({ intersheets_ref_show: false }), "/")).toEqual(shown);
+  });
+});
+

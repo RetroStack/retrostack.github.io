@@ -36,6 +36,16 @@ export interface SchPaintOptions {
   isBus?: (key: string) => boolean;
   /** Expands text variables in shown text. */
   expandText?: (text: string) => string;
+  /** The project's intersheet references; without it, a global label's fields are drawn as the file has them. */
+  intersheetRefs?: IntersheetRefs;
+}
+
+/** Beside a global label, the pages its name is on. */
+export interface IntersheetRefs {
+  /** Whether the project shows them: it decides for a global label's first field, whatever the file's own flag says. */
+  show: boolean;
+  /** What `${INTERSHEET_REFS}` stands for on a global label that shows `label`. */
+  text(label: string): string;
 }
 
 export interface SchPaintContext {
@@ -45,6 +55,7 @@ export interface SchPaintContext {
   netOf(key: string): number;
   isBus(key: string): boolean;
   expandText(text: string): string;
+  readonly intersheetRefs?: IntersheetRefs;
 }
 
 export function createSchPaintContext(style: SchematicStyle, options: SchPaintOptions = {}): SchPaintContext {
@@ -55,6 +66,7 @@ export function createSchPaintContext(style: SchematicStyle, options: SchPaintOp
     netOf: options.netOf ?? (() => -1),
     isBus: options.isBus ?? (() => false),
     expandText: options.expandText ?? ((text) => text),
+    intersheetRefs: options.intersheetRefs,
   };
 }
 
