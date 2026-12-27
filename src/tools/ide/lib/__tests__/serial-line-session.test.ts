@@ -61,3 +61,17 @@ it("brings a key typed in the Terminal panel in at the RS-232 board", async () =
   expect(await peekIo(0xe9) & 0x01).toBe(0x01);
   expect(await peekIo(0xe8)).toBe(0x41);
 });
+
+it("answers a program that asks the terminal what it is, back down the line it asked on", async () => {
+  session.send({ type: "loadMachine", configJson: machine("trs80-model1-ei") });
+  // LD A,1BH / OUT (0E8h),A / LD A,'Z' / OUT (0E8h),A / JR $: ESC Z, Identify, out of the RS-232.
+  session.send({ type: "writeMemory", address: 0x4000, data: [0x3e, 0x1b, 0xd3, 0xe8, 0x3e, 0x5a, 0xd3, 0xe8, 0x18, 0xfe] });
+  session.send({ type: "writeRegister", register: "pc", value: 0x4000 });
+
+  session.send({ type: "start" });
+  session.send({ type: "pause" });
+
+  // ESC / K has come in at the board: the first byte of it waits at the data port.
+  expect(await peekIo(0xe9) & 0x01).toBe(0x01);
+  expect(await peekIo(0xe8)).toBe(0x1b);
+});

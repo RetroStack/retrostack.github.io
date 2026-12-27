@@ -24,6 +24,10 @@ interface TerminalState {
 
 export const useTerminalStore = create<TerminalState>()((set, get) => {
   const terminal = new VT52(80, 24);
+  // What the terminal sends of its own accord goes the way its keys go: its
+  // answer to Identify (ESC Z). The callback was never set, so a program
+  // that asked what terminal it had waited for an answer that did not come.
+  terminal.onOutput = (byte) => get().sendInput?.(byte);
 
   return {
     terminal,

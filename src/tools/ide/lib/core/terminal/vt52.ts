@@ -4,7 +4,6 @@
  * Processes a byte stream and maintains:
  *   - Character buffer (cols × rows)
  *   - Cursor position (x, y)
- *   - Scroll region
  *
  * Supported VT52 escape sequences:
  *   ESC A — Cursor up
@@ -34,7 +33,7 @@ export class VT52 {
   cursorX = 0;
   cursorY = 0;
 
-  /** Callback for identify response (ESC Z → sends ESC / K) */
+  /** Callback for identify response (ESC Z → sends ESC / K): the Terminal panel's store sends it where its keys go. */
   onOutput: ((byte: number) => void) | null = null;
 
   // Escape sequence parser state

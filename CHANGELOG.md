@@ -5277,3 +5277,6 @@ Landed early, as the part needed before Phase 2:
   and a BBC Micro cuts the file into blocks behind headers of
   their own; the listers looked for a program at the tape's first
   byte and found none, or found another machine's.
+- The Terminal panel answers a program that asks what terminal it
+  has: ESC Z is answered ESC / K, down the line the keys go. The
+  VT52 gave its answer to a callback nothing had set.
