@@ -5055,3 +5055,6 @@ Landed early, as the part needed before Phase 2:
   at each one's other end. It answered "Unknown selection type".
   A selection of several things counts and lists its junctions and
   decorations beside its devices and wires.
+- `devices_save_file` saves the Device Showcase's open demo as the
+  file its Download writes, which `logic_open_file` opens in the
+  Logic Simulator. An agent could read a demo and not save it.

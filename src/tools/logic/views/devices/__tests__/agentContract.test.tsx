@@ -1,7 +1,9 @@
 import { screen } from "@testing-library/react";
 import type { AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { callOk, resultOf, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
+import { triggerDownload } from "@/core/lib/download";
 import { DEVICES_SPECS } from "@/tools/logic/lib/agent/devices/specs";
+import { parseSavedSchematic } from "@/tools/logic/lib/saved-schematic";
 import { Page } from "@/tools/logic/views/devices/Page";
 
 /**
@@ -14,6 +16,7 @@ const push = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
+jest.mock("@/core/lib/download", () => ({ triggerDownload: jest.fn() }));
 
 beforeAll(() => {
   Object.defineProperty(SVGElement.prototype, "getBBox", {
@@ -22,7 +25,10 @@ beforeAll(() => {
   });
 });
 
-beforeEach(() => push.mockClear());
+beforeEach(() => {
+  push.mockClear();
+  jest.mocked(triggerDownload).mockClear();
+});
 
 type Ctx = AgentContractContext;
 
@@ -119,6 +125,38 @@ runAgentContracts({
             ["D2", "AND"],
             ["D3", "LED"],
           ]);
+        },
+      },
+    ],
+    /*
+     * A demo can be saved from its toolbar in Edit mode. An agent could read
+     * it with devices_get_schematic, which is a description and no file the
+     * simulator opens.
+     */
+    devices_save_file: [
+      {
+        name: "returns the demo as the file Download writes, which the simulator's reader takes",
+        input: {},
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: true, result: { name: "schematic.json" } });
+          expect(triggerDownload).not.toHaveBeenCalled();
+          const parsed = parseSavedSchematic(resultOf<{ text: string }>(result).text);
+          if (!parsed.success) throw new Error(parsed.error);
+          const { document } = parsed.data;
+          expect(document.kind).toBe("circuit");
+          expect(document.runtime.devices.map((device) => device.type)).toEqual(["VCC", "VCC", "AND", "LED"]);
+          // Every device is on the sheet and every connection has its wire: a file with neither opens to an empty page.
+          expect(Object.keys(document.positions)).toEqual(["D0", "D1", "D2", "D3"]);
+          expect(document.wires).toHaveLength(3);
+        },
+      },
+      {
+        name: "downloads a snapshot, with the state the demo has reached, when asked",
+        input: { kind: "snapshot", download: true },
+        arrange: debug,
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: true, result: { name: "schematic-snapshot.json", downloaded: true } });
+          expect(triggerDownload).toHaveBeenCalledTimes(1);
         },
       },
     ],

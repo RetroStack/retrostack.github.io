@@ -246,6 +246,15 @@ test.describe("on the Device Showcase", () => {
     expect(sheet.devices.map((device: { type: string }) => device.type)).toEqual(["VCC", "PUSH_BUTTON", "LED"]);
   });
 
+  test("saves a demo as a file the Logic Simulator opens", async ({ page }) => {
+    const saved = await call(page, "devices_save_file", { kind: "circuit" });
+    expect(saved).toMatchObject({ name: "schematic.json" });
+
+    await gotoSettled(page, "/tools/logic/");
+    await waitForAgentTools(page, ["logic_open_file"]);
+    expect(await call(page, "logic_open_file", { file: { name: "and-demo.json", text: saved.text } })).toMatchObject({ kind: "circuit", devices: 4, wires: 3 });
+  });
+
   test("leads to the open device's catalogue page", async ({ page }) => {
     await call(page, "devices_open_showcase", { device: "74LS00" });
     expect(await call(page, "devices_open_catalog_page")).toMatchObject({ navigatingTo: "/resources/components/74ls00" });

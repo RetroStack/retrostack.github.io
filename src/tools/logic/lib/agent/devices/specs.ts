@@ -7,7 +7,7 @@
  * simulation tools under this page's prefix: the same bindings, so a demo
  * runs, clicks and probes exactly as a schematic in the simulator does.
  * Editing a demo is not the showcase's purpose; the simulator's own page
- * serves that.
+ * serves that, and a demo saved here opens there.
  *
  * @module tools/logic/lib/agent/devices/specs
  */
@@ -25,6 +25,7 @@ import {
   logicReadSignals,
   logicRunSheetTest,
   logicRunTruthTable,
+  logicSaveFile,
   logicSetMode,
 } from "@/tools/logic/lib/agent/logic/specs";
 
@@ -72,6 +73,15 @@ export const devicesGetSchematic = defineAgentTool({
   untrustedOutput: true,
 });
 
+export const devicesSaveFile = defineAgentTool({
+  ...logicSaveFile,
+  name: "devices_save_file",
+  title: "Save the demo",
+  description:
+    "Save the open demo to a file, as its Download does: the circuit, or a snapshot with its state. " +
+    "Returns it a page at a time; download: true saves it. The file opens in the Logic Simulator, with logic_open_file there.",
+});
+
 export const devicesSetMode = defineAgentTool({ ...logicSetMode, name: "devices_set_mode" });
 export const devicesControlRuntime = defineAgentTool({ ...logicControlRuntime, name: "devices_control_runtime" });
 export const devicesClickDevice = defineAgentTool({ ...logicClickDevice, name: "devices_click_device" });
@@ -88,6 +98,7 @@ export const SHOWCASE_SPECS = [devicesListShowcases, devicesOpenShowcase, device
 /** Registered by the demo's editor. */
 export const DEMO_SPECS = [
   devicesGetSchematic,
+  devicesSaveFile,
   devicesSetMode,
   devicesControlRuntime,
   devicesClickDevice,

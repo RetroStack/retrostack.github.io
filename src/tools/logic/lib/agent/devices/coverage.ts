@@ -3,8 +3,8 @@
  *
  * The page has no catalogue of its own for the compiler to check, so its
  * features are listed by hand. The demo is the Logic Simulator's editor; its
- * simulation is mapped here under this page's tools, and its editing is the
- * simulator's own.
+ * simulation and its Save are mapped here under this page's tools, and its
+ * editing is the simulator's own.
  *
  * @module tools/logic/lib/agent/devices/coverage
  */
@@ -30,7 +30,11 @@ const FEATURES: AgentCoverageMap<string, ToolName> = {
   "demo-truth-table": { tool: "devices_run_truth_table" },
   "demo-sheet-test": { tool: "devices_run_sheet_test" },
   "demo-warnings": { tool: "devices_get_warnings" },
-  "demo-editing": { excluded: "a demo is for watching a device work; the Logic Simulator's page serves every editing tool, as logic_*" },
+  "demo-save": { tool: "devices_save_file" },
+  "demo-editing": {
+    excluded:
+      "placing, wiring and changing a demo, opening a file over it and exporting its picture: a demo is for watching a device work, and the Logic Simulator's page serves all of that as logic_*, on a demo saved with devices_save_file",
+  },
 };
 
 export const AGENT_COVERAGE = { features: FEATURES };

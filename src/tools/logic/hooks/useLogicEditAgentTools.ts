@@ -36,6 +36,7 @@ import {
 import { translateDecoration } from "@/tools/logic/lib/decoration-geometry";
 import { gatherCompanions, moveCompanions } from "@/tools/logic/lib/drag-companions";
 import { decorationPropertyChanges } from "@/tools/logic/lib/agent/logic/decoration-properties";
+import { saveFileOutput } from "@/tools/logic/lib/agent/logic/save-file";
 import { companionSheet } from "@/tools/logic/hooks/useDragCompanions";
 import { loadFailureNotice, loadSuccessNotice } from "@/tools/logic/lib/notices";
 import type { CompositePin, DeviceId, EditorNotice, JunctionId, WireId } from "@/tools/logic/lib/types";
@@ -445,15 +446,7 @@ export function useLogicEditAgentTools({ getSvg, viewportRef, recovery }: LogicE
       needsConfirm: () => state().file.isDirty,
     },
 
-    logic_save_file: ({ kind, download, offset, limit }, ctx) => {
-      const snapshot = kind === "snapshot";
-      const json = JSON.stringify(state().file.captureDocument({ includeState: snapshot }), null, 2);
-      const output = textOutput(json, { name: snapshot ? "schematic-snapshot.json" : "schematic.json", type: "application/json", download, offset, limit });
-      // A download puts the file in the user's hands, as Download does. Text
-      // returned to the caller does not: the user still has no file.
-      if (download) ctx.commit(() => state().file.markSaved());
-      return output;
-    },
+    logic_save_file: (input, ctx) => saveFileOutput(() => state().file, input, ctx),
 
     logic_export_image: async ({ format, padding, scale, pageSize, pixelsPerMm, download, offset, limit }) => {
       let file: { blob: Blob; name: string };
