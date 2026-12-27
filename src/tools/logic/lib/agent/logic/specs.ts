@@ -65,7 +65,7 @@ export const logicGetState = defineAgentTool({
   title: "Read the simulator's state",
   description:
     "Read the simulator's state: mode, counts, selection, clock, queue, undo, unsaved work, any notice. Start here; logic_get_schematic lists what is on the sheet. " +
-    "runtime.stoppedAt names the breakpoints a run in debug mode stopped at.",
+    "runtime.stoppedAt names the breakpoints a run in debug mode stopped at; recoverable says a previous visit left a sheet unsaved (logic_recover).",
   inputSchema: s.object({}),
   effect: "read",
   untrustedOutput: true,
@@ -282,6 +282,19 @@ export const logicNewSchematic = defineAgentTool({
   confirm: () => NEW_OVER_UNSAVED_SCHEMATIC,
 });
 
+export const logicRecover = defineAgentTool({
+  name: "logic_recover",
+  title: "Recover unsaved changes",
+  description: "Recover or discard the sheet a previous visit left unsaved, as the recovery dialog does. The user confirms first.",
+  inputSchema: s.object({ action: s.enumOf(["recover", "discard"]) }, { required: ["action"] }),
+  effect: "destructive",
+  untrustedOutput: false,
+  confirm: ({ action }) =>
+    action === "recover"
+      ? { title: "Recover the unsaved changes?", message: "The sheet in the editor is replaced by the one a previous visit left unsaved.", confirmLabel: "Recover" }
+      : { title: "Discard the unsaved changes?", message: "The sheet a previous visit left unsaved is deleted for good.", confirmLabel: "Discard" },
+});
+
 export const logicOpenFile = defineAgentTool({
   name: "logic_open_file",
   title: "Open a schematic",
@@ -480,6 +493,7 @@ export const LOGIC_EDIT_SPECS = [
   logicNewSchematic,
   logicOpenFile,
   logicSaveFile,
+  logicRecover,
   logicExportImage,
   logicSetView,
 ] as const;

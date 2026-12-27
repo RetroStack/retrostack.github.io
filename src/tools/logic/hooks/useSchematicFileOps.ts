@@ -55,6 +55,12 @@ export interface UseSchematicFileOpsReturn {
    */
   captureDocument: (options?: { includeState?: boolean }) => SavedSchematic;
   applyDocument: (saved: SavedSchematic) => void;
+  /**
+   * Put a document from a recovery copy on the sheet. Unlike Open it is not a
+   * saved state: the sheet then has unsaved work, and Undo takes it back.
+   * Throws when the runtime will not take the circuit, with the sheet as it was.
+   */
+  recoverDocument: (saved: SavedSchematic) => void;
 }
 
 export interface UseSchematicFileOpsDeps {
@@ -292,6 +298,12 @@ export function useSchematicFileOps({
     keepProbes(({ deviceId, pinName }) => Object.hasOwn(runtime.runtime.getDeviceLayout(deviceId)?.pins ?? {}, pinName));
   }, [runtime, applyDocumentState, keepProbes]);
 
+  const recoverDocument = useCallback((saved: SavedSchematic) => {
+    runtime.loadRuntime(saved.runtime);
+    applyDocumentState(saved);
+    restoreSniffers(saved.sniffers ?? []);
+  }, [runtime, applyDocumentState, restoreSniffers]);
+
   const saveSchematic = useCallback((options?: { includeState?: boolean }) => {
     const includeState = options?.includeState ?? false;
     const saved = captureDocument({ includeState });
@@ -300,7 +312,7 @@ export function useSchematicFileOps({
   }, [captureDocument]);
 
   return useMemo<UseSchematicFileOpsReturn>(
-    () => ({ newSchematic, loadSchematic, saveSchematic, captureDocument, applyDocument }),
-    [newSchematic, loadSchematic, saveSchematic, captureDocument, applyDocument],
+    () => ({ newSchematic, loadSchematic, saveSchematic, captureDocument, applyDocument, recoverDocument }),
+    [newSchematic, loadSchematic, saveSchematic, captureDocument, applyDocument, recoverDocument],
   );
 }

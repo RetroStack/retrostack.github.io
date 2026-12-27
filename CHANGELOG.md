@@ -5028,3 +5028,8 @@ Landed early, as the part needed before Phase 2:
   again with none. A sheet with no sniffers is saved byte for
   byte as before, and setting, renaming or removing a sniffer
   counts as unsaved work.
+- The Logic Simulator keeps a recovery copy of a sheet with
+  unsaved work in the browser, and the next visit offers it. The
+  editor kept a sheet nowhere but on the page, so a crash or a
+  closed tab lost it. `logic_recover` takes or discards the copy
+  for an agent.

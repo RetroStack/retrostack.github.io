@@ -31,6 +31,7 @@ const LOGIC_TOOLS = [
   "logic_open_file",
   "logic_place_device",
   "logic_read_signals",
+  "logic_recover",
   "logic_run_sheet_test",
   "logic_run_truth_table",
   "logic_save_file",

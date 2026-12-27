@@ -25,7 +25,11 @@ beforeAll(() => {
   });
 });
 
-beforeEach(() => jest.mocked(triggerDownload).mockClear());
+beforeEach(() => {
+  jest.mocked(triggerDownload).mockClear();
+  // A browser that has not been here: a sheet left unsaved is kept as a recovery copy.
+  window.localStorage.clear();
+});
 
 const SURFACE = "/tools/logic";
 
@@ -39,12 +43,12 @@ const leave = defineAgentTool({
 });
 
 async function openEditor(answer = true) {
-  const { ctx } = await mountAgentSurface(<Page />, { surface: SURFACE, confirm: answer });
+  const { ctx, view } = await mountAgentSurface(<Page />, { surface: SURFACE, confirm: answer });
   const { call, asked } = ctx;
   const left: string[] = [];
   ctx.registry.register({ spec: leave, execute: () => left.push("left") });
   const placeLed = async () => expect(await call("logic_place_device", { type: "LED", x: 40, y: 40 })).toMatchObject({ ok: true });
-  return { call, placeLed, asked, left };
+  return { call, placeLed, asked, left, close: view.unmount };
 }
 
 const devicesDrawn = () => document.querySelectorAll("g.devices-layer > g").length;
@@ -112,6 +116,54 @@ describe("reloading or closing the tab", () => {
     fireEvent.keyDown(document.body, { key: "s", ctrlKey: true });
     await waitFor(() => expect(unloadWarns()).toBe(false));
     expect(triggerDownload).toHaveBeenCalledTimes(1);
+  });
+});
+
+/*
+ * The leave questions can be answered "leave", and a crash asks nothing: the
+ * sheet was then gone. A copy of unsaved work is kept in the browser, and the
+ * next visit opens on it.
+ */
+describe("the next visit after a sheet was left unsaved", () => {
+  const question = () => screen.queryByRole("alertdialog", { name: "Recover Unsaved Changes?" });
+
+  it("opens on the question, and Recover puts the sheet back as unsaved work", async () => {
+    const first = await openEditor();
+    await first.placeLed();
+    first.close();
+
+    await openEditor();
+    expect(devicesDrawn()).toBe(0);
+    fireEvent.click(within(question()!).getByRole("button", { name: "Recover" }));
+
+    await waitFor(() => expect(devicesDrawn()).toBe(1));
+    expect(question()).toBeNull();
+    expect(unloadWarns()).toBe(true);
+  });
+
+  it("deletes the copy at Discard, and does not ask again", async () => {
+    const first = await openEditor();
+    await first.placeLed();
+    first.close();
+
+    const second = await openEditor();
+    fireEvent.click(within(question()!).getByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(question()).toBeNull());
+    expect(devicesDrawn()).toBe(0);
+    second.close();
+
+    await openEditor();
+    expect(question()).toBeNull();
+  });
+
+  it("asks nothing after a sheet that was downloaded", async () => {
+    const first = await openEditor();
+    await first.placeLed();
+    expect(await first.call("logic_save_file", { kind: "circuit", download: true })).toMatchObject({ ok: true });
+    first.close();
+
+    await openEditor();
+    expect(question()).toBeNull();
   });
 });
 

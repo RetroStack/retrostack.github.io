@@ -12,7 +12,7 @@
  * - Run mode: Runtime simulation active, signal visualization, interactive inputs
  */
 
-import { useState, useCallback, useContext, useEffect, useRef } from "react";
+import { useState, useCallback, useContext, useEffect, useMemo, useRef } from "react";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
 import { ToastContext } from "@/core/components/toast/ToastProvider";
 import { isInsideModal } from "@/core/hooks/useKeyboardShortcuts";
@@ -24,6 +24,8 @@ import { NoticeBanner } from "@/tools/logic/components/shared/NoticeBanner";
 import { loadFailureNotice } from "@/tools/logic/lib/notices";
 import { NEW_OVER_UNSAVED_SCHEMATIC, OPEN_OVER_UNSAVED_SCHEMATIC } from "@/tools/logic/lib/unsaved-work";
 import { useUnsavedSchematicGuard } from "@/tools/logic/hooks/useUnsavedSchematicGuard";
+import { useSchematicAutoSave } from "@/tools/logic/hooks/useSchematicAutoSave";
+import { RecoverChangesDialog } from "@/core/components/dialogs/RecoverChangesDialog";
 import { LeftToolbar } from "@/tools/logic/components/LeftToolbar";
 import { SchematicCanvas, type SchematicViewport } from "@/tools/logic/components/SchematicCanvas";
 import { useLogicEditAgentTools, type LogicEditAgentToolsOptions } from "@/tools/logic/hooks/useLogicEditAgentTools";
@@ -471,7 +473,7 @@ function LogicSchematicContent({
       {/* Warnings Panel (bottom, full width) */}
       <WarningsPanel />
 
-      {agentTools === "editor" && <LogicAgentTools getSvg={getCanvasSvg} viewportRef={viewportRef} />}
+      {agentTools === "editor" && <EditorOnly getSvg={getCanvasSvg} viewportRef={viewportRef} />}
       {agentTools === "demo" && <DemoAgentTools />}
 
       {/* Device Catalog Modal */}
@@ -493,13 +495,27 @@ function LogicSchematicContent({
 
 /**
  * What only the editor has: its agent tools, registered while it is mounted,
- * and the questions before the page is left with unsaved work.
+ * the questions before the page is left with unsaved work, and the recovery
+ * copy of that work with the question the next visit opens on.
  */
-function LogicAgentTools(options: LogicEditAgentToolsOptions) {
+function EditorOnly(options: Omit<LogicEditAgentToolsOptions, "recovery">) {
+  const autoSave = useSchematicAutoSave();
+  const recovery = useMemo(
+    () => ({ available: autoSave.hasRecoveryData, recover: autoSave.recover, discard: autoSave.discard }),
+    [autoSave.hasRecoveryData, autoSave.recover, autoSave.discard],
+  );
   useUnsavedSchematicGuard(useSchematicFile().isDirty);
-  useLogicEditAgentTools(options);
+  useLogicEditAgentTools({ ...options, recovery });
   useLogicRunAgentTools();
-  return null;
+  return (
+    <RecoverChangesDialog
+      isOpen={autoSave.hasRecoveryData}
+      message="We found a sheet with unsaved changes from a previous visit. Would you like to recover it?"
+      lastEdited={autoSave.lastEdited}
+      onRecover={autoSave.recover}
+      onDiscard={autoSave.discard}
+    />
+  );
 }
 
 /** A showcase demo's agent tools, registered while the demo is mounted. */

@@ -211,7 +211,7 @@ export type SchematicActionsSlice = Pick<UseSchematicStateReturn, "deleteSelecte
 export type SchematicDebugSlice = Pick<UseSchematicStateReturn, "sniffers" | "snifferData" | "selectedSniffer" | "setSelectedSniffer" | "addSniffer" | "removeSniffer" | "renameSniffer" | "recordSnifferValues" | "clearSnifferHistory" | "tickLogs" | "clearTickLogs">;
 export type SchematicFileSlice = Pick<
   UseSchematicStateReturn,
-  "newSchematic" | "loadSchematic" | "saveSchematic" | "captureDocument" | "isDirty" | "documentsReplaced" | "markSaved" | "notice" | "showNotice" | "dismissNotice"
+  "newSchematic" | "loadSchematic" | "saveSchematic" | "captureDocument" | "recoverDocument" | "isDirty" | "documentsReplaced" | "markSaved" | "notice" | "showNotice" | "dismissNotice"
 > & Pick<UseSchematicHistoryReturn, "undo" | "redo" | "canUndo" | "canRedo">;
 
 export interface SchematicSlices {

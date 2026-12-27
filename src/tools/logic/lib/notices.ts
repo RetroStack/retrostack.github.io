@@ -4,6 +4,7 @@
  * wording is tested and the components stay thin.
  */
 
+import { RECOVERY_COPY_NOT_SAVED } from "@/core/editor/hooks/useAutoSaveFailureNotice";
 import { formatFileSize } from "@/core/lib/utils/formatting";
 import type { ConnectResult, DeviceId, EditorNotice, LoadResult, PinName } from "@/tools/logic/lib/types";
 
@@ -65,4 +66,14 @@ export function breakpointNotice(deviceIds: readonly DeviceId[]): EditorNotice {
     title: `Paused at ${several ? "breakpoints" : "breakpoint"} ${named}`,
     detail: `${several ? "Their conditions" : "Its condition"} became true. Play runs on from here, and Step goes on a level at a time.`,
   };
+}
+
+/** The notice for a recovery copy that could not be put back on the sheet. */
+export function recoveryFailureNotice(detail: string): EditorNotice {
+  return { kind: "error", title: "The unsaved changes could not be recovered", detail: `The copy the last visit left could not be read, and has been deleted. (${detail})` };
+}
+
+/** The notice for a recovery copy the browser's storage would not take: the words every editor uses. */
+export function recoveryCopyNotSavedNotice(): EditorNotice {
+  return { kind: "warning", title: RECOVERY_COPY_NOT_SAVED.label, detail: RECOVERY_COPY_NOT_SAVED.detail };
 }

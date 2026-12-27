@@ -11,6 +11,7 @@
  */
 
 import type { RefObject } from "react";
+import { useLatest } from "@/core/hooks/useLatest";
 import { useAgentTools, type AgentBindingContext } from "@/core/agent/hooks/useAgentTools";
 import { fileOutput, pageText, readFileArgument, textOutput, asFile } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
@@ -85,14 +86,18 @@ function applyConfig(latest: LatestSchematic, deviceId: DeviceId, entries: reado
 }
 
 export interface LogicEditAgentToolsOptions {
+  /** The sheet a previous visit left unsaved, and the recovery dialog's two answers. */
+  recovery: { available: boolean; recover(): void; discard(): void };
   /** The canvas's SVG, which image export frames. */
   getSvg(): SVGSVGElement | null;
   /** The canvas's zoom, once it is mounted. */
   viewportRef: RefObject<SchematicViewport | null>;
 }
 
-export function useLogicEditAgentTools({ getSvg, viewportRef }: LogicEditAgentToolsOptions): void {
+export function useLogicEditAgentTools({ getSvg, viewportRef, recovery }: LogicEditAgentToolsOptions): void {
   const latest = useLatestSchematic();
+  // Read when a call runs: whether a sheet is waiting changes as it is answered.
+  const waiting = useLatest(recovery);
   const getContentBounds = useContentBounds();
   const { buildExport } = useSchematicExport({ getSvg, getContentBounds });
   const state = () => latest.current;
@@ -149,6 +154,8 @@ export function useLogicEditAgentTools({ getSvg, viewportRef }: LogicEditAgentTo
         canUndo: s.file.canUndo,
         canRedo: s.file.canRedo,
         unsavedChanges: s.file.isDirty,
+        // A previous visit left a sheet unsaved: logic_recover takes it or deletes it.
+        recoverable: waiting.current.available,
         canPaste: s.actions.canPaste,
         notice: s.file.notice,
         zoomPercent: Math.round((viewportRef.current?.scale() ?? 1) * 100),
@@ -394,6 +401,15 @@ export function useLogicEditAgentTools({ getSvg, viewportRef }: LogicEditAgentTo
       },
       // As New on the page: only work that is in no file is worth asking about.
       needsConfirm: () => state().file.isDirty,
+    },
+
+    logic_recover: {
+      run: ({ action }, ctx) => {
+        if (!waiting.current.available) throw new AgentToolError("conflict", "No sheet from a previous visit is waiting to be recovered.");
+        ctx.commit(() => (action === "recover" ? waiting.current.recover() : waiting.current.discard()));
+        return { action };
+      },
+      needsConfirm: () => waiting.current.available,
     },
 
     logic_open_file: {

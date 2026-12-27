@@ -6,6 +6,7 @@ import { triggerDownload } from "@/core/lib/download";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { LOGIC_SPECS } from "@/tools/logic/lib/agent/logic/specs";
 import { buildSavedSchematic } from "@/tools/logic/lib/saved-schematic";
+import { LOGIC_STORAGE_KEY_AUTOSAVE } from "@/tools/logic/lib/storage/keys";
 import { Page } from "@/tools/logic/views/Page";
 
 /**
@@ -108,8 +109,18 @@ const BUFFER = (() => {
 runAgentContracts({
   surface: "/tools/logic",
   specs: LOGIC_SPECS,
-  render: () => <Page />,
-  snapshot: () => ({ devices: devicesDrawn(), decorations: document.querySelectorAll("[data-decoration-id]").length }),
+  render: () => {
+    // A previous visit left the buffer sheet unsaved, for the recovery cases.
+    if (expect.getState().currentTestName?.includes("logic_recover")) {
+      window.localStorage.setItem(LOGIC_STORAGE_KEY_AUTOSAVE, JSON.stringify({ entityId: "sheet", timestamp: 1, isDirty: true, document: JSON.parse(BUFFER) }));
+    }
+    return <Page />;
+  },
+  snapshot: () => ({
+    devices: devicesDrawn(),
+    decorations: document.querySelectorAll("[data-decoration-id]").length,
+    recoveryCopy: window.localStorage.getItem(LOGIC_STORAGE_KEY_AUTOSAVE),
+  }),
   callTimeoutMs: 20_000,
   cases: {
     logic_get_state: [
@@ -794,6 +805,37 @@ runAgentContracts({
         assert: (result) => {
           expect(result).toMatchObject({ ok: false, error: { code: "declined" } });
           expect(devicesDrawn()).toBe(4);
+        },
+      },
+    ],
+    /*
+     * The editor kept a sheet nowhere but on the page. A copy of unsaved work
+     * now waits in the browser, and the next visit opens on the question.
+     */
+    logic_recover: [
+      {
+        name: "takes the sheet a previous visit left, once the user confirms, as unsaved work",
+        input: { action: "recover" },
+        arrange: async (ctx) => {
+          expect(await screen.findByText("Recover Unsaved Changes?")).toBeInTheDocument();
+          expect(await callOk(ctx, "logic_get_state")).toMatchObject({ recoverable: true, counts: { devices: 0 } });
+        },
+        assert: async (result, ctx) => {
+          expect(result).toEqual({ ok: true, result: { action: "recover" } });
+          expect(devicesDrawn()).toBe(2);
+          expect(await callOk(ctx, "logic_get_state")).toMatchObject({ recoverable: false, unsavedChanges: true, counts: { devices: 2 } });
+          await waitFor(() => expect(screen.queryByText("Recover Unsaved Changes?")).toBeNull());
+          // Taken once, nothing is waiting: the page is not in a state for it.
+          expect(await ctx.call("logic_recover", { action: "recover" })).toMatchObject({ ok: false, error: { code: "conflict" } });
+        },
+      },
+      {
+        name: "throws it away instead",
+        input: { action: "discard" },
+        assert: async (_result, ctx) => {
+          expect(devicesDrawn()).toBe(0);
+          expect(window.localStorage.getItem(LOGIC_STORAGE_KEY_AUTOSAVE)).toBeNull();
+          expect(await callOk(ctx, "logic_get_state")).toMatchObject({ recoverable: false, unsavedChanges: false });
         },
       },
     ],

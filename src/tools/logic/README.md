@@ -21,6 +21,10 @@ Served at `/tools/logic` (the editor, opened on a blank sheet) and
   `lib/drag-companions.ts`), and a wire between two devices that both move is moved whole
   A plain click on a member of a group selects the whole group (`groupItems`), so it moves,
   aligns, duplicates and deletes as one; with Shift or Ctrl the click is for the one item
+- `lib/storage/keys.ts` — the one thing the editor keeps in the browser: the recovery copy
+  of a sheet with unsaved work (`useSchematicAutoSave`, over core `useAutoSaveBase`). The
+  editor only: a showcase demo has none. The next visit opens on the question, and a
+  recovered sheet is unsaved work that Undo takes back
 - `views/` — the two pages above
 - `__tests__/` beside each of those — the Jest suites, next to what they test
 
