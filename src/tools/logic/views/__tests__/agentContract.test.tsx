@@ -70,6 +70,9 @@ const signals = async (ctx: Ctx, device: string) => (await callOk<{ devices: { p
 const devicesDrawn = () => document.querySelectorAll("g.devices-layer > g").length;
 const textOf = (result: AgentResult) => resultOf<{ text: string }>(result).text;
 
+/** A one-pixel PNG. */
+const PNG_DOT = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
 /** What an arrangement read, for its assertion. */
 const start = { x: 0, y: 0, tick: 0, queue: 0 };
 /** The sheet an arrangement read before a move. */
@@ -650,6 +653,81 @@ runAgentContracts({
         assert: (result) => {
           expect(result).toMatchObject({ ok: true, result: { text: "new" } });
           expect(screen.getByText("new")).toBeInTheDocument();
+        },
+      },
+      {
+        /*
+         * To resize a rectangle an agent drew another: a new id, on top of
+         * the rest, unlocked and in no group. The panel changes it in place.
+         */
+        name: "resizes a rectangle in place: the same id, locked and in its group as before, with the new width stored",
+        input: { id: "R0", properties: { width: 240, height: 90, cornerRadius: 6, rotation: 450 } },
+        arrange: async (ctx) => {
+          await callOk(ctx, "logic_add_decoration", { kind: "rectangle", x: 0, y: 0, width: 100, height: 50 });
+          await callOk(ctx, "logic_add_decoration", { kind: "rectangle", x: 300, y: 0, width: 100, height: 50 });
+          await callOk(ctx, "logic_arrange", { op: "group", ids: ["R0", "R1"] });
+          await callOk(ctx, "logic_arrange", { op: "lock", ids: ["R0"] });
+        },
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: true, result: { id: "R0", type: "rectangle", width: 240, height: 90, cornerRadius: 6, rotation: 90, locked: true, position: { x: 0, y: 0 } } });
+          const sheet = await schematic(ctx);
+          expect(sheet.decorations.map((decoration: { id: string }) => decoration.id)).toEqual(["R0", "R1"]);
+          expect(sheet.decorations[0]).toMatchObject({ width: 240, height: 90 });
+          expect(sheet.groups).toEqual([expect.objectContaining({ decorationIds: ["R0", "R1"] })]);
+        },
+      },
+      {
+        name: "makes a circle an arc, and whole again",
+        input: { id: "R0", properties: { startAngle: 0, endAngle: 270, radius: 60 } },
+        arrange: async (ctx) => {
+          await callOk(ctx, "logic_add_decoration", { kind: "circle", x: 100, y: 100, radius: 40 });
+        },
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: true, result: { type: "circle", radius: 60, startAngle: 0, endAngle: 270 } });
+          const whole = await callOk<Record<string, unknown>>(ctx, "logic_edit_decoration", { id: "R0", properties: { arc: false } });
+          expect(whole).toMatchObject({ radius: 60 });
+          expect(whole.startAngle).toBeUndefined();
+          expect(whole.endAngle).toBeUndefined();
+        },
+      },
+      {
+        name: "formats a text: bold, centred, in a bordered box",
+        input: { id: "R0", properties: { fontWeight: "bold", textAnchor: "middle", fontFamily: "Georgia, serif", borderColor: "#ff0000", borderWidth: 2, padding: 8 }, text: "Reset" },
+        arrange: async (ctx) => {
+          await callOk(ctx, "logic_add_decoration", { kind: "text", x: 0, y: 80, text: "old" });
+        },
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: true, result: { text: "Reset", fontWeight: "bold", textAnchor: "middle", fontFamily: "Georgia, serif", borderColor: "#ff0000", borderWidth: 2, padding: 8 } });
+          expect(screen.getByText("Reset")).toHaveAttribute("font-weight", "bold");
+          // The border goes with its width, as the panel's Clear takes it.
+          const plain = await callOk<Record<string, unknown>>(ctx, "logic_edit_decoration", { id: "R0", properties: { borderColor: "none" } });
+          expect(plain.borderColor).toBeUndefined();
+          expect(plain.borderWidth).toBeUndefined();
+        },
+      },
+      {
+        // One field out of place, and nothing is changed: not the style either.
+        name: "refuses a field the kind does not have, and changes nothing",
+        input: { id: "R0", style: { strokeColor: "#00ff00" }, properties: { width: 240, radius: 40 } },
+        arrange: async (ctx) => {
+          await callOk(ctx, "logic_add_decoration", { kind: "rectangle", x: 0, y: 0, width: 100, height: 50, style: { strokeColor: "#ffffff" } });
+        },
+        assert: async (result, ctx) => {
+          expect(result).toEqual({ ok: false, error: { code: "invalid-input", message: "A rectangle takes rotation, width, height and cornerRadius, not radius." } });
+          expect((await schematic(ctx)).decorations[0]).toMatchObject({ width: 100, style: { strokeColor: "#ffffff" } });
+        },
+      },
+      {
+        name: "puts another picture in an image frame, and refuses one for a rectangle",
+        input: { id: "R0", image: { name: "dot.png", base64: PNG_DOT } },
+        arrange: async (ctx) => {
+          await callOk(ctx, "logic_add_decoration", { kind: "image", x: 0, y: 0, width: 80, height: 60, image: { name: "first.svg", text: "<svg xmlns='http://www.w3.org/2000/svg'/>" } });
+          await callOk(ctx, "logic_add_decoration", { kind: "rectangle", x: 200, y: 0, width: 100, height: 50 });
+        },
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: true, result: { id: "R0", type: "image", width: 80, filename: "dot.png" } });
+          expect(resultOf<{ imageData: string }>(result).imageData).toBe(`data:image/png;base64,${PNG_DOT}`);
+          expect(await ctx.call("logic_edit_decoration", { id: "R1", image: { name: "dot.png", base64: PNG_DOT } })).toMatchObject({ ok: false, error: { code: "invalid-input" } });
         },
       },
       {

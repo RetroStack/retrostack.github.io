@@ -5033,3 +5033,8 @@ Landed early, as the part needed before Phase 2:
   editor kept a sheet nowhere but on the page, so a crash or a
   closed tab lost it. `logic_recover` takes or discards the copy
   for an agent.
+- `logic_edit_decoration` sets what the Properties panel sets: a
+  decoration's size, rotation, arc, points, a text's formatting
+  and an image frame's picture, in place. An agent could resize
+  a rectangle only by drawing another, which lost its id, its
+  place in the stack, its lock and its group.

@@ -4,6 +4,7 @@ import { NumberField } from "@/core/components/NumberField";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { BORDER_STYLE_OPTIONS, panelStyles, type DecorationPropertyChange } from "@/tools/logic/components/property-panel/decoration/panelParts";
 import { ON_FILL_COLOR } from "@/tools/logic/lib/constants";
+import { FONT_FAMILY_OPTIONS } from "@/tools/logic/lib/decoration-fonts";
 import type { StrokeStyle, TextDecoration } from "@/tools/logic/lib/types";
 
 /** SVG Icons for text alignment */
@@ -31,18 +32,6 @@ const AlignRightIcon = () => (
     <line x1="4" y1="11" x2="14" y2="11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
   </svg>
 );
-
-/** The three generic families first, then the named faces. */
-const FONT_FAMILY_OPTIONS = [
-  { value: "sans-serif", label: "Sans-serif" },
-  { value: "serif", label: "Serif" },
-  { value: "monospace", label: "Monospace" },
-  { value: "Arial, sans-serif", label: "Arial" },
-  { value: "Georgia, serif", label: "Georgia" },
-  { value: "'Courier New', monospace", label: "Courier New" },
-  { value: "'Times New Roman', serif", label: "Times New Roman" },
-  { value: "Verdana, sans-serif", label: "Verdana" },
-];
 
 /** Alignment toggle button component */
 function AlignButton({

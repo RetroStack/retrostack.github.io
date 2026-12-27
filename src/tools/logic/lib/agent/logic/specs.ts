@@ -17,6 +17,7 @@
 
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
 import { downloadArgument, fileArgument, pageArguments } from "@/core/agent/lib/files";
+import { FONT_FAMILIES } from "@/tools/logic/lib/decoration-fonts";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import { NEW_OVER_UNSAVED_SCHEMATIC, OPEN_OVER_UNSAVED_SCHEMATIC } from "@/tools/logic/lib/unsaved-work";
@@ -56,6 +57,44 @@ const style = s.object(
     fillPattern: s.enumOf(["solid", "diagonal-lines", "cross-hatch", "horizontal-lines", "vertical-lines", "dots"]),
   },
   { description: "How it is drawn; fields left out keep their values" },
+);
+
+const STROKE_STYLES = ["solid", "dashed", "dotted", "dash-dot", "dash-dot-dot"] as const;
+const point = (description: string) => s.object({ x: coordinate("Across"), y: coordinate("Down") }, { required: ["x", "y"], description });
+const color = (description: string) => s.string({ minLength: 1, maxLength: 64, description });
+
+/** What the Properties panel sets besides the style: each field for the kinds that have it. */
+const decorationProperties = s.object(
+  {
+    rotation: s.number({ minimum: -360, maximum: 720, description: "Any kind: degrees" }),
+    width: s.number({ minimum: 10, maximum: 100_000, description: "A rectangle, or an image (20 or more)" }),
+    height: s.number({ minimum: 10, maximum: 100_000, description: "A rectangle, or an image (20 or more)" }),
+    radius: s.number({ minimum: 10, maximum: 100_000, description: "A circle" }),
+    radiusX: s.number({ minimum: 10, maximum: 100_000, description: "An ellipse" }),
+    radiusY: s.number({ minimum: 10, maximum: 100_000, description: "An ellipse" }),
+    cornerRadius: s.number({ minimum: 0, maximum: 50_000, description: "A rectangle" }),
+    borderRadius: s.number({ minimum: 0, maximum: 50_000, description: "An image" }),
+    startAngle: s.number({ minimum: 0, maximum: 360, description: "A circle or ellipse drawn as an arc: where it starts, in degrees" }),
+    endAngle: s.number({ minimum: 0, maximum: 720, description: "Where the arc ends; past 360 when it runs through the start of the turn" }),
+    arc: s.boolean({ description: "false makes a circle or ellipse whole again" }),
+    start: point("A line or a bezier: its first end"),
+    end: point("A line or a bezier: its other end"),
+    controlPoint1: point("A bezier: its first control point"),
+    controlPoint2: point("A bezier: its second control point"),
+    fontFamily: s.enumOf(FONT_FAMILIES, { description: "A text" }),
+    fontWeight: s.enumOf(["normal", "bold"]),
+    fontStyle: s.enumOf(["normal", "italic"]),
+    textDecoration: s.enumOf(["none", "underline", "line-through", "underline line-through"]),
+    textAnchor: s.enumOf(["start", "middle", "end"]),
+    textColor: color("A text: a CSS colour"),
+    backgroundColor: color("A text: a CSS colour, or none"),
+    borderColor: color("A text: a CSS colour, or none for no border"),
+    borderWidth: s.number({ minimum: 1, maximum: 10, description: "A text's border" }),
+    borderStyle: s.enumOf(STROKE_STYLES),
+    padding: s.number({ minimum: 0, maximum: 50, description: "A text: inside its border" }),
+    preserveAspectRatio: s.boolean({ description: "An image" }),
+  },
+  { description: "Size, rotation, arc, points and text formatting; fields left out keep their values, and a field the kind does not have is refused" },
 );
 
 // --- The schematic -----------------------------------------------------------
@@ -238,13 +277,17 @@ export const logicAddDecoration = defineAgentTool({
 export const logicEditDecoration = defineAgentTool({
   name: "logic_edit_decoration",
   title: "Change a decoration",
-  description: "Change a decoration's style, text or font, or add or remove a bezier's points, as its Properties do.",
+  description:
+    "Change a decoration in place, as its Properties do: style, size, rotation, text, picture, points. " +
+    "properties holds the size, rotation, arc, points and text formatting. It keeps its id, its place in the stack, its lock and its group.",
   inputSchema: s.object(
     {
       id: id("The decoration"),
       style,
+      properties: decorationProperties,
       text: s.string({ maxLength: 2000 }),
       fontSize: s.number({ minimum: 4, maximum: 400 }),
+      image: fileArgument("An image frame's picture, in place of the one it holds: PNG, JPEG, GIF, SVG or WebP"),
       addPoint: s.object({ x: coordinate("Where"), y: coordinate("Where") }, { required: ["x", "y"], description: "A bezier: a point added at the nearest segment" }),
       removePoint: s.integer({ minimum: 0, description: "A bezier: the index of a point to remove" }),
     },

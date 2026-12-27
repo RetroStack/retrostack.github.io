@@ -35,6 +35,7 @@ import {
 } from "@/tools/logic/lib/agent/logic/describe";
 import { translateDecoration } from "@/tools/logic/lib/decoration-geometry";
 import { gatherCompanions, moveCompanions } from "@/tools/logic/lib/drag-companions";
+import { decorationPropertyChanges } from "@/tools/logic/lib/agent/logic/decoration-properties";
 import { companionSheet } from "@/tools/logic/hooks/useDragCompanions";
 import { loadFailureNotice } from "@/tools/logic/lib/notices";
 import type { CompositePin, DeviceId, EditorNotice, JunctionId, WireId } from "@/tools/logic/lib/types";
@@ -63,6 +64,15 @@ function requireEdit(latest: LatestSchematic) {
 }
 
 /** The config entries a call gives, applied as the Properties panel applies each; the wires that lost their pin to it. */
+/** A picture from a call's file, as the image tool's file picker reads one: a data URL, with the file's name. */
+async function pictureFrom(image: Parameters<typeof readFileArgument>[0]): Promise<{ imageData: string; name: string }> {
+  const { name, bytes } = await readFileArgument(image);
+  const ext = name.split(".").pop()?.toLowerCase() ?? "";
+  const mime = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", svg: "image/svg+xml", webp: "image/webp" }[ext];
+  if (!mime) throw new AgentToolError("invalid-input", `${name} is not a PNG, JPEG, GIF, SVG or WebP.`);
+  return { imageData: bytesToDataUrl(bytes, mime), name };
+}
+
 function applyConfig(latest: LatestSchematic, deviceId: DeviceId, entries: readonly { key: string; value: string }[]): WireId[] {
   const device = latest.runtime.runtime.runtime.getDevice(deviceId);
   if (!device) throw noDevice(deviceId);
@@ -340,28 +350,27 @@ export function useLogicEditAgentTools({ getSvg, viewportRef, recovery }: LogicE
 
     logic_add_decoration: async ({ kind, x, y, x2, y2, width, height, radius, text, fontSize, image, style }, ctx) => {
       requireEdit(state());
-      let imageData: string | undefined;
-      if (image) {
-        const { name, bytes } = await readFileArgument(image);
-        const ext = name.split(".").pop()?.toLowerCase() ?? "";
-        const mime = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", svg: "image/svg+xml", webp: "image/webp" }[ext];
-        if (!mime) throw new AgentToolError("invalid-input", `${name} is not a PNG, JPEG, GIF, SVG or WebP.`);
-        // As the image tool's file picker reads it: a data URL.
-        imageData = bytesToDataUrl(bytes, mime);
-      }
+      const imageData = image ? (await pictureFrom(image)).imageData : undefined;
       const decoration = decorationFromInput({ kind, x, y, x2, y2, width, height, radius, text, fontSize }, { ...state().document.defaultDecorationStyle, ...style }, imageData);
       const id = ctx.commit(() => state().document.addDecoration(decoration));
       return { id };
     },
 
-    logic_edit_decoration: ({ id, style, text, fontSize, addPoint, removePoint }, ctx) => {
+    logic_edit_decoration: async ({ id, style, properties, text, fontSize, image, addPoint, removePoint }, ctx) => {
       requireEdit(state());
       const decorationId = sortIds([id], state().document).decorations[0];
       if (!decorationId) throw new AgentToolError("invalid-input", `${id} is not a decoration.`);
       const decoration = state().document.decorations.get(decorationId)!;
       if ((text !== undefined || fontSize !== undefined) && decoration.type !== "text") throw new AgentToolError("invalid-input", "Only text has text and a font size.");
       if ((addPoint || removePoint !== undefined) && decoration.type !== "bezier") throw new AgentToolError("invalid-input", "Only a bezier has points.");
+      if (image && decoration.type !== "image") throw new AgentToolError("invalid-input", "Only an image frame holds a picture.");
+      // Read before anything is set, so that one field out of place changes nothing.
+      const changes = properties ? decorationPropertyChanges(decoration, properties) : {};
+      const picture = image ? await pictureFrom(image) : undefined;
       if (style) ctx.commit(() => state().document.updateDecorationStyle(decorationId, style));
+      // As the panel's fields: the decoration is changed in place, and keeps its id, its place in the stack, its lock and its group.
+      if (Object.keys(changes).length > 0) ctx.commit(() => state().document.updateDecoration(decorationId, changes));
+      if (picture) ctx.commit(() => state().document.updateDecoration(decorationId, { imageData: picture.imageData, filename: picture.name }));
       if (text !== undefined || fontSize !== undefined) {
         ctx.commit(() => state().document.updateDecoration(decorationId, { ...(text !== undefined ? { text } : {}), ...(fontSize !== undefined ? { fontSize } : {}) }));
       }
