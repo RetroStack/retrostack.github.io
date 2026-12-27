@@ -24,8 +24,7 @@
   ],
   "programFormat": "s19",
   "programLoad": {
-    "address": "0x0100",
-    "resetVector": "0xFFFE"
+    "address": "0x0100"
   },
   "display": { "type": "terminal", "componentId": "terminal", "cols": 80, "rows": 24 },
   "keyboard": { "type": "serial", "componentId": "terminal" },

@@ -217,6 +217,79 @@ describe("building an assembly program", () => {
   });
 });
 
+describe("on a machine that says how much room it has for a program", () => {
+  // The Apple I has 4K of RAM, and its file says a program has 0D00H bytes from
+  // 0300H. Nothing read that: a program that ran past 0FFFH was loaded as far
+  // as the RAM went, the rest written to nothing, and the build said "Assembled".
+  const appleI = () => ({ id: "apple1", name: "Apple I", clockSpeedHz: 1_000_000, components: [], programLoad: { address: "0x0300", maxSize: "0x0D00" } }) as unknown as MachineConfig;
+  const PAST = "The program runs to 0x1000, and the Apple I has room for one from 0x0300 to 0x0FFF. Nothing was loaded.";
+
+  it("loads a program that ends on the last byte of it", () => {
+    assembly(".ORG 0x0FFE\n  NOP\n  NOP\n");
+    const { worker, segments } = recordingWorker();
+
+    expect(buildAndLoad({ worker, machineConfig: appleI }, false)).toBe(true);
+
+    expect(segments[0].map((segment) => [segment.address, segment.bytes.length])).toEqual([[0x0ffe, 2]]);
+    expect(toasts()).toEqual(["success: Assembled (2 bytes)"]);
+  });
+
+  it("loads nothing of one that runs a byte past it, and says how far it runs and how far the room goes", () => {
+    assembly(".ORG 0x0FFF\n  NOP\n  NOP\n");
+    const { worker, calls } = recordingWorker();
+
+    expect(buildAndLoad({ worker, machineConfig: appleI }, true)).toBe(false);
+
+    // Not even the reset a Build & Run asks for: the machine is as it was.
+    expect(calls).toEqual([]);
+    expect(toasts()).toEqual([`error: ${PAST}`]);
+    expect(useEditorStore.getState().errors).toEqual([{ message: PAST, line: 0, severity: "error" }]);
+    expect(useEditorStore.getState().assemblyResult?.success).toBe(false);
+  });
+
+  it("judges the program where it is loaded, not where it was assembled for", () => {
+    assembly(".ORG 0x4000\n  NOP\n  NOP\n", "0x0FFF");
+    const { worker, calls } = recordingWorker();
+
+    expect(buildAndLoad({ worker, machineConfig: appleI }, false)).toBe(false);
+
+    expect(calls).toEqual([]);
+    expect(useEditorStore.getState().errors.map((error) => error.message)).toContain(PAST);
+  });
+
+  it("judges each segment: one that begins in the room and runs out of it stops the load", () => {
+    assembly(".ORG 0x0300\n  NOP\n.ORG 0x0FFF\n  NOP\n  NOP\n");
+    const { worker, calls } = recordingWorker();
+
+    expect(buildAndLoad({ worker, machineConfig: appleI }, false)).toBe(false);
+    expect(calls).toEqual([]);
+  });
+
+  it("leaves a program put somewhere else to its author: the room is for a program at the machine's own address", () => {
+    assembly(".ORG 0x2000\n  NOP\n");
+    const { worker, segments } = recordingWorker();
+
+    expect(buildAndLoad({ worker, machineConfig: appleI }, false)).toBe(true);
+    expect(segments[0].map((segment) => segment.address)).toEqual([0x2000]);
+  });
+
+  it("says it in the Problems panel alone when nobody asked for the build", () => {
+    assembly(".ORG 0x0FFF\n  NOP\n  NOP\n");
+
+    expect(buildAndLoad({ worker: recordingWorker().worker, machineConfig: appleI }, false, { quiet: true })).toBe(false);
+
+    expect(toasts()).toEqual([]);
+    expect(useEditorStore.getState().errors.map((error) => error.message)).toEqual([PAST]);
+  });
+
+  it("holds a machine that names no such room to none", () => {
+    assembly(".ORG 0x0FFF\n  NOP\n  NOP\n");
+    const machine = () => ({ ...appleI(), programLoad: { address: "0x0300" } }) as unknown as MachineConfig;
+
+    expect(buildAndLoad({ worker: recordingWorker().worker, machineConfig: machine }, false)).toBe(true);
+  });
+});
+
 /*
  * INCLUDE is how a project's files become one program, and the build never
  * said where a file is to be found: every INCLUDE was an error, in a project

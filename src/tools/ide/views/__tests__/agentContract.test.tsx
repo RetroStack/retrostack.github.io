@@ -588,6 +588,23 @@ runAgentContracts({
         },
       },
       {
+        // The Apple I has RAM to 0FFFH. A program that ran past it was "Assembled", and loaded as far as the RAM went.
+        name: "does not load a program that runs past the room the machine has for one, and says why",
+        input: {},
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "apple1" })).toMatchObject({ ok: true });
+          // 0D00H bytes are what there is from 0300H. This is one more.
+          editor().setSource(["    .ORG $0300", ...new Array<string>(0x0d01).fill("    NOP"), ""].join("\n"));
+        },
+        assert: (outcome) => {
+          const message = "The program runs to 0x1000, and the Apple I has room for one from 0x0300 to 0x0FFF. Nothing was loaded.";
+          expect(result(outcome)).toMatchObject({ ok: false, bytes: 0x0d01, errorCount: 1, runState: "stopped" });
+          expect(result(outcome).errors).toEqual([{ line: 0, severity: "error", message }]);
+          // And the Problems panel has it, as it has an error of the assembler's.
+          expect(editor().errors.map((error) => error.message)).toEqual([message]);
+        },
+      },
+      {
         name: "reports the errors of a program that does not assemble",
         input: {},
         arrange: () => editor().setSource("    NOSUCH 1\n"),

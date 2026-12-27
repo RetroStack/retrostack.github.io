@@ -6,7 +6,6 @@
   "cpuLabel": "Z80",
   "defaultSyntax": "z80-zilog",
   "clockSpeedHz": 1780000,
-  "interruptMode": 1,
   "resetType": "cpu-reset",
   "components": [
     {

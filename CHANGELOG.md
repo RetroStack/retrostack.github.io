@@ -5294,3 +5294,13 @@ Landed early, as the part needed before Phase 2:
   MEMPTR register, not bits 3 and 5 of the byte tested. MEMPTR is
   kept in a saved state, so a machine put back gives the same
   flags, and is left out of the execution log's changed registers.
+- A program too long for the machine is not loaded. The Apple I's
+  and the Commodore 64's files say how much room there is for a
+  program at their load address, and nothing read it: a program
+  that ran past the Apple I's RAM was "Assembled" and loaded as far
+  as the RAM went. The build now refuses it and says how far it
+  runs and how far the room goes, in a toast, in Problems and in
+  what `ide_build` returns. Four other options the machine files
+  set were read by nothing and are gone from them (`resetVector`,
+  `jumpAddress`, `interruptMode`, `interruptFrequencyHz`), as is a
+  "halt" reason for a pause that nothing ever sent.

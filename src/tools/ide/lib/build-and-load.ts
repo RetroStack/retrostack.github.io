@@ -9,7 +9,7 @@ import { relocateSegments } from "@/tools/ide/lib/core/assembler/segments";
 import { compileBasic } from "@/tools/ide/lib/core/basic/basic-compiler";
 import { getDialect } from "@/tools/ide/lib/core/basic/dialects";
 import type { EmulatorSession } from "@/tools/ide/lib/emulator-session";
-import { loadedElsewhere, notALoadAddress, resolveLoadAddress } from "@/tools/ide/lib/load-address";
+import { loadedElsewhere, notALoadAddress, pastProgramRoom, resolveLoadAddress } from "@/tools/ide/lib/load-address";
 import { buildMacroVars, expandMacros } from "@/tools/ide/lib/macro-expand";
 import type { AssemblerResult } from "@/tools/ide/lib/types/assembler";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
@@ -150,12 +150,22 @@ export function buildAndLoad(target: BuildTarget, resetFirst: boolean, { quiet =
       assembled.success && assembled.binary.length > 0 && effectiveAddress !== assembled.origin
         ? loadedElsewhere(assembled.origin, effectiveAddress)
         : null;
-    const result: AssemblerResult = elsewhere
-      ? { ...assembled, errors: [...assembled.errors, { message: elsewhere, line: 0, severity: "warning" }] }
-      : assembled;
+    // Each segment at its own address. A load address other than the origin moves them all alike.
+    const segments = relocateSegments(assembled.segments, assembled.origin, effectiveAddress);
+    // A program that runs past the room the machine has for one is not loaded:
+    // what lay past it was written to nothing, or into the chips that are
+    // there, and the build said "Assembled". It is an error of the build.
+    const past = assembled.success && assembled.binary.length > 0 ? pastProgramRoom(segments, target.machineConfig()) : null;
+    const said: AssemblerResult["errors"] = [
+      ...(elsewhere ? [{ message: elsewhere, line: 0, severity: "warning" as const }] : []),
+      ...(past ? [{ message: past, line: 0, severity: "error" as const }] : []),
+    ];
+    const result: AssemblerResult = said.length > 0 ? { ...assembled, success: assembled.success && !past, errors: [...assembled.errors, ...said] } : assembled;
     editorState.setAssemblyResult(result);
 
-    if (!result.success) {
+    if (past) {
+      say(past, "error");
+    } else if (!result.success) {
       // Errors only: the count used to take the warnings in with them.
       say(`Assembly: ${formatCount(result.errors.filter((e) => e.severity === "error").length, "error")}`, "error");
     } else if (result.binary.length === 0) {
@@ -170,8 +180,7 @@ export function buildAndLoad(target: BuildTarget, resetFirst: boolean, { quiet =
       // Beside the build's word, not in its place.
       if (elsewhere) say(elsewhere, "info", "build-elsewhere");
       if (resetFirst) target.worker.send({ type: "reset" });
-      // Each segment at its own address. A load address other than the origin moves them all alike.
-      target.worker.loadSegments(relocateSegments(result.segments, result.origin, effectiveAddress));
+      target.worker.loadSegments(segments);
 
       // Refresh memory panel and disassembly to reflect newly loaded program
       const dbg = useDebuggerStore.getState();

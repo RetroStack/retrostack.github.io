@@ -32,12 +32,11 @@ export interface RomSource {
 export interface ProgramLoadConfig {
   /** Load address (hex string, e.g. "0x4000") */
   address: string;
-  /** Max program size (hex string) */
+  /**
+   * How many bytes of room there are for a program from `address` (hex
+   * string). A build that begins there and runs past it is refused.
+   */
   maxSize?: string;
-  /** Write load address to reset vector on load (6502/6800) */
-  resetVector?: string;
-  /** For systems without reset vector, JP/JMP to this address */
-  jumpAddress?: string;
 }
 
 export interface DisplayConfig {
@@ -116,8 +115,6 @@ export interface MachineConfig {
   clockSpeedHz: number;
   /** Display refresh rate in Hz (default 60). PAL machines use ~50. */
   displayFrequencyHz?: number;
-  interruptMode?: number;
-  interruptFrequencyHz?: number;
   haltTriggersNmi?: boolean;
   /** A key press raises NMI: the TRS-80 with its Expansion Interface. No other machine's keyboard does. */
   keyTriggersNmi?: boolean;

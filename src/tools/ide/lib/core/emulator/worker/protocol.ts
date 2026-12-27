@@ -134,7 +134,7 @@ export type WorkerEvent =
       displayBuffer: ArrayBuffer;
       totalCycles: number;
     }
-  | { type: "paused"; reason: "breakpoint" | "step" | "user" | "halt"; address: number }
+  | { type: "paused"; reason: "breakpoint" | "step" | "user"; address: number }
   | { type: "stopped" }
   /**
    * The emulation loop is running.

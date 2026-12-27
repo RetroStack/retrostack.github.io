@@ -6,7 +6,6 @@
   "cpuLabel": "6510",
   "defaultSyntax": "m6502-standard",
   "clockSpeedHz": 1022727,
-  "interruptFrequencyHz": 60,
   "resetType": "cpu-reset",
   "components": [
     { "type": "m6510-cpu", "id": "cpu", "config": {} },

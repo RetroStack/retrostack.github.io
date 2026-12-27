@@ -6,7 +6,6 @@
   "cpuLabel": "Z80",
   "defaultSyntax": "z80-zilog",
   "clockSpeedHz": 1780000,
-  "interruptMode": 1,
   "haltTriggersNmi": true,
   "components": [
     {
@@ -70,8 +69,7 @@
   "basicDialect": "trs80-l2",
   "programFormat": "cmd",
   "programLoad": {
-    "address": "0x4000",
-    "jumpAddress": "0x4000"
+    "address": "0x4000"
   },
   "display": {
     "type": "video-ram",

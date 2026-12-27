@@ -4,7 +4,7 @@
  * were not numbers to it, and what was not a number was dropped without a
  * word: the program went in at its origin instead.
  */
-import { LOAD_ADDRESS_LABEL, loadedElsewhere, notALoadAddress, resolveLoadAddress } from "@/tools/ide/lib/load-address";
+import { LOAD_ADDRESS_LABEL, loadedElsewhere, notALoadAddress, pastProgramRoom, resolveLoadAddress } from "@/tools/ide/lib/load-address";
 
 describe("resolveLoadAddress", () => {
   it.each([
@@ -52,5 +52,38 @@ describe("what the build says about a load address", () => {
 
   it("labels the field with the forms it takes", () => {
     expect(LOAD_ADDRESS_LABEL).toBe("Load address (0x4000, $4000, 4000h or decimal)");
+  });
+});
+
+describe("pastProgramRoom", () => {
+  // The Commodore 64's file: 4K for a program at C000H, below the chips at D000H.
+  const c64 = { name: "Commodore 64", programLoad: { address: "0xC000", maxSize: "0x1000" } };
+  const segment = (address: number, length: number) => ({ address, bytes: new Uint8Array(length) });
+
+  it("has nothing to say of a program that ends on the room's last byte", () => {
+    expect(pastProgramRoom([segment(0xc000, 0x1000)], c64)).toBeNull();
+    expect(pastProgramRoom([segment(0xcfff, 1)], c64)).toBeNull();
+  });
+
+  it("says how far one runs that goes a byte beyond it, and how far the room goes", () => {
+    expect(pastProgramRoom([segment(0xc000, 0x1001)], c64)).toBe(
+      "The program runs to 0xD000, and the Commodore 64 has room for one from 0xC000 to 0xCFFF. Nothing was loaded.",
+    );
+  });
+
+  it("finds the segment that does, among those that do not", () => {
+    expect(pastProgramRoom([segment(0xc000, 4), segment(0xcff0, 0x20), segment(0x0801, 9)], c64)).toMatch(/^The program runs to 0xD00F,/);
+  });
+
+  it("says nothing of a segment that begins somewhere else, however long: a BASIC-area program is its author's", () => {
+    expect(pastProgramRoom([segment(0x0801, 0x9000)], c64)).toBeNull();
+    expect(pastProgramRoom([segment(0xd000, 0x10)], c64)).toBeNull();
+    expect(pastProgramRoom([segment(0xbfff, 0x2000)], c64)).toBeNull();
+  });
+
+  it("says nothing where the machine names no room, or none it can read, or there is no machine", () => {
+    expect(pastProgramRoom([segment(0xc000, 0x4000)], { name: "Probe", programLoad: { address: "0xC000" } })).toBeNull();
+    expect(pastProgramRoom([segment(0xc000, 0x4000)], { name: "Probe", programLoad: { address: "0xC000", maxSize: "lots" } })).toBeNull();
+    expect(pastProgramRoom([segment(0xc000, 0x4000)], null)).toBeNull();
   });
 });

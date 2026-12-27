@@ -40,8 +40,7 @@
     }
   ],
   "programLoad": {
-    "address": "0x0000",
-    "resetVector": "0xFFFE"
+    "address": "0x0000"
   },
   "display": { "type": "seven-segment", "componentId": "display" },
   "keyboard": { "type": "hex-keypad", "componentId": "keypad" },

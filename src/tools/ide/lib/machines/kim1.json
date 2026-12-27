@@ -36,8 +36,7 @@
     }
   ],
   "programLoad": {
-    "address": "0x0200",
-    "resetVector": "0xFFFC"
+    "address": "0x0200"
   },
   "display": { "type": "seven-segment", "componentId": "riot2" },
   "keyboard": { "type": "hex-keypad", "componentId": "riot2" },

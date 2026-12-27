@@ -73,8 +73,7 @@
   ],
   "programLoad": {
     "address": "0x0300",
-    "maxSize": "0x0D00",
-    "resetVector": "0xFFFC"
+    "maxSize": "0x0D00"
   },
   "display": {
     "type": "terminal",
