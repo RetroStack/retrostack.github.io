@@ -31,6 +31,7 @@ import {
 } from "@/tools/schematics/lib/agent/viewer";
 import { annotationsOnNets } from "@/tools/schematics/lib/annotations/attachedAnnotations";
 import { createAnchorResolver } from "@/tools/schematics/lib/annotations/resolveAnchors";
+import { reportLines } from "@/tools/schematics/lib/import/reportSummary";
 import { captureJson } from "@/tools/schematics/lib/scope/captureTypes";
 import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
 import { buildDeviceReport, buildNetReport, netReportTsv, unitCounts } from "@/tools/schematics/lib/viewer/netReport";
@@ -119,7 +120,8 @@ export function useViewerAgentTools(state: ViewerAgentState): void {
         const opened = open();
         const { loaded, store } = opened;
         const { title, revision } = projectTitle(loaded);
-        const { project, board, annotations, annotationsProblem } = loaded;
+        const { project, board, annotations, annotationsProblem, importReport } = loaded;
+        const importNotes = importReport ? reportLines(importReport) : [];
         return {
           title,
           ...(revision && { revision }),
@@ -130,6 +132,8 @@ export function useViewerAgentTools(state: ViewerAgentState): void {
           board: board ? { footprints: board.footprints.length, layers: describeLayers(loaded, store.getState().hiddenLayers) } : null,
           notes: annotations.items.length,
           ...(annotationsProblem && { notesProblem: `annotations/index.json could not be read: ${annotationsProblem}` }),
+          // What the inspector lists as Import notes: what was skipped, and where the schematic and the board disagree.
+          ...(importNotes.length > 0 && { importNotes }),
           view: describeView(loaded, store.getState(), linkTo(opened)),
         };
       },

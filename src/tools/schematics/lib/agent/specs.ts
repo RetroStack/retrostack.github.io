@@ -135,7 +135,8 @@ export const kicadGetProject = defineAgentTool({
   name: "kicad_get_project",
   title: "Read the project",
   description:
-    "Read the open project: its title, source, sheets, board and notes, and what the viewer shows. Fails with the reason when the project could not be opened.",
+    "Read the open project: its title, source, sheets, board and notes, and what the viewer shows. Fails with the reason when the project could not be opened. " +
+    "importNotes is what the import skipped or found wrong, where it had anything to say.",
   inputSchema: s.object({}),
   effect: "read",
   untrustedOutput: true,

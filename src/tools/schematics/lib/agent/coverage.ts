@@ -121,6 +121,7 @@ type ViewerFeature =
   | "inspector-sheet-links"
   | "copy"
   | "print"
+  | "import-notes"
   | "notes-index"
   | "attached-notes"
   | "note-anchor"
@@ -163,6 +164,7 @@ const VIEWER_FEATURES: AgentCoverageMap<ViewerFeature, ToolName> = {
   "inspector-sheet-links": { tool: "kicad_set_view", op: "sheet" },
   copy: { tool: "kicad_get_selection", op: "tsv" },
   print: { tool: "kicad_get_selection", op: "report" },
+  "import-notes": { tool: "kicad_get_project", op: "importNotes" },
   "notes-index": { tool: "kicad_get_notes" },
   "attached-notes": { tool: "kicad_get_notes", op: "selected" },
   "note-anchor": { tool: "kicad_select_items", op: "an anchor's select token" },

@@ -1,3 +1,4 @@
+import { reportLines } from "@/tools/schematics/lib/import/reportSummary";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
@@ -178,5 +179,34 @@ describe("Inspector", () => {
 
     expect(await screen.findByRole("button", { name: "Copy failed" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Copied" })).toBeNull();
+  });
+});
+
+/*
+ * What the import skipped and where the schematic and the board disagree was
+ * shown once, on the import page, and for a hosted project never.
+ */
+describe("the inspector with nothing selected", () => {
+  it("has the import's notes, counted, for a project whose import had something to say", async () => {
+    const loaded = await loadMiniProject(true);
+    renderInView(<Inspector loaded={loaded} />, storeFor(loaded));
+
+    const lines = reportLines(loaded.importReport!);
+    expect(lines.length).toBeGreaterThan(0);
+    const notes = screen.getByText(`Import notes (${lines.length})`).closest("details")!;
+    for (const line of lines) expect(within(notes).getByText(line)).toBeInTheDocument();
+    expect(within(notes).getAllByRole("listitem")).toHaveLength(lines.length);
+  });
+
+  it("says nothing of the import where it had nothing to say, or left no report", async () => {
+    const loaded = await loadMiniProject(true);
+    const nothing = { ...loaded.importReport!, warnings: [], hierarchy: [], crossref: [], skipped: {} };
+    expect(reportLines(nothing)).toEqual([]);
+    const quiet = renderInView(<Inspector loaded={{ ...loaded, importReport: nothing }} />, storeFor(loaded));
+    expect(screen.queryByText(/Import notes/)).toBeNull();
+    quiet.unmount();
+
+    renderInView(<Inspector loaded={{ ...loaded, importReport: undefined }} />, storeFor(loaded));
+    expect(screen.queryByText(/Import notes/)).toBeNull();
   });
 });

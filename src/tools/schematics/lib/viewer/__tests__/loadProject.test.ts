@@ -67,4 +67,37 @@ describe("loadProject", () => {
     expect(loaded.annotationsProblem).toMatch(/Unsupported annotations format 7/);
     expect(loaded.netlist.nets.length).toBeGreaterThan(0);
   });
+
+  /*
+   * Every bundle carries import-report.json: what the importer skipped, and
+   * where the schematic and the board disagree. Nothing read it after the
+   * import page.
+   */
+  it("reads what the import had to say", async () => {
+    const board = `(kicad_pcb (version 20240108) (generator "pcbnew") (net 0 "") (net 1 "GND"))`;
+    const loaded = await loadProject({ bundle: served((await buildBundle({ ...input, read: (file) => (file === "mini.kicad_pcb" ? board : read(file)) })).files) });
+
+    expect(loaded.importReport).toMatchObject({ kind: "import-report" });
+    expect(loaded.importReport!.crossref.some((issue) => issue.kind === "missing-footprint")).toBe(true);
+  });
+
+  it("loads the design the same when the bundle has no report, or one it cannot read", async () => {
+    const whole = (await buildBundle(input)).files;
+    const withReport = await loadProject({ bundle: served(whole) });
+
+    const without = new Map(whole);
+    without.delete("import-report.json");
+    const bare = await loadProject({ bundle: served(without) });
+    expect(bare.importReport).toBeUndefined();
+    expect([...bare.sheets.keys()]).toEqual([...withReport.sheets.keys()]);
+    expect(bare.netlist).toEqual(withReport.netlist);
+
+    // Another format, or no report at all in the file: the design is what matters.
+    const other = new Map(whole);
+    other.set("import-report.json", whole.get("import-report.json")!.replace('"formatVersion": 1', '"formatVersion": 2'));
+    expect((await loadProject({ bundle: served(other) })).importReport).toBeUndefined();
+    const broken = new Map(whole);
+    broken.set("import-report.json", '{"formatVersion": 1, "kind": "import-report"}');
+    expect((await loadProject({ bundle: served(broken) })).importReport).toBeUndefined();
+  });
 });

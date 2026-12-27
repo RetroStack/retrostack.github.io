@@ -5079,3 +5079,7 @@ Landed early, as the part needed before Phase 2:
   a VCD file, which GTKWave and PulseView open, and
   `logic_export_trace` returns the same file to an agent. The
   analyzer could only clear what it had captured.
+- The KiCad Viewer's inspector lists the import's notes: what was
+  not drawn, and where the schematic and the board disagree.
+  Every project carries them, and nothing showed them after the
+  import page. `kicad_get_project` returns them as `importNotes`.

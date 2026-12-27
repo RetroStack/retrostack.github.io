@@ -6,7 +6,7 @@
  * capture. Only the canvases' controllers are stood in for, as jsdom cannot
  * draw; each records the zooms asked of it.
  */
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { mountAgentSurface, resultOf, runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { createMemoryFileSystem, setFileSystem } from "@/core/vfs/lib/instance";
 import { ProjectViewer } from "@/tools/schematics/components/viewer/ProjectViewer";
@@ -128,6 +128,16 @@ function sharedCases(linkPattern: RegExp): Omit<Cases, "kicad_get_notes"> {
             },
           });
           expect(resultOf<{ view: { link: string } }>(outcome).view.link).toMatch(linkPattern);
+        },
+      },
+      {
+        // The lines the inspector lists as Import notes: here, parts of the schematic the fixture's board has no footprint for.
+        name: "has what the import found wrong, as the inspector's Import notes list it",
+        input: {},
+        assert: (outcome) => {
+          const { importNotes } = resultOf<{ importNotes: string[] }>(outcome);
+          expect(importNotes.length).toBeGreaterThan(0);
+          for (const line of importNotes) expect(within(screen.getByText(`Import notes (${importNotes.length})`).closest("details")!).getByText(line)).toBeInTheDocument();
         },
       },
     ],

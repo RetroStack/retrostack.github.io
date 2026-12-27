@@ -1,6 +1,6 @@
 import { ANNOTATIONS_FORMAT_VERSION, checkAnnotationsFile, type AnnotationsFile } from "@/tools/schematics/lib/annotations/annotationTypes";
 import type { Board } from "@/tools/schematics/lib/kicad/board/boardTypes";
-import { BundleFormatError, checkBundleFile, crossRefFromFile, netlistFromFile, sheetFromFile, type ProjectFile } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
+import { BundleFormatError, checkBundleFile, crossRefFromFile, netlistFromFile, sheetFromFile, type ImportReportFile, type ProjectFile } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
 import type { SchNetlist } from "@/tools/schematics/lib/kicad/connectivity/netlist";
 import type { CrossRef } from "@/tools/schematics/lib/kicad/crossref/crossref";
 import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
@@ -19,6 +19,8 @@ export interface LoadedProject {
   annotations: AnnotationsFile;
   /** Why the annotations could not be read, when they could not. */
   annotationsProblem?: string;
+  /** What the import skipped or found wrong; absent when the bundle has no report that can be read. */
+  importReport?: ImportReportFile;
 }
 
 /** Reads one JSON file, by path relative to a project folder; undefined when an optional file is absent. */
@@ -57,6 +59,21 @@ async function loadAnnotations(fetchAnnotations: FetchJson | undefined): Promise
   }
 }
 
+/**
+ * What the import had to say. The design does not need it: a bundle without
+ * one, or with one that cannot be read, loads all the same.
+ */
+async function loadImportReport(fetchJson: FetchJson): Promise<ImportReportFile | undefined> {
+  try {
+    const report = checkBundleFile(await fetchJson("import-report.json"), "import-report");
+    const lists = [report.warnings, report.hierarchy, report.crossref];
+    const whole = lists.every(Array.isArray) && typeof report.skipped === "object" && report.skipped !== null;
+    return whole ? report : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** What to do about a bundle in a format this viewer does not read, by where it came from. */
 const FORMAT_REMEDY = {
   // The page and the data it fetched are of two releases: a reload brings them together.
@@ -77,14 +94,15 @@ export async function loadProject(reader: ProjectReader): Promise<LoadedProject>
 async function readProject(reader: ProjectReader): Promise<LoadedProject> {
   const fetchJson = reader.bundle;
   const project = checkBundleFile(await fetchJson("project.json"), "project");
-  const [libSymbols, netlist, sheetFiles, board, crossRef, annotations] = await Promise.all([
+  const [libSymbols, netlist, sheetFiles, board, crossRef, annotations, importReport] = await Promise.all([
     fetchJson("lib-symbols.json").then((data) => checkBundleFile(data, "lib-symbols")),
     fetchJson("netlist.json").then((data) => netlistFromFile(checkBundleFile(data, "netlist"))),
     Promise.all(project.sheets.map(({ slug }) => fetchJson(`sheets/${slug}.json`).then((data) => checkBundleFile(data, "sheet")))),
     project.board ? fetchJson("board.json").then((data) => checkBundleFile(data, "board")) : undefined,
     project.board ? fetchJson("crossref.json").then((data) => crossRefFromFile(checkBundleFile(data, "crossref"))) : undefined,
     loadAnnotations(reader.annotations?.read),
+    loadImportReport(fetchJson),
   ]);
   const sheets = new Map(sheetFiles.map((sheet) => [sheet.file, sheetFromFile(sheet, libSymbols.symbols)]));
-  return { reader, project, sheets, netlist, board, crossRef, ...annotations };
+  return { reader, project, sheets, netlist, board, crossRef, ...annotations, importReport };
 }

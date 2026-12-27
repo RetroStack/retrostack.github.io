@@ -7,10 +7,30 @@ import { SelectionSection } from "@/tools/schematics/components/viewer/Selection
 import { useAnnotations } from "@/tools/schematics/hooks/useAnnotations";
 import { itemKey, useSelectionReports } from "@/tools/schematics/hooks/useSelectionReports";
 import { useViewer } from "@/tools/schematics/hooks/useViewer";
+import { reportLines } from "@/tools/schematics/lib/import/reportSummary";
 import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
 import { netReportTsv } from "@/tools/schematics/lib/viewer/netReport";
 
 const BUTTON = "rounded border border-retro-grid px-2 py-0.5 text-xs text-text-secondary hover:bg-retro-grid/30 hover:text-text-primary";
+
+/**
+ * What the import skipped, and where the schematic and the board disagree: the lines the import
+ * page shows once, kept where the project is read. Nothing where the import had nothing to say.
+ */
+function ImportNotes({ loaded }: { loaded: LoadedProject }) {
+  const lines = loaded.importReport ? reportLines(loaded.importReport) : [];
+  if (lines.length === 0) return null;
+  return (
+    <details className="border-t border-retro-grid/50 px-3 py-2 text-xs">
+      <summary className="cursor-pointer text-text-secondary">Import notes ({lines.length})</summary>
+      <ul className="mt-2 list-inside list-disc space-y-1 text-retro-amber-text">
+        {lines.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+    </details>
+  );
+}
 
 /** Every pin of each selected net or device, with where each one lands on the board. */
 export function Inspector({ loaded }: { loaded: LoadedProject }) {
@@ -31,6 +51,7 @@ export function Inspector({ loaded }: { loaded: LoadedProject }) {
         <p className="p-3 text-xs text-text-muted">
           Click a pin, wire, label, pad or track to list every pin on its net, or a symbol or footprint for its device. Shift+click adds to the selection, Ctrl+click (Cmd+click on a Mac) toggles.
         </p>
+        <ImportNotes loaded={loaded} />
         <AnnotationIndex loaded={loaded} resolve={resolve} />
       </div>
     );

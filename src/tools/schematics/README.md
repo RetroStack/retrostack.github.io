@@ -84,6 +84,11 @@ scrolled into view. A banner points out where the board and schematic disagree.
 **Copy** puts the list on the clipboard as tab-separated text, and **Print**
 prints a report of it.
 
+With nothing selected, the inspector shows **Import notes** where the import
+had something to say: what it did not draw, sheets it could not follow, and
+where the schematic and the board disagree. They are the lines the import page
+shows once, read from the bundle's `import-report.json`.
+
 **Sheets and layers.**
 - **Sheets** sits right after the sheet path and opens the hierarchy navigator.
   Double-click a sheet symbol to enter it.
