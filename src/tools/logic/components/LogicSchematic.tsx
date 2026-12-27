@@ -21,7 +21,7 @@ import { SchematicProvider, useSchematicMode, useSchematicSelection, useSchemati
 import { SchematicToolbar } from "@/tools/logic/components/SchematicToolbar";
 import { TopToolbar } from "@/tools/logic/components/TopToolbar";
 import { NoticeBanner } from "@/tools/logic/components/shared/NoticeBanner";
-import { loadFailureNotice } from "@/tools/logic/lib/notices";
+import { loadFailureNotice, loadSuccessNotice } from "@/tools/logic/lib/notices";
 import { NEW_OVER_UNSAVED_SCHEMATIC, OPEN_OVER_UNSAVED_SCHEMATIC } from "@/tools/logic/lib/unsaved-work";
 import { useUnsavedSchematicGuard } from "@/tools/logic/hooks/useUnsavedSchematicGuard";
 import { useSchematicAutoSave } from "@/tools/logic/hooks/useSchematicAutoSave";
@@ -222,9 +222,10 @@ function LogicSchematicContent({
       const file = e.target.files?.[0];
       if (file) {
         void loadSchematic(file).then((result) => {
-          const failure = loadFailureNotice(result);
-          if (failure) showNotice(failure);
-          else if (openWasConfirmed.current) toast?.success(`Opened "${file.name}".`);
+          // What went wrong, or what the user should know of the file that opened
+          const notice = loadFailureNotice(result) ?? loadSuccessNotice(result);
+          if (notice) showNotice(notice);
+          if (result.ok && openWasConfirmed.current) toast?.success(`Opened "${file.name}".`);
           openWasConfirmed.current = false;
         });
       }

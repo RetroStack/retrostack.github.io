@@ -4,8 +4,10 @@
  * NoticeBanner
  *
  * A dismissible bar under the toolbars for messages the user must see: a
- * file that could not be opened, a wire the runtime refused. Renders nothing
- * when there is no notice.
+ * file that could not be opened, a wire the runtime refused. An error or a
+ * warning is an alert; an "info" notice (a snapshot was opened, a run stopped
+ * at a breakpoint) is a status, said when the screen reader is next free.
+ * Renders nothing when there is no notice.
  */
 
 import { memo } from "react";
@@ -29,6 +31,11 @@ const COLORS: Record<EditorNotice["kind"], { background: string; border: string;
     border: "color-mix(in srgb, var(--status-warn) 50%, transparent)",
     text: "var(--status-warn)",
   },
+  info: {
+    background: "color-mix(in srgb, var(--status-info) 15%, transparent)",
+    border: "color-mix(in srgb, var(--status-info) 50%, transparent)",
+    text: "var(--status-info)",
+  },
 };
 
 function NoticeBannerImpl({ notice, onDismiss }: NoticeBannerProps) {
@@ -37,7 +44,7 @@ function NoticeBannerImpl({ notice, onDismiss }: NoticeBannerProps) {
 
   return (
     <div
-      role="alert"
+      role={notice.kind === "info" ? "status" : "alert"}
       style={{
         display: "flex",
         alignItems: "baseline",

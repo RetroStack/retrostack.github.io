@@ -5044,3 +5044,9 @@ Landed early, as the part needed before Phase 2:
   trigger mode, a Truth Table Input's label. They were text
   fields, and an Edge Detector whose mode was mistyped never
   fired.
+- Opening a Logic Simulator file says when it was a snapshot or
+  of an older format, in a notice on the sheet, and
+  `logic_open_file` returns the file's `kind` and `migratedFrom`.
+  Open knew both and told nobody. The notice is of a new "info"
+  kind, a polite status in place of an alert, which a run stopped
+  at a breakpoint now uses too.

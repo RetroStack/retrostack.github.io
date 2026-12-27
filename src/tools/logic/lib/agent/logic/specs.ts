@@ -341,7 +341,9 @@ export const logicRecover = defineAgentTool({
 export const logicOpenFile = defineAgentTool({
   name: "logic_open_file",
   title: "Open a schematic",
-  description: "Open a saved schematic or snapshot, as Open does; it replaces the sheet. Asks first when the sheet has unsaved changes.",
+  description:
+    "Open a saved schematic or snapshot, as Open does; it replaces the sheet. Asks first when the sheet has unsaved changes. " +
+    "Returns the file's kind (circuit or snapshot), and migratedFrom when it was of an older format.",
   inputSchema: s.object({ file: fileArgument("A schematic as Download writes it (.json)") }, { required: ["file"] }),
   effect: "destructive",
   confirm: () => OPEN_OVER_UNSAVED_SCHEMATIC,
@@ -383,7 +385,9 @@ export const logicExportImage = defineAgentTool({
 export const logicSetMode = defineAgentTool({
   name: "logic_set_mode",
   title: "Edit, run or debug",
-  description: "Switch between editing, running and debugging, as the mode buttons do. Run resets and starts the clock; debug steps.",
+  description:
+    "Switch between editing, running and debugging, as the mode buttons do. Run resets and starts the clock; debug steps. " +
+    "Run resets a snapshot's state as well; debug keeps it, and goes on from where the snapshot was saved.",
   inputSchema: s.object({ mode: s.enumOf(["edit", "run", "debug"]) }, { required: ["mode"] }),
   effect: "edit",
   untrustedOutput: false,

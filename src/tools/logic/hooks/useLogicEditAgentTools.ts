@@ -37,7 +37,7 @@ import { translateDecoration } from "@/tools/logic/lib/decoration-geometry";
 import { gatherCompanions, moveCompanions } from "@/tools/logic/lib/drag-companions";
 import { decorationPropertyChanges } from "@/tools/logic/lib/agent/logic/decoration-properties";
 import { companionSheet } from "@/tools/logic/hooks/useDragCompanions";
-import { loadFailureNotice } from "@/tools/logic/lib/notices";
+import { loadFailureNotice, loadSuccessNotice } from "@/tools/logic/lib/notices";
 import type { CompositePin, DeviceId, EditorNotice, JunctionId, WireId } from "@/tools/logic/lib/types";
 import { bytesToDataUrl } from "@/core/lib/encoding/base64";
 import { errorMessage } from "@/core/lib/errors";
@@ -430,8 +430,17 @@ export function useLogicEditAgentTools({ getSvg, viewportRef, recovery }: LogicE
           ctx.commit(() => state().file.showNotice(failure));
           throw new AgentToolError("invalid-input", noticeText(failure)!);
         }
+        // As the page's Open: what the user should know of the file is said on the sheet.
+        const told = loadSuccessNotice(result);
+        if (told) ctx.commit(() => state().file.showNotice(told));
         await ctx.waitFor(() => !state().document.junctionOpsPending(), { what: "the schematic to load" });
-        return { opened: name, devices: state().document.positions.size, wires: state().document.wires.size };
+        return {
+          opened: name,
+          // A snapshot carries its devices' state; an older format was brought up to date.
+          ...(result.ok && { kind: result.kind, ...(result.migratedFrom !== undefined && { migratedFrom: result.migratedFrom }) }),
+          devices: state().document.positions.size,
+          wires: state().document.wires.size,
+        };
       },
       needsConfirm: () => state().file.isDirty,
     },

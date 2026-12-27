@@ -18,6 +18,28 @@ export function loadFailureNotice(result: LoadResult): EditorNotice | null {
   };
 }
 
+/**
+ * The notice for a file that opened as something the user should know of: a
+ * file of an older format, which saving will write in the current one, or a
+ * snapshot, whose state Debug keeps and Run resets. Null for a circuit in the
+ * current format, and for a file that did not open.
+ */
+export function loadSuccessNotice(result: LoadResult): EditorNotice | null {
+  if (!result.ok) return null;
+  const snapshot = result.kind === "snapshot";
+  const migrated = result.migratedFrom !== undefined;
+  if (!snapshot && !migrated) return null;
+  const said = [
+    migrated && `It was written in format ${result.migratedFrom} and has been brought up to date. Saving writes the current format.`,
+    snapshot && "It carries every device's state. Debug goes on from where it was saved; Run starts again from power-on values.",
+  ].filter(Boolean);
+  return {
+    kind: "info",
+    title: `Opened ${snapshot ? "snapshot " : ""}${result.fileName}${migrated ? " from an older format" : ""}`,
+    detail: said.join(" "),
+  };
+}
+
 /** The notice for a file chosen as a frame's picture that is no picture. */
 export function notAnImageNotice(fileName: string): EditorNotice {
   return { kind: "error", title: `${fileName} is not an image`, detail: "Choose a picture: a PNG, JPEG, GIF, WebP or SVG file." };
@@ -62,7 +84,7 @@ export function breakpointNotice(deviceIds: readonly DeviceId[]): EditorNotice {
   const several = deviceIds.length > 1;
   const named = several ? `${deviceIds.slice(0, -1).join(", ")} and ${deviceIds[deviceIds.length - 1]}` : deviceIds[0];
   return {
-    kind: "warning",
+    kind: "info",
     title: `Paused at ${several ? "breakpoints" : "breakpoint"} ${named}`,
     detail: `${several ? "Their conditions" : "Its condition"} became true. Play runs on from here, and Step goes on a level at a time.`,
   };

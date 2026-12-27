@@ -4,7 +4,7 @@
  * silently).
  */
 
-import { breakpointNotice, connectionFailureNotice, detachedWiresNotice, loadFailureNotice } from "@/tools/logic/lib/notices";
+import { breakpointNotice, connectionFailureNotice, detachedWiresNotice, loadFailureNotice, loadSuccessNotice } from "@/tools/logic/lib/notices";
 
 describe("loadFailureNotice", () => {
   it("names the file and carries the reader's reason", () => {
@@ -65,7 +65,7 @@ describe("detachedWiresNotice", () => {
 describe("breakpointNotice", () => {
   it("names the breakpoint the run stopped at, and says how to go on", () => {
     expect(breakpointNotice(["D4"])).toEqual({
-      kind: "warning",
+      kind: "info",
       title: "Paused at breakpoint D4",
       detail: "Its condition became true. Play runs on from here, and Step goes on a level at a time.",
     });
@@ -73,9 +73,47 @@ describe("breakpointNotice", () => {
 
   it("names several", () => {
     expect(breakpointNotice(["D4", "D7", "D9"])).toEqual({
-      kind: "warning",
+      kind: "info",
       title: "Paused at breakpoints D4, D7 and D9",
       detail: "Their conditions became true. Play runs on from here, and Step goes on a level at a time.",
+    });
+  });
+});
+
+/*
+ * Open knew whether a file was a snapshot and whether it was of an older
+ * format, and told nobody: a snapshot looked like any circuit until Run reset
+ * it, and a migrated file gave no sign that saving would write another format.
+ */
+describe("loadSuccessNotice", () => {
+  it("says nothing of a circuit in the format this build writes", () => {
+    expect(loadSuccessNotice({ ok: true, fileName: "adder.json", kind: "circuit" })).toBeNull();
+    expect(loadSuccessNotice({ ok: false, fileName: "adder.json", error: "Not a Logic Simulator schematic file" })).toBeNull();
+  });
+
+  it("says that a file of an older format was brought up to date, and what saving will do", () => {
+    expect(loadSuccessNotice({ ok: true, fileName: "half-adder.json", kind: "circuit", migratedFrom: 1 })).toEqual({
+      kind: "info",
+      title: "Opened half-adder.json from an older format",
+      detail: "It was written in format 1 and has been brought up to date. Saving writes the current format.",
+    });
+  });
+
+  it("says that a snapshot carries its devices' state, and which mode keeps it", () => {
+    expect(loadSuccessNotice({ ok: true, fileName: "latched.json", kind: "snapshot" })).toEqual({
+      kind: "info",
+      title: "Opened snapshot latched.json",
+      detail: "It carries every device's state. Debug goes on from where it was saved; Run starts again from power-on values.",
+    });
+  });
+
+  it("says both of an older snapshot", () => {
+    expect(loadSuccessNotice({ ok: true, fileName: "old.json", kind: "snapshot", migratedFrom: 1 })).toEqual({
+      kind: "info",
+      title: "Opened snapshot old.json from an older format",
+      detail:
+        "It was written in format 1 and has been brought up to date. Saving writes the current format. " +
+        "It carries every device's state. Debug goes on from where it was saved; Run starts again from power-on values.",
     });
   });
 });

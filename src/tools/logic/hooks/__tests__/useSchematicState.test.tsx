@@ -385,7 +385,7 @@ describe("useSchematicState: a breakpoint", () => {
 
     expect(runtime().status.getSnapshot()).toMatchObject({ isRunning: false, isStepMode: true, stoppedAt: [breakpoint] });
     expect(result.current.file.notice).toEqual({
-      kind: "warning",
+      kind: "info",
       title: `Paused at breakpoint ${breakpoint}`,
       detail: "Its condition became true. Play runs on from here, and Step goes on a level at a time.",
     });

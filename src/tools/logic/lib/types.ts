@@ -359,7 +359,8 @@ export type LoadResult =
 
 /** A message for the user, shown in the editor's notice banner until dismissed. */
 export interface EditorNotice {
-  kind: "error" | "warning";
+  /** An error or a warning is said at once; "info" is something worth knowing, said politely. */
+  kind: "error" | "warning" | "info";
   title: string;
   detail?: string;
 }

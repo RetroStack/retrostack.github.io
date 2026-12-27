@@ -1,3 +1,5 @@
+import * as fs from "fs";
+import * as path from "path";
 import { screen, waitFor } from "@testing-library/react";
 import type { AgentResult } from "@/core/agent/lib/registry";
 import type { AgentContractContext } from "@/core/agent/testing/runAgentContracts";
@@ -69,6 +71,13 @@ const schematic = async (ctx: Ctx) => JSON.parse((await callOk<{ text: string }>
 const signals = async (ctx: Ctx, device: string) => (await callOk<{ devices: { pins: Record<string, string> }[] }>(ctx, "logic_read_signals", { devices: [device] })).devices[0]!.pins;
 const devicesDrawn = () => document.querySelectorAll("g.devices-layer > g").length;
 const textOf = (result: AgentResult) => resultOf<{ text: string }>(result).text;
+
+/** A file as the first format wrote it: no marker, no kind. The fixture is a circuit alone, so its six devices are put on the sheet here. */
+const HALF_ADDER_V1 = (() => {
+  const circuit = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "lib", "__tests__", "fixtures", "half-adder.json"), "utf-8"));
+  const positions = Object.fromEntries(circuit.runtime.devices.map((device: { id: string }, index: number) => [device.id, { x: 40 + 120 * (index % 3), y: 40 + 120 * Math.floor(index / 3) }]));
+  return JSON.stringify({ ...circuit, positions });
+})();
 
 /** A one-pixel PNG. */
 const PNG_DOT = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
@@ -934,6 +943,19 @@ runAgentContracts({
         },
       },
       {
+        // Open knew both, and told nobody.
+        name: "says what kind of file it opened and that an older one was brought up to date",
+        input: { file: { name: "half-adder.json", text: HALF_ADDER_V1 } },
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: true, result: { opened: "half-adder.json", kind: "circuit", migratedFrom: 1, devices: 6 } });
+          expect(screen.getByRole("status")).toHaveTextContent("Opened half-adder.json from an older format");
+          // A file in the current format says its kind and nothing of a migration.
+          const current = await callOk<Record<string, unknown>>(ctx, "logic_open_file", { file: { name: "buffer.json", text: BUFFER } });
+          expect(current).toMatchObject({ kind: "circuit" });
+          expect("migratedFrom" in current).toBe(false);
+        },
+      },
+      {
         name: "refuses a file that is not a schematic and keeps the sheet",
         input: { file: { name: "junk.json", text: "{\"not\":\"a schematic\"}" } },
         arrange: async (ctx) => {
@@ -1104,7 +1126,7 @@ runAgentContracts({
           await waitFor(async () =>
             expect(await callOk(ctx, "logic_get_state")).toMatchObject({
               runtime: { running: false, stepping: true, stoppedAt: ["D1"] },
-              notice: { kind: "warning", title: "Paused at breakpoint D1" },
+              notice: { kind: "info", title: "Paused at breakpoint D1" },
             }),
           );
           /*

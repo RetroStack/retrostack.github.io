@@ -11,6 +11,8 @@
  * mocked runtime would only assert that the component asked the right
  * questions rather than that it drew the right thing.
  */
+import * as fs from "fs";
+import * as path from "path";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { SchematicProvider, useSchematicDocument, useSchematicMode, useSchematicRuntime } from "@/tools/logic/lib/SchematicContext";
@@ -405,6 +407,41 @@ describe("LogicSchematic", () => {
 
   it("renders an empty sheet, which is what the tool opens on", () => {
     expect(() => render(<LogicSchematic schematicData={empty()} />)).not.toThrow();
+  });
+
+  /*
+   * Open knew whether a file was of an older format or a snapshot, and told
+   * nobody.
+   */
+  describe("Open", () => {
+    /** jsdom's File has no text(); the browser's does. */
+    const fileWith = (json: string, name: string) => Object.assign(new File([json], name, { type: "application/json" }), { text: () => Promise.resolve(json) });
+    /** The fixture is a circuit alone, as the first format wrote it; its six devices are put on the sheet here. */
+    const halfAdderV1 = (() => {
+      const circuit = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "lib", "__tests__", "fixtures", "half-adder.json"), "utf-8"));
+      const positions = Object.fromEntries(circuit.runtime.devices.map((device: { id: string }, index: number) => [device.id, { x: 40 + 120 * (index % 3), y: 40 + 120 * Math.floor(index / 3) }]));
+      return JSON.stringify({ ...circuit, positions });
+    })();
+
+    it("says that a file of an older format was brought up to date", async () => {
+      const { container } = render(<LogicSchematic schematicData={empty()} initialMode="edit" />);
+
+      fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [fileWith(halfAdderV1, "half-adder.json")] } });
+
+      const notice = await screen.findByRole("status");
+      expect(notice).toHaveTextContent("Opened half-adder.json from an older format");
+      expect(notice).toHaveTextContent("Saving writes the current format.");
+      expect(container.querySelectorAll(".devices-layer > *")).toHaveLength(6);
+    });
+
+    it("says why a file did not open, as an alert, and nothing of what it is", async () => {
+      const { container } = render(<LogicSchematic schematicData={empty()} initialMode="edit" />);
+
+      fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [fileWith("{}", "junk.json")] } });
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("Could not open junk.json");
+      expect(screen.queryByRole("status")).toBeNull();
+    });
   });
 
   describe("the Delete key", () => {

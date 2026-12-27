@@ -15,6 +15,15 @@ describe("NoticeBanner", () => {
     expect(alert).toHaveTextContent("Not a Logic Simulator schematic file");
   });
 
+  it("says something worth knowing politely: an info notice is a status, in the info colour", () => {
+    render(<NoticeBanner notice={{ kind: "info", title: "Opened snapshot latched.json" }} onDismiss={() => {}} />);
+
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("Opened snapshot latched.json");
+    expect(status.style.color).toBe("var(--status-info)");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("dismisses through its button", () => {
     const onDismiss = jest.fn();
     render(<NoticeBanner notice={{ kind: "warning", title: "Heads up" }} onDismiss={onDismiss} />);
