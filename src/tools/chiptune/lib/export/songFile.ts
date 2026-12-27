@@ -41,10 +41,19 @@ export interface SongFileResult {
   issues: ValidationIssue[];
 }
 
+/** A song in the envelope a `.rsong.json` file holds it in. */
+export function toSongFile(song: Song): SongFile {
+  return { kind: FILE_KIND, version: FILE_VERSION, song };
+}
+
 /** Serialise a song as the text of a `.rsong.json` file. */
 export function encodeSongFile(song: Song): string {
-  const file: SongFile = { kind: FILE_KIND, version: FILE_VERSION, song };
-  return `${JSON.stringify(file, null, 2)}\n`;
+  return `${JSON.stringify(toSongFile(song), null, 2)}\n`;
+}
+
+/** What a parsed song file holds as its song: the envelope's, or the whole of it where there is no envelope. */
+export function songInFile(parsed: unknown): unknown {
+  return parsed && typeof parsed === "object" && "kind" in parsed && (parsed as SongFile).kind === FILE_KIND ? (parsed as SongFile).song : parsed;
 }
 
 /**
@@ -63,10 +72,7 @@ export function decodeSongFile(text: string, source: "file" | "link" = "file"): 
     throw new Error(`That ${source} is not valid JSON.`);
   }
 
-  const candidate =
-    parsed && typeof parsed === "object" && "kind" in parsed && (parsed as SongFile).kind === FILE_KIND
-      ? (parsed as SongFile).song
-      : parsed;
+  const candidate = songInFile(parsed);
 
   if (!candidate || typeof candidate !== "object" || !("tracks" in candidate)) {
     throw new Error(`That ${source} does not look like a Chiptune Studio song.`);

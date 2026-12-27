@@ -14,6 +14,16 @@ const commonKeys = createCommonStorageKeys(TOOL_NAME);
 export const CHIPTUNE_STORE_NAME = CHIPTUNE_STORES.main;
 export const CHIPTUNE_SNAPSHOTS_STORE = CHIPTUNE_STORES.snapshots;
 
+/** The type a song is stored under in the file store, and the tool that wrote it. */
+export const CHIPTUNE_SONG_TYPE_ID = "song";
+export const CHIPTUNE_SONG_TOOL_ID = "chiptune";
+
+/**
+ * Where a new song is put: the Song type's own folder in Files. A song saved
+ * before goes back to wherever its file is now.
+ */
+export const CHIPTUNE_SONGS_FOLDER = "/Songs";
+
 /** Where songs go when IndexedDB is unavailable. */
 export const CHIPTUNE_STORAGE_KEY_FALLBACK = createStorageKey(TOOL_NAME, "songs");
 
