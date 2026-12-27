@@ -78,3 +78,66 @@ describe("paintWiring", () => {
     expect(index.pick([9.8, 0.3], 1.5)?.data.kind).toBe("junction");
   });
 });
+
+/*
+ * A net class has a colour, widths and a line style for the wires of its
+ * nets. They were read from the project and never used: only the Default
+ * class's widths were.
+ */
+describe("a net's class on its wires", () => {
+  const WIRING = `(wire (pts (xy 0 0) (xy 10 0)) (stroke (width 0) (type default)) (uuid "w1"))
+    (wire (pts (xy 0 2) (xy 10 2)) (stroke (width 0) (type default)) (uuid "w2"))
+    (bus (pts (xy 0 5) (xy 10 5)) (stroke (width 0) (type default)) (uuid "b1"))
+    (bus_entry (at 2 5) (size 2.54 -2.54) (stroke (width 0) (type default)) (uuid "e1"))
+    (junction (at 5 0) (diameter 0) (color 0 0 0 0) (uuid "j1"))`;
+  const nets: Record<string, number> = { "w:w1": 1, "j:j1": 1, "be:e1": 1, "b:b1": 1, "w:w2": 2 };
+  const options = (style: NonNullable<ReturnType<NonNullable<SchPaintOptions["netClassOf"]>>>): SchPaintOptions => ({
+    netOf: (key) => nets[key] ?? -1,
+    netClassOf: (net) => (net === 1 ? style : undefined),
+  });
+  const drawn = (layer: string, list: ReturnType<typeof paint>["list"]) => (list.layers.get(layer) ?? []).map((batch) => [batch.role, batch.width, batch.net]);
+
+  it("colours the net's wires, bus entries and junctions, and leaves another net's as they were", () => {
+    const { list } = paint(WIRING, options({ color: [0, 132, 0, 1] }));
+
+    expect(drawn("wire", list)).toEqual([
+      ["rgba:0,132,0,1", 0.1524, 1],
+      ["wire", 0.1524, 2],
+    ]);
+    expect(drawn("bus", list)).toEqual([["rgba:0,132,0,1", 0.3048, 1]]);
+    expect(drawn("junction", list).map(([role]) => role)).toEqual(["rgba:0,132,0,1"]);
+  });
+
+  it("draws them at the class's widths and in its line style", () => {
+    const solid = paint(WIRING, options({ wireWidth: 0.5, busWidth: 1 })).list;
+    expect(drawn("wire", solid)).toEqual([
+      ["wire", 0.5, 1],
+      ["wire", 0.1524, 2],
+    ]);
+    expect(drawn("bus", solid)).toEqual([["bus", 1, 1]]);
+
+    // Dashed: the one stroke of the class's wire becomes several, and the other net's stays whole.
+    const dashed = paint(WIRING, options({ lineStyle: "dash" })).list;
+    const pieces = (net: number) => dashed.layers.get("wire")!.filter((batch) => batch.net === net).flatMap((batch) => batch.shapes).length;
+    expect(pieces(1)).toBeGreaterThan(2);
+    expect(pieces(2)).toBe(1);
+  });
+
+  it("sizes a junction by the class's wire: no smaller than 1.7 times its width", () => {
+    const radius = (list: ReturnType<typeof paint>["list"]) => {
+      const [shape] = list.layers.get("junction")!.flatMap((batch) => batch.shapes);
+      return shape!.kind === "circle" ? shape.radius : NaN;
+    };
+
+    expect(radius(paint(WIRING, options({ wireWidth: 2 })).list)).toBeCloseTo(1.7, 6);
+    expect(radius(paint(WIRING, options({})).list)).toBeLessThan(1);
+  });
+
+  it("keeps what a wire says of itself: its own colour, width and style come before the class's", () => {
+    const own = `(wire (pts (xy 0 0) (xy 10 0)) (stroke (width 0.25) (type solid) (color 255 0 0 1)) (uuid "w1"))`;
+    const { list } = paint(own, options({ color: [0, 132, 0, 1], wireWidth: 0.5, lineStyle: "dash" }));
+
+    expect(list.layers.get("wire")!.map((batch) => [batch.role, batch.width, batch.shapes.length])).toEqual([["rgba:255,0,0,1", 0.25, 1]]);
+  });
+});
+

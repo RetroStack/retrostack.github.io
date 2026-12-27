@@ -3,7 +3,7 @@ import type { StrokeType, Vec2 } from "@/tools/schematics/lib/kicad/common/kicad
 import { dashPath, dashPattern, type LineStyle } from "@/tools/schematics/lib/render/core/dashes";
 import { DisplayListBuilder, type BatchStyle } from "@/tools/schematics/lib/render/core/displayList";
 import type { HitItem, HitShape } from "@/tools/schematics/lib/render/core/hitIndex";
-import type { SchematicStyle } from "@/tools/schematics/lib/render/schematic/schematicStyle";
+import type { NetClassStyle, SchematicStyle } from "@/tools/schematics/lib/render/schematic/schematicStyle";
 import { layoutStrokeText, type StrokeTextAttributes } from "@/tools/schematics/lib/render/text/strokeText";
 
 export type SchHitKind = "pin" | "sheetPin" | "label" | "junction" | "wire" | "bus" | "busEntry" | "noConnect" | "symbol" | "sheet";
@@ -38,6 +38,8 @@ export interface SchPaintOptions {
   expandText?: (text: string) => string;
   /** The project's intersheet references; without it, a global label's fields are drawn as the file has them. */
   intersheetRefs?: IntersheetRefs;
+  /** How the class of a net draws its wires; nothing for a net whose class says nothing. */
+  netClassOf?: (net: number) => NetClassStyle | undefined;
 }
 
 /** Beside a global label, the pages its name is on. */
@@ -56,6 +58,7 @@ export interface SchPaintContext {
   isBus(key: string): boolean;
   expandText(text: string): string;
   readonly intersheetRefs?: IntersheetRefs;
+  netClassOf(net: number): NetClassStyle | undefined;
 }
 
 export function createSchPaintContext(style: SchematicStyle, options: SchPaintOptions = {}): SchPaintContext {
@@ -67,6 +70,7 @@ export function createSchPaintContext(style: SchematicStyle, options: SchPaintOp
     isBus: options.isBus ?? (() => false),
     expandText: options.expandText ?? ((text) => text),
     intersheetRefs: options.intersheetRefs,
+    netClassOf: options.netClassOf ?? (() => undefined),
   };
 }
 

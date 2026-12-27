@@ -36,7 +36,7 @@ The TypeScript types in `bundleFormat.ts` (next to this file) define each file e
 | `id`, `name` | Project id (folder name) and KiCad project name. |
 | `source` | `{ "kind": "git", "repository", "commit", "path" }` or `{ "kind": "directory", "name" }`. |
 | `files` | Every input file: `path`, `sha256`, `kind` (project, schematic, board, drawing-sheet), and the file's format `version` and `generator` where it has them. |
-| `settings` | The `.kicad_pro` values the viewer needs: text variables, schematic drawing settings, net classes, unit naming. |
+| `settings` | The `.kicad_pro` values the viewer needs: text variables, schematic drawing settings, net classes, unit naming. `netClassPatterns` lists which nets a class is for, in the order they are tried, as far as the last entry that names a class other than Default; a project with no such entry has no list. |
 | `drawingSheet` | The parsed drawing sheet (the project's `.kicad_wks`, else KiCad's default). |
 | `sheets` | Each schematic file and the slug of its `sheets/<slug>.json`. |
 | `instances` | Sheet instances in page order. Each has its KIID `path` (root uuid, then sheet uuids), `humanPath` (as in net names, e.g. `/Video/Video Latch/`), `name`, `file`, `page` and `depth`. A file used by two sheet symbols appears as two instances. |
@@ -91,7 +91,7 @@ When a schematic net maps one to one onto a board net, the viewer shows the boar
 
 ## import-report.json
 
-`warnings` (text: a missing board or drawing sheet, a project file with no settings), `skipped` (per source file, tokens not imported with counts), `hierarchy` (missing or recursive sheet files), `crossref` (the cross-reference issues) and, when the project has annotations, `annotations`: how many were checked and the `orphans`, anchors that no longer fit the design (`id`, `anchor`, `channel` for a capture, and the `reason`).
+`warnings` (text: a missing board or drawing sheet, a project file with no settings, a net class pattern written as a regular expression that matched no net), `skipped` (per source file, tokens not imported with counts), `hierarchy` (missing or recursive sheet files), `crossref` (the cross-reference issues) and, when the project has annotations, `annotations`: how many were checked and the `orphans`, anchors that no longer fit the design (`id`, `anchor`, `channel` for a capture, and the `reason`).
 
 ## Annotations
 

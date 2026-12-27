@@ -70,6 +70,12 @@ below. Below the `lg` breakpoint they stack.
 - Beside a global label, the pages its name is on: KiCad's intersheet
   references, where the project shows them, with its own-page, short-form,
   prefix and suffix settings. A page is written as the sheet's own page number.
+- A net's wires, bus entries and junctions take the colour, widths and line
+  style of the net's class, where they say nothing of their own. The class is
+  the one a netclass flag on the net's wires names, or else that of the first
+  pattern the net's name matches. A pattern is read with `*` and `?` and is
+  never run as a regular expression; the import notes name one that is written
+  as an expression and matched no net.
 
 **Selecting.**
 - A click on a pin, wire, label, junction, pad, via, track or zone selects its

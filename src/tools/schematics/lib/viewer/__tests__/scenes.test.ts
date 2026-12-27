@@ -154,3 +154,62 @@ describe("intersheet references in the viewer", () => {
   });
 });
 
+/*
+ * The mini project has the Default class alone. Here it is given a class
+ * of its own, green and twice as wide, for the nets a pattern or a flag
+ * names.
+ */
+describe("net classes in the viewer", () => {
+  const pro = JSON.parse(readMini("mini.kicad_pro")!) as { net_settings: { classes: Record<string, unknown>[] } };
+  const FAST = { name: "Fast", wire_width: 12, bus_width: 24, line_style: 0, schematic_color: "rgba(0, 132, 0, 1.000)" };
+  const withClass = (netSettings: Record<string, unknown>, cls: Record<string, unknown> = FAST) => ({
+    "mini.kicad_pro": JSON.stringify({ ...pro, net_settings: { ...pro.net_settings, classes: [...pro.net_settings.classes, cls], ...netSettings } }),
+  });
+  /** How the root sheet's wires are drawn, by the name of their net: each net's roles and widths. */
+  const wires = async (files: Record<string, string>) => {
+    const loaded = await load(files);
+    const scene = schematicScene(loaded, loaded.project.instances[0]!);
+    const byNet = new Map<string, Set<string>>();
+    for (const batch of scene.list.layers.get("wire") ?? []) {
+      const name = loaded.netlist.nets[batch.net]?.name ?? "";
+      byNet.set(name, (byNet.get(name) ?? new Set()).add(`${batch.role} ${batch.width}`));
+    }
+    return byNet;
+  };
+
+  it("draws the wires of a net in its class's colour and width, where a pattern names the net", async () => {
+    const drawn = await wires(withClass({ netclass_patterns: [{ netclass: "Fast", pattern: "CL?" }] }));
+
+    expect([...drawn.get("CLK")!]).toEqual(["rgba:0,132,0,1 0.3048"]);
+    // Every other net is as it was.
+    for (const [name, styles] of drawn) if (name !== "CLK") expect([...styles]).toEqual(["wire 0.1524"]);
+  });
+
+  it("takes the class from a flag on the net's wire, with no pattern at all", async () => {
+    const sheet = readMini("mini.kicad_sch")!;
+    const wire = `(wire (pts (xy 223.52 101.6) (xy 231.14 101.6))`;
+    expect(sheet).toContain(wire);
+    const flag = `(netclass_flag "" (length 2.54) (shape round) (at 231.14 101.6 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "00000000-0000-4000-8000-0000000000f1") (property "Netclass" "Fast" (at 231.14 99 0) (effects (font (size 1.27 1.27)) (justify left))))`;
+    const drawn = await wires({ ...withClass({}), "mini.kicad_sch": sheet.replace(wire, `${flag}\n  ${wire}`) });
+
+    expect([...drawn.get("/VOUT")!]).toEqual(["rgba:0,132,0,1 0.3048"]);
+    expect([...drawn.get("CLK")!]).toEqual(["wire 0.1524"]);
+  });
+
+  it("draws a project whose classes say nothing of colour exactly as before", async () => {
+    const plain = await wires({});
+
+    expect(new Set([...plain.values()].flatMap((styles) => [...styles]))).toEqual(new Set(["wire 0.1524"]));
+    // A class with KiCad's "no colour" and the Default widths changes nothing, whichever nets are in it.
+    const unset = { ...FAST, wire_width: 6, schematic_color: "rgba(0, 0, 0, 0.000)" };
+    expect(await wires(withClass({ netclass_patterns: [{ netclass: "Fast", pattern: "*" }] }, unset))).toEqual(plain);
+  });
+
+  it("never draws a colour or a width as a project file has it: out of range, they are held or left", async () => {
+    const odd = { ...FAST, wire_width: -5, schematic_color: "rgba(999, -20, 12.6, 7)" };
+    const drawn = await wires(withClass({ netclass_patterns: [{ netclass: "Fast", pattern: "CLK" }] }, odd));
+
+    expect([...drawn.get("CLK")!]).toEqual(["rgba:255,0,13,1 0.1524"]);
+  });
+});
+

@@ -244,3 +244,30 @@ describe("upsertProjectIndex", () => {
     ]);
   });
 });
+
+/*
+ * A net class pattern is read with * and ? and as nothing more. KiCad reads
+ * it as a regular expression too, so one written as an expression matches
+ * nothing here: the report says so, where a class would otherwise be missing
+ * from the drawing without a word.
+ */
+describe("a net class pattern that is a regular expression", () => {
+  const withPatterns = (patterns: { netclass: string; pattern: string }[]): BundleInput => {
+    const pro = JSON.parse(read("mini.kicad_pro")!) as { net_settings: { classes: unknown[] } };
+    const text = JSON.stringify({ ...pro, net_settings: { ...pro.net_settings, classes: [...pro.net_settings.classes, { name: "Fast" }], netclass_patterns: patterns } });
+    return { ...input, read: (file) => (file === "mini.kicad_pro" ? text : read(file)) };
+  };
+
+  it("is named in the import's notes when it matched no net", async () => {
+    const { report } = await buildBundle(withPatterns([{ netclass: "Fast", pattern: "/D[0-9]+" }, { netclass: "Fast", pattern: "CL?" }, { netclass: "Fast", pattern: "Net-(U1B-A)" }]));
+
+    expect(report.warnings).toContain('Net class pattern "/D[0-9]+" matched no net: patterns are read with * and ?, not as regular expressions.');
+    expect(report.warnings.filter((warning) => warning.startsWith("Net class pattern"))).toHaveLength(1);
+  });
+
+  it("is not mentioned by a project whose patterns all match, or that has none", async () => {
+    expect((await buildBundle(withPatterns([{ netclass: "Fast", pattern: "/D?" }]))).report.warnings.some((warning) => warning.startsWith("Net class pattern"))).toBe(false);
+    expect((await buildBundle(input)).report.warnings.some((warning) => warning.startsWith("Net class pattern"))).toBe(false);
+  });
+});
+

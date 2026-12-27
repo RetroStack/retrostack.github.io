@@ -1,7 +1,7 @@
 import type { Rgba } from "@/tools/schematics/lib/kicad/common/kicadTypes";
-import type { KicadProject } from "@/tools/schematics/lib/kicad/project/parseKicadPro";
+import type { KicadProject, NetClassSettings } from "@/tools/schematics/lib/kicad/project/parseKicadPro";
 import { desaturate, mix, withAlpha } from "@/tools/schematics/lib/render/core/color";
-import type { DashRatios } from "@/tools/schematics/lib/render/core/dashes";
+import type { DashRatios, LineStyle } from "@/tools/schematics/lib/render/core/dashes";
 import type { DisplayBatch } from "@/tools/schematics/lib/render/core/displayList";
 import type { HighlightState, RenderPolicy } from "@/tools/schematics/lib/render/core/frame";
 import { SCHEMATIC_COLORS, type SchematicColor } from "@/tools/schematics/lib/render/theme/defaultTheme";
@@ -44,6 +44,47 @@ export function schematicStyle(project?: KicadProject): SchematicStyle {
     dashRatios: { dash: drawing?.dashLengthRatio ?? 12, gap: drawing?.gapLengthRatio ?? 3 },
     minPenWidth: 0.0212,
   };
+}
+
+/**
+ * What a net class says of the wires of its nets. A wire's own colour, width and style come
+ * first, and where the class says nothing the project's defaults stand.
+ */
+export interface NetClassStyle {
+  color?: Rgba;
+  /** mm */
+  wireWidth?: number;
+  /** mm */
+  busWidth?: number;
+  lineStyle?: LineStyle;
+}
+
+/** A net class's `line_style`, as KiCad numbers them. */
+const CLASS_LINE_STYLES: readonly LineStyle[] = ["solid", "dash", "dot", "dash_dot", "dash_dot_dot"];
+
+const held = (value: number, most: number) => Math.min(most, Math.max(0, value));
+
+/**
+ * What a net class says of its wires, as the painter takes it. The class is a project
+ * file's, or a bundle's that came from anywhere, so nothing of it is drawn as given: a
+ * colour is held to what a colour can be, and a width that is none says nothing.
+ */
+export function netClassStyle(netClass: NetClassSettings): NetClassStyle {
+  const style: NetClassStyle = {};
+  const width = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined);
+  const color: unknown = netClass.schematicColor;
+  if (Array.isArray(color) && color.length >= 3 && color.slice(0, 3).every((part) => typeof part === "number" && Number.isFinite(part))) {
+    const [r, g, b, a] = color as number[];
+    const alpha = typeof a === "number" && Number.isFinite(a) ? held(a, 1) : 1;
+    // No alpha at all is KiCad's "no colour of its own".
+    if (alpha > 0) style.color = [Math.round(held(r!, 255)), Math.round(held(g!, 255)), Math.round(held(b!, 255)), alpha];
+  }
+  const [wireWidth, busWidth] = [width(netClass.wireWidth), width(netClass.busWidth)];
+  if (wireWidth) style.wireWidth = wireWidth;
+  if (busWidth) style.busWidth = busWidth;
+  const lineStyle = CLASS_LINE_STYLES[netClass.lineStyle];
+  if (lineStyle) style.lineStyle = lineStyle;
+  return style;
 }
 
 /** Painter layers from bottom to top, following KiCad's SCH_LAYER_ORDER. */

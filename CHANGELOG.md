@@ -5099,3 +5099,7 @@ Landed early, as the part needed before Phase 2:
   it, where the project shows intersheet references, with the
   project's own-page, short-form, prefix and suffix settings.
   The settings were read and the references never drawn.
+- The KiCad Viewer draws a net's wires in the colour, widths
+  and line style of its net class: the class a netclass flag
+  names, or the first pattern the net's name matches. Classes
+  were read with their colours, and no net was ever in one.

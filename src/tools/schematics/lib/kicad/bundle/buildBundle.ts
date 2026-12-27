@@ -23,6 +23,7 @@ import { expandTextVariables } from "@/tools/schematics/lib/kicad/common/kicadTe
 import { buildConnectionGraph } from "@/tools/schematics/lib/kicad/connectivity/connectionGraph";
 import { buildNetlist } from "@/tools/schematics/lib/kicad/connectivity/netlist";
 import { buildCrossRef } from "@/tools/schematics/lib/kicad/crossref/crossref";
+import { unmatchedPatterns } from "@/tools/schematics/lib/kicad/project/netClasses";
 import { parseKicadPro } from "@/tools/schematics/lib/kicad/project/parseKicadPro";
 import { parseSchematic } from "@/tools/schematics/lib/kicad/schematic/parseSchematic";
 import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
@@ -32,6 +33,9 @@ import { SexprError } from "@/tools/schematics/lib/kicad/sexpr/parseSexpr";
 import { dirOf, resolvePath } from "@/tools/schematics/lib/kicad/common/paths";
 import { sheetTextResolver } from "@/tools/schematics/lib/kicad/common/sheetTextVariables";
 import { errorMessage } from "@/core/lib/errors";
+
+/** How many net class patterns that matched nothing are named one by one. */
+const MAX_PATTERN_WARNINGS = 5;
 
 export interface BundleInput {
   id: string;
@@ -151,6 +155,10 @@ export async function buildBundle(input: BundleInput): Promise<ProjectBundle> {
       }),
     );
   const netlist = buildNetlist(buildConnectionGraph(files, instances, { naming, legacyInstances, expandText }), instances);
+  // A pattern KiCad would read as a regular expression matches nothing here: said, where a class would be missing without a word.
+  const unmatched = unmatchedPatterns(settings, netlist.nets.map((net) => net.name));
+  for (const pattern of unmatched.slice(0, MAX_PATTERN_WARNINGS)) warnings.push(`Net class pattern "${pattern}" matched no net: patterns are read with * and ?, not as regular expressions.`);
+  if (unmatched.length > MAX_PATTERN_WARNINGS) warnings.push(`${unmatched.length - MAX_PATTERN_WARNINGS} more net class patterns matched no net.`);
 
   const refs = new Set<string>();
   for (const instance of instances) {

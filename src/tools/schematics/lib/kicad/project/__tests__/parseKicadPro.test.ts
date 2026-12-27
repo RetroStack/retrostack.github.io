@@ -82,3 +82,62 @@ describe("parseKicadPro", () => {
     expect(project.textVariables).toEqual({});
   });
 });
+
+/*
+ * Which nets a class is for. The classes were read and their patterns were
+ * not, so no net was ever in any class but Default.
+ */
+describe("a project's net class patterns", () => {
+  const pro = (netSettings: unknown) => parseKicadPro(JSON.stringify({ net_settings: netSettings }), "p");
+
+  it("are read in the file's order", () => {
+    const project = pro({
+      classes: [{ name: "Default" }, { name: "Power" }],
+      netclass_patterns: [
+        { netclass: "Power", pattern: "+5V" },
+        { netclass: "Default", pattern: "/CPU/CLK" },
+        { netclass: "Power", pattern: "/CPU/*" },
+      ],
+    });
+
+    expect(project.netClassPatterns).toEqual([
+      { netClass: "Power", pattern: "+5V" },
+      { netClass: "Default", pattern: "/CPU/CLK" },
+      { netClass: "Power", pattern: "/CPU/*" },
+    ]);
+  });
+
+  it("stop at the last that names a class other than Default: what follows changes no net's class", () => {
+    const project = pro({ netclass_patterns: [{ netclass: "Power", pattern: "+5V" }, { netclass: "Default", pattern: "GND" }, { netclass: "Default", pattern: "/X" }] });
+
+    expect(project.netClassPatterns).toEqual([{ netClass: "Power", pattern: "+5V" }]);
+  });
+
+  it("are absent where every pattern names Default, as the hosted boards' do, and where there are none", () => {
+    expect(pro({ netclass_patterns: [{ netclass: "Default", pattern: "/Cassette Interface/CASSOUT" }, { netclass: "Default", pattern: "GND" }] })).not.toHaveProperty("netClassPatterns");
+    expect(pro({ netclass_patterns: [] })).not.toHaveProperty("netClassPatterns");
+    expect(pro({ netclass_patterns: null })).not.toHaveProperty("netClassPatterns");
+    expect(parseKicadPro(TRS80_PRO, "p")).not.toHaveProperty("netClassPatterns");
+  });
+
+  it("take the nets an older project names outright first, each as its name alone", () => {
+    // KiCad 6 lists a class's nets in the class; KiCad 7.0 keeps a table of net and class.
+    const six = pro({ classes: [{ name: "Default" }, { name: "Power", nets: ["+5V", "IRQ*"] }, { name: "Default", nets: ["/LAST"] }] });
+    expect(six.netClassPatterns).toEqual([
+      { netClass: "Power", pattern: "+5V", exact: true },
+      { netClass: "Power", pattern: "IRQ*", exact: true },
+    ]);
+
+    const seven = pro({ netclass_assignments: { "/CLK": "Fast", "/D0": ["Bus", "Other"] }, netclass_patterns: [{ netclass: "Power", pattern: "+*" }] });
+    expect(seven.netClassPatterns).toEqual([
+      { netClass: "Fast", pattern: "/CLK", exact: true },
+      { netClass: "Bus", pattern: "/D0", exact: true },
+      { netClass: "Power", pattern: "+*" },
+    ]);
+  });
+
+  it("pass over what is no pattern", () => {
+    expect(pro({ netclass_patterns: [7, null, { netclass: "Power" }, { pattern: "x" }, { netclass: "Power", pattern: "" }, { netclass: "Power", pattern: "ok" }] }).netClassPatterns).toEqual([{ netClass: "Power", pattern: "ok" }]);
+  });
+});
+

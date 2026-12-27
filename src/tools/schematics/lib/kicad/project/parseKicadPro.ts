@@ -31,6 +31,14 @@ export interface NetClassSettings {
   schematicColor?: Rgba;
 }
 
+/** A class for the nets whose name the pattern matches: `*` for any run of characters, `?` for one. */
+export interface NetClassPattern {
+  netClass: string;
+  pattern: string;
+  /** The pattern is a net's name given outright, by a project of KiCad 6 or 7.0: it matches that name alone. */
+  exact?: true;
+}
+
 export interface KicadProject {
   name: string;
   textVariables: Record<string, string>;
@@ -44,6 +52,12 @@ export interface KicadProject {
   schematicDrawingSheetFile?: string;
   pcbDrawingSheetFile?: string;
   netClasses: NetClassSettings[];
+  /**
+   * Which nets a class is for, in the order they are tried: the first that matches decides.
+   * The list ends with the last entry that names a class other than Default, since what
+   * follows it can change no net's class; a project with no such entry has no list.
+   */
+  netClassPatterns?: NetClassPattern[];
 }
 
 type Json = Record<string, unknown>;
@@ -92,9 +106,15 @@ export function parseKicadPro(text: string, name: string): KicadProject {
   }
 
   const netClasses: NetClassSettings[] = [];
+  const patterns: NetClassPattern[] = [];
   if (Array.isArray(netSettings.classes)) {
     for (const raw of netSettings.classes) {
       const cls = obj(raw);
+      // KiCad 6 lists a class's nets in the class.
+      const className = str(cls.name);
+      if (className && Array.isArray(cls.nets)) {
+        for (const net of cls.nets) if (typeof net === "string" && net) patterns.push({ netClass: className, pattern: net, exact: true });
+      }
       const netClass: NetClassSettings = {
         name: str(cls.name) ?? "Default",
         wireWidth: mils(num(cls.wire_width, 6)),
@@ -106,6 +126,18 @@ export function parseKicadPro(text: string, name: string): KicadProject {
       netClasses.push(netClass);
     }
   }
+  // KiCad 7.0 keeps a table of net and class; later versions name several classes for a net, the first of which is taken.
+  for (const [net, named] of Object.entries(obj(netSettings.netclass_assignments))) {
+    const netClass = str(Array.isArray(named) ? named[0] : named);
+    if (net && netClass) patterns.push({ netClass, pattern: net, exact: true });
+  }
+  if (Array.isArray(netSettings.netclass_patterns)) {
+    for (const raw of netSettings.netclass_patterns) {
+      const [netClass, pattern] = [str(obj(raw).netclass), str(obj(raw).pattern)];
+      if (netClass && pattern) patterns.push({ netClass, pattern });
+    }
+  }
+  const netClassPatterns = patterns.slice(0, patterns.findLastIndex((entry) => entry.netClass !== "Default") + 1);
 
   return {
     name,
@@ -132,5 +164,6 @@ export function parseKicadPro(text: string, name: string): KicadProject {
     schematicDrawingSheetFile: str(schematic.page_layout_descr_file),
     pcbDrawingSheetFile: str(obj(root.pcbnew).page_layout_descr_file),
     netClasses,
+    ...(netClassPatterns.length > 0 && { netClassPatterns }),
   };
 }

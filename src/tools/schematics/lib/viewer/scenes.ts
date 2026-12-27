@@ -1,7 +1,10 @@
 import { copperLayers } from "@/tools/schematics/lib/kicad/board/boardLayers";
 import { mergeBounds, type Bounds } from "@/tools/schematics/lib/kicad/common/geometry";
 import { expandTextVariables, unescapeKicadString } from "@/tools/schematics/lib/kicad/common/kicadText";
+import { netClassResolver } from "@/tools/schematics/lib/kicad/project/netClasses";
+import type { NetClassSettings } from "@/tools/schematics/lib/kicad/project/parseKicadPro";
 import { buildPageRefs, intersheetRefsText, type PageRefs } from "@/tools/schematics/lib/kicad/schematic/intersheetRefs";
+import { schItemKey } from "@/tools/schematics/lib/kicad/schematic/itemKeys";
 import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import { legacyInstanceMap, type SheetInstance } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
 import type { BoardHit } from "@/tools/schematics/lib/render/board/boardPaintContext";
@@ -9,7 +12,7 @@ import { boardLayerOf, boardPolicy, type BoardSide } from "@/tools/schematics/li
 import { paintBoard } from "@/tools/schematics/lib/render/board/paintBoard";
 import { paintSchematicPage } from "@/tools/schematics/lib/render/schematic/paintSchematicPage";
 import type { SchHit } from "@/tools/schematics/lib/render/schematic/schPaintContext";
-import { schematicPolicy, schematicStyle } from "@/tools/schematics/lib/render/schematic/schematicStyle";
+import { netClassStyle, schematicPolicy, schematicStyle, type NetClassStyle } from "@/tools/schematics/lib/render/schematic/schematicStyle";
 import { sheetVariableResolver, type SheetVariables } from "@/tools/schematics/lib/render/wks/drawingSheet";
 import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
 import type { Scene } from "@/tools/schematics/lib/viewer/viewController";
@@ -52,6 +55,45 @@ function pageRefsOf(loaded: LoadedProject): PageRefs {
   return refs;
 }
 
+const netClassStyles = new WeakMap<LoadedProject, (net: number) => NetClassStyle | undefined>();
+
+/**
+ * How each net's class draws its wires: a flag on the net's wires names the class, or else a
+ * pattern on the net's name. Read once for a project, and a net's class when it is first drawn.
+ */
+function netClassStylesOf(loaded: LoadedProject): (net: number) => NetClassStyle | undefined {
+  let styleOf = netClassStyles.get(loaded);
+  if (!styleOf) {
+    const { project, netlist } = loaded;
+    const flagged = new Map<string, string>();
+    for (const instance of project.instances) {
+      const items = netlist.items.get(instance.path);
+      loaded.sheets.get(instance.file)?.labels.forEach((label, index) => {
+        if (label.kind !== "directive") return;
+        const netClass = label.fields.find((field) => field.name === "Netclass")?.value;
+        const net = items?.get(schItemKey("l", label.uuid, index))?.net;
+        const name = net === undefined ? undefined : netlist.nets[net]?.name;
+        if (netClass && name && !flagged.has(name)) flagged.set(name, netClass);
+      });
+    }
+    const classOf = netClassResolver(project.settings, flagged);
+    const styles = new Map<number, NetClassStyle | undefined>();
+    const ofClass = new Map<NetClassSettings, NetClassStyle>();
+    styleOf = (net) => {
+      if (!styles.has(net)) {
+        // Wiring that nothing drives has no name, and no class but the default.
+        const netClass = classOf(netlist.nets[net]?.name ?? "");
+        let style = netClass && ofClass.get(netClass);
+        if (netClass && !style) ofClass.set(netClass, (style = netClassStyle(netClass)));
+        styles.set(net, style);
+      }
+      return styles.get(net);
+    };
+    netClassStyles.set(loaded, styleOf);
+  }
+  return styleOf;
+}
+
 /** One schematic sheet instance with its drawing sheet, nets from the netlist. */
 export function schematicScene(loaded: LoadedProject, instance: SheetInstance): Scene<SchHit> {
   const { project, netlist } = loaded;
@@ -69,6 +111,7 @@ export function schematicScene(loaded: LoadedProject, instance: SheetInstance): 
     naming: { separator: settings.subpartIdSeparator, firstId: settings.subpartFirstId },
     netOf: (key) => items?.get(key)?.net ?? -1,
     isBus: (key) => items?.get(key)?.bus ?? false,
+    netClassOf: netClassStylesOf(loaded),
     intersheetRefs: {
       show: settings.drawing.intersheetRefsShow,
       text: (label) => intersheetRefsText(label, virtualPage, pageRefsOf(loaded), pageNumbers, settings.drawing),

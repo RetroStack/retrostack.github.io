@@ -8,11 +8,18 @@ import { colorRole, SCH_IU } from "@/tools/schematics/lib/render/schematic/schem
 /** `DEFAULT_NOCONNECT_SIZE` (48 mil). */
 const NO_CONNECT_SIZE = 48 * 0.0254;
 
+/**
+ * A wire, a bus or a bus entry. What it says of itself comes first, then its net's class, then
+ * the project's defaults (`SCH_LINE::GetPenWidth`, `GetLineColor` and `GetEffectiveLineStyle`).
+ */
 function paintConductor(ctx: SchPaintContext, kind: "wire" | "bus" | "busEntry", key: string, points: Vec2[], stroke: Stroke): void {
   const layer = kind === "bus" ? "bus" : "wire";
-  const width = Math.max(stroke.width > 0 ? stroke.width : kind === "bus" ? ctx.style.busWidth : ctx.style.wireWidth, ctx.style.minPenWidth);
   const net = ctx.netOf(key);
-  strokePath(ctx, { layer, role: colorRole(stroke.color, layer), net }, width, points, lineStyleOf(stroke.type));
+  const netClass = ctx.netClassOf(net);
+  const classWidth = kind === "bus" ? (netClass?.busWidth ?? ctx.style.busWidth) : (netClass?.wireWidth ?? ctx.style.wireWidth);
+  const width = Math.max(stroke.width > 0 ? stroke.width : classWidth, ctx.style.minPenWidth);
+  const lineStyle = stroke.type === "default" ? (netClass?.lineStyle ?? "solid") : lineStyleOf(stroke.type);
+  strokePath(ctx, { layer, role: colorRole(stroke.color ?? netClass?.color, layer), net }, width, points, lineStyle);
   addHit(ctx, kind, key, net, { kind: "polyline", points, width });
 }
 
@@ -35,14 +42,15 @@ export function paintWiring(ctx: SchPaintContext, sheet: SchematicFile): void {
 
   sheet.junctions.forEach((junction, i) => {
     const key = schItemKey("j", junction.uuid, i);
+    const net = ctx.netOf(key);
+    const netClass = ctx.netClassOf(net);
     let diameter = junction.diameter > 0 ? junction.diameter : ctx.style.junctionDiameter;
-    // A 1 IU diameter means "draw no junctions"; otherwise at least 170 % of the wire width.
-    if (Math.abs(diameter - SCH_IU) > SCH_IU / 2) diameter = Math.max(diameter, ctx.style.wireWidth * 1.7);
+    // A 1 IU diameter means "draw no junctions"; otherwise at least 170 % of the width of its net's wires.
+    if (Math.abs(diameter - SCH_IU) > SCH_IU / 2) diameter = Math.max(diameter, (netClass?.wireWidth ?? ctx.style.wireWidth) * 1.7);
     const radius = Math.max(diameter / 2, SCH_IU);
     if (radius <= SCH_IU * 1.5) return;
-    const net = ctx.netOf(key);
     const layer = onBus(sheet, junction.at, ctx.style.busWidth) ? "bus_junction" : "junction";
-    ctx.builder.fill({ layer, role: colorRole(junction.color, layer), net }, { kind: "circle", center: junction.at, radius });
+    ctx.builder.fill({ layer, role: colorRole(junction.color ?? netClass?.color, layer), net }, { kind: "circle", center: junction.at, radius });
     addHit(ctx, "junction", key, net, { kind: "circle", center: junction.at, radius });
   });
 
