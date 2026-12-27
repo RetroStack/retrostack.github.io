@@ -366,7 +366,8 @@ export class Z80ALU {
    * BIT b, r — test bit.
    * Z set if bit is 0. S set if bit 7 tested and is 1.
    * H=1, N=0, PV=copy of Z. F3/F5 from value (the operand).
-   * For indexed BIT, caller should pass the high byte of the address as `f53source`.
+   * For indexed BIT, caller should pass the high byte of the address as `f53source`,
+   * and for BIT b,(HL) the high byte of MEMPTR.
    */
   bit(b: number, value: number, f53source?: number): void {
     const tested = value & (1 << b);

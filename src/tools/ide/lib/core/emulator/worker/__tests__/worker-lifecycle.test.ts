@@ -847,6 +847,15 @@ describe("execution logging", () => {
     expect(changed(1, "a")).toBeUndefined();
   });
 
+  it("does not record MEMPTR, the Z80's own scratch register, which the state carries and no program can read", () => {
+    runProgram(3);
+
+    // LD ($4100),A moves it (A above, the low byte of the next address below), and the
+    // state has it, for BIT n,(HL) shows two bits of it in F.
+    expect(of("frame").at(-1)?.cpuState.memptr).toBe(0x5a01);
+    expect(entries().flatMap((entry) => entry.changes.map((change) => change.reg))).not.toContain("memptr");
+  });
+
   describe("on a 6502, whose state holds its flags as an object as well", () => {
     // The log compared each value as a number, and an object is not one: it
     // was never equal to itself. Every instruction recorded a change of

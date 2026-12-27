@@ -5289,3 +5289,8 @@ Landed early, as the part needed before Phase 2:
   one as a label gets the register where it writes that name as an
   operand, as it always has with `H` or `L`. The converter says an
   instruction on one has no 8080 equivalent.
+- On the emulated Z80, `BIT n,(HL)` leaves the two undocumented
+  flags as the processor does: bits 11 and 13 of its internal
+  MEMPTR register, not bits 3 and 5 of the byte tested. MEMPTR is
+  kept in a saved state, so a machine put back gives the same
+  flags, and is left out of the execution log's changed registers.

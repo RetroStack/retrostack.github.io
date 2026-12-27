@@ -65,6 +65,9 @@ export class Z80 implements CpuComponent {
     ix: 16, iy: 16, ixh: 8, ixl: 8, iyh: 8, iyl: 8,
     sp: 16, pc: 16, i: 8, r: 8, im: 8,
     iff1: 1, iff2: 1,
+    // No program can read it, and BIT n,(HL) shows two bits of it in F: a
+    // state saved without it came back giving other flags.
+    memptr: 16,
   };
 
   getState(): Record<string, unknown> {
@@ -74,6 +77,7 @@ export class Z80 implements CpuComponent {
       a_: r.a_, f_: r.f_, b_: r.b_, c_: r.c_, d_: r.d_, e_: r.e_, h_: r.h_, l_: r.l_,
       ix: r.ix, iy: r.iy, sp: r.sp, pc: r.pc, i: r.i, r: r.r,
       iff1: r.iff1, iff2: r.iff2, im: r.im,
+      memptr: r.memptr,
       halted: this.halted,
       // An EI whose effect is one instruction off: a state saved between the
       // two came back with interrupts off for good.
@@ -774,9 +778,11 @@ export class Z80 implements CpuComponent {
         return z === 6 ? 15 : 8;
       }
       case 1: {
-        // BIT y, r[z]
+        // BIT y, r[z]. With (HL) the two undocumented flags are bits 11 and
+        // 13 of MEMPTR, which this instruction does not set: they are what
+        // the last one to use it left. They were taken from the byte tested.
         const val = this.getReg8(z, Prefix.NONE);
-        this.alu.bit(y, val);
+        this.alu.bit(y, val, z === 6 ? (this.registers.memptr >> 8) & 0xff : undefined);
         return z === 6 ? 12 : 8;
       }
       case 2: {

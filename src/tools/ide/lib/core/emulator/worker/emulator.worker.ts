@@ -440,7 +440,8 @@ function registerChanges(before: Record<string, unknown>, after: Record<string, 
   const changes: { reg: string; from: number; to: number }[] = [];
   const counted = (value: unknown) => typeof value === "number" || typeof value === "boolean";
   for (const key of Object.keys(before)) {
-    if (key === "halted" || key === "interruptsEnabled" || key === "pc") continue;
+    // MEMPTR is the Z80's own scratch register: nearly every instruction moves it, and no program can read it.
+    if (key === "halted" || key === "interruptsEnabled" || key === "pc" || key === "memptr") continue;
     if (!counted(before[key]) || !counted(after[key])) continue;
     const from = Number(before[key]);
     const to = Number(after[key]);
