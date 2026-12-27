@@ -25,13 +25,10 @@ import { assertJedecSize, openJedec, type OpenedJedec } from "@/tools/gal/lib/op
 import type { GalOutputTab } from "@/tools/gal/lib/outputTabs";
 import { useLatest } from "@/core/hooks/useLatest";
 import { VfsError } from "@/core/vfs/lib/errors";
-import { getFileType } from "@/core/vfs/lib/fileTypes";
 import { getFileSystem } from "@/core/vfs/lib/instance";
-import { basenameOf, joinPath, matchExtension, nameProblem, normalizePath, parentOf, withExtension } from "@/core/vfs/lib/path";
+import { newFileTarget } from "@/core/vfs/lib/newFileTarget";
 import { GAL_SOURCE_TYPE_ID } from "@/tools/gal/lib/storage/keys";
 import { isGalSource, NotAGalSource, type GalFile } from "@/tools/gal/views/useGalFile";
-
-const { extensions: GAL_SOURCE_EXTENSIONS, primaryExtension: GAL_SOURCE_EXTENSION } = getFileType(GAL_SOURCE_TYPE_ID)!;
 
 export interface GalAgentState {
   source: string;
@@ -167,19 +164,8 @@ export function useGalAgentTools(state: GalAgentState): void {
           if (!written) throw new AgentToolError("failed", "The file could not be saved.");
           return { path: written.path, name: written.name };
         }
-        // Save As: a new file, and never over another. The name is checked as the dialog checks it.
-        const full = normalizePath(path);
-        const folder = parentOf(full);
-        if (folder === null) throw new VfsError("INVALID_PATH", "Give the path of a file, not of the root folder.", full);
-        const given = basenameOf(full);
-        // The name as it is where it ends in an extension a GAL source may have, and with .pld otherwise.
-        const name = matchExtension(given, GAL_SOURCE_EXTENSIONS) ? given : withExtension(given, GAL_SOURCE_EXTENSION);
-        const problem = nameProblem(name);
-        if (problem) throw new VfsError("INVALID_NAME", problem, full);
-        if (fs.stat(folder)?.kind !== "folder") throw new VfsError("NOT_FOUND", `There is no folder "${folder}" in Files.`, folder);
-        const target = joinPath(folder, name);
-        if (fs.stat(target)) throw new VfsError("EXISTS", `"${target}" is already there. Give another name, or open that file and save to it.`, target);
-        const written = await file.save({ path: target, folder, name, typeId: GAL_SOURCE_TYPE_ID, overwrites: false });
+        // Save As: a new file, and never over another. The path is checked as the dialog checks a name and a folder.
+        const written = await file.save(newFileTarget(fs, path, GAL_SOURCE_TYPE_ID));
         if (!written) throw new AgentToolError("failed", "The file could not be saved.");
         return { path: written.path, name: written.name };
       },
