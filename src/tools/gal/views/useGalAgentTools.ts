@@ -19,6 +19,7 @@ import { GAL_SPECS } from "@/tools/gal/lib/agent/specs";
 import type { CompilationResult, CompileResult } from "@/tools/gal/lib/compiler/types";
 import { getExampleByName, isOwnDesign } from "@/tools/gal/lib/examples";
 import { jedecFileName, pldFileName } from "@/tools/gal/lib/files";
+import { jedecOutput } from "@/tools/gal/lib/jedecOutput";
 import type { GalOutputTab } from "@/tools/gal/lib/outputTabs";
 import { useLatest } from "@/core/hooks/useLatest";
 
@@ -32,6 +33,8 @@ export interface GalAgentState {
   outputTab: GalOutputTab;
   setOutputTab(tab: GalOutputTab): void;
   internalsZoom: RefObject<InternalsZoomHandle | null>;
+  /** Whether the JEDEC tab's Security fuse switch is on. */
+  securityFuse: boolean;
 }
 
 export function useGalAgentTools(state: GalAgentState): void {
@@ -92,15 +95,18 @@ export function useGalAgentTools(state: GalAgentState): void {
       },
       needsConfirm: ({ name }) => designWouldBeLost(getExampleByName(name)?.code),
     },
-    gal_get_output: ({ part, fuse, offset, limit }, ctx) => describeOutput(current(ctx), part, { fuse, offset, limit }),
+    gal_get_output: ({ part, fuse, offset, limit }, ctx) => describeOutput(current(ctx), part, { fuse, offset, limit, securityFuse: latest.current.securityFuse }),
     gal_export_source: ({ download, offset, limit }, ctx) => {
       // Named as Save .pld names it: after the device, where the source compiles to one.
       const result = current(ctx);
       return textOutput(latest.current.source, { name: pldFileName(result.success ? result.galType : undefined), type: "text/plain", download, offset, limit });
     },
-    gal_export_jedec: ({ download, offset, limit }, ctx) => {
+    gal_export_jedec: ({ securityFuse, download, offset, limit }, ctx) => {
       const result = compiled(ctx);
-      return textOutput(result.jedecText, { name: jedecFileName(result.galType), type: "text/plain", download, offset, limit });
+      // Left out, the file is the one the JEDEC tab shows and its Download gives.
+      const fused = securityFuse ?? latest.current.securityFuse;
+      const { text } = jedecOutput(result, fused);
+      return { securityFuse: fused, ...textOutput(text, { name: jedecFileName(result.galType), type: "text/plain", download, offset, limit }) };
     },
     gal_set_view: async ({ tab, zoom }, ctx) => {
       if (zoom && tab && tab !== "internals") {

@@ -17,7 +17,7 @@ import { CodeEditor } from '@/tools/gal/components/editor/CodeEditor';
 import { OutputPanel } from '@/tools/gal/components/output/OutputPanel';
 import { Examples } from '@/tools/gal/components/sidebar/Examples';
 import { useCompiler } from '@/tools/gal/hooks/useCompiler';
-import { GAL_STORAGE_KEY_SOURCE } from '@/tools/gal/lib/storage/keys';
+import { GAL_STORAGE_KEY_SECURITY_FUSE, GAL_STORAGE_KEY_SOURCE } from '@/tools/gal/lib/storage/keys';
 import { useToast } from '@/core/components/toast/useToast';
 import { SITE_CONFIG } from '@/core/lib/constants';
 import { createLocalStorageWrapper } from '@/core/lib/storage/interfaces';
@@ -57,6 +57,15 @@ function readStoredSource(): string {
   return saved !== null && saved !== '' ? saved : DEFAULT_CODE;
 }
 
+/**
+ * Whether the last visit left the security fuse set. Read as the source is:
+ * the JEDEC view is drawn only once a compile has run in the browser, so the
+ * server's HTML has nothing of it to disagree with.
+ */
+function readStoredSecurityFuse(): boolean {
+  return sourceStorage.getItem(GAL_STORAGE_KEY_SECURITY_FUSE) === 'true';
+}
+
 export function Page() {
   const [source, setSource] = useState(readStoredSource);
   const { result, isCompiling, compile } = useCompiler(source, { debounceMs: 300 });
@@ -64,7 +73,21 @@ export function Page() {
   const [outputTab, setOutputTab] = useState<GalOutputTab>('jedec');
   const internalsZoom = useRef<InternalsZoomHandle | null>(null);
 
-  useGalAgentTools({ source, setSource, result, isCompiling, compile, outputTab, setOutputTab, internalsZoom });
+  /**
+   * The security fuse is a choice about the part, so it is kept between
+   * visits. A browser that will not keep it still sets it for this one.
+   */
+  const [securityFuse, setSecurityFuseState] = useState(readStoredSecurityFuse);
+  const setSecurityFuse = useCallback((on: boolean) => {
+    setSecurityFuseState(on);
+    try {
+      sourceStorage.setItem(GAL_STORAGE_KEY_SECURITY_FUSE, String(on));
+    } catch (error) {
+      createLogger('gal').warn('the security fuse setting could not be saved', error);
+    }
+  }, []);
+
+  useGalAgentTools({ source, setSource, result, isCompiling, compile, outputTab, setOutputTab, internalsZoom, securityFuse });
 
   /**
    * Persist on every change.
@@ -285,6 +308,8 @@ export function Page() {
                 activeTab={outputTab}
                 onTabChange={setOutputTab}
                 internalsZoomRef={internalsZoom}
+                securityFuse={securityFuse}
+                onSecurityFuseChange={setSecurityFuse}
               />
             </div>
           </div>

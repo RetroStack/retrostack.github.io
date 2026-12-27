@@ -1,8 +1,12 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { OutputPanel } from "@/tools/gal/components/output/OutputPanel";
 import { compile } from "@/tools/gal/lib/compiler/compile";
 import { EXAMPLES } from "@/tools/gal/lib/examples";
 import type { CompileFailure, CompileResult } from "@/tools/gal/lib/compiler/types";
+import { jedecOutput } from "@/tools/gal/lib/jedecOutput";
+import { downloads } from "@/core/lib/__tests__/moduleMocks";
+
+jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 
 /**
  * The tabbed container every compile lands in. Two of its behaviours are there
@@ -247,5 +251,61 @@ describe("OutputPanel - the content area", () => {
     fireEvent.click(tab("Pin Table"));
     rerender(<OutputPanel result={FAILURE} isCompiling={false} />);
     expect(screen.getByText("Compilation Errors")).toBeInTheDocument();
+  });
+});
+
+/*
+ * The security fuse. The compile writes the file without it; with the switch
+ * on, the JEDEC tab shows, copies and downloads the file with it.
+ */
+describe("OutputPanel - the security fuse", () => {
+  const fuse = () => screen.getByRole("switch", { name: "Security fuse" });
+  const shown = () => document.querySelector("pre")!.textContent;
+  const LOCKED = jedecOutput(RESULT, true);
+
+  beforeEach(() => {
+    downloads.length = 0;
+  });
+
+  it("shows the compile's own file until the switch is turned on, and that file again when it is turned off", () => {
+    render(<OutputPanel result={RESULT} isCompiling={false} />);
+    expect(shown()).toBe(RESULT.jedecText);
+
+    fireEvent.click(fuse());
+    expect(shown()).toBe(LOCKED.text);
+    expect(shown()).toContain("*G1");
+    expect(screen.getByText(`File Checksum: ${LOCKED.fileChecksum.toString(16).toUpperCase().padStart(4, "0")}`)).toBeInTheDocument();
+
+    fireEvent.click(fuse());
+    expect(shown()).toBe(RESULT.jedecText);
+    expect(screen.getByText(`File Checksum: ${RESULT.fileChecksum.toString(16).toUpperCase().padStart(4, "0")}`)).toBeInTheDocument();
+  });
+
+  it("downloads and copies the file it shows", async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(<OutputPanel result={RESULT} isCompiling={false} />);
+    fireEvent.click(fuse());
+
+    fireEvent.click(screen.getByRole("button", { name: "Download .jed" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    });
+
+    expect(downloads.map(({ name }) => name)).toEqual(["gal16v8.jed"]);
+    expect(new TextDecoder().decode(await downloads[0]!.blob.arrayBuffer())).toBe(LOCKED.text);
+    expect(writeText).toHaveBeenCalledWith(LOCKED.text);
+  });
+
+  it("is the page's to hold where the page drives it", () => {
+    const onSecurityFuseChange = jest.fn();
+    const { rerender } = render(<OutputPanel result={RESULT} isCompiling={false} securityFuse={false} onSecurityFuseChange={onSecurityFuseChange} />);
+    fireEvent.click(fuse());
+
+    // Told, and unchanged until the page says so.
+    expect(onSecurityFuseChange).toHaveBeenCalledWith(true);
+    expect(shown()).toBe(RESULT.jedecText);
+    rerender(<OutputPanel result={RESULT} isCompiling={false} securityFuse onSecurityFuseChange={onSecurityFuseChange} />);
+    expect(shown()).toBe(LOCKED.text);
   });
 });

@@ -8,9 +8,11 @@
  * - Formatted display
  * - Download button
  * - Copy to clipboard
+ * - The security fuse's switch, and what it means while it is on
  */
 
 import { useCallback } from 'react';
+import { ToggleSwitch } from '@/core/components/ToggleSwitch';
 import { useCopyFeedback } from '@/core/hooks/useCopyFeedback';
 import { downloadText } from '@/core/lib/downloadFile';
 import { jedecFileName } from '@/tools/gal/lib/files';
@@ -20,6 +22,9 @@ interface JedecViewerProps {
   fuseChecksum: number;
   fileChecksum: number;
   galType: string;
+  /** Whether the text is the file with its security fuse set. */
+  securityFuse: boolean;
+  onSecurityFuseChange: (on: boolean) => void;
 }
 
 export function JedecViewer({
@@ -27,6 +32,8 @@ export function JedecViewer({
   fuseChecksum,
   fileChecksum,
   galType,
+  securityFuse,
+  onSecurityFuseChange,
 }: JedecViewerProps) {
   /** Download the JEDEC file, named after the device it targets. */
   const handleDownload = useCallback(() => {
@@ -48,13 +55,20 @@ export function JedecViewer({
   return (
     <div className="h-full flex flex-col">
       {/* Header with actions */}
-      <div className="flex items-center justify-between px-4 py-2 bg-retro-navy border-b border-retro-grid/50">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-retro-navy border-b border-retro-grid/50">
         <div className="text-sm text-text-muted">
           <span className="mr-4">Device: {galType}</span>
           <span className="mr-4">Fuse Checksum: {fuseChecksum.toString(16).toUpperCase().padStart(4, '0')}</span>
           <span>File Checksum: {fileChecksum.toString(16).toUpperCase().padStart(4, '0')}</span>
         </div>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+          <span
+            className="flex items-center gap-2 text-sm text-text-muted"
+            title="Write the file with the security fuse set (*G1): a part programmed from it cannot be read back"
+          >
+            Security fuse
+            <ToggleSwitch checked={securityFuse} onChange={onSecurityFuseChange} aria-label="Security fuse" />
+          </span>
           <button
             onClick={handleCopy}
             aria-live="polite"
@@ -76,6 +90,13 @@ export function JedecViewer({
           </button>
         </div>
       </div>
+
+      {/* Said for as long as it is on: the file locks the part it is programmed into. */}
+      {securityFuse && (
+        <p role="status" className="px-4 py-1.5 text-xs border-b border-retro-amber/40 bg-retro-amber/10 text-retro-amber-text">
+          The security fuse is set: a part programmed from this file cannot be read back.
+        </p>
+      )}
 
       {/* JEDEC content */}
       <div className="flex-1 overflow-auto p-4 bg-retro-navy/50">

@@ -5125,3 +5125,7 @@ Landed early, as the part needed before Phase 2:
 - The GAL Assembler's internals view rings the fuses on the
   design's active paths and says which pin an input's label is
   for when the pointer is on it. Both were built and never wired.
+- The GAL Assembler can write the JEDEC file with its security
+  fuse set: a switch on the JEDEC tab, off until it is turned on,
+  that warns the programmed part cannot be read back. The writer
+  could set the fuse and no control reached it.

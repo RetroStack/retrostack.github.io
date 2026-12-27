@@ -267,7 +267,7 @@ export interface CompilerIR {
  * programmable logic device configurations.
  */
 export interface JedecData {
-  /** Main fuse array - 1 = intact (connection exists), 0 = blown */
+  /** Main fuse array, as JEDEC writes it - 0 = intact (connection exists), 1 = blown */
   fuseMatrix: number[];
 
   /** XOR bits - control output polarity for each OLMC */

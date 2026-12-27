@@ -1,5 +1,5 @@
 import { fireEvent, screen } from "@testing-library/react";
-import { runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
+import { resultOf, runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { triggerDownload } from "@/core/lib/download";
 import { createMemoryFileSystem, setFileSystem } from "@/core/vfs/lib/instance";
 import { GAL_SPECS } from "@/tools/gal/lib/agent/specs";
@@ -44,6 +44,13 @@ const typed = () => {
   expect(editor()).toBe(MINE);
 };
 const titles = (ctx: AgentContractContext) => ctx.asked.map((request) => request.confirmation.title);
+/** The JEDEC tab's Security fuse switch, and the file the tab shows. */
+const fuseSwitch = () => screen.getByRole("switch", { name: "Security fuse" });
+const shownJedec = () => document.querySelector("pre")!.textContent;
+/** Turned on as a person turns it on, once the first compile has put the JEDEC tab on screen. */
+const turnFuseOn = async () => {
+  fireEvent.click(await screen.findByRole("switch", { name: "Security fuse" }));
+};
 
 /** What every tool that needs a compiled design says when there is none. */
 const DOES_NOT_COMPILE = /^The source does not compile \(\d+ errors?\); read them with gal_get_output, part "summary", and fix the source first\.$/;
@@ -270,6 +277,16 @@ runAgentContracts({
         },
       },
       {
+        name: "reads the JEDEC text the tab shows: with the security fuse where its switch is on, and says so",
+        input: { part: "jedec" },
+        arrange: turnFuseOn,
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: true, result: { galType: "GAL16V8", securityFuse: true } });
+          expect(resultOf<{ text: string }>(result).text).toBe(shownJedec());
+          expect(shownJedec()).toContain("*G1");
+        },
+      },
+      {
         name: "refuses all but the summary while the source does not compile",
         input: { part: "pins" },
         arrange: async ({ call }) => {
@@ -326,6 +343,41 @@ runAgentContracts({
           const [blob, name] = jest.mocked(triggerDownload).mock.calls[0];
           expect(name).toBe("gal16v8.jed");
           expect(await blob.text()).toContain("*C2152");
+        },
+      },
+      {
+        // The fuse locks the programmed part: it is asked for, and the result says it is there.
+        name: "sets the security fuse in the file when asked, and leaves the page's switch as it was",
+        input: { securityFuse: true },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: true, result: { name: "gal16v8.jed", securityFuse: true, downloaded: false } });
+          const { text } = resultOf<{ text: string }>(result);
+          expect(text).toContain("*G1");
+          expect(text).not.toContain("*G0");
+          expect(fuseSwitch()).toHaveAttribute("aria-checked", "false");
+          expect(shownJedec()).toContain("*G0");
+        },
+      },
+      {
+        name: "gives the file as the JEDEC tab's switch is set where the call does not say, as Download does",
+        input: { download: true },
+        arrange: turnFuseOn,
+        assert: async (result) => {
+          expect(result).toMatchObject({ ok: true, result: { securityFuse: true, downloaded: true } });
+          const [blob] = jest.mocked(triggerDownload).mock.calls[0];
+          expect(await blob.text()).toBe(shownJedec());
+          expect(shownJedec()).toContain("*G1");
+        },
+      },
+      {
+        name: "leaves the fuse out when told to, whatever the switch says: the compile's own file",
+        input: { securityFuse: false },
+        arrange: turnFuseOn,
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: true, result: { securityFuse: false } });
+          expect(resultOf<{ text: string }>(result).text).toContain("*C2152");
+          expect(resultOf<{ text: string }>(result).text).toContain("*G0");
+          expect(fuseSwitch()).toHaveAttribute("aria-checked", "true");
         },
       },
       {

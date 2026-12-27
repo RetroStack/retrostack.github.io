@@ -14,6 +14,7 @@
 import { useState, type RefObject } from 'react';
 import { useTabList } from '@/core/hooks/useTabList';
 import type { CompileResult, CompileFailure } from '@/tools/gal/lib/compiler/types';
+import { jedecOutput } from '@/tools/gal/lib/jedecOutput';
 import { GAL_OUTPUT_TAB_IDS, GAL_OUTPUT_TAB_LABELS, type GalOutputTab } from '@/tools/gal/lib/outputTabs';
 import { JedecViewer } from './JedecViewer';
 import { FuseMatrixViewer } from './FuseMatrixViewer';
@@ -29,11 +30,28 @@ interface OutputPanelProps {
   onTabChange?: (tab: GalOutputTab) => void;
   /** Receives the internals view's zoom controls while that view is shown. */
   internalsZoomRef?: RefObject<InternalsZoomHandle | null>;
+  /** Whether the JEDEC file carries its security fuse, for a page that holds it; otherwise the panel keeps its own, off. */
+  securityFuse?: boolean;
+  onSecurityFuseChange?: (on: boolean) => void;
 }
 
 const TABS = GAL_OUTPUT_TAB_IDS.map((id) => ({ id, label: GAL_OUTPUT_TAB_LABELS[id] }));
 
-export function OutputPanel({ result, isCompiling, activeTab: controlledTab, onTabChange, internalsZoomRef }: OutputPanelProps) {
+export function OutputPanel({
+  result,
+  isCompiling,
+  activeTab: controlledTab,
+  onTabChange,
+  internalsZoomRef,
+  securityFuse: controlledFuse,
+  onSecurityFuseChange,
+}: OutputPanelProps) {
+  const [ownFuse, setOwnFuse] = useState(false);
+  const securityFuse = controlledFuse ?? ownFuse;
+  const setSecurityFuse = (on: boolean) => {
+    setOwnFuse(on);
+    onSecurityFuseChange?.(on);
+  };
   const [ownTab, setOwnTab] = useState<GalOutputTab>('jedec');
   const activeTab = controlledTab ?? ownTab;
   const setActiveTab = (tab: GalOutputTab) => {
@@ -118,15 +136,20 @@ export function OutputPanel({ result, isCompiling, activeTab: controlledTab, onT
     }
 
     switch (activeTab) {
-      case 'jedec':
+      case 'jedec': {
+        // The file as it would leave the page: the compile's own, or that with its security fuse set.
+        const file = jedecOutput(result, securityFuse);
         return (
           <JedecViewer
-            jedecText={result.jedecText}
-            fuseChecksum={result.fuseChecksum}
-            fileChecksum={result.fileChecksum}
+            jedecText={file.text}
+            fuseChecksum={file.fuseChecksum}
+            fileChecksum={file.fileChecksum}
             galType={result.galType}
+            securityFuse={securityFuse}
+            onSecurityFuseChange={setSecurityFuse}
           />
         );
+      }
 
       case 'fuse':
         return (

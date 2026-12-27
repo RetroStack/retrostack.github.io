@@ -42,7 +42,7 @@ import { ToastProvider } from "@/core/components/toast/ToastProvider";
 import { downloads } from "@/core/lib/__tests__/moduleMocks";
 import { Page } from "@/tools/gal/views/Page";
 import { EXAMPLES } from "@/tools/gal/lib/examples";
-import { GAL_STORAGE_KEY_SOURCE } from "@/tools/gal/lib/storage/keys";
+import { GAL_STORAGE_KEY_SECURITY_FUSE, GAL_STORAGE_KEY_SOURCE } from "@/tools/gal/lib/storage/keys";
 
 const DEFAULT_CODE = EXAMPLES[0].code;
 
@@ -436,3 +436,55 @@ describe("Page - saving a .pld file", () => {
   });
 });
 
+/*
+ * The security fuse is a choice about the part, not about one visit: it is
+ * kept, and a page that opens with it on says so at once.
+ */
+describe("Page - the security fuse", () => {
+  const fuse = () => screen.getByRole("switch", { name: "Security fuse" });
+  const settle = async () => {
+    await act(async () => {
+      jest.advanceTimersByTime(400);
+    });
+  };
+
+  it("is off on a first visit, and the file is the compile's own", async () => {
+    renderPage();
+    await settle();
+
+    expect(fuse()).toHaveAttribute("aria-checked", "false");
+    expect(document.querySelector("pre")!.textContent).toContain("*G0");
+    expect(window.localStorage.getItem(GAL_STORAGE_KEY_SECURITY_FUSE)).toBeNull();
+  });
+
+  it("is remembered once it is turned on, and off again once it is turned off", async () => {
+    renderPage();
+    await settle();
+    fireEvent.click(fuse());
+
+    expect(window.localStorage.getItem(GAL_STORAGE_KEY_SECURITY_FUSE)).toBe("true");
+    expect(document.querySelector("pre")!.textContent).toContain("*G1");
+
+    fireEvent.click(fuse());
+    expect(window.localStorage.getItem(GAL_STORAGE_KEY_SECURITY_FUSE)).toBe("false");
+    expect(document.querySelector("pre")!.textContent).toContain("*G0");
+  });
+
+  it("opens with the fuse set where the last visit left it set, and says what that means", async () => {
+    window.localStorage.setItem(GAL_STORAGE_KEY_SECURITY_FUSE, "true");
+    renderPage();
+    await settle();
+
+    expect(fuse()).toHaveAttribute("aria-checked", "true");
+    expect(document.querySelector("pre")!.textContent).toContain("*G1");
+    expect(screen.getByText(/a part programmed from this file cannot be read back/)).toBeInTheDocument();
+  });
+
+  it("reads anything else that is stored as off", async () => {
+    window.localStorage.setItem(GAL_STORAGE_KEY_SECURITY_FUSE, "yes please");
+    renderPage();
+    await settle();
+
+    expect(fuse()).toHaveAttribute("aria-checked", "false");
+  });
+});

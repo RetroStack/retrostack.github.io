@@ -8,6 +8,7 @@
  * @module tools/gal/lib/agent/output
  */
 
+import { jedecOutput } from "@/tools/gal/lib/jedecOutput";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { formatCount } from "@/core/lib/utils/formatting";
 import { pageText, type TextPage } from "@/core/agent/lib/files";
@@ -68,6 +69,8 @@ function traced(result: CompileResult) {
 export interface DescribeOptions {
   /** The fuse to describe, for part "fuse". */
   fuse?: number;
+  /** Whether the JEDEC tab shows the file with its security fuse set, for part "jedec". */
+  securityFuse?: boolean;
   offset?: number;
   limit?: number;
 }
@@ -78,7 +81,11 @@ export function describeOutput(result: CompilationResult, part: GalOutputPart, o
   const ok = compiled(result);
   switch (part) {
     case "jedec":
-      return { galType: ok.galType, ...pageText(ok.jedecText, options) } satisfies TextPage & { galType: string };
+      // What the JEDEC tab shows: the compile's own file, or that with its security fuse set.
+      return { galType: ok.galType, securityFuse: options.securityFuse ?? false, ...pageText(jedecOutput(ok, options.securityFuse ?? false).text, options) } satisfies TextPage & {
+        galType: string;
+        securityFuse: boolean;
+      };
     case "pins": {
       // Where a pin enters the AND array, as its label says in the internals view.
       const inputs = new Map(getInputColumns(ok.galType, ok.mode, ok.pinInfo).map((input) => [input.pinNumber, input]));

@@ -15,22 +15,22 @@
  *
  * 2. PRODUCT TERMS (rows) compute AND of selected inputs
  *    - Each row has one fuse per input column
- *    - Intact fuse (1) = input is included in the AND
- *    - Blown fuse (0) = input is excluded (doesn't affect output)
- *    - A row with all fuses blown outputs 0
- *    - A row with all fuses intact outputs 1 (always true)
+ *    - Intact fuse (0) = input is included in the AND
+ *    - Blown fuse (1) = input is excluded (doesn't affect output)
+ *    - A row with all fuses intact outputs 0: it ANDs every signal with its complement
+ *    - A row with all fuses blown outputs 1 (always true)
  *
  * 3. OUTPUT is OR of all product terms for that OLMC
  *
  * Example: To implement Y = A * /B + C
- *   Row 1: A=1, /A=0, B=0, /B=1, C=0, /C=0 -> A AND /B
- *   Row 2: A=0, /A=0, B=0, /B=0, C=1, /C=0 -> C
+ *   Row 1: A=0, /A=1, B=1, /B=0, C=1, /C=1 -> A AND /B
+ *   Row 2: A=1, /A=1, B=1, /B=1, C=0, /C=1 -> C
  *   Y = (Row 1) OR (Row 2)
  *
  * FUSE PROGRAMMING CONVENTION
  * ---------------------------
- * - Fuse = 1 (intact): Connection exists
- * - Fuse = 0 (blown): Connection removed
+ * - Fuse = 0 (intact): Connection exists
+ * - Fuse = 1 (blown): Connection removed
  *
  * To exclude a signal from a product term, blow BOTH its fuses (true and complement).
  * This is because: A AND /A = 0, which would always make the term 0.
@@ -361,7 +361,7 @@ class Generator {
    * Generate a single product term (one row in the fuse matrix).
    */
   private generateProductTerm(term: ProductTerm, row: number, eq: Equation): void {
-    // Handle special case: GND alone means row is 0 (all fuses blown)
+    // Handle special case: GND alone means row is 0 (all fuses intact)
     if (term.factors.length === 1 && term.factors[0].name === 'GND') {
       this.clearRow(row);
       return;
@@ -493,7 +493,7 @@ class Generator {
   }
 
   /**
-   * Clear a single row (set all fuses to 0).
+   * Clear a single row (set all fuses to 0, intact: the row is never true).
    */
   private clearRow(row: number): void {
     const start = row * this.config.numColumns;

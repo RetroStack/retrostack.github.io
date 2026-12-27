@@ -86,7 +86,7 @@ export const galGetOutput = defineAgentTool({
   name: "gal_get_output",
   title: "Read the compiler output",
   description:
-    "Read the compiler output: a summary or errors, JEDEC text, pins, OLMC equations, terms or a fuse. Parts: summary (device and checksums, or each error with its line), jedec (paged), pins (each with its columns in the AND array, where it feeds it), olmcs (with traced equations), terms (active product terms, each with its role: output, or E, CLK, ARST or APRST for a control row), fuse (one fuse by index). Every part but the summary needs a source that compiles.",
+    "Read the compiler output: a summary or errors, JEDEC text, pins, OLMC equations, terms or a fuse. Parts: summary (device and checksums, or each error with its line), jedec (paged; as the JEDEC tab shows it, with the security fuse where its switch is on), pins (each with its columns in the AND array, where it feeds it), olmcs (with traced equations), terms (active product terms, each with its role: output, or E, CLK, ARST or APRST for a control row), fuse (one fuse by index). Every part but the summary needs a source that compiles.",
   inputSchema: s.object(
     {
       part: s.enumOf(GAL_OUTPUT_PARTS),
@@ -111,8 +111,14 @@ export const galExportSource = defineAgentTool({
 export const galExportJedec = defineAgentTool({
   name: "gal_export_jedec",
   title: "Export the JEDEC file",
-  description: "Get the compiled JEDEC fuse map as text, named after its device. Pass download: true to also save it as a .jed file.",
-  inputSchema: s.object({ download: downloadArgument, ...pageArguments }),
+  description:
+    "Get the compiled JEDEC fuse map as text, named after its device. Pass download: true to also save it as a .jed file. " +
+    "securityFuse: true writes it with the security fuse set, which locks the programmed part; left out, the file is as the JEDEC tab's Security fuse switch is set. The result says which.",
+  inputSchema: s.object({
+    securityFuse: s.boolean({ description: "Set the security fuse (*G1) in this file: a part programmed from it cannot be read back. Default: as the JEDEC tab's switch is set" }),
+    download: downloadArgument,
+    ...pageArguments,
+  }),
   effect: "export",
   untrustedOutput: true,
 });

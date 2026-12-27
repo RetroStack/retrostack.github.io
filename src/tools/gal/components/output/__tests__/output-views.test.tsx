@@ -26,7 +26,7 @@ describe("JedecViewer - the header", () => {
 
   it("shows both checksums as four upper-case hex digits", () => {
     render(
-      <JedecViewer jedecText="" fuseChecksum={0x1a} fileChecksum={0xbeef} galType="GAL16V8" />
+      <JedecViewer jedecText="" fuseChecksum={0x1a} fileChecksum={0xbeef} galType="GAL16V8" securityFuse={false} onSecurityFuseChange={() => {}} />
     );
     expect(screen.getByText(/Fuse Checksum: 001A/)).toBeInTheDocument();
     expect(screen.getByText(/File Checksum: BEEF/)).toBeInTheDocument();
@@ -35,6 +35,33 @@ describe("JedecViewer - the header", () => {
   it("renders the JEDEC text itself", () => {
     render(<JedecViewer {...jedecProps()} />);
     expect(screen.getByText(/\*QF2194/)).toBeInTheDocument();
+  });
+});
+
+/*
+ * The JEDEC writer could set the security fuse and no control reached it. A
+ * part programmed with the fuse cannot be read back, so the switch is off
+ * until it is turned on, and says what it does while it is on.
+ */
+describe("JedecViewer - the security fuse", () => {
+  it("offers a switch that is off, and asks to turn it on when it is used", () => {
+    const onSecurityFuseChange = jest.fn();
+    render(<JedecViewer {...jedecProps()} onSecurityFuseChange={onSecurityFuseChange} />);
+    const fuse = screen.getByRole("switch", { name: "Security fuse" });
+
+    expect(fuse).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(fuse);
+    expect(onSecurityFuseChange).toHaveBeenCalledWith(true);
+  });
+
+  it("warns that the part cannot be read back while it is on, and says nothing of it while it is off", () => {
+    const warning = "The security fuse is set: a part programmed from this file cannot be read back.";
+    const { rerender } = render(<JedecViewer {...jedecProps()} />);
+    expect(screen.queryByText(warning)).toBeNull();
+
+    rerender(<JedecViewer {...jedecProps()} securityFuse />);
+    expect(screen.getByRole("switch", { name: "Security fuse" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("status")).toHaveTextContent(warning);
   });
 });
 
@@ -407,5 +434,7 @@ function jedecProps() {
     fuseChecksum: RESULT.fuseChecksum,
     fileChecksum: RESULT.fileChecksum,
     galType: RESULT.galType,
+    securityFuse: false,
+    onSecurityFuseChange: () => {},
   };
 }
