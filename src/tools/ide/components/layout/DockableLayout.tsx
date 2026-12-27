@@ -62,6 +62,10 @@ function EmulatorPanelFromContext() {
   );
 }
 
+function KeyboardMapPanelFromContext() {
+  return <KeyboardMapPanel machineConfig={useMachineContext().machineConfig} />;
+}
+
 function ConfigPanelFromContext() {
   const {
     machineConfig, onConfigRomChange, lowercaseMod, onLowercaseModChange,
@@ -233,7 +237,7 @@ function DockableLayoutInner(props: DockableLayoutProps) {
           panel = <InstructionExplorer />;
           break;
         case PANEL_IDS.KEYBOARD_MAP:
-          panel = <KeyboardMapPanel />;
+          panel = <KeyboardMapPanelFromContext />;
           break;
         case PANEL_IDS.TUTORIALS:
           panel = <TutorialPanel />;

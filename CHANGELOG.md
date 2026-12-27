@@ -5326,3 +5326,12 @@ Landed early, as the part needed before Phase 2:
   Delete D, and Control, held for a shortcut, typed a C on the
   KIM-1, the MPF-1, the SDK-85 and the ET-3400. A line end in text
   an agent types there is passed over, where it typed an E.
+- The IDE's Keyboard Map shows the loaded machine's keys. It said
+  it showed which keys are mapped to the machine and drew the same
+  forty for every one. It draws your keyboard with the keys the
+  machine takes bright and the rest dimmed, asked of the handler
+  the keys go through; a trainer gets its own keypad, and a front
+  panel a line saying it takes no typing. A key lights by where it
+  is, so Shift and 1 light the 1 and it goes out when let go; keys
+  typed in the editor no longer light it, and none stays lit after
+  the window loses the keyboard.

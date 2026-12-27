@@ -449,8 +449,11 @@ describe("TutorialPanel", () => {
 });
 
 describe("KeyboardMapPanel", () => {
+  // What it shows of each machine is in components/emulator/__tests__/keyboard-map.test.tsx.
+  const trs80 = { id: "trs80-model1", name: "TRS-80 Model 1", keyboard: { type: "keyboard-matrix", componentId: "keyboard" } } as unknown as Parameters<typeof KeyboardMapPanel>[0]["machineConfig"];
+
   it("draws a key per position in the layout", () => {
-    const { container } = render(<KeyboardMapPanel />);
+    const { container } = render(<KeyboardMapPanel machineConfig={trs80} />);
 
     expect(container.textContent).toContain("Q");
     expect(container.textContent).toContain("Enter");
@@ -458,31 +461,31 @@ describe("KeyboardMapPanel", () => {
   });
 
   it("highlights a key while it is held", () => {
-    const { container } = render(<KeyboardMapPanel />);
+    const { container } = render(<KeyboardMapPanel machineConfig={trs80} />);
     const before = container.innerHTML;
 
-    fireEvent.keyDown(window, { key: "q" });
+    fireEvent.keyDown(window, { key: "q", code: "KeyQ" });
 
     expect(container.innerHTML).not.toBe(before);
   });
 
   it("un-highlights it on release", () => {
-    const { container } = render(<KeyboardMapPanel />);
+    const { container } = render(<KeyboardMapPanel machineConfig={trs80} />);
     const idle = container.innerHTML;
 
-    fireEvent.keyDown(window, { key: "q" });
-    fireEvent.keyUp(window, { key: "q" });
+    fireEvent.keyDown(window, { key: "q", code: "KeyQ" });
+    fireEvent.keyUp(window, { key: "q", code: "KeyQ" });
 
     expect(container.innerHTML).toBe(idle);
   });
 
   it("stops listening once unmounted", () => {
-    const { unmount } = render(<KeyboardMapPanel />);
+    const { unmount } = render(<KeyboardMapPanel machineConfig={trs80} />);
     unmount();
 
     // A stray listener writing to an unmounted component's state is the leak
     // this guards against.
-    expect(() => fireEvent.keyDown(window, { key: "q" })).not.toThrow();
+    expect(() => fireEvent.keyDown(window, { key: "q", code: "KeyQ" })).not.toThrow();
   });
 });
 

@@ -455,7 +455,7 @@ A phone or a tablet has no keys for the page to hear. Where the screen is touche
 
 ### Keyboard Map Panel
 
-A visual overlay showing the keyboard layout with active key highlights. Shows which host keys map to which machine keys, making it easy to find special characters and control keys on unfamiliar keyboard layouts.
+Your keyboard, drawn with the keys of it the loaded machine takes: a key the machine has none for is dimmed, and so is one of a key's two characters where the machine takes only the other (a TRS-80 types `6` and `&` and has no `^`). It is asked of the handler the keys go through, so it cannot say other than what a press does. A key lights while it is held, by where it is on the keyboard, so Shift and 1 light the 1; a key typed into the editor is not the machine's and lights nothing, and every key is let go when the window loses the keyboard. A trainer is shown its own keypad, of which the sixteen digits are typed from your keyboard and the rest pressed on the keypad beside the display. A machine worked from a front panel takes no typing, and the panel says so. A US layout is drawn.
 
 ---
 

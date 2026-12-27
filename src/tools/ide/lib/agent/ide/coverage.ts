@@ -142,7 +142,7 @@ const PANEL_CONTENT: AgentCoverageMap<PanelId, ToolName> = {
   "project-tree": { tool: "ide_manage_project" },
   "call-stack": { tool: "ide_get_debugger" },
   "instruction-explorer": { tool: "ide_get_reference", op: "instructions" },
-  "keyboard-map": { excluded: "lights up the host keys the user is pressing; an agent types through ide_type_keys" },
+  "keyboard-map": { excluded: "draws the user's own keyboard, the keys of it the machine takes and the ones held now; an agent types through ide_type_keys, which says what was typed and what the machine has no key for" },
   tutorials: { tool: "ide_get_reference", op: "tutorials" },
   "bus-tracer": { tool: "ide_get_trace", op: "bus" },
   "interrupt-timeline": { tool: "ide_get_trace", op: "interrupts" },

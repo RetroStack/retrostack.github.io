@@ -41,6 +41,27 @@ export function createKeyboardHandler(config: KeyboardConfig): KeyboardHandler {
   }
 }
 
+/** What a machine's keyboard takes of the host's keys: for the Keyboard Map panel to draw. */
+export interface KeyboardDescription {
+  type: KeyboardConfig["type"];
+  /** Whether a press the browser reports as this `KeyboardEvent.key` is one the machine's keyboard has a key for. */
+  takes(key: string): boolean;
+}
+
+/**
+ * Describe a machine's keyboard by asking the handler its keys go through:
+ * one made for the asking, with nobody to send to, so nothing is pressed on
+ * any machine. The map then cannot say other than the handler does.
+ */
+export function describeKeyboard(config: KeyboardConfig): KeyboardDescription {
+  const nobody: WorkerSender = { send() {} };
+  return {
+    type: config.type,
+    // A handler for each question: a matrix handler would otherwise be asked with Shift still down from the last one.
+    takes: (key) => createKeyboardHandler(config).handleKeyDown({ key, preventDefault() {} } as KeyboardEvent, nobody),
+  };
+}
+
 // --- Matrix keyboard handler (TRS-80, C64) ---
 
 function createMatrixHandler(config: KeyboardConfig): KeyboardHandler {
