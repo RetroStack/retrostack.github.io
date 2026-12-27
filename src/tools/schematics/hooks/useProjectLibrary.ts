@@ -6,7 +6,7 @@ import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import type { ProjectIndexFile } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
 import { projectItems, type ProjectListItem } from "@/tools/schematics/lib/library/projectItems";
 import { loadHostedIndex, type LoadHostedIndex } from "@/tools/schematics/lib/storage/hostedIndex";
-import { PROJECT_EXTENSION, PROJECT_TYPE_ID, seedHostedProjects } from "@/tools/schematics/lib/storage/projectFiles";
+import { PROJECT_EXTENSION, PROJECT_TYPE_ID, projectFileText, seedHostedProjects, type ProjectFileText } from "@/tools/schematics/lib/storage/projectFiles";
 import { errorMessage } from "@/core/lib/errors";
 
 export interface UseProjectLibraryOptions {
@@ -28,6 +28,8 @@ export interface UseProjectLibraryResult {
   /** Renames a project's file; `name` is without the extension. */
   rename: (id: string, name: string) => Promise<void>;
   remove: (id: string) => Promise<void>;
+  /** Reads a project's file as its download holds it. */
+  projectFile: (id: string) => Promise<ProjectFileText>;
 }
 
 const PROJECT_FILES = { typeIds: [PROJECT_TYPE_ID] };
@@ -83,5 +85,10 @@ export function useProjectLibrary({ fs: provided, loadIndex = loadHostedIndex }:
     await files.remove(item.path);
   }, [find]);
 
-  return { items, loading: !error && (!fs || !seeded), error: error?.message ?? null, hostedProblem, togglePinned, rename, remove };
+  const projectFile = useCallback(async (id: string) => {
+    const { fs: files, item } = find(id);
+    return projectFileText(files, item.id);
+  }, [find]);
+
+  return { items, loading: !error && (!fs || !seeded), error: error?.message ?? null, hostedProblem, togglePinned, rename, remove, projectFile };
 }

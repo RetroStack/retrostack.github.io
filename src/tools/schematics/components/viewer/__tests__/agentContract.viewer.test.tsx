@@ -21,9 +21,12 @@ import { Page as HostedPage } from "@/tools/schematics/views/project/Page";
 import { Page as FilePage } from "@/tools/schematics/views/view/Page";
 import { miniSheetWithFlags, readMini } from "@/tools/schematics/testing/miniProject";
 import { SPLIT_BOARD } from "@/tools/schematics/lib/viewer/__tests__/splitBoard";
+import { readProjectFiles } from "@/tools/schematics/lib/import/readProjectFiles";
+import { downloads } from "@/core/lib/__tests__/moduleMocks";
 
 jest.setTimeout(30_000);
 
+jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 const push = jest.fn();
 let mockSearch = new URLSearchParams();
@@ -94,6 +97,7 @@ beforeAll(async () => {
 beforeEach(() => {
   push.mockReset();
   mockViews.clear();
+  downloads.length = 0;
 });
 
 afterEach(() => setFileSystem(null));
@@ -101,6 +105,7 @@ afterEach(() => setFileSystem(null));
 const inspector = () => screen.queryByRole("region", { name: "Net inspector" });
 type Cases = Parameters<typeof runAgentContracts<typeof VIEWER_SPECS>>[0]["cases"];
 type NoteCases = Cases["kicad_get_notes"];
+type DownloadCases = Cases["kicad_download_project"];
 
 /** Selects for a case's arrangement, as an agent would first. */
 const selecting =
@@ -110,7 +115,7 @@ const selecting =
   };
 
 /** The cases every viewer route shares; `linkPattern` is what each route's links look like. */
-function sharedCases(linkPattern: RegExp): Omit<Cases, "kicad_get_notes"> {
+function sharedCases(linkPattern: RegExp): Omit<Cases, "kicad_get_notes" | "kicad_download_project"> {
   return {
     kicad_get_project: [
       {
@@ -440,6 +445,51 @@ const FILE_NOTES: NoteCases = [
   },
 ];
 
+/* A board the site hosts has no file of its own to give out: its header has no Download, and the tool says why. */
+const HOSTED_DOWNLOAD: DownloadCases = [
+  {
+    name: "refuses on a board the site hosts, which has no project file",
+    input: {},
+    assert: (outcome) => {
+      expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("no project file") } });
+      expect(screen.queryByRole("button", { name: "Download Project File" })).toBeNull();
+      expect(downloads).toEqual([]);
+    },
+  },
+];
+
+const FILE_DOWNLOAD: DownloadCases = [
+  {
+    name: "gives the open project's file a page at a time, as the header's Download writes it",
+    input: { limit: 1500 },
+    assert: (outcome) => {
+      const { name, text, total, downloaded } = resultOf<{ name: string; text: string; total: number; downloaded: boolean }>(outcome);
+      expect(name).toBe("Mini fixture.kicad.json");
+      expect(text).toHaveLength(1500);
+      expect(total).toBeGreaterThan(1500);
+      // Readable, as Files writes a file out: one member to a line.
+      expect(text.startsWith("{\n")).toBe(true);
+      expect(downloaded).toBe(false);
+      expect(screen.getByRole("button", { name: "Download Project File" })).toBeInTheDocument();
+    },
+  },
+  {
+    name: "saves it through the browser when asked, and what is saved imports again",
+    input: { download: true },
+    assert: async (outcome) => {
+      expect(outcome).toMatchObject({ ok: true, result: { name: "Mini fixture.kicad.json", downloaded: true } });
+      expect(downloads).toHaveLength(1);
+      const text = new TextDecoder().decode(await downloads[0]!.blob.arrayBuffer());
+      expect(await readProjectFiles([new File([text], downloads[0]!.name)])).toMatchObject({ kind: "document", document: { bundle: { location: "embedded" } } });
+    },
+  },
+  {
+    name: "takes no id here: the open project is the one",
+    input: { id: "Mini fixture" },
+    assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
+  },
+];
+
 describe("a hosted project", () => {
   beforeEach(() => {
     window.history.replaceState(null, "", "/tools/schematics/mini/");
@@ -451,7 +501,7 @@ describe("a hosted project", () => {
     render: () => <HostedPage projectId="mini" title="Mini fixture" />,
     snapshot: () => window.location.search,
     callTimeoutMs: 20_000,
-    cases: { ...sharedCases(/^http:\/\/localhost\/tools\/schematics\/mini\/$/), kicad_get_notes: HOSTED_NOTES },
+    cases: { ...sharedCases(/^http:\/\/localhost\/tools\/schematics\/mini\/$/), kicad_get_notes: HOSTED_NOTES, kicad_download_project: HOSTED_DOWNLOAD },
   });
 });
 
@@ -470,7 +520,7 @@ describe("an imported project opened by its file", () => {
     render: () => <FilePage />,
     snapshot: () => window.location.search,
     callTimeoutMs: 20_000,
-    cases: { ...sharedCases(/^http:\/\/localhost\/tools\/schematics\/view\/\?file=[^&]+$/), kicad_get_notes: FILE_NOTES },
+    cases: { ...sharedCases(/^http:\/\/localhost\/tools\/schematics\/view\/\?file=[^&]+$/), kicad_get_notes: FILE_NOTES, kicad_download_project: FILE_DOWNLOAD },
   });
 });
 

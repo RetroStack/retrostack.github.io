@@ -1,3 +1,4 @@
+import { payloadToBytes } from "@/core/vfs/lib/blob";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { isVfsError } from "@/core/vfs/lib/errors";
 import { defaultFolderFor } from "@/core/vfs/lib/fileTypes";
@@ -109,4 +110,23 @@ export async function readProjectFile(fs: FileSystem, fileId: string): Promise<{
   const file = await fs.readFileById(fileId);
   if (file.payload.encoding !== "json") throw new Error(`"${file.node.name}" is not a KiCad project file.`);
   return { node: file.node, document: checkProjectDocument(file.payload.data) };
+}
+
+/** What a project's file is saved as. */
+export const PROJECT_FILE_MEDIA_TYPE = "application/json";
+
+/** A project's file as a download holds it. */
+export interface ProjectFileText {
+  /** The file's name, with its extension. */
+  name: string;
+  text: string;
+}
+
+/**
+ * A project's file by its node id, as Files' own download writes it out: the
+ * import page takes it back, in this browser or another.
+ */
+export async function projectFileText(fs: FileSystem, fileId: string): Promise<ProjectFileText> {
+  const file = await fs.readFileById(fileId);
+  return { name: file.node.name, text: new TextDecoder().decode(payloadToBytes(file.payload)) };
 }

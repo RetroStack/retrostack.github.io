@@ -16,6 +16,7 @@ export interface ProjectGridProps {
   onRename?: (id: string) => void;
   onDelete?: (id: string) => void;
   onTogglePinned?: (id: string) => void;
+  onDownload?: (id: string) => void;
   onImport?: () => void;
   className?: string;
 }
@@ -32,6 +33,7 @@ export function ProjectGrid({
   onRename,
   onDelete,
   onTogglePinned,
+  onDownload,
   onImport,
   className = "",
 }: ProjectGridProps) {
@@ -57,6 +59,7 @@ export function ProjectGrid({
           onRename={onRename ? () => onRename(project.id) : undefined}
           onDelete={onDelete ? () => onDelete(project.id) : undefined}
           onTogglePinned={onTogglePinned ? () => onTogglePinned(project.id) : undefined}
+          onDownload={onDownload ? () => onDownload(project.id) : undefined}
         />
       )}
       renderCompactCard={(project) => (

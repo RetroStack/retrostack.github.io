@@ -1,5 +1,7 @@
 "use client";
 
+import { couldNotItem } from "@/core/library/lib/messages";
+import { downloadProjectFile } from "@/tools/schematics/lib/library/downloadProjectFile";
 import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/core/components/toast/useToast";
@@ -29,7 +31,7 @@ const SORT_FIELDS = PROJECT_SORT_OPTIONS.map((option) => option.value);
 export function Page() {
   const router = useRouter();
   const toast = useToast();
-  const { items, loading, error, hostedProblem, togglePinned, rename, remove } = useProjectLibrary();
+  const { items, loading, error, hostedProblem, togglePinned, rename, remove, projectFile } = useProjectLibrary();
   const pageState = useLibraryPageState({ initialViewMode: "grid" });
   const [filters, setFilters] = useState<ProjectFilterState>(createEmptyProjectFilters);
   const sortPagination = useLibrarySortPagination<ProjectSortField>({
@@ -69,6 +71,14 @@ export function Page() {
     },
     [items, router],
   );
+  // The browser announces a download; only a file that could not be read is said here.
+  const download = useCallback(
+    (id: string) => {
+      const name = items.find((candidate) => candidate.id === id)?.name ?? "the project";
+      projectFile(id).then(downloadProjectFile, (caught: unknown) => toast.error(couldNotItem(`download "${name}"`, caught)));
+    },
+    [items, projectFile, toast],
+  );
   // Only imports can be deleted, so only they are selected by Select all.
   const selectAll = useCallback(() => itemActions.handleSelectAll(page.items.filter((item) => !item.isBuiltIn).map((item) => item.id)), [page.items, itemActions]);
   // And only they by a tap: a built-in's id never reaches a selection, and so never a bulk delete.
@@ -87,7 +97,7 @@ export function Page() {
     loading,
     error,
     hostedProblem,
-    library: { togglePinned, rename, remove },
+    library: { togglePinned, rename, remove, projectFile },
     filters,
     setFilters,
     sortField: sortPagination.sortField,
@@ -156,6 +166,7 @@ export function Page() {
               onRename={itemActions.handleRename}
               onDelete={itemActions.handleDelete}
               onTogglePinned={itemActions.handleTogglePinned}
+              onDownload={download}
               onImport={() => router.push(SCHEMATICS_IMPORT_PATH)}
             />
           )}

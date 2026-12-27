@@ -12,6 +12,7 @@ import { chromiumOnly } from "./support/projects";
 
 const LIBRARY_TOOLS = [
   "kicad_delete_projects",
+  "kicad_download_project",
   "kicad_go_to",
   "kicad_list_projects",
   "kicad_open_project",
@@ -22,6 +23,7 @@ const LIBRARY_TOOLS = [
 
 const IMPORT_TOOLS = ["kicad_go_to", "kicad_import_project"];
 const VIEWER_TOOLS = [
+  "kicad_download_project",
   "kicad_find_items",
   "kicad_get_notes",
   "kicad_get_project",

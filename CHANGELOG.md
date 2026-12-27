@@ -5107,3 +5107,7 @@ Landed early, as the part needed before Phase 2:
   not populate, Excluded from BOM or Not on the board, and no
   longer warns that the board has no footprint for a part the
   schematic keeps off the board.
+- The KiCad Viewer downloads an imported project's file: Download
+  Project File in the viewer's header and in the project's card
+  menu. The import page asked for "a .kicad.json saved from the
+  viewer", which the viewer could not give.

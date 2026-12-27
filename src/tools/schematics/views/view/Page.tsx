@@ -1,13 +1,13 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useFileSystem } from "@/core/vfs/hooks/useFileSystem";
 import { stripExtension } from "@/core/vfs/lib/path";
 import { ProjectViewer } from "@/tools/schematics/components/viewer/ProjectViewer";
 import { hostedProjectHref } from "@/tools/schematics/lib/library/projectItems";
 import { readerForDocument } from "@/tools/schematics/lib/storage/projectDocument";
-import { PROJECT_EXTENSION, readProjectFile } from "@/tools/schematics/lib/storage/projectFiles";
+import { PROJECT_EXTENSION, projectFileText, readProjectFile } from "@/tools/schematics/lib/storage/projectFiles";
 import type { ProjectReader } from "@/tools/schematics/lib/viewer/loadProject";
 import { errorMessage } from "@/core/lib/errors";
 
@@ -32,6 +32,8 @@ export function Page() {
   const [fileId] = useState(() => searchParams.get("file"));
   const { fs, error } = useFileSystem();
   const [state, setState] = useState<FileState>({ status: "reading" });
+  // The file as it is now, read when it is asked for: the header's Download, and the agent's.
+  const projectFile = useMemo(() => (fs && fileId ? () => projectFileText(fs, fileId) : undefined), [fs, fileId]);
 
   useEffect(() => {
     if (!fs) return;
@@ -59,6 +61,7 @@ export function Page() {
       name={state.status === "ready" ? state.name : "KiCad project"}
       identity={fileId ? `file=${encodeURIComponent(fileId)}` : undefined}
       problem={error ? error.message : state.status === "problem" ? state.message : undefined}
+      projectFile={state.status === "ready" ? projectFile : undefined}
     />
   );
 }

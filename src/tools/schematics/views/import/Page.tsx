@@ -59,7 +59,7 @@ export function Page(options: Omit<UseProjectImportOptions, "onImported"> = {}) 
   };
 
   return (
-    <PageLayout title="Import KiCad Project" titleColor="amber" description="Bring in a KiCad project from a .zip, a folder, a schematic file, or a .kicad.json saved from the viewer" backUrl={SCHEMATICS_PATH} backText="Back to Projects">
+    <PageLayout title="Import KiCad Project" titleColor="amber" description="Bring in a KiCad project from a .zip, a folder, a schematic file, or a .kicad.json downloaded from the viewer" backUrl={SCHEMATICS_PATH} backText="Back to Projects">
       <div className="flex max-w-xl flex-col gap-4">
         <section
           aria-label="Choose a project"

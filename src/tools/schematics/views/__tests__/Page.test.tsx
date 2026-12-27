@@ -12,8 +12,13 @@ import { DEFAULT_DRAWING_SHEET } from "@/tools/schematics/lib/kicad/wks/defaultD
 import { PROJECTS_FOLDER, saveImportedProject } from "@/tools/schematics/lib/storage/projectFiles";
 import { readMini } from "@/tools/schematics/testing/miniProject";
 import { Page } from "@/tools/schematics/views/Page";
-import { navigation } from "@/core/lib/__tests__/moduleMocks";
+import { readProjectFiles } from "@/tools/schematics/lib/import/readProjectFiles";
+import { downloads, navigation } from "@/core/lib/__tests__/moduleMocks";
 const { push } = navigation;
+
+jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
+/** What the browser was handed to save: each file's name and text. */
+const saved = async () => Promise.all(downloads.map(async ({ name, blob }) => ({ name, text: new TextDecoder().decode(await blob.arrayBuffer()) })));
 
 const toasts: string[] = [];
 jest.mock("@/core/components/toast/useToast", () => ({
@@ -33,6 +38,7 @@ beforeEach(async () => {
   fs = await createMemoryFileSystem();
   setFileSystem(fs);
   toasts.length = 0;
+  downloads.length = 0;
   push.mockReset();
   localStorage.clear();
 });
@@ -117,6 +123,21 @@ describe("the KiCad Viewer's library", () => {
     await waitFor(() => expect(headings()).toHaveLength(9));
     expect(toasts.filter((message) => message.startsWith("error"))).toEqual([]);
     expect(importedFiles()).toEqual([]);
+  });
+
+  it("downloads an imported project's file from its card, which imports again", async () => {
+    await importMini();
+    render(<Page />);
+    const card = (await screen.findByRole("heading", { name: "Mini fixture", level: 3 })).closest(".card-retro") as HTMLElement;
+    fireEvent.click(within(card).getByRole("button", { name: "Project actions" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Download Project File" }));
+
+    await waitFor(() => expect(downloads).toHaveLength(1));
+    const [file] = await saved();
+    expect(file!.name).toBe("Mini fixture.kicad.json");
+    expect(await readProjectFiles([new File([file!.text], file!.name)])).toMatchObject({ kind: "document", document: { bundle: { location: "embedded" } } });
+    // A download is the browser's to announce.
+    expect(toasts).toEqual([]);
   });
 
   it("offers no delete for a hosted project", async () => {

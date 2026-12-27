@@ -67,6 +67,8 @@ export interface ProjectCardProps {
   onRename?: () => void;
   onDelete?: () => void;
   onTogglePinned?: () => void;
+  /** Saves the project's file; offered for an import, whose file holds the whole project. */
+  onDownload?: () => void;
 }
 
 /**
@@ -74,17 +76,19 @@ export interface ProjectCardProps {
  * from, linked to the pinned commit. A built-in shows no dates, which would only say when this
  * browser seeded it, and cannot be renamed or deleted.
  */
-export function ProjectCard({ item, isSelected = false, selectionMode = false, onSelect, onOpen, onRename, onDelete, onTogglePinned }: ProjectCardProps) {
+export function ProjectCard({ item, isSelected = false, selectionMode = false, onSelect, onOpen, onRename, onDelete, onTogglePinned, onDownload }: ProjectCardProps) {
   const menuItems = useMemo(() => {
     const items: LibraryCardMenuItem[] = [];
     if (onTogglePinned) items.push({ id: "pin", label: item.isPinned ? "Unpin" : "Pin to top", onClick: onTogglePinned });
     if (onOpen) items.push({ id: "open", label: "Open", onClick: onOpen });
+    // A built-in's file is a link to the board the site hosts; a lock keeps a file from changing, not from being read.
+    if (onDownload && !item.isBuiltIn) items.push({ id: "download", label: "Download Project File", onClick: onDownload });
     // A project locked in Files keeps both, disabled, with where to unlock it
     const locked = item.isLocked ? { disabled: true, title: LOCKED_ITEM_HINT } : {};
     if (onRename && !item.isBuiltIn) items.push({ id: "rename", label: "Rename", onClick: onRename, ...locked });
     if (onDelete && !item.isBuiltIn) items.push({ id: "delete", label: "Delete", onClick: onDelete, variant: "danger" as const, ...locked });
     return items;
-  }, [item.isPinned, item.isBuiltIn, item.isLocked, onTogglePinned, onOpen, onRename, onDelete]);
+  }, [item.isPinned, item.isBuiltIn, item.isLocked, onTogglePinned, onOpen, onRename, onDelete, onDownload]);
 
   return (
     <LibraryCardBase

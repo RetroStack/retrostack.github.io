@@ -71,6 +71,19 @@ describe("an imported project's card", () => {
     expect(screen.getByText("Created:")).toBeInTheDocument();
   });
 
+  it("offers its project file for download, locked or not, where a built-in's card does not", () => {
+    const onDownload = jest.fn();
+    const { unmount } = render(<ProjectCard item={{ ...MINE, isLocked: true }} onOpen={jest.fn()} onDownload={onDownload} />);
+    expect(menuEntries()).toEqual(["Open", "Download Project File"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Download Project File" }));
+    expect(onDownload).toHaveBeenCalledTimes(1);
+    unmount();
+
+    // A built-in's file is a link to the board the site hosts.
+    render(<ProjectCard item={REV_G} onOpen={jest.fn()} onDownload={onDownload} />);
+    expect(menuEntries()).toEqual(["Open"]);
+  });
+
   it("can be renamed and deleted", () => {
     const onDelete = jest.fn();
     render(<ProjectCard item={{ ...MINE, isPinned: true }} onOpen={jest.fn()} onRename={jest.fn()} onDelete={onDelete} onTogglePinned={jest.fn()} />);

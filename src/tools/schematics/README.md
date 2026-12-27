@@ -215,8 +215,15 @@ the harness's five lists to the footprints of each committed `board.json`.
 ## Importing in the browser
 
 The import page reads its input in `lib/import/readProjectFiles.ts`. It takes a
-zip (through fflate), a folder, or a `.kicad.json` saved from the viewer, and
-asks which project to import when there are several.
+zip (through fflate), a folder, a `.kicad_sch` by itself, or a `.kicad.json`
+downloaded from the viewer, and asks which project to import when there are
+several.
+
+**Download Project File** gives an imported project's `.kicad.json` out again:
+in the viewer's header on the file route, and in the project's card menu in the
+library. It is the file as Files' own download writes it, so it imports again
+in this browser or another. A built-in project has no such file: its own is a
+link to the board the site hosts.
 
 It then builds the bundle in a Web Worker (`worker/`), using the same
 `prepareBundleInput` and `buildBundle` as the Node importer. So a browser import

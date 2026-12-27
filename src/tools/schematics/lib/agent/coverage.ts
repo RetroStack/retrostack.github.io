@@ -37,6 +37,7 @@ const LIBRARY_ACTIONS: AgentCoverageMap<ActionsOf<UseProjectLibraryResult>, Tool
   togglePinned: { tool: "kicad_pin_project" },
   rename: { tool: "kicad_rename_project" },
   remove: { tool: "kicad_delete_projects" },
+  projectFile: { tool: "kicad_download_project", op: "id" },
 };
 
 const LIBRARY_FEATURES: AgentCoverageMap<LibraryFeature, ToolName> = {
@@ -122,6 +123,7 @@ type ViewerFeature =
   | "copy"
   | "print"
   | "import-notes"
+  | "download-project-file"
   | "notes-index"
   | "attached-notes"
   | "note-anchor"
@@ -165,6 +167,7 @@ const VIEWER_FEATURES: AgentCoverageMap<ViewerFeature, ToolName> = {
   copy: { tool: "kicad_get_selection", op: "tsv" },
   print: { tool: "kicad_get_selection", op: "report" },
   "import-notes": { tool: "kicad_get_project", op: "importNotes" },
+  "download-project-file": { tool: "kicad_download_project" },
   "notes-index": { tool: "kicad_get_notes" },
   "attached-notes": { tool: "kicad_get_notes", op: "selected" },
   "note-anchor": { tool: "kicad_select_items", op: "an anchor's select token" },

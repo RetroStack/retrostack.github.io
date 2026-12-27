@@ -12,7 +12,8 @@
 
 import { useRef, type RefObject } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
-import { pageText } from "@/core/agent/lib/files";
+import { pageText, textOutput } from "@/core/agent/lib/files";
+import { PROJECT_FILE_MEDIA_TYPE, type ProjectFileText } from "@/tools/schematics/lib/storage/projectFiles";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { readCapture } from "@/tools/schematics/hooks/useCapture";
 import { kicadGoToBinding } from "@/tools/schematics/lib/agent/navigation";
@@ -60,6 +61,8 @@ export interface ViewerAgentState {
   /** The query pair naming the project on routes whose path does not (see useUrlSync). */
   identity?: string;
   push(href: string): void;
+  /** Reads the project's own file, as the header's Download does; absent for a board the site hosts. */
+  projectFile?: () => Promise<ProjectFileText>;
 }
 
 const PANES: PaneId[] = ["schematic", "board"];
@@ -238,6 +241,15 @@ export function useViewerAgentTools(state: ViewerAgentState): void {
         const { sheetPath } = store.getState();
         const instance = sheet === undefined ? loaded.project.instances.find((candidate) => candidate.path === sheetPath)! : findSheet(loaded.project.instances, sheet, sheetPath);
         return describeSheet(loaded, link.devices, instance);
+      },
+      kicad_download_project: async ({ id, download, offset, limit }) => {
+        open();
+        const { projectFile } = latest.current;
+        // The header offers no Download on a hosted board.
+        if (!projectFile) throw new AgentToolError("conflict", "This is a board the site hosts, which has no project file to download. kicad_get_project names its source.");
+        if (id !== undefined) throw new AgentToolError("invalid-input", "Here the open project is the one downloaded: leave id out.");
+        const file = await projectFile();
+        return textOutput(file.text, { name: file.name, type: PROJECT_FILE_MEDIA_TYPE, download, offset, limit });
       },
       kicad_get_notes: async ({ selected, id, samples, offset, limit }) => {
         const opened = open();

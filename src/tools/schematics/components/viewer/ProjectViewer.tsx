@@ -19,7 +19,10 @@ import { ViewerStoreContext } from "@/tools/schematics/hooks/useViewer";
 import { useViewerAgentTools, type OpenedProject } from "@/tools/schematics/hooks/useViewerAgentTools";
 import { buildDeviceIndex } from "@/tools/schematics/lib/viewer/devices";
 import { SCHEMATICS_PATH } from "@/tools/schematics/lib/library/projectItems";
+import { downloadProjectFile } from "@/tools/schematics/lib/library/downloadProjectFile";
+import type { ProjectFileText } from "@/tools/schematics/lib/storage/projectFiles";
 import type { LoadedProject, ProjectReader } from "@/tools/schematics/lib/viewer/loadProject";
+import { errorMessage } from "@/core/lib/errors";
 import { projectTitle } from "@/tools/schematics/lib/viewer/summaries";
 import { readLink, type LinkContext } from "@/tools/schematics/lib/viewer/urlState";
 import { createViewerStore, type PaneId } from "@/tools/schematics/lib/viewer/viewerStore";
@@ -38,16 +41,18 @@ interface ProjectViewerProps {
   identity?: string;
   /** Why there is no project to show, in place of loading one. */
   problem?: string;
+  /** Reads the project's own file, on the route that opens one; a board the site hosts has none. Keep it stable across renders. */
+  projectFile?: () => Promise<ProjectFileText>;
 }
 
 /** The viewer for one project: loads its bundle, then shows schematic, board and inspector. */
-export function ProjectViewer({ reader, name, identity, problem }: ProjectViewerProps) {
+export function ProjectViewer({ reader, name, identity, problem, projectFile }: ProjectViewerProps) {
   const router = useRouter();
   const loaded = useLoadedProject(problem ? undefined : reader);
   const state: typeof loaded | { status: "problem" } = problem ? { status: "problem" } : loaded;
   const title = state.status === "ready" ? projectTitle(state.project).title : name;
   const viewRef = useRef<OpenedProject | null>(null);
-  useViewerAgentTools({ viewRef, settled: state.status !== "loading", problem: state.status === "error" ? state.message : problem, identity, push: router.push });
+  useViewerAgentTools({ viewRef, settled: state.status !== "loading", problem: state.status === "error" ? state.message : problem, identity, push: router.push, projectFile });
   return (
     <ToolLayout
       title={title}
@@ -58,7 +63,7 @@ export function ProjectViewer({ reader, name, identity, problem }: ProjectViewer
       className="!h-[calc(100dvh-var(--header-height))]"
     >
       {state.status === "ready" ? (
-        <ProjectView loaded={state.project} identity={identity} viewRef={viewRef} />
+        <ProjectView loaded={state.project} identity={identity} viewRef={viewRef} projectFile={projectFile} />
       ) : (
         <div className="flex h-full flex-col font-sans">
           <ViewerHeader title={name} />
@@ -83,7 +88,13 @@ export function ProjectViewer({ reader, name, identity, problem }: ProjectViewer
   );
 }
 
-function ProjectView({ loaded, identity, viewRef }: { loaded: LoadedProject; identity?: string; viewRef: RefObject<OpenedProject | null> }) {
+function ProjectView({ loaded, identity, viewRef, projectFile }: { loaded: LoadedProject; identity?: string; viewRef: RefObject<OpenedProject | null>; projectFile?: () => Promise<ProjectFileText> }) {
+  // Why the project's file could not be handed to the browser, said beside the button that asked.
+  const [downloadProblem, setDownloadProblem] = useState<string>();
+  const download = () => {
+    setDownloadProblem(undefined);
+    projectFile?.().then(downloadProjectFile, (caught: unknown) => setDownloadProblem(`The project file could not be downloaded: ${errorMessage(caught)}`));
+  };
   const { project, board } = loaded;
   // A link's view is read once, when the project opens; after that the address bar follows the view.
   const [{ store, link }] = useState(() => {
@@ -128,6 +139,16 @@ function ProjectView({ loaded, identity, viewRef }: { loaded: LoadedProject; ide
           <button type="button" aria-pressed={inspectorOpen} onClick={() => togglePanel("inspector")} className={TOGGLE}>
             Inspector
           </button>
+          {projectFile && (
+            <button type="button" onClick={download} title="Save this project as a .kicad.json file, which the import page takes back" className={TOGGLE}>
+              Download Project File
+            </button>
+          )}
+          {downloadProblem && (
+            <span role="alert" className="text-xs text-status-error">
+              {downloadProblem}
+            </span>
+          )}
         </ViewerHeader>
         <Group orientation="vertical" className="min-h-0 flex-1">
           <Panel id="views" minSize={160}>

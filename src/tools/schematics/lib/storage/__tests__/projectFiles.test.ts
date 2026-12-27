@@ -14,10 +14,13 @@ import {
   projectFileName,
   PROJECT_TYPE_ID,
   PROJECTS_FOLDER,
+  projectFileText,
   readProjectFile,
   saveImportedProject,
   seedHostedProjects,
 } from "@/tools/schematics/lib/storage/projectFiles";
+import { payloadToBytes } from "@/core/vfs/lib/blob";
+import { readProjectFiles } from "@/tools/schematics/lib/import/readProjectFiles";
 import { readMini } from "@/tools/schematics/testing/miniProject";
 
 async function makeFileSystem(backend = new MemoryBackend()): Promise<FileSystem> {
@@ -145,5 +148,35 @@ describe("reading a project file", () => {
     const node = await fs.writeFile(`${PROJECTS_FOLDER}/fake.kicad.json`, { encoding: "json", data: { kind: "retrostack-chiptune-song" } }, { createParents: true, typeId: PROJECT_TYPE_ID });
     await expect(readProjectFile(fs, node.id)).rejects.toThrow("This is not a KiCad project file.");
     expect(() => checkProjectDocument({})).toThrow();
+  });
+});
+
+/*
+ * The import page takes "a .kicad.json", and nothing in the tool gave one
+ * out: an imported project could not be kept, or carried to another browser.
+ */
+describe("a project's file, as it is downloaded", () => {
+  it("is the file's name and its text, and imports again as the same project", async () => {
+    const fs = await makeFileSystem();
+    const node = await saveImportedProject(fs, mini);
+
+    const { name, text } = await projectFileText(fs, node.id);
+
+    expect(name).toBe("Mini fixture.kicad.json");
+    const read = await readProjectFiles([new File([text], name)]);
+    expect(read).toEqual({ kind: "document", name, document: (await readProjectFile(fs, node.id)).document });
+  });
+
+  it("is written as Files' own download writes the file, byte for byte", async () => {
+    const fs = await makeFileSystem();
+    const node = await saveImportedProject(fs, mini);
+
+    const { text } = await projectFileText(fs, node.id);
+
+    expect(new TextEncoder().encode(text)).toEqual(payloadToBytes((await fs.readFileById(node.id)).payload));
+  });
+
+  it("fails for a file that is gone, and says so", async () => {
+    await expect(projectFileText(await makeFileSystem(), "gone")).rejects.toThrow();
   });
 });

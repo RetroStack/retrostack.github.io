@@ -11,7 +11,7 @@
  */
 
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
-import { fileArgument, pageArguments } from "@/core/agent/lib/files";
+import { downloadArgument, fileArgument, pageArguments } from "@/core/agent/lib/files";
 import { deleteConfirm, directionArgument, libraryViewArguments, listFilterArguments, listPageArguments, pinnedArgument } from "@/core/agent/lib/libraryArguments";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
@@ -105,6 +105,21 @@ export const kicadDeleteProjects = defineAgentTool({
   confirm: deleteConfirm("project", "projects", "Their files are removed from this browser, and undo cannot bring them back."),
 });
 
+export const kicadDownloadProject = defineAgentTool({
+  name: "kicad_download_project",
+  title: "Download a project file",
+  description:
+    "Get an imported project's .kicad.json file, as Download Project File does. Returns it a page at a time; download: true saves it. " +
+    "The import page takes the file back. In the library give id; in the viewer it is the open project. Built-in boards have no file to give.",
+  inputSchema: s.object({
+    id: s.string({ minLength: 1, description: "In the library: the project's id, or its exact name. Leave out in the viewer." }),
+    download: downloadArgument,
+    ...pageArguments,
+  }),
+  effect: "export",
+  untrustedOutput: true,
+});
+
 export const kicadImportProject = defineAgentTool({
   name: "kicad_import_project",
   title: "Import a project",
@@ -112,7 +127,7 @@ export const kicadImportProject = defineAgentTool({
     "Import a KiCad project as the import page does: a .zip, .kicad.json, .kicad_sch or a folder's files. When the files hold several projects, call again with project to choose. " +
     "A .kicad_sch by itself is imported with KiCad's default settings; give its .kicad_pcb with it as a folder's files.",
   inputSchema: s.object({
-    file: fileArgument("A .zip of the project or a repository, a .kicad_sch by itself, or a .kicad.json saved from the viewer"),
+    file: fileArgument("A .zip of the project or a repository, a .kicad_sch by itself, or a .kicad.json downloaded from the viewer"),
     files: s.array(
       s.object(
         {
@@ -246,12 +261,13 @@ export const LIBRARY_SPECS = [
   kicadRenameProject,
   kicadPinProject,
   kicadDeleteProjects,
+  kicadDownloadProject,
   kicadGoTo,
 ] as const;
 
 export const IMPORT_SPECS = [kicadImportProject, kicadGoTo] as const;
 
-export const VIEWER_SPECS = [kicadGetProject, kicadFindItems, kicadSelectItems, kicadGetSelection, kicadSetView, kicadGetSheet, kicadGetNotes, kicadGoTo] as const;
+export const VIEWER_SPECS = [kicadGetProject, kicadFindItems, kicadSelectItems, kicadGetSelection, kicadSetView, kicadGetSheet, kicadGetNotes, kicadDownloadProject, kicadGoTo] as const;
 
 export const AGENT_SURFACES = {
   "/tools/schematics": LIBRARY_SPECS,

@@ -12,6 +12,8 @@
 import { couldNotItem, ITEM_MESSAGES } from "@/core/library/lib/messages";
 import { lockedItemReason } from "@/core/library/lib/lockedItems";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
+import { textOutput } from "@/core/agent/lib/files";
+import { PROJECT_FILE_MEDIA_TYPE, type ProjectFileText } from "@/tools/schematics/lib/storage/projectFiles";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { deleteQuestion } from "@/core/agent/lib/confirmText";
@@ -41,7 +43,7 @@ export interface KicadLibraryAgentState {
   error: string | null;
   /** Why the hosted projects could not be listed, as the page's notice says. */
   hostedProblem: string | null;
-  library: { togglePinned(id: string): Promise<void>; rename(id: string, name: string): Promise<void>; remove(id: string): Promise<void> };
+  library: { togglePinned(id: string): Promise<void>; rename(id: string, name: string): Promise<void>; remove(id: string): Promise<void>; projectFile(id: string): Promise<ProjectFileText> };
   filters: ProjectFilterState;
   setFilters(filters: ProjectFilterState): void;
   sortField: ProjectSortField;
@@ -172,6 +174,17 @@ export function useLibraryAgentTools(state: KicadLibraryAgentState): void {
         return { matched: totalFiltered, onScreen: visible.map(describeProject) };
       },
       kicad_open_project: ({ id }) => navigateAfterCall(latest.current.push, find(id).href),
+      kicad_download_project: async ({ id, download, offset, limit }) => {
+        if (id === undefined) throw new AgentToolError("invalid-input", "Say which project: its id from kicad_list_projects, or its exact name.");
+        const item = find(id);
+        // The card offers no download on a built-in.
+        if (item.isBuiltIn) throw new AgentToolError("conflict", `"${item.name}" is built in: its file is a link to the board the site hosts, and there is no project file to download.`);
+        let file: ProjectFileText | undefined;
+        await orToast(`download "${item.name}"`, async () => {
+          file = await latest.current.library.projectFile(item.id);
+        });
+        return textOutput(file!.text, { name: file!.name, type: PROJECT_FILE_MEDIA_TYPE, download, offset, limit });
+      },
       kicad_rename_project: async ({ id, name }) => {
         const item = imported(id, "renamed");
         await orToast(`rename "${item.name}"`, () => latest.current.library.rename(item.id, name));

@@ -112,7 +112,7 @@ async function readDocument(file: File): Promise<ProjectSourceFiles> {
 
 /**
  * Reads what the user picked for import: one .zip (a KiCad archive, or a repository as GitHub
- * downloads it), a folder's files, one .kicad.json saved from this tool, or a schematic file by
+ * downloads it), a folder's files, one .kicad.json downloaded from this tool, or a schematic file by
  * itself, with its board if it has one.
  */
 export async function readProjectFiles(files: readonly File[]): Promise<ProjectSourceFiles> {

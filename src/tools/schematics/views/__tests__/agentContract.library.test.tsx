@@ -5,7 +5,7 @@
 import { VfsError } from "@/core/vfs/lib/errors";
 import { screen, waitFor } from "@testing-library/react";
 import { type AgentResult } from "@/core/agent/lib/registry";
-import { mountAgentSurface, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
+import { mountAgentSurface, resultOf, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { closeSharedDatabase } from "@/core/lib/storage/database";
 import { createMemoryFileSystem, setFileSystem } from "@/core/vfs/lib/instance";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
@@ -15,11 +15,14 @@ import { DEFAULT_DRAWING_SHEET } from "@/tools/schematics/lib/kicad/wks/defaultD
 import { PROJECTS_FOLDER, saveImportedProject } from "@/tools/schematics/lib/storage/projectFiles";
 import { readMini } from "@/tools/schematics/testing/miniProject";
 import { Page } from "@/tools/schematics/views/Page";
-import { navigation } from "@/core/lib/__tests__/moduleMocks";
+import { payloadToBytes } from "@/core/vfs/lib/blob";
+import { readProjectFiles } from "@/tools/schematics/lib/import/readProjectFiles";
+import { downloads, navigation } from "@/core/lib/__tests__/moduleMocks";
 const { push } = navigation;
 
 jest.setTimeout(30_000);
 
+jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 const toasts: string[] = [];
 jest.mock("@/core/components/toast/useToast", () => ({
   useToast: () => ({ success: (message: string) => toasts.push(message), error: (message: string) => toasts.push(`error: ${message}`) }),
@@ -39,6 +42,7 @@ beforeEach(async () => {
   fs = await createMemoryFileSystem();
   setFileSystem(fs);
   toasts.length = 0;
+  downloads.length = 0;
   push.mockReset();
   localStorage.clear();
   const bundle = await buildBundle({ id: "mini", name: "mini", source: { kind: "directory", name: "mini.zip" }, read: readMini, defaultDrawingSheet: DEFAULT_DRAWING_SHEET });
@@ -157,6 +161,44 @@ runAgentContracts({
           expect(outcome).toMatchObject({ ok: false, error: { code: "not-found" } });
           expect(push).not.toHaveBeenCalled();
         },
+      },
+    ],
+    kicad_download_project: [
+      {
+        name: "gives an import's project file, a page at a time, as the card's Download writes it",
+        input: { id: "Mini fixture", limit: 2000 },
+        assert: async (outcome) => {
+          const { name, text, total, downloaded } = resultOf<{ name: string; text: string; total: number; downloaded: boolean }>(outcome);
+          const whole = new TextDecoder().decode(payloadToBytes((await fs.readFileById(mini)).payload));
+          expect(name).toBe("Mini fixture.kicad.json");
+          expect(text).toBe(whole.slice(0, 2000));
+          expect(total).toBe(whole.length);
+          expect(downloaded).toBe(false);
+          expect(downloads).toEqual([]);
+        },
+      },
+      {
+        name: "saves it through the browser when asked, and what is saved imports again",
+        input: { id: "Mini fixture", download: true },
+        assert: async (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { name: "Mini fixture.kicad.json", downloaded: true } });
+          expect(downloads).toHaveLength(1);
+          const text = new TextDecoder().decode(await downloads[0]!.blob.arrayBuffer());
+          expect(await readProjectFiles([new File([text], downloads[0]!.name)])).toMatchObject({ kind: "document", document: { bundle: { location: "embedded" } } });
+        },
+      },
+      {
+        name: "refuses a built-in board, whose file is a link to the site's own copy",
+        input: { id: "TRS-80 Model I Rev G" },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("is built in") } });
+          expect(downloads).toEqual([]);
+        },
+      },
+      {
+        name: "asks which project, on the library's page",
+        input: {},
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
       },
     ],
     kicad_rename_project: [
