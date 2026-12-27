@@ -7,6 +7,7 @@ import path from "node:path";
 import { connectInProcessEmulator, loadInProcessWorker } from "@/tools/ide/testing/in-process-emulator";
 import type { EmulatorSession } from "@/tools/ide/lib/emulator-session";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
+import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 
 const apple1 = readFileSync(path.join(process.cwd(), "src/tools/ide/lib/machines/apple1.json"), "utf8");
 
@@ -50,4 +51,35 @@ it("prints a 6502's stack pointer as the byte it is, and what it points at in th
 
   const logged = new Set(useDebuggerStore.getState().executionLog.filter((entry) => entry.mnemonic === "LOG").map((entry) => entry.operands));
   expect([...logged].sort()).toEqual(["BP@0308: SP=FD", "BP@0309: (SP)=5A"]);
+});
+
+/*
+ * A breakpoint's condition was evaluated without the processor's type, so a
+ * name that is one processor's only, the 6502's S, was unknown there, and the
+ * breakpoint went by without a word.
+ */
+describe("a breakpoint whose condition names the 6502's S", () => {
+  /** LDX #$80 / TXS / NOP / JMP to itself, at $0300: S is $80 from the NOP on. */
+  const PROGRAM = [0xa2, 0x80, 0x9a, 0xea, 0x4c, 0x04, 0x03];
+  const NOP = 0x0303;
+
+  function run(condition: string) {
+    session.send({ type: "loadMachine", configJson: apple1 });
+    session.send({ type: "writeMemory", address: 0x0300, data: PROGRAM });
+    session.send({ type: "writeRegister", register: "pc", value: 0x0300 });
+    session.send({ type: "setBreakpoints", breakpoints: [{ address: NOP, condition }] });
+    session.send({ type: "start" });
+    return useEmulatorStore.getState();
+  }
+
+  it("stops where the condition holds", () => {
+    const state = run("S == $80");
+
+    expect(state.runState).toBe("paused");
+    expect((state.cpuState as { pc: number }).pc).toBe(NOP);
+  });
+
+  it("runs on where it does not", () => {
+    expect(run("S < $80").runState).toBe("running");
+  });
 });

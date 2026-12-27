@@ -12,7 +12,7 @@
 
 import { hexByte, hexWord } from "@/tools/ide/lib/hex";
 import { parseNumOrNull } from "@/tools/ide/lib/parse-num";
-import { getRegisterValue, hasByteStackPointer, type RegisterValue } from "./register-value";
+import { getFlagValue, getRegisterValue, hasByteStackPointer, type RegisterValue } from "./register-value";
 
 // All recognized Z80/8080 register names (case-insensitive)
 const REG_NAMES = new Set([
@@ -63,7 +63,7 @@ export function evaluateWatch(
   };
   // Where a register points. The 6502's stack pointer is the low byte of an
   // address in the stack page; taken as it stood, (SP) read zero page.
-  const pointer = (name: string, value: number) => (name.toLowerCase() === "sp" && hasByteStackPointer(cpuType) ? 0x0100 | (value & 0xff) : value & 0xffff);
+  const pointer = (name: string, value: number) => (/^sp?$/i.test(name) && hasByteStackPointer(cpuType) ? 0x0100 | (value & 0xff) : value & 0xffff);
 
   // Range: $4000-$400F
   const rangeMatch = trimmed.match(/^(\$[0-9a-fA-F]+|0x[0-9a-fA-F]+)-(\$[0-9a-fA-F]+|0x[0-9a-fA-F]+)$/);
@@ -113,10 +113,15 @@ export function evaluateWatch(
   const lower = trimmed.toLowerCase();
   if (REG_NAMES.has(lower)) {
     const reg = getRegisterValue(trimmed, cpuState, cpuType);
-    return reg ? formatRegister(reg) : "??";
+    if (reg) return formatRegister(reg);
   }
 
-  // Try as raw register key (e.g. "flags", "halted")
+  // A flag by its letter, where the state names them and no register has the name: C on a 6502.
+  const flag = getFlagValue(trimmed, cpuState);
+  if (flag !== null) return flag ? "1" : "0";
+  if (REG_NAMES.has(lower)) return "??";
+
+  // Try as a raw key of the state that is a number or a yes-or-no (e.g. "halted")
   const rawVal = cpuState[trimmed] ?? cpuState[lower];
   if (typeof rawVal === "number") {
     return rawVal <= 0xff ? hexByte(rawVal) : hexWord(rawVal);

@@ -405,7 +405,7 @@ export const ideEditBreakpoints = defineAgentTool({
       kind: s.enumOf(["line", "address", "basic_line", "watchpoint"], { description: "What the breakpoint is on" }),
       line: s.integer({ minimum: 1, description: "For line or basic_line" }),
       address: address("For address or watchpoint"),
-      condition: s.string({ description: "For add or set_condition on line or address: an expression, such as A == 0x42" }),
+      condition: s.string({ description: "For add or set_condition on line or address: one register compared with a number, such as A == 0x42; a 6502 flag may stand for the register, as in C == 1" }),
       access: s.enumOf(["read", "write", "readwrite"], { description: "For a watchpoint: what access stops (default write)" }),
       size: s.integer({ minimum: 1, maximum: 0x10000, description: "For add on a watchpoint: how many bytes from the address it covers (default 1)" }),
       action: s.enumOf(["pause", "log"], { description: "For set_action on line or address" }),

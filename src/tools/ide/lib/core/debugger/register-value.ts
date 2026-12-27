@@ -39,9 +39,22 @@ export function hasByteStackPointer(cpuType: string | undefined): boolean {
 const OTHER_NAMES: Record<string, string> = { x: "ix", cc: "ccr" };
 
 /**
+ * A flag by its letter, on a processor whose state names its flags one by
+ * one: the 6502's N, V, D, I, Z and C, which are otherwise bits of P. Null
+ * where the state names none, or none by that letter. A register of the same
+ * name comes first, which is the caller's to see to: on a Z80, C is a register.
+ */
+export function getFlagValue(name: string, state: Record<string, unknown>): boolean | null {
+  const flags = state.flags;
+  if (typeof flags !== "object" || flags === null) return null;
+  const value = (flags as Record<string, unknown>)[name.toUpperCase()];
+  return typeof value === "boolean" ? value : null;
+}
+
+/**
  * Resolve a register name (case-insensitive; shadow registers as `A'`, `HL'`) against a
- * CPU state snapshot. `cpuType` is the component type (e.g. "z80-cpu") and only decides the
- * width of `sp`.
+ * CPU state snapshot. `cpuType` is the component type (e.g. "z80-cpu"): it decides the
+ * width of `sp`, and whether `S` is a name for it.
  */
 export function getRegisterValue(
   name: string,
@@ -59,7 +72,8 @@ export function getRegisterValue(
     }
   }
 
-  const named = lower.replace("'", "_");
+  // A 6502 listing calls the stack pointer S; the state calls it sp. Only there: no other processor has an S.
+  const named = lower === "s" && hasByteStackPointer(cpuType) ? "sp" : lower.replace("'", "_");
   const key = typeof state[named] !== "number" && OTHER_NAMES[named] !== undefined ? OTHER_NAMES[named] : named;
   const direct = state[key];
   if (typeof direct !== "number") return null;

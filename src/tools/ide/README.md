@@ -245,7 +245,7 @@ A hex dump view of system memory with configurable window size and base address.
 
 Manages all active breakpoints. Add breakpoints by address or source line number. Each breakpoint supports:
 - **Enable/disable toggle** — Temporarily disable a breakpoint without removing it.
-- **Conditional expressions** — Break only when a condition is true (e.g., `A == 0xFF` or `HL > 0x8000`). A condition compares one register with a number: `=` or `==`, `!=`, `<`, `>`, `<=`, `>=`.
+- **Conditional expressions** — Break only when a condition is true (e.g., `A == 0xFF` or `HL > 0x8000`). A condition compares one register with a number: `=` or `==`, `!=`, `<`, `>`, `<=`, `>=`. A register goes by the names its processor's listings use (`S` is the 6502's stack pointer, `X` the 6800's index register), and a 6502 flag may stand where a register does, as 1 or 0: `C == 1`, `Z = 0`.
 - **Hit counting** — Track how many times each breakpoint has been reached. The count shows in the row once the machine has paused.
 - **Log and carry on** — Under the pencil, a breakpoint can log to the Execution Log in place of pausing, with an expression such as `A` or `(HL)` if one is given.
 

@@ -5253,3 +5253,8 @@ Landed early, as the part needed before Phase 2:
   given again further down. The Z80's spelling of it, `DEFL`, is
   taken in Z80 source, where `SET` stays the bit instruction, and
   the Assembly Converter writes each as the other CPU's.
+- A watch of `S` on a 6502 shows the stack pointer, and a
+  breakpoint whose condition asks about `S` stops: the watch
+  showed `??`, and the breakpoint went by without a word. The
+  6502's flags can be watched and asked about by letter, as 1 or
+  0: `C == 1`.

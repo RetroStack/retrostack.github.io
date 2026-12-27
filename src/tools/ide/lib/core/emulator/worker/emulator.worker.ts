@@ -611,7 +611,8 @@ function breaksAt(cpu: CpuComponent, arriving = true): boolean {
   let hit = false;
   let pauses = false;
   for (const breakpoint of here) {
-    if (breakpoint.condition && !evaluateCondition(breakpoint.condition, cpu.getState()).result) continue;
+    // With the processor's type, as a watch is evaluated: without it the 6502's S was no register, and the breakpoint never stopped.
+    if (breakpoint.condition && !evaluateCondition(breakpoint.condition, cpu.getState(), cpu.type).result) continue;
     hit = true;
     if (breakpoint.action !== "log") {
       pauses = true;

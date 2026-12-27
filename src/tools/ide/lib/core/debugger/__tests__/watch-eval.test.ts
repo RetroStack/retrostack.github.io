@@ -137,3 +137,60 @@ describe("evaluateCondition agrees with evaluateWatch on pairs", () => {
     expect(evaluateCondition("HL === 0x4000", z80).error).toMatch(/Invalid value/);
   });
 });
+
+/*
+ * A 6502 listing calls the stack pointer S, and the Watch panel lists it as a
+ * 6502 register; the CPU's state has it as sp. A watch of S showed ??, and a
+ * breakpoint that asked about S never fired, with nothing to say why. Its
+ * flags are in P, and could not be asked about at all.
+ */
+describe("the 6502's S and its flags", () => {
+  // $01FD on the stack page: AB.
+  const peek = (addr: number) => (addr === 0x01fd ? 0xab : 0);
+  const m6502 = { a: 0, x: 0x05, y: 0, sp: 0xfd, pc: 0, p: 0xa5, halted: false, flags: { N: true, V: false, D: false, I: true, Z: false, C: true } };
+
+  it.each(["m6502-cpu", "m6510-cpu"])("shows S as the stack pointer on %s", (cpu) => {
+    expect(evaluateWatch("S", m6502, peek, cpu)).toBe("FD");
+    expect(evaluateWatch("s", m6502, peek, cpu)).toBe("FD");
+  });
+
+  it("looks through S into the stack page, as through SP", () => {
+    expect(evaluateWatch("(S)", m6502, peek, "m6502-cpu")).toBe("AB");
+  });
+
+  it("takes S in a breakpoint's condition", () => {
+    expect(evaluateCondition("S < $80", m6502, "m6502-cpu")).toEqual({ result: false });
+    expect(evaluateCondition("S >= $80", m6502, "m6502-cpu")).toEqual({ result: true });
+    expect(evaluateCondition("S == $FD", m6502, "m6510-cpu")).toEqual({ result: true });
+  });
+
+  it("has no S on a processor that has none", () => {
+    expect(evaluateWatch("S", z80, read, "z80-cpu")).toBe("??");
+    expect(evaluateCondition("S < $80", z80, "z80-cpu").error).toMatch(/Unknown register: S/);
+    // And none where the processor is not said: a condition was evaluated without it.
+    expect(evaluateCondition("S < $80", m6502).error).toMatch(/Unknown register: S/);
+  });
+
+  it("shows a flag by its letter, as a 1 or a 0", () => {
+    expect(["N", "V", "D", "I", "Z", "C"].map((flag) => evaluateWatch(flag, m6502, peek, "m6502-cpu"))).toEqual(["1", "0", "0", "1", "0", "1"]);
+    expect(evaluateWatch("c", m6502, peek, "m6502-cpu")).toBe("1");
+  });
+
+  it("takes a flag in a breakpoint's condition", () => {
+    expect(evaluateCondition("C = 1", m6502, "m6502-cpu")).toEqual({ result: true });
+    expect(evaluateCondition("Z == 1", m6502, "m6502-cpu")).toEqual({ result: false });
+    expect(evaluateCondition("N != 0", m6502, "m6502-cpu")).toEqual({ result: true });
+  });
+
+  it("leaves a register its name where a flag has the same letter", () => {
+    // On a Z80, C is a register, and its state names no flags.
+    expect(evaluateWatch("C", z80, read, "z80-cpu")).toBe("34");
+    expect(evaluateCondition("C = 0x34", z80, "z80-cpu")).toEqual({ result: true });
+    expect(evaluateCondition("Z = 1", z80, "z80-cpu").error).toMatch(/Unknown register: Z/);
+  });
+
+  it("still says a name is unknown where it is neither", () => {
+    expect(evaluateWatch("Q", m6502, peek, "m6502-cpu")).toBe("??");
+    expect(evaluateCondition("Q = 1", m6502, "m6502-cpu").error).toMatch(/Unknown register: Q/);
+  });
+});
