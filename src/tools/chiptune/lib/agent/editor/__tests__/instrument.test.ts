@@ -68,3 +68,41 @@ describe("applyInstrumentChanges", () => {
     });
   });
 });
+
+/*
+ * The driver bends a note by the pitch macro and holds the vibrato back by
+ * its delay at every tick, and presets set both. No control changed either,
+ * and an instrument's name and category were words on the page.
+ */
+describe("the settings the Sound tab had no control for", () => {
+  it("sets the pitch macro in cents, with the markers any macro takes", () => {
+    const changed = applyInstrumentChanges(ay, { pitch: { steps: [1200, 600, 0], release: true } });
+
+    expect(changed.pitch).toEqual({ steps: [1200, 600, 0], loopStart: null, releaseStart: 2 });
+    expect(changed.arpeggio).toEqual(ay.arpeggio);
+  });
+
+  it("clears the pitch macro when it is given no steps", () => {
+    const bent = applyInstrumentChanges(sid, { pitch: { steps: [-200, 0] } });
+
+    expect(applyInstrumentChanges(bent, { pitch: { steps: [] } }).pitch).toEqual({ steps: [], loopStart: null, releaseStart: null });
+  });
+
+  it("sets how many ticks the vibrato waits, and leaves its depth and rate", () => {
+    expect(applyInstrumentChanges(ay, { vibrato: { delayTicks: 12 } }).vibrato).toEqual({ ...ay.vibrato, delayTicks: 12 });
+    expect(applyInstrumentChanges(sid, { vibrato: { delayTicks: 0 } }).vibrato).toEqual({ ...sid.vibrato, delayTicks: 0 });
+  });
+
+  it("renames the instrument, without the space around the name", () => {
+    expect(applyInstrumentChanges(ay, { name: "  Glass Lead " }).name).toBe("Glass Lead");
+  });
+
+  it("refuses a name with nothing in it, and leaves the instrument", () => {
+    expect(() => applyInstrumentChanges(ay, { name: "   " })).toThrow(/Give a name with something in it/);
+  });
+
+  it("files the instrument under another category, which is how a MIDI export picks its sound", () => {
+    expect(applyInstrumentChanges(sid, { category: "bass" }).category).toBe("bass");
+    expect(applyInstrumentChanges(sid, { category: "bass" }).name).toBe(sid.name);
+  });
+});

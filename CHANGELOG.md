@@ -4980,3 +4980,9 @@ Landed early, as the part needed before Phase 2:
   adds a marker at the playhead's bar, and a marker opens in place
   to be renamed or deleted. `chiptune_get_song` lists them and
   `chiptune_edit_sections` adds, renames, moves and removes them.
+- Chiptune Studio's Sound tab edits every setting of an
+  instrument. The pitch bend macro and the vibrato's delay, which
+  the driver applies at every tick and the presets set, had no
+  control; the instrument's name and category were words in the
+  header. Each now has one, and `chiptune_set_instrument` takes
+  them.

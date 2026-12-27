@@ -409,9 +409,55 @@ describe("AyInstrumentPanel", () => {
 
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  /*
+   * The driver bends each note by the pitch macro and holds the vibrato back
+   * by its delay, and the presets set both. Neither had a control.
+   */
+  it("sets how long the vibrato waits before it starts", () => {
+    const { onChange } = mount();
+
+    fireEvent.change(screen.getByLabelText("Vibrato delay"), { target: { value: "12" } });
+
+    expect(onChange).toHaveBeenCalledWith({ ...AY, vibrato: { ...AY.vibrato, delayTicks: 12 } });
+  });
+
+  it("shows the delay in ticks, up to the sixty-four a macro runs to", () => {
+    mount({ instrument: { ...AY, vibrato: { ...AY.vibrato, delayTicks: 8 } } });
+
+    const delay = screen.getByLabelText("Vibrato delay");
+    expect(delay).toHaveValue("8");
+    expect(delay).toHaveAttribute("max", "64");
+    expect(screen.getByText("8 ticks")).toBeInTheDocument();
+  });
+
+  it("has a macro for the pitch bend beside the arpeggio, in cents", () => {
+    const { onChange } = mount({ instrument: { ...AY, pitch: { steps: [1200, 0], loopStart: null, releaseStart: null } } });
+    const bend = screen.getByRole("group", { name: "Pitch bend (cents) macro" });
+
+    expect(within(bend).getByTitle("0: +1200 cents")).toBeInTheDocument();
+    stubRect(bend, 0, 0, 400, 64);
+    fireEvent.pointerDown(bend, { pointerId: 1, clientX: 4, clientY: 60 });
+
+    // The first step is painted, in the pitch macro and nowhere else.
+    const changed = onChange.mock.calls[0][0] as AyInstrument;
+    expect(changed.pitch.steps[0]).toBeLessThan(0);
+    expect(changed.pitch.steps[1]).toBe(0);
+    expect(changed.arpeggio).toEqual(AY.arpeggio);
+  });
 });
 
 describe("SidInstrumentPanel", () => {
+  it("sets the vibrato's delay and the pitch bend, as the AY panel does", () => {
+    const onChange = jest.fn();
+    render(<SidInstrumentPanel instrument={SID} onChange={onChange} />);
+
+    fireEvent.change(screen.getByLabelText("Vibrato delay"), { target: { value: "12" } });
+
+    expect(onChange).toHaveBeenCalledWith({ ...SID, vibrato: { ...SID.vibrato, delayTicks: 12 } });
+    expect(screen.getByRole("group", { name: "Pitch bend (cents) macro" })).toBeInTheDocument();
+  });
+
   it("shows the SID's waveform flags and its envelope", () => {
     render(<SidInstrumentPanel instrument={SID} onChange={jest.fn()} />);
 
@@ -467,6 +513,63 @@ describe("InstrumentInspector", () => {
     mount({ track: null, instrument: null });
 
     expect(screen.queryByLabelText("Tone")).toBeNull();
+  });
+
+  // An instrument's name and category were words in the header: a copy of a preset kept the preset's for good.
+  describe("the instrument's name and category", () => {
+    const nameBox = () => screen.getByLabelText("Instrument name") as HTMLInputElement;
+
+    it("is renamed in its box: Enter takes the name as typed, without the space around it", () => {
+      const { onChange } = mount();
+      expect(nameBox().value).toBe(AY.name);
+
+      fireEvent.change(nameBox(), { target: { value: "  Glass Lead " } });
+      fireEvent.keyDown(nameBox(), { key: "Enter" });
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith({ ...AY, name: "Glass Lead" });
+    });
+
+    it("takes the name when the box is left, once", () => {
+      const { onChange } = mount();
+
+      fireEvent.change(nameBox(), { target: { value: "Glass Lead" } });
+      fireEvent.blur(nameBox());
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps its name on Escape, on a name with nothing in it, and on the name it has", () => {
+      const { onChange } = mount();
+
+      fireEvent.change(nameBox(), { target: { value: "Glass Lead" } });
+      fireEvent.keyDown(nameBox(), { key: "Escape" });
+      expect(nameBox().value).toBe(AY.name);
+      fireEvent.change(nameBox(), { target: { value: "   " } });
+      fireEvent.blur(nameBox());
+      expect(nameBox().value).toBe(AY.name);
+      fireEvent.blur(nameBox());
+
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("is filed under another category from the list beside it", () => {
+      const { onChange } = mount();
+
+      fireEvent.click(screen.getByLabelText("Instrument category"));
+      fireEvent.click(screen.getByRole("option", { name: "Bass" }));
+
+      expect(onChange).toHaveBeenCalledWith({ ...AY, category: "bass" });
+    });
+
+    it("are words, with nothing to change, on a read-only song", () => {
+      mount({ readOnly: true });
+
+      // In the header, above the preset of the same name in the list below it.
+      expect(screen.getAllByText(AY.name)[0]).toHaveClass("text-retro-cyan");
+      expect(screen.queryByLabelText("Instrument name")).toBeNull();
+      expect(screen.getByLabelText("Instrument category")).toBeDisabled();
+    });
   });
 });
 

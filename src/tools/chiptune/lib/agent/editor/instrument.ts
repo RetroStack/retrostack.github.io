@@ -4,15 +4,16 @@
  *
  * The ranges are the panels' sliders'. A macro's markers do what the macro
  * editor's buttons do: the loop starts at the first step, and the release at
- * the last. Fields the panels do not show (name, category, the pitch macro,
- * the vibrato delay) are not offered.
+ * the last. The name and the category are the inspector's header's.
  *
  * @module tools/chiptune/lib/agent/editor/instrument
  */
 
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { s, type Infer } from "@/core/agent/lib/schema";
-import type { AyInstrument, Instrument, Macro, SidInstrument } from "@/tools/chiptune/lib/types";
+import { TRACK_NAME_MAX_LENGTH, trackNameFrom } from "@/tools/chiptune/lib/model/trackName";
+import { INSTRUMENT_CATEGORIES } from "@/tools/chiptune/lib/model/validate";
+import type { AyInstrument, Instrument, InstrumentCategory, Macro, SidInstrument } from "@/tools/chiptune/lib/types";
 
 /** The longest table the macro editor paints. */
 export const MAX_MACRO_STEPS = 64;
@@ -30,8 +31,15 @@ const macro = (min: number, max: number, what: string) =>
 const level = (max: number) => s.integer({ minimum: 0, maximum: max });
 
 export const INSTRUMENT_CHANGES = s.object({
+  name: s.string({ maxLength: TRACK_NAME_MAX_LENGTH }),
+  category: s.enumOf(INSTRUMENT_CATEGORIES as readonly [InstrumentCategory, ...InstrumentCategory[]], { description: "What it is filed under; a MIDI export picks its sound by it" }),
   arpeggio: macro(-24, 24, "Semitone offsets"),
-  vibrato: s.object({ depthCents: s.number({ minimum: 0, maximum: 100 }), rateHz: s.number({ minimum: 0, maximum: 16 }) }),
+  pitch: macro(-3600, 3600, "Pitch bend in cents"),
+  vibrato: s.object({
+    depthCents: s.number({ minimum: 0, maximum: 100 }),
+    rateHz: s.number({ minimum: 0, maximum: 16 }),
+    delayTicks: s.integer({ minimum: 0, maximum: 64, description: "Ticks a note sounds before the vibrato starts" }),
+  }),
   // AY-3-8910
   volume: macro(0, 15, "Volume"),
   toneEnabled: s.boolean(),
@@ -88,8 +96,14 @@ export function applyInstrumentChanges(instrument: Instrument, changes: Instrume
     );
   }
 
+  const named = changes.name === undefined ? undefined : trackNameFrom(changes.name);
+  if (named === null) throw new AgentToolError("invalid-input", "Give a name with something in it.");
+
   const base = {
+    ...(named !== undefined ? { name: named } : {}),
+    ...(changes.category ? { category: changes.category } : {}),
     ...(changes.arpeggio ? { arpeggio: changeMacro(instrument.arpeggio, changes.arpeggio, false, "The arpeggio") } : {}),
+    ...(changes.pitch ? { pitch: changeMacro(instrument.pitch, changes.pitch, false, "The pitch macro") } : {}),
     ...(changes.vibrato
       ? {
           vibrato: {

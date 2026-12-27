@@ -813,6 +813,25 @@ runAgentContracts({
           expect(result).toMatchObject({ ok: true, result: { id: "lead", noiseEnabled: true, volume: { steps: [15, 10, 5], loopStart: 0 } } }),
       },
       {
+        // The driver applied a pitch macro and a vibrato delay at every tick, and no control or tool set either.
+        name: "changes the pitch macro and the vibrato's delay, and renames and files the instrument",
+        input: { instrumentId: "lead", changes: { pitch: { steps: [1200, 600, 0] }, vibrato: { delayTicks: 12 }, name: " Falling Lead ", category: "fx" } },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({
+            ok: true,
+            result: { id: "lead", name: "Falling Lead", category: "fx", pitch: { steps: [1200, 600, 0], loopStart: null, releaseStart: null }, vibrato: { delayTicks: 12 } },
+          });
+          // One step in the history, and the song's list of instruments has the new name.
+          expect(historySlider()).toEqual(["1", "1"]);
+          expect(await call("chiptune_get_song")).toMatchObject({ result: { instruments: expect.arrayContaining([{ id: "lead", name: "Falling Lead", chip: "ay", category: "fx" }]) } });
+        },
+      },
+      {
+        name: "refuses a name with nothing in it",
+        input: { instrumentId: "lead", changes: { name: "   " } },
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "invalid-input", message: expect.stringMatching(/name/) } }),
+      },
+      {
         name: "refuses a SID setting on an AY instrument",
         input: { instrumentId: "lead", changes: { waveform: { pulse: true } } },
         assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "invalid-input" } }),

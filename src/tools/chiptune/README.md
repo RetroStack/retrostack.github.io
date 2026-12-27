@@ -162,6 +162,11 @@ export page names each one it must leave out and why.
   follow), its length in bars and the master limiter. Each is an edit as it is made, through
   `renameSong`, `setKey`, `setLengthBars` and `setLimiter`; the chord lane's Clear is
   `clearChords`. A built-in song has no settings to change.
+- **Every setting of an instrument has a control.** The Sound tab's Pitch section holds the
+  arpeggio, the pitch bend (the `pitch` macro, in cents, three octaves either way) and the
+  vibrato's depth, rate and delay in ticks; the header holds the instrument's name, held to
+  the rule a track's name is, and its category, which the preset picker groups by and a MIDI
+  export picks a sound by. `chiptune_set_instrument` takes each at the control's range.
 - **A section marker belongs to a bar, and a bar holds one.** The ruler's markers (Intro,
   Verse, Chorus) are added from the rail's + Section, at the bar the playhead is in, and
   renamed or deleted where they stand: a marker is a button that opens its name in place.

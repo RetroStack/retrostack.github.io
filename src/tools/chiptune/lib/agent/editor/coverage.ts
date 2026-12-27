@@ -41,9 +41,6 @@ import type { TransportControlsProps } from "@/tools/chiptune/views/edit/compone
 type EditorToolName = SurfaceToolName<typeof AGENT_SURFACES>;
 type Handlers<Props> = Extract<keyof Props, `on${string}`>;
 
-/** A model operation no control in the editor reaches; serving it would add a feature. */
-const NO_CONTROL = "No control in the editor reaches it, so it is a suggested addition, not a served feature";
-
 const REDUCERS: AgentCoverageMap<keyof typeof Reducers, EditorToolName> = {
   addTrack: { tool: "chiptune_edit_track", op: "add" },
   removeTrack: { tool: "chiptune_edit_track", op: "remove" },
@@ -97,11 +94,11 @@ const COMPOUND_EDITS: AgentCoverageMap<keyof typeof EditorActions, EditorToolNam
 const INSTRUMENT_SETTINGS: AgentCoverageMap<keyof AyInstrument | keyof SidInstrument, EditorToolName> = {
   id: { excluded: "Its identity, which notes point at, not a setting" },
   chip: { excluded: "Fixed by the preset it was copied from; a track's chip decides which instruments it plays" },
-  name: { excluded: NO_CONTROL },
-  category: { excluded: NO_CONTROL },
-  pitch: { excluded: NO_CONTROL },
+  name: { tool: "chiptune_set_instrument", op: "name" },
+  category: { tool: "chiptune_set_instrument", op: "category" },
+  pitch: { tool: "chiptune_set_instrument", op: "pitch" },
   arpeggio: { tool: "chiptune_set_instrument", op: "arpeggio" },
-  vibrato: { tool: "chiptune_set_instrument", op: "vibrato depth and rate; the delay has no control" },
+  vibrato: { tool: "chiptune_set_instrument", op: "vibrato" },
   volume: { tool: "chiptune_set_instrument", op: "volume" },
   toneEnabled: { tool: "chiptune_set_instrument", op: "toneEnabled" },
   noiseEnabled: { tool: "chiptune_set_instrument", op: "noiseEnabled" },

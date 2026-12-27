@@ -186,6 +186,19 @@ export function AyInstrumentPanel({ instrument, onChange, readOnly = false }: Ay
           readOnly={readOnly}
           formatValue={(value) => `${value > 0 ? "+" : ""}${value}`}
         />
+        {/* A bend the driver applies at every tick: a drum's fall, a lead's scoop. Three octaves either way. */}
+        <div className="mt-2">
+          <MacroEditor
+            macro={instrument.pitch}
+            onChange={(pitch) => update({ pitch })}
+            min={-3600}
+            max={3600}
+            label="Pitch bend (cents)"
+            accentColor="#9d4edd"
+            readOnly={readOnly}
+            formatValue={(value) => `${value > 0 ? "+" : ""}${value} cents`}
+          />
+        </div>
         <div className="mt-2">
           <BatchedSlider
             label="Vibrato depth"
@@ -207,6 +220,16 @@ export function AyInstrumentPanel({ instrument, onChange, readOnly = false }: Ay
             accent="violet"
             disabled={readOnly}
             formatValue={(value) => `${value} Hz`}
+          />
+          <BatchedSlider
+            label="Vibrato delay"
+            value={instrument.vibrato.delayTicks}
+            onChange={(delayTicks) => update({ vibrato: { ...instrument.vibrato, delayTicks } })}
+            min={0}
+            max={64}
+            accent="violet"
+            disabled={readOnly}
+            formatValue={(value) => `${value} ${value === 1 ? "tick" : "ticks"}`}
           />
         </div>
       </Section>

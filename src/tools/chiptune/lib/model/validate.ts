@@ -240,7 +240,8 @@ function readOptionalMacro(value: unknown, fallback: Macro | null): Macro | null
   return macro.steps.length > 0 ? macro : null;
 }
 
-const CATEGORIES: readonly InstrumentCategory[] = ["lead", "bass", "pad", "drum", "fx"];
+/** What an instrument can be filed under, in the order the pickers list them. */
+export const INSTRUMENT_CATEGORIES: readonly InstrumentCategory[] = ["lead", "bass", "pad", "drum", "fx"];
 
 /**
  * Read an instrument, filling whatever is missing from its chip's default.
@@ -257,7 +258,7 @@ function readInstrument(id: string, value: unknown): Instrument | null {
   const base = {
     id,
     name: typeof value.name === "string" ? value.name : fallback.name,
-    category: CATEGORIES.includes(value.category as InstrumentCategory) ? (value.category as InstrumentCategory) : fallback.category,
+    category: INSTRUMENT_CATEGORIES.includes(value.category as InstrumentCategory) ? (value.category as InstrumentCategory) : fallback.category,
     arpeggio: readMacro(value.arpeggio, fallback.arpeggio),
     pitch: readMacro(value.pitch, fallback.pitch),
     vibrato: {

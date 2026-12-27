@@ -556,6 +556,11 @@ left it.
   add. A marker cannot be put past the song's end, since it is added where the
   playhead is. A song file's section names are not held to the ruler's 40
   characters on the way in.
+- **The pitch bend is painted, not typed.** The macro editor is 64 pixels high
+  and the bend runs three octaves either way, so a pixel is about a semitone:
+  fine for a drum's fall, coarse for a detune of a few cents. An exact value is
+  the agent tool's (`chiptune_set_instrument` with `pitch`). A number box per
+  step, or a finer range, is not built.
 - **The library's view mode is not remembered.** `CHIPTUNE_STORAGE_KEY_VIEW_MODE`
   is declared and reserved. Core `useLibraryPageState` holds the view mode in
   state for every library and takes no storage key, so storing it is a decision

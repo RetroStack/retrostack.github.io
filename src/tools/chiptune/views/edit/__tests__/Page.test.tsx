@@ -834,7 +834,8 @@ describe("the status bar's position", () => {
   it("is where the playhead is, as the transport's is", async () => {
     await open(audibleSong({ loopMode: "untilNext", lengthBars: 4 }));
     const status = () => screen.getByLabelText("Song position");
-    expect(status()).toHaveTextContent("001:1:00");
+    // Written by an effect, which on a busy machine runs a moment after the song's name is on the page.
+    await waitFor(() => expect(status()).toHaveTextContent("001:1:00"));
 
     // A press on the ruler at the start of bar 2, before anything has played: sixteen rows in.
     const ruler = screen.getByTestId("arrangement-ruler");
@@ -1249,7 +1250,8 @@ describe("what follows the open clip when another track is selected", () => {
     // Its heading names the track it is editing a sound for.
     expect(panel.queryByText("Lead")).toBeNull();
     fireEvent.click(panel.getByRole("button", { name: /Presets/ }));
-    expect(panel.getByText("Sub Bass")).toBeInTheDocument();
+    // The instrument's name, in the box it is renamed in.
+    expect(panel.getByLabelText("Instrument name")).toHaveValue("Sub Bass");
     expect(panel.queryByText("Square Lead")).toBeNull();
   });
 });
