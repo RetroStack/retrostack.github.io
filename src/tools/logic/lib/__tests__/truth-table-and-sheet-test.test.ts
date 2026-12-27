@@ -101,10 +101,10 @@ describe("truth table", () => {
   });
 
   it("says why a circuit cannot be tabulated", async () => {
-    expect(truthTableProblem(0, 1)).toMatch(/No Truth Table Input/);
-    expect(truthTableProblem(2, 0)).toMatch(/No sniffers/);
-    expect(truthTableProblem(9, 1)).toMatch(/Maximum 8/);
-    expect(truthTableProblem(2, 1)).toBeNull();
+    expect(truthTableProblem([], 1)).toMatch(/No Truth Table Input/);
+    expect(truthTableProblem(["A", "B"], 0)).toMatch(/No sniffers/);
+    expect(truthTableProblem(["A", "B", "C", "D", "E", "F", "G", "H", "A"], 1)).toMatch(/Maximum 8/);
+    expect(truthTableProblem(["A", "B"], 1)).toBeNull();
     const { runtime, setConfig } = andCircuit();
     expect(await evaluateTruthTable(runtime, new Map(), setConfig)).toEqual({ ok: false, message: expect.stringMatching(/No sniffers/) });
   });
@@ -269,7 +269,9 @@ describe("rowStatusText", () => {
 
 describe("the limit on inputs", () => {
   it("is said with the number the code enforces", () => {
-    expect(truthTableProblem(MAX_TRUTH_TABLE_INPUTS + 1, 1)).toBe(`Too many inputs. Maximum ${MAX_TRUTH_TABLE_INPUTS} Truth Table Inputs supported.`);
-    expect(truthTableProblem(MAX_TRUTH_TABLE_INPUTS, 1)).toBeNull();
+    const letters = [..."ABCDEFGH"];
+    expect(letters).toHaveLength(MAX_TRUTH_TABLE_INPUTS);
+    expect(truthTableProblem([...letters, "A"], 1)).toBe(`Too many inputs. Maximum ${MAX_TRUTH_TABLE_INPUTS} Truth Table Inputs supported.`);
+    expect(truthTableProblem(letters, 1)).toBeNull();
   });
 });

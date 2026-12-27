@@ -114,7 +114,8 @@ export const TRUTH_TABLE_INPUT_DEFINITION: DeviceDefinition = {
   }),
 
   getInitialConfig: () => ({
-    label: "A" as TruthTableInputLabel, // Will be auto-assigned based on existing inputs
+    // The first input's letter. One placed, pasted or duplicated beside another is given the first letter free: `lib/port-labels.ts`.
+    label: "A" as TruthTableInputLabel,
     value: false, // Controlled externally during evaluation
   }),
 

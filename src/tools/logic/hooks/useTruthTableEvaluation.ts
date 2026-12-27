@@ -66,7 +66,7 @@ export function useTruthTableEvaluation({
     const inputs = getTruthTableInputs();
     const snifferList = Array.from(sniffers.values());
 
-    const problem = truthTableProblem(inputs.length, snifferList.length);
+    const problem = truthTableProblem(inputs.map((input) => input.label), snifferList.length);
     if (problem) {
       setEvaluationState({ status: "error", message: problem });
       return;

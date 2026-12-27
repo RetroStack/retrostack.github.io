@@ -60,6 +60,7 @@ import {
   findFloatingWireEndpointNear,
   getPinAbsolutePosition,
 } from "@/tools/logic/lib/wire-utils";
+import { labelOfItsOwn } from "@/tools/logic/lib/port-labels";
 import { getDeviceDefinition } from "@/tools/logic/lib/devices/index";
 import { translateDecoration } from "@/tools/logic/lib/decoration-geometry";
 import { breakpointNotice, connectionFailureNotice } from "@/tools/logic/lib/notices";
@@ -685,6 +686,9 @@ export function useSchematicState(
 
       // Add device to runtime
       const deviceId = runtime.addDevice(deviceType);
+      // A port's label has to be its sheet's own. Every input placed was A, and two of them one column of the truth table.
+      const label = labelOfItsOwn(runtime.runtime, deviceId);
+      if (label !== null) runtime.setConfig(deviceId, "label", label);
       const snappedPosition = snapPointToGrid(position);
 
       // Set device position
@@ -868,6 +872,9 @@ export function useSchematicState(
     for (const [pinName, value] of device.context.pinConfig.entries()) {
       runtime.setPinConfig(newDeviceId, pinName, value);
     }
+    // The copy has its original's label, which is taken: by the original.
+    const label = labelOfItsOwn(runtime.runtime, newDeviceId);
+    if (label !== null) runtime.setConfig(newDeviceId, "label", label);
 
     return newDeviceId;
   }, [runtime, positions, setDevicePosition, setDeviceTransform]);
@@ -1385,6 +1392,7 @@ export function useSchematicState(
     getDevice: (id) => runtime.runtime.getDevice(id),
     addDevice: runtime.addDevice,
     setConfig: runtime.setConfig,
+    labelOfItsOwn: (id) => labelOfItsOwn(runtime.runtime, id),
     setPinConfig: (id, pin, value) => runtime.setPinConfig(id, pin, value as never),
     setDevicePosition,
     setDeviceTransform,

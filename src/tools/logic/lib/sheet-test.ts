@@ -50,18 +50,23 @@ export function applySheetInputs(runtime: LogicRuntime, script: readonly TestScr
   }
 }
 
-/** The outputs that changed since `previous`, which is brought up to date. */
+/**
+ * The outputs that changed since `previous`, which is brought up to date.
+ * `previous` holds each output's last value by its device: it held them by
+ * label, so two outputs that shared one shared a value, and each was logged
+ * as changed at every tick the two differed.
+ */
 export function sheetOutputChanges(
   runtime: LogicRuntime,
   sheetOutputs: readonly SheetDeviceInfo[],
-  previous: Record<string, SignalValue>,
+  previous: Record<DeviceId, SignalValue>,
   tick: number,
 ): OutputChangeEntry[] {
   const changes: OutputChangeEntry[] = [];
 
   for (const output of sheetOutputs) {
     const currentValue = runtime.getSheetOutputValue(output.deviceId);
-    const previousValue = previous[output.label];
+    const previousValue = previous[output.deviceId];
 
     if (currentValue !== previousValue) {
       changes.push({
@@ -71,7 +76,7 @@ export function sheetOutputChanges(
         newValue: currentValue,
         timestamp: Date.now(),
       });
-      previous[output.label] = currentValue;
+      previous[output.deviceId] = currentValue;
     }
   }
   return changes;
@@ -88,8 +93,8 @@ export const SETTLE_STEPS = 4;
 export function runSheetScript(runtime: LogicRuntime, script: readonly TestScriptRow[]): OutputChangeEntry[] {
   const inputs = runtime.getSheetInputDevices();
   const outputs = runtime.getSheetOutputDevices();
-  const previous: Record<string, SignalValue> = {};
-  for (const output of outputs) previous[output.label] = runtime.getSheetOutputValue(output.deviceId);
+  const previous: Record<DeviceId, SignalValue> = {};
+  for (const output of outputs) previous[output.deviceId] = runtime.getSheetOutputValue(output.deviceId);
   const lastTick = script.length > 0 ? Math.max(...script.map((row) => row.tick)) : -1;
   const log: OutputChangeEntry[] = [];
   for (let tick = 0; tick <= lastTick + SETTLE_STEPS; tick++) {

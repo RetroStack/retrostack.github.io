@@ -115,11 +115,20 @@ export function detectOscillation(history: SignalValue[]): boolean {
   return false;
 }
 
-/** Why the circuit cannot be tabulated, or null when it can. */
-export function truthTableProblem(inputCount: number, snifferCount: number): string | null {
-  if (inputCount === 0) return "No Truth Table Input devices found. Add TRUTH_TABLE_INPUT devices to the schematic.";
+/**
+ * Why the circuit cannot be tabulated, or null when it can. `inputLabels` are
+ * its Truth Table Inputs' letters, one for each input.
+ *
+ * Two inputs with one letter are one column: both took the same value in
+ * every row, so the table repeated its rows and never tried the two unlike.
+ * It was run all the same, and said nothing.
+ */
+export function truthTableProblem(inputLabels: readonly string[], snifferCount: number): string | null {
+  if (inputLabels.length === 0) return "No Truth Table Input devices found. Add TRUTH_TABLE_INPUT devices to the schematic.";
   if (snifferCount === 0) return "No sniffers found. Add sniffers to outputs you want to monitor.";
-  if (inputCount > MAX_TRUTH_TABLE_INPUTS) return `Too many inputs. Maximum ${MAX_TRUTH_TABLE_INPUTS} Truth Table Inputs supported.`;
+  if (inputLabels.length > MAX_TRUTH_TABLE_INPUTS) return `Too many inputs. Maximum ${MAX_TRUTH_TABLE_INPUTS} Truth Table Inputs supported.`;
+  const shared = inputLabels.find((label, i) => inputLabels.indexOf(label) !== i);
+  if (shared !== undefined) return `Two Truth Table Inputs are labelled ${shared}. Give each its own letter.`;
   return null;
 }
 
@@ -282,7 +291,7 @@ export async function evaluateTruthTable(
 ): Promise<{ ok: true; results: TruthTableResults } | { ok: false; message: string }> {
   const inputs = truthTableInputs(runtime);
   const snifferList = Array.from(sniffers.values());
-  const problem = truthTableProblem(inputs.length, snifferList.length) ?? (isTruthTableRunning(runtime) ? TRUTH_TABLE_BUSY : null);
+  const problem = truthTableProblem(inputs.map((input) => input.label), snifferList.length) ?? (isTruthTableRunning(runtime) ? TRUTH_TABLE_BUSY : null);
   if (problem) return { ok: false, message: problem };
   const rows: TruthTableRow[] = [];
   const restore = step(() => holdTruthTableInputs(runtime, setConfig));

@@ -465,7 +465,9 @@ export type ValidationWarningCode =
   /** Updates were lost at the queue's size limit; stays until a reset, since what was lost stays lost. */
   | "UPDATES_DROPPED"
   /** Trouble inside the circuit a device stands for: a faulted device or an unsettled tick in a sub-sheet. */
-  | "SUB_SCHEMATIC_FAULT";
+  | "SUB_SCHEMATIC_FAULT"
+  /** Two of a sheet's inputs and outputs have one label: one column of the sheet test, and one pin of the sheet as a device. */
+  | "DUPLICATE_PORT_LABEL";
 
 /**
  * Validation error types

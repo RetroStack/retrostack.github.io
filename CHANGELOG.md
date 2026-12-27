@@ -5335,3 +5335,13 @@ Landed early, as the part needed before Phase 2:
   is, so Shift and 1 light the 1 and it goes out when let go; keys
   typed in the editor no longer light it, and none stays lit after
   the window loses the keyboard.
+- In the Logic Simulator, every Truth Table Input placed was
+  labelled A, and every Sheet Input IN and Sheet Output OUT. Two
+  inputs labelled A are one column: both took the same value in
+  every row, so the table repeated its rows and never tried the
+  two unlike. A port placed, pasted or duplicated beside another
+  now gets a label of its own (B after A; IN2 after IN). A truth
+  table of inputs that share a letter is refused, with the letter;
+  validation warns of sheet ports that share a label; and a sheet
+  test no longer logs a change at every tick for two outputs of
+  one label.

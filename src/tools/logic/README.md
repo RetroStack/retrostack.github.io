@@ -21,6 +21,12 @@ Served at `/tools/logic` (the editor, opened on a blank sheet) and
   `lib/drag-companions.ts`), and a wire between two devices that both move is moved whole
   A plain click on a member of a group selects the whole group (`groupItems`), so it moves,
   aligns, duplicates and deletes as one; with Shift or Ctrl the click is for the one item
+- `lib/port-labels.ts` — a Truth Table Input's letter and a Sheet Input's or Sheet Output's
+  label are the sheet's own: each names a column of the truth table or the sheet test, and
+  a pin of the sheet as a device. One placed, pasted or duplicated beside another is given
+  the first free (B after A; IN2 after IN; D8 after D7). A truth table of inputs that share
+  a letter is refused (`truthTableProblem`), and validation warns of sheet ports that share
+  a label (`DUPLICATE_PORT_LABEL`)
 - `lib/storage/keys.ts` — the one thing the editor keeps in the browser: the recovery copy
   of a sheet with unsaved work (`useSchematicAutoSave`, over core `useAutoSaveBase`). The
   editor only: a showcase demo has none. The next visit opens on the question, and a

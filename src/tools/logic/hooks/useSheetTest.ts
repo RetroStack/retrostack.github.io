@@ -6,7 +6,7 @@
  */
 
 import { useState, useCallback, useMemo, useRef, useEffect } from "react";
-import type { SignalValue } from "@/tools/logic/lib/types";
+import type { DeviceId, SignalValue } from "@/tools/logic/lib/types";
 import type { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import {
   applySheetInputs,
@@ -70,7 +70,7 @@ export function useSheetTest(options: UseSheetTestOptions): UseSheetTestReturn {
   const [currentTestTick, setCurrentTestTick] = useState(-1);
 
   // Track previous output values for change detection
-  const previousOutputsRef = useRef<Record<string, SignalValue>>({});
+  const previousOutputsRef = useRef<Record<DeviceId, SignalValue>>({});
 
   // Timer ref for running tests
   const testIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -237,7 +237,7 @@ export function useSheetTest(options: UseSheetTestOptions): UseSheetTestReturn {
     // Reset output tracking
     previousOutputsRef.current = {};
     for (const output of sheetOutputs) {
-      previousOutputsRef.current[output.label] = runtime.getSheetOutputValue(output.deviceId);
+      previousOutputsRef.current[output.deviceId] = runtime.getSheetOutputValue(output.deviceId);
     }
 
     // Reset test state if starting fresh
@@ -271,7 +271,7 @@ export function useSheetTest(options: UseSheetTestOptions): UseSheetTestReturn {
     if (currentTickRef.current < 0) {
       previousOutputsRef.current = {};
       for (const output of sheetOutputs) {
-        previousOutputsRef.current[output.label] = runtime.getSheetOutputValue(output.deviceId);
+        previousOutputsRef.current[output.deviceId] = runtime.getSheetOutputValue(output.deviceId);
       }
       setOutputLog([]);
       testIndexRef.current = 0;

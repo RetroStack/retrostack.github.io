@@ -221,6 +221,31 @@ runAgentContracts({
         },
       },
       {
+        // Every one placed was A, and two A's are one column of the truth table: both took the same value in every row.
+        name: "gives each Truth Table Input placed a letter of its own, and each sheet port a label of its own",
+        input: { type: "TRUTH_TABLE_INPUT", x: 40, y: 240 },
+        arrange: async (ctx) => {
+          await place(ctx, "TRUTH_TABLE_INPUT", 40, 40);
+          await place(ctx, "TRUTH_TABLE_INPUT", 40, 140);
+          await place(ctx, "SHEET_INPUT", 200, 40);
+          await place(ctx, "SHEET_INPUT", 200, 140);
+          await place(ctx, "SHEET_OUTPUT", 360, 40);
+          await place(ctx, "SHEET_OUTPUT", 360, 140);
+        },
+        assert: async (_result, ctx) => {
+          const labels = ((await schematic(ctx)).devices as { type: string; config: { label: string } }[]).map((device) => `${device.type} ${device.config.label}`);
+          expect(labels).toEqual(["TRUTH_TABLE_INPUT A", "TRUTH_TABLE_INPUT B", "SHEET_INPUT IN", "SHEET_INPUT IN2", "SHEET_OUTPUT OUT", "SHEET_OUTPUT OUT2", "TRUTH_TABLE_INPUT C"]);
+        },
+      },
+      {
+        name: "keeps the label a device is placed with, where it is free",
+        input: { type: "TRUTH_TABLE_INPUT", x: 40, y: 140, config: [{ key: "label", value: "D" }] },
+        arrange: async (ctx) => {
+          await place(ctx, "TRUTH_TABLE_INPUT", 40, 40);
+        },
+        assert: async (_result, ctx) => expect((await schematic(ctx)).devices.map((device: { config: { label: string } }) => device.config.label)).toEqual(["A", "D"]),
+      },
+      {
         name: "refuses a config value of the wrong type, placing nothing configured wrongly",
         input: { type: "AND", x: 0, y: 0, config: [{ key: "inputCount", value: "many" }] },
         assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
@@ -467,6 +492,14 @@ runAgentContracts({
           expect(result).toEqual({ ok: true, result: { duplicated: ["D0"], created: ["D1"] } });
           expect(devicesDrawn()).toBe(2);
         },
+      },
+      {
+        name: "gives the copy of a Truth Table Input the next letter: its original's is taken, by the original",
+        input: { op: "duplicate", ids: ["D0"] },
+        arrange: async (ctx) => {
+          await place(ctx, "TRUTH_TABLE_INPUT", 40, 40);
+        },
+        assert: async (_result, ctx) => expect((await schematic(ctx)).devices.map((device: { config: { label: string } }) => device.config.label)).toEqual(["A", "B"]),
       },
       {
         name: "groups two devices",
@@ -797,6 +830,15 @@ runAgentContracts({
           expect(result).toEqual({ ok: true, result: { pasted: ["D1"] } });
           expect(devicesDrawn()).toBe(2);
         },
+      },
+      {
+        name: "gives a pasted sheet port a label of its own, counting on from its original's",
+        input: { op: "paste" },
+        arrange: async (ctx) => {
+          await place(ctx, "SHEET_INPUT", 40, 40, [{ key: "label", value: "D7" }]);
+          await callOk(ctx, "logic_use_clipboard", { op: "copy", ids: ["D0"] });
+        },
+        assert: async (_result, ctx) => expect((await schematic(ctx)).devices.map((device: { config: { label: string } }) => device.config.label)).toEqual(["D7", "D8"]),
       },
       {
         name: "cuts a device off the sheet",
@@ -1677,6 +1719,18 @@ runAgentContracts({
     ],
     logic_run_truth_table: [
       {
+        // It ran, and gave the rows 00, 11, 00, 11 under two headings of A.
+        name: "refuses a table of two inputs that share a letter, and says which",
+        input: {},
+        arrange: async (ctx) => {
+          const { b } = await truthTableCircuit(ctx);
+          await callOk(ctx, "logic_set_mode", { mode: "edit" });
+          await callOk(ctx, "logic_configure_device", { device: b, config: [{ key: "label", value: "A" }] });
+          await callOk(ctx, "logic_set_mode", { mode: "debug" });
+        },
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { message: "Two Truth Table Inputs are labelled A. Give each its own letter." } }),
+      },
+      {
         name: "tabulates an AND gate",
         input: {},
         arrange: async (ctx) => {
@@ -1730,6 +1784,21 @@ runAgentContracts({
       },
     ],
     logic_get_warnings: [
+      {
+        name: "reports two sheet ports that share a label, which are one pin of the sheet as a device",
+        input: {},
+        arrange: async (ctx) => {
+          await place(ctx, "SHEET_INPUT", 40, 40);
+          await place(ctx, "SHEET_OUTPUT", 200, 40, [{ key: "label", value: "IN" }]);
+        },
+        assert: (result) => {
+          const { warnings } = resultOf<{ warnings: { code: string; deviceId?: string; message: string }[] }>(result);
+          expect(warnings.filter((warning) => warning.code === "DUPLICATE_PORT_LABEL").map((warning) => [warning.deviceId, warning.message])).toEqual([
+            ["D0", 'Two sheet ports are labelled "IN"; each needs a label of its own.'],
+            ["D1", 'Two sheet ports are labelled "IN"; each needs a label of its own.'],
+          ]);
+        },
+      },
       {
         name: "reports a gate whose inputs are unconnected",
         input: {},

@@ -65,11 +65,12 @@ function TruthTablePanelComponent() {
     onSetConfig: runtime.setConfig,
   });
 
-  // Get input count for display
-  const inputCount = useMemo(() => getTruthTableInputs().length, [getTruthTableInputs]);
+  // The inputs' letters, for the count shown and for what Evaluate would find
+  const inputLabels = useMemo(() => getTruthTableInputs().map((input) => input.label), [getTruthTableInputs]);
+  const inputCount = inputLabels.length;
   const snifferCount = sniffers.size;
   /** Why this sheet cannot be tabulated, as Evaluate would find: nothing to offer while there is a reason. */
-  const problem = truthTableProblem(inputCount, snifferCount);
+  const problem = truthTableProblem(inputLabels, snifferCount);
 
   // Only show in debug mode
   if (mode !== "debug") {

@@ -57,6 +57,8 @@ export interface UseSchematicClipboardDeps {
   getDevice: (id: DeviceId) => { type: string; context: { config: Map<string, unknown>; pinConfig: Map<string, unknown> } } | null | undefined;
   addDevice: (type: string) => DeviceId;
   setConfig: (id: DeviceId, key: string, value: unknown) => void;
+  /** The label to give a pasted port where the one it was copied with is taken on this sheet; null where it is free. */
+  labelOfItsOwn: (id: DeviceId) => string | null;
   setPinConfig: (id: DeviceId, pin: string, value: unknown) => void;
   setDevicePosition: (id: DeviceId, position: { x: number; y: number }) => void;
   setDeviceTransform: (id: DeviceId, transform: NonNullable<DevicePosition["transform"]>) => void;
@@ -151,6 +153,9 @@ export function useSchematicClipboard(deps: UseSchematicClipboardDeps): UseSchem
       if (entry.position.transform) d.setDeviceTransform(id, { ...entry.position.transform });
       for (const [key, value] of entry.config) d.setConfig(id, key, value);
       for (const [pin, value] of entry.pinConfig) d.setPinConfig(id, pin, value);
+      // A copy came with its original's label: a pasted Truth Table Input was a second A, and one column with the first.
+      const label = d.labelOfItsOwn(id);
+      if (label !== null) d.setConfig(id, "label", label);
       newDeviceIds.push(id);
     }
 

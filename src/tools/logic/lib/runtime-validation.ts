@@ -280,6 +280,26 @@ export function validateGraph(graph: RuntimeGraph): ValidationResult {
     }
   }
 
+  // A sheet's inputs and outputs are columns of its test and the pins of the
+  // device it becomes, both by label. Two with one label were one of each,
+  // and the sheet said nothing until another sheet failed to load it.
+  const ports: Array<[DeviceId, string]> = [];
+  for (const [deviceId, device] of graph.devices) {
+    const kind = device.definition.role?.kind;
+    const label = device.context.config.get("label");
+    if ((kind === "sheet-input" || kind === "sheet-output") && typeof label === "string") ports.push([deviceId, label]);
+  }
+  for (const [deviceId, label] of ports) {
+    if (ports.some(([otherId, otherLabel]) => otherId !== deviceId && otherLabel === label)) {
+      warnings.push({
+        type: "warning",
+        code: "DUPLICATE_PORT_LABEL",
+        message: `Two sheet ports are labelled ${JSON.stringify(label)}; each needs a label of its own.`,
+        deviceId,
+      });
+    }
+  }
+
   return {
     valid: errors.length === 0,
     errors,
