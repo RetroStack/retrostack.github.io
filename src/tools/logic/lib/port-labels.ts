@@ -36,10 +36,23 @@ const LABEL_SETS: Record<string, string> = {
 export function ownLabel(type: string, label: string, taken: ReadonlySet<string>): string {
   if (!(type in LABEL_SETS) || !taken.has(label)) return label;
   if (type === "TRUTH_TABLE_INPUT") return TRUTH_TABLE_LETTERS.find((letter) => !taken.has(letter)) ?? label;
-  const [, base, number] = /^(.*?)(\d*)$/.exec(label)!;
-  for (let next = number === "" ? 2 : Number(number) + 1; ; next++) {
+
+  // The number the label ends in, found from its end: a label is a file's to
+  // give, and may be any length.
+  let digitsAt = label.length;
+  while (digitsAt > 0 && label.charCodeAt(digitsAt - 1) >= 0x30 && label.charCodeAt(digitsAt - 1) <= 0x39) digitsAt--;
+  const number = Number(label.slice(digitsAt));
+  // It is counted on from only where counting stays exact. Past that, adding
+  // one changes nothing: the same label was tried for ever. Such a label is
+  // numbered whole, as one with no number is.
+  const counts = digitsAt < label.length && Number.isSafeInteger(number + taken.size + 1);
+  const base = counts ? label.slice(0, digitsAt) : label;
+  const first = counts ? number + 1 : 2;
+  // Of one more label than are taken, one is free.
+  for (let next = first; next <= first + taken.size; next++) {
     if (!taken.has(`${base}${next}`)) return `${base}${next}`;
   }
+  return label;
 }
 
 /**

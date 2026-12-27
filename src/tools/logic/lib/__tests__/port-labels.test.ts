@@ -49,6 +49,50 @@ describe("ownLabel", () => {
   it("leaves any other device's label alone", () => {
     expect(ownLabel("LED", "X", taken("X"))).toBe("X");
   });
+
+  // A label is a file's to give. Counting on from a number too large to count
+  // with tried the same label for ever: the page hung on a duplicate or a paste.
+  describe("with a number too large to count on from", () => {
+    const EDGE = "A9007199254740991";
+
+    it("is the number it is: one more is no other number", () => {
+      expect(9007199254740992 + 1).toBe(9007199254740992);
+    });
+
+    it("ends, with a label that is free, where the next label is taken too", () => {
+      const others = taken(EDGE, "A9007199254740992");
+
+      const own = ownLabel("SHEET_INPUT", EDGE, others);
+
+      expect(others.has(own)).toBe(false);
+      expect(own).toBe(`${EDGE}2`);
+    });
+
+    it("numbers such a label whole, as it numbers one with no number", () => {
+      expect(ownLabel("SHEET_OUTPUT", "Q99999999999999999999999", taken("Q99999999999999999999999"))).toBe("Q999999999999999999999992");
+      expect(ownLabel("SHEET_INPUT", "1e400", taken("1e400"))).toBe("1e401");
+    });
+
+    it("still counts on from the largest number it can count from", () => {
+      expect(ownLabel("SHEET_INPUT", "A9007199254740000", taken("A9007199254740000"))).toBe("A9007199254740001");
+    });
+  });
+
+  it("finds a free label among as many as are taken, and in good time for a long label", () => {
+    const many = new Set(Array.from({ length: 5000 }, (_, i) => (i === 0 ? "IN" : `IN${i + 1}`)));
+    expect(ownLabel("SHEET_INPUT", "IN", many)).toBe("IN5001");
+
+    // A long run of digits and then a letter: nothing to count on from, and nothing to read twice.
+    const long = `${"1".repeat(200_000)}x`;
+    const before = Date.now();
+    expect(ownLabel("SHEET_INPUT", long, taken(long))).toBe(`${long}2`);
+    expect(Date.now() - before).toBeLessThan(1000);
+  });
+
+  it("counts on from a label that is a number and nothing else", () => {
+    expect(ownLabel("SHEET_INPUT", "7", taken("7"))).toBe("8");
+    expect(ownLabel("SHEET_INPUT", "", taken(""))).toBe("2");
+  });
 });
 
 describe("labelOfItsOwn", () => {
