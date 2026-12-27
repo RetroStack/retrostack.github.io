@@ -8,8 +8,8 @@
 
 import type { GalType, JedecData, OLMCConfig, OperatingMode } from '@/tools/gal/lib/compiler/types';
 import { controlRows, getChipConfig, getOLMCRowMapping, getOLMCSize, type ControlSuffix } from '@/tools/gal/lib/compiler/constants';
-import type { InputColumnInfo } from './chipInternalsTypes';
-import { findSignalForColumn } from './layoutCalculator';
+import type { InputColumnInfo, PseudoTermRole } from './chipInternalsTypes';
+import { findSignalForColumn, getPseudoTermInfos } from './layoutCalculator';
 
 /**
  * Result of tracing a product term.
@@ -123,6 +123,22 @@ export function traceActivePaths(
   }
 
   return results;
+}
+
+/** One of the device's own terms, read from its row: the GAL22V10's AR or SP. */
+export type TracedPseudoTerm = TracedProductTerm & { control: PseudoTermRole };
+
+/**
+ * Trace the terms that are no macrocell's: the GAL22V10's AR and SP, each in
+ * a row of its own outside the macrocells' rows. Listed, as a control row is,
+ * when an equation wrote it: some links kept, some not.
+ */
+export function tracePseudoTerms(galType: GalType, jedec: JedecData, inputColumns: InputColumnInfo[]): TracedPseudoTerm[] {
+  const { numColumns } = getChipConfig(galType);
+  return getPseudoTermInfos(galType).flatMap((pseudo) => {
+    const term = traceProductTerm(pseudo.row, pseudo.index, 0, jedec.fuseMatrix, numColumns, inputColumns);
+    return term.isActive && term.activeInputs.length > 0 ? [{ ...term, control: pseudo.role }] : [];
+  });
 }
 
 /**

@@ -15,9 +15,11 @@
  */
 import {
   traceActivePaths,
+  tracePseudoTerms,
   getActiveFuseIndices,
   formatOLMCEquation,
 } from "@/tools/gal/lib/chip-internals/fusePathTracer";
+import { EXAMPLES } from "@/tools/gal/lib/examples";
 import { createInitialOLMCConfigs, getChipConfig, getOLMCRowMapping } from "@/tools/gal/lib/compiler/constants";
 import { getInputColumns } from "@/tools/gal/lib/chip-internals/layoutCalculator";
 import { compile } from "@/tools/gal/lib/compiler/compile";
@@ -337,5 +339,36 @@ describe("traceActivePaths on control rows and constant terms", () => {
     const source = ["GAL16V8", "Const", "", "A  B  C  D  E  F  G  H  I  GND", "J  NC NC NC NC NC NC NC Y  VCC", "", "Y = GND", "", "DESCRIPTION", ""].join("\n");
 
     expect(traceOf(source).equation("Y")).toBe("Y = 0");
+  });
+});
+
+/*
+ * The GAL22V10 has two terms that are no output's: AR resets every register
+ * at once and SP presets them on the clock. The tracer went through the ten
+ * macrocells and stopped, so the two rows had no expression anywhere.
+ */
+describe("tracePseudoTerms", () => {
+  const traced = (source: string) => {
+    const result = compile(source);
+    if (!result.success) throw new Error("the fixture does not compile");
+    return tracePseudoTerms(result.galType, result.jedec, getInputColumns(result.galType, result.mode, result.pinInfo));
+  };
+  const V10 = EXAMPLES.find((example) => example.galType === "GAL22V10")!.code;
+
+  it("reads the AR and SP equations back from their rows, the first and the last of the matrix", () => {
+    expect(traced(V10).map((term) => [term.control, term.globalRow, term.booleanExpression])).toEqual([
+      ["AR", 0, "F * AsyncRe"],
+      ["SP", 131, "SyncPre"],
+    ]);
+  });
+
+  it("lists neither where no equation wrote them", () => {
+    expect(traced(V10.replace("AR    = F * AsyncRe", "").replace("SP    = SyncPre", ""))).toEqual([]);
+    // One of the two alone.
+    expect(traced(V10.replace("SP    = SyncPre", "")).map((term) => term.control)).toEqual(["AR"]);
+  });
+
+  it("has none to trace on a device without them", () => {
+    expect(traced(EXAMPLES[0].code)).toEqual([]);
   });
 });

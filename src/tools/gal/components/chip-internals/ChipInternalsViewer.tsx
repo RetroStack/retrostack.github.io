@@ -13,19 +13,22 @@ import type { GalType, JedecData, OLMCConfig, PinInfo, OperatingMode } from '@/t
 import { getChipConfig, PIN_TYPE_LABELS, TRICON_LABELS, type ControlSuffix } from '@/tools/gal/lib/compiler/constants';
 import { useZoomPan } from '@/core/hooks/useZoomPan';
 import { useChipLayout } from '@/tools/gal/hooks/chip-internals/useChipLayout';
-import { getDetailLevel, type HoverTarget } from '@/tools/gal/lib/chip-internals/chipInternalsTypes';
-import { traceActivePaths, formatOLMCEquation, getActiveFuseIndices } from '@/tools/gal/lib/chip-internals/fusePathTracer';
+import { getDetailLevel, type HoverTarget, type PseudoTermRole } from '@/tools/gal/lib/chip-internals/chipInternalsTypes';
+import { traceActivePaths, tracePseudoTerms, formatOLMCEquation, getActiveFuseIndices } from '@/tools/gal/lib/chip-internals/fusePathTracer';
+import { getPseudoTermInfos } from '@/tools/gal/lib/chip-internals/layoutCalculator';
 import { ANDArray } from './ANDArray';
 import { OLMCBlock } from './OLMCBlock';
 import { ChipPackage } from './ChipPackage';
 import { ZoomControls } from './ZoomControls';
 
 /** What a row is called when it is no term of the output but one of the macrocell's controls. */
-const CONTROL_TERM_TITLES: Readonly<Record<ControlSuffix, string>> = {
+const CONTROL_TERM_TITLES: Readonly<Record<ControlSuffix | PseudoTermRole, string>> = {
   E: 'Enable Term',
   CLK: 'Clock Term',
   ARST: 'Async Reset Term',
   APRST: 'Async Preset Term',
+  AR: 'Async Reset Term (AR)',
+  SP: 'Sync Preset Term (SP)',
 };
 
 /** The zoom controls, for a caller that drives the view without its buttons. */
@@ -80,6 +83,9 @@ export function ChipInternalsViewer({
   /** The fuses on those paths, which the array rings. */
   const activeFuses = useMemo(() => getActiveFuseIndices(tracedOLMCs, layout.numColumns), [tracedOLMCs, layout.numColumns]);
 
+  /** The device's terms that are no macrocell's: the GAL22V10's AR and SP. */
+  const pseudoTerms = useMemo(() => getPseudoTermInfos(galType), [galType]);
+
   const termExpressions = useMemo(() => {
     const byRow = new Map<number, string>();
     for (const olmc of tracedOLMCs) {
@@ -88,8 +94,9 @@ export function ChipInternalsViewer({
         byRow.set(term.globalRow, term.booleanExpression);
       }
     }
+    for (const term of tracePseudoTerms(galType, jedec, inputColumns)) byRow.set(term.globalRow, term.booleanExpression);
     return byRow;
-  }, [tracedOLMCs]);
+  }, [tracedOLMCs, galType, jedec, inputColumns]);
 
   const { state: zoomPan, handlers, actions, isPanning } = useZoomPan({
     minScale: 0.1,
@@ -169,7 +176,8 @@ export function ChipInternalsViewer({
           <div>
             <div className="font-semibold">{info.control ? CONTROL_TERM_TITLES[info.control] : `Product Term ${info.termIndex}`}</div>
             <div className="text-text-muted text-xs">
-              OLMC {info.olmcIndex}, Row {info.globalRow}
+              {/* AR and SP are no macrocell's: they act on every register. */}
+              {info.control === 'AR' || info.control === 'SP' ? 'All registers' : `OLMC ${info.olmcIndex}`}, Row {info.globalRow}
             </div>
             {info.booleanExpression && (
               <div className="text-status-info text-xs font-mono mt-1">
@@ -322,6 +330,7 @@ export function ChipInternalsViewer({
               jedec={jedec}
               inputColumns={inputColumns}
               olmcDisplayInfos={olmcDisplayInfos}
+              pseudoTerms={pseudoTerms}
               termExpressions={termExpressions}
               activeFuses={activeFuses}
               onHover={handleFuseHover}

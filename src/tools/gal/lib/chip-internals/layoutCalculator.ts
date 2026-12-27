@@ -19,6 +19,7 @@ import type {
   ChipInternalsLayout,
   InputColumnInfo,
   OLMCDisplayInfo,
+  PseudoTermInfo,
 } from './chipInternalsTypes';
 
 /**
@@ -240,6 +241,20 @@ export function getOLMCDisplayInfos(
   }
 
   return displays;
+}
+
+/**
+ * The device's terms that are no output's, with their rows: the GAL22V10's AR
+ * and SP. They have a row each, outside every macrocell's rows, so nothing
+ * that goes through the macrocells meets them.
+ */
+export function getPseudoTermInfos(galType: GalType): PseudoTermInfo[] {
+  const { pseudoOlmcs, olmcRows } = getChipConfig(galType);
+  if (pseudoOlmcs === null) return [];
+  return [
+    { role: 'AR', index: pseudoOlmcs.ar, row: olmcRows[pseudoOlmcs.ar]! },
+    { role: 'SP', index: pseudoOlmcs.sp, row: olmcRows[pseudoOlmcs.sp]! },
+  ];
 }
 
 /**

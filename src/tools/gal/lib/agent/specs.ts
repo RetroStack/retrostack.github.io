@@ -117,7 +117,7 @@ export const galGetOutput = defineAgentTool({
   name: "gal_get_output",
   title: "Read the compiler output",
   description:
-    "Read the compiler output: a summary or errors, JEDEC text, pins, OLMC equations, terms or a fuse. Parts: summary (device and checksums, or each error with its line), jedec (paged; as the JEDEC tab shows it, with the security fuse where its switch is on), pins (each with its columns in the AND array, where it feeds it), olmcs (with traced equations), terms (active product terms, each with its role: output, or E, CLK, ARST or APRST for a control row), fuse (one fuse by index). Every part but the summary needs a source that compiles. While a .jed file is open (gal_open_jedec), every part describes that file, and the summary names it.",
+    "Read the compiler output: a summary or errors, JEDEC text, pins, OLMC equations, terms or a fuse. Parts: summary (device and checksums, or each error with its line), jedec (paged; as the JEDEC tab shows it, with the security fuse where its switch is on), pins (each with its columns in the AND array, where it feeds it), olmcs (with traced equations), terms (active product terms, each with its role: output, or E, CLK, ARST or APRST for a control row, or AR or SP for a GAL22V10's reset and preset of every register, which have no olmc), fuse (one fuse by index). Every part but the summary needs a source that compiles. While a .jed file is open (gal_open_jedec), every part describes that file, and the summary names it.",
   inputSchema: s.object(
     {
       part: s.enumOf(GAL_OUTPUT_PARTS),

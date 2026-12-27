@@ -39,8 +39,21 @@ export interface ProductTermInfo {
   globalRow: number;       // Row in the fuse matrix
   isActive: boolean;       // A term in use: see productTermInfos for what counts
   booleanExpression?: string;
-  /** Set on a row that is no term of the output: the OLMC's enable, clock, reset or preset. */
-  control?: ControlSuffix;
+  /**
+   * Set on a row that is no term of an output: the OLMC's enable, clock, reset
+   * or preset, or one of the device's own two terms, which act on every register.
+   */
+  control?: ControlSuffix | PseudoTermRole;
+}
+
+/** The GAL22V10's two terms that are no output's: the asynchronous reset and the synchronous preset of all its registers. */
+export type PseudoTermRole = 'AR' | 'SP';
+
+/** One of those terms: what it is, the pseudo-macrocell the compiler keeps it under, and its row in the matrix. */
+export interface PseudoTermInfo {
+  role: PseudoTermRole;
+  index: number;
+  row: number;
 }
 
 /**

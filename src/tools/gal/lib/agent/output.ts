@@ -13,8 +13,8 @@ import { AgentToolError } from "@/core/agent/lib/registry";
 import { formatCount } from "@/core/lib/utils/formatting";
 import { pageText, type TextPage } from "@/core/agent/lib/files";
 import { fuseCellInfo, productTermInfos } from "@/tools/gal/lib/chip-internals/fuseDetails";
-import { formatOLMCEquation, traceActivePaths } from "@/tools/gal/lib/chip-internals/fusePathTracer";
-import { getInputColumns, getOLMCDisplayInfos } from "@/tools/gal/lib/chip-internals/layoutCalculator";
+import { formatOLMCEquation, traceActivePaths, tracePseudoTerms } from "@/tools/gal/lib/chip-internals/fusePathTracer";
+import { getInputColumns, getOLMCDisplayInfos, getPseudoTermInfos } from "@/tools/gal/lib/chip-internals/layoutCalculator";
 import { getChipConfig } from "@/tools/gal/lib/compiler/constants";
 import type { CompilationResult, CompileResult } from "@/tools/gal/lib/compiler/types";
 import type { OpenedJedec } from "@/tools/gal/lib/openedJedec";
@@ -128,16 +128,20 @@ export function describeOutput(result: CompilationResult, part: GalOutputPart, o
       });
     }
     case "terms": {
-      const { olmcs, paths } = traced(ok);
-      const expressions = new Map(paths.flatMap((path) => [...path.controlTerms, ...path.activeTerms].map((term) => [term.globalRow, term.booleanExpression] as const)));
+      const { inputColumns, olmcs, paths } = traced(ok);
+      // The device's own two terms on a GAL22V10, which are no macrocell's: AR and SP.
+      const pseudo = tracePseudoTerms(ok.galType, ok.jedec, inputColumns);
+      const expressions = new Map([...paths.flatMap((path) => [...path.controlTerms, ...path.activeTerms]), ...pseudo].map((term) => [term.globalRow, term.booleanExpression] as const));
       const numColumns = getChipConfig(ok.galType).numColumns;
-      const terms = productTermInfos(ok.jedec.fuseMatrix, numColumns, olmcs, expressions);
+      const terms = productTermInfos(ok.jedec.fuseMatrix, numColumns, olmcs, expressions, getPseudoTermInfos(ok.galType));
       const active = terms.filter((term) => term.isActive);
+      const ofDevice = (term: (typeof terms)[number]) => term.control === "AR" || term.control === "SP";
       return {
         rows: terms.length,
         unused: terms.length - active.length,
-        // `role` tells an output's own terms from its control rows, named by the suffix that writes them (.E, .CLK, .ARST, .APRST).
-        active: active.map((term) => ({ olmc: term.olmcIndex, term: term.termIndex, row: term.globalRow, expression: term.booleanExpression ?? null, role: term.control ?? "output" })),
+        // `role` tells an output's own terms from its control rows, named by the suffix that writes them (.E, .CLK, .ARST, .APRST),
+        // and from the device's AR and SP, which have no macrocell: they act on every register.
+        active: active.map((term) => ({ olmc: ofDevice(term) ? null : term.olmcIndex, term: term.termIndex, row: term.globalRow, expression: term.booleanExpression ?? null, role: term.control ?? "output" })),
       };
     }
     case "fuse": {

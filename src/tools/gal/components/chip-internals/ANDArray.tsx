@@ -20,6 +20,7 @@ import type {
   HoverTarget,
   DetailLevel,
   ProductTermInfo,
+  PseudoTermInfo,
 } from '@/tools/gal/lib/chip-internals/chipInternalsTypes';
 import { fuseCellInfo, fuseState, productTermInfos as listProductTerms } from '@/tools/gal/lib/chip-internals/fuseDetails';
 import { FuseCell } from './FuseCell';
@@ -29,6 +30,8 @@ interface ANDArrayProps {
   jedec: JedecData;
   inputColumns: InputColumnInfo[];
   olmcDisplayInfos: OLMCDisplayInfo[];
+  /** The device's terms that are no macrocell's (the GAL22V10's AR and SP), each with its row. */
+  pseudoTerms?: readonly PseudoTermInfo[];
   /** Traced Boolean expression per active fuse-matrix row, for tooltips */
   termExpressions?: Map<number, string>;
   /** The fuses that take part in a term that can be true, by index in the matrix: each is ringed. */
@@ -45,6 +48,7 @@ export const ANDArray = memo(function ANDArray({
   jedec,
   inputColumns,
   olmcDisplayInfos,
+  pseudoTerms,
   termExpressions,
   activeFuses,
   onHover,
@@ -72,8 +76,8 @@ export const ANDArray = memo(function ANDArray({
 
   /** Every product term, active or not; the hover details read the same list. */
   const productTermInfos = useMemo(
-    () => listProductTerms(jedec.fuseMatrix, numColumns, olmcDisplayInfos, termExpressions),
-    [jedec.fuseMatrix, numColumns, olmcDisplayInfos, termExpressions]
+    () => listProductTerms(jedec.fuseMatrix, numColumns, olmcDisplayInfos, termExpressions, pseudoTerms),
+    [jedec.fuseMatrix, numColumns, olmcDisplayInfos, termExpressions, pseudoTerms]
   );
 
   const createFuseHoverHandler = useCallback(
@@ -219,8 +223,9 @@ export const ANDArray = memo(function ANDArray({
             />
           )}
 
-          {/* A control row is no term of the output. It leaves the array by a
-              stub marked with what it is, where it used to be wired into the
+          {/* A control row is no term of the output, and neither are the
+              GAL22V10's AR and SP, which go to every register. Each leaves
+              the array by a stub marked with what it is, where it used to be wired into the
               OR gate with the rest: an output with an enable equation was
               drawn as the OR of its enable and its terms. */}
           {term.isActive && term.control && detailLevel !== 'low' && (
@@ -241,7 +246,8 @@ export const ANDArray = memo(function ANDArray({
                 fontSize={3.5}
                 dominantBaseline="middle"
               >
-                .{term.control}
+                {/* A macrocell's control is written after its pin (Y1.E); the device's own two terms stand alone (AR, SP). */}
+                {term.control === 'AR' || term.control === 'SP' ? term.control : `.${term.control}`}
               </text>
             </>
           )}

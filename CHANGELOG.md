@@ -5189,3 +5189,12 @@ Landed early, as the part needed before Phase 2:
   expression is shown as a licence, and anything else in its
   place is shown as none. The nine hosted bundles were imported
   again, and differ by that one field.
+- The GAL22V10's AR and SP terms are in the Internals view and in
+  what agents read. The two rows, the first and the last of the
+  matrix, are no macrocell's, and the view went through the
+  macrocells: they had fuses at the closest zoom and nothing else.
+  Each now has its line, its AND gate and its name where it leaves
+  the array, a tooltip that says it is every register's, and its
+  links at the middle zoom. `gal_get_output` counts 132 rows where
+  it counted 130, and gives the two terms with their equations
+  under the roles AR and SP.

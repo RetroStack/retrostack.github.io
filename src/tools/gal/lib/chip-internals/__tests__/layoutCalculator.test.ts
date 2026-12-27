@@ -2,6 +2,7 @@ import {
   calculateLayout,
   getInputColumns,
   getOLMCDisplayInfos,
+  getPseudoTermInfos,
   findSignalForColumn,
   getSignalName,
 } from "@/tools/gal/lib/chip-internals/layoutCalculator";
@@ -347,5 +348,18 @@ describe("getSignalName", () => {
 
   it("falls back when there are no input columns at all", () => {
     expect(getSignalName(0, [])).toEqual({ name: "C0", isComplement: false });
+  });
+});
+
+describe("getPseudoTermInfos", () => {
+  it("gives the GAL22V10's AR and SP terms their rows: the first of the matrix and the last", () => {
+    expect(getPseudoTermInfos("GAL22V10")).toEqual([
+      { role: "AR", index: 10, row: 0 },
+      { role: "SP", index: 11, row: 131 },
+    ]);
+  });
+
+  it("gives the other devices none", () => {
+    for (const galType of ["GAL16V8", "GAL20V8", "GAL20RA10"] as const) expect(getPseudoTermInfos(galType)).toEqual([]);
   });
 });

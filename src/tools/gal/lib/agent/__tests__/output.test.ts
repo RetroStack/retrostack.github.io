@@ -114,6 +114,20 @@ describe("describeOutput on control rows and constant terms", () => {
     expect(terms.active.filter((term) => term.role === "E").every((term) => term.term === 0)).toBe(true);
   });
 
+  it("counts the GAL22V10's AR and SP rows among its 132, and reads their equations", () => {
+    // 130 rows were reported: the ten macrocells', without the two terms that are every register's.
+    const v10 = compile(EXAMPLES.find((example) => example.galType === "GAL22V10")!.code);
+    const terms = describeOutput(v10, "terms") as { rows: number; unused: number; active: { olmc: number | null; row: number; expression: string | null; role: string }[] };
+
+    expect(terms.rows).toBe(132);
+    expect(terms.rows - terms.unused).toBe(terms.active.length);
+    expect(terms.active.filter((term) => term.role === "AR" || term.role === "SP")).toEqual([
+      // No macrocell's: they act on all ten.
+      { olmc: null, term: 0, row: 0, expression: "F * AsyncRe", role: "AR" },
+      { olmc: null, term: 0, row: 131, expression: "SyncPre", role: "SP" },
+    ]);
+  });
+
   it("reports an active-low output with no term as 1: /Y = GND holds the pin high", () => {
     // No term is ever true, and the output is inverted. It was reported as "Y = 0", polarity ignored.
     const low = compile(["GAL16V8", "Const", "", "A  B  C  D  E  F  G  H  I  GND", "J  NC NC NC NC NC NC Z  Y  VCC", "", "/Y = GND", "Z = GND", "", "DESCRIPTION", ""].join("\n"));

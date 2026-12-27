@@ -10,8 +10,9 @@ import {
   calculateLayout,
   getInputColumns,
   getOLMCDisplayInfos,
+  getPseudoTermInfos,
 } from "@/tools/gal/lib/chip-internals/layoutCalculator";
-import { getActiveFuseIndices, traceActivePaths } from "@/tools/gal/lib/chip-internals/fusePathTracer";
+import { getActiveFuseIndices, traceActivePaths, tracePseudoTerms } from "@/tools/gal/lib/chip-internals/fusePathTracer";
 import { compile } from "@/tools/gal/lib/compiler/compile";
 import { PIN_TYPE_LABELS } from "@/tools/gal/lib/compiler/constants";
 import { EXAMPLES } from "@/tools/gal/lib/examples";
@@ -322,6 +323,95 @@ describe("ANDArray - a macrocell's control rows", () => {
   });
 });
 
+/*
+ * The GAL22V10's AR and SP terms sit in the first and the last row of the
+ * matrix, outside every macrocell. The array went through the macrocells'
+ * rows, so those two had fuses at the closest zoom and nothing else: no
+ * line, no gate, no name, and at the middle zoom nothing at all.
+ */
+describe("ANDArray - the GAL22V10's AR and SP terms", () => {
+  const V10 = compile(EXAMPLES.find((example) => example.galType === "GAL22V10")!.code) as CompileResult;
+  const layout = calculateLayout(V10.galType);
+  const olmcs = getOLMCDisplayInfos(V10.galType, V10.pinInfo, V10.olmcConfigs, V10.mode);
+  const inputs = getInputColumns(V10.galType, V10.mode, V10.pinInfo);
+  const rowY = (row: number) => layout.andArrayY + row * layout.cellHeight + layout.cellHeight / 2;
+
+  function renderV10(detailLevel: DetailLevel, onHover = jest.fn()) {
+    const traced = tracePseudoTerms(V10.galType, V10.jedec, inputs);
+    return renderSvg(
+      <ANDArray
+        layout={layout}
+        jedec={V10.jedec}
+        inputColumns={inputs}
+        olmcDisplayInfos={olmcs}
+        pseudoTerms={getPseudoTermInfos(V10.galType)}
+        termExpressions={new Map(traced.map((term) => [term.globalRow, term.booleanExpression]))}
+        onHover={onHover}
+        detailLevel={detailLevel}
+      />,
+    );
+  }
+
+  it("names each where it leaves the array, as the source writes it: AR and SP, with no dot", () => {
+    const { container } = renderV10("medium");
+    const labels = [...container.querySelectorAll("text[data-control-row]")].filter((label) => ["AR", "SP"].includes(label.getAttribute("data-control-row")!));
+
+    expect(labels.map((label) => [label.textContent, Number(label.getAttribute("y"))])).toEqual([
+      ["AR", rowY(0)],
+      ["SP", rowY(131)],
+    ]);
+  });
+
+  it("draws their fuses at the middle zoom, where only the links kept in rows in use are drawn", () => {
+    const { container } = renderV10("medium");
+    const linksIn = (row: number) => [...container.querySelectorAll("circle")].filter((link) => Number(link.getAttribute("cy")) === rowY(row)).length;
+
+    // AR = F * AsyncRe keeps two links, SP = SyncPre one.
+    expect(linksIn(0)).toBe(2);
+    expect(linksIn(131)).toBe(1);
+  });
+
+  it("wires neither into an OR gate: they are no output's terms", () => {
+    const { container } = renderV10("high");
+    const intoGates = [...container.querySelectorAll(`line[x2="${layout.orGateX}"]`)]
+      .filter((line) => line.getAttribute("y1") === line.getAttribute("y2"))
+      .map((line) => Number(line.getAttribute("y1")));
+
+    expect(intoGates).not.toContain(rowY(0));
+    expect(intoGates).not.toContain(rowY(131));
+    // Ten macrocells, ten gates: the two terms add none.
+    expect(container.querySelectorAll("text").length).toBeGreaterThan(0);
+    expect([...container.querySelectorAll("text")].filter((text) => text.textContent === "≥1")).toHaveLength(10);
+  });
+
+  it("says on hover what the term is and what it reads", () => {
+    const onHover = jest.fn();
+    const { container } = renderV10("high", onHover);
+    const label = container.querySelector('text[data-control-row="AR"]')!;
+
+    fireEvent.mouseEnter(label.closest("g")!);
+
+    expect(onHover).toHaveBeenLastCalledWith({ type: "productTerm", info: expect.objectContaining({ control: "AR", globalRow: 0, isActive: true, booleanExpression: "F * AsyncRe" }) });
+  });
+
+  it("leaves a term no equation wrote unnamed, as a row not in use", () => {
+    const bare = compile(EXAMPLES.find((example) => example.galType === "GAL22V10")!.code.replace("AR    = F * AsyncRe", "")) as CompileResult;
+    const { container } = renderSvg(
+      <ANDArray
+        layout={layout}
+        jedec={bare.jedec}
+        inputColumns={getInputColumns(bare.galType, bare.mode, bare.pinInfo)}
+        olmcDisplayInfos={getOLMCDisplayInfos(bare.galType, bare.pinInfo, bare.olmcConfigs, bare.mode)}
+        pseudoTerms={getPseudoTermInfos(bare.galType)}
+        onHover={jest.fn()}
+        detailLevel="high"
+      />,
+    );
+
+    expect([...container.querySelectorAll("text[data-control-row]")].map((label) => label.getAttribute("data-control-row")).filter((role) => role === "AR" || role === "SP")).toEqual(["SP"]);
+  });
+});
+
 describe("ANDArray - the lines between macrocells", () => {
   // One line was skipped as though macrocell 0 were the top block. It is the
   // bottom one, so a line lay on the array's top edge, where the top block
@@ -550,6 +640,18 @@ describe("ChipInternalsViewer", () => {
   it("opens at its configured initial zoom", () => {
     renderViewer();
     expect(screen.getByText("60%")).toBeInTheDocument();
+  });
+
+  it("says of the GAL22V10's AR term what it is, what it reads, and that it is every register's", () => {
+    const v10 = compile(EXAMPLES.find((example) => example.galType === "GAL22V10")!.code) as CompileResult;
+    const { container } = render(<ChipInternalsViewer galType={v10.galType} mode={v10.mode} jedec={v10.jedec} pinInfo={v10.pinInfo} olmcConfigs={v10.olmcConfigs} />);
+
+    fireEvent.mouseEnter(container.querySelector('text[data-control-row="AR"]')!.closest("g")!);
+
+    expect(screen.getByText("Async Reset Term (AR)")).toBeInTheDocument();
+    // No macrocell's: "OLMC 10" would name one the device does not have.
+    expect(screen.getByText("All registers, Row 0")).toBeInTheDocument();
+    expect(screen.getByText("F * AsyncRe")).toBeInTheDocument();
   });
 
   it("does not re-fit on a re-render, so a recompile cannot reset the zoom", () => {
