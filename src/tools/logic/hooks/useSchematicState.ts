@@ -265,7 +265,7 @@ export function useSchematicState(
   const configVersion = useRuntimeStatus(runtime.status, (s) => s.configVersion);
 
   // Debug-mode instrumentation: sniffers and the tick log
-  const { probes: debugSlice, resetProbes, keepProbes } = useDebugProbes(runtime, mode);
+  const { probes: debugSlice, resetProbes, keepProbes, restoreSniffers } = useDebugProbes(runtime, mode);
 
   // Device positions with transforms (initialized from schematicData)
   const [positions, setPositions] = useState<Map<DeviceId, DevicePosition>>(
@@ -1297,6 +1297,8 @@ export function useSchematicState(
     setHighlightedConnection,
     resetProbes,
     keepProbes,
+    sniffers: debugSlice.sniffers,
+    restoreSniffers,
   });
 
   const modeSlice = useMemo<SchematicModeSlice>(
@@ -1441,17 +1443,26 @@ export function useSchematicState(
    * truth-table run, which drives its inputs through their config. So an edit
    * that was undone, or a table that was run, still counts as unsaved. That
    * errs on the side of asking.
+   *
+   * The sniffers are the third: Save writes each one's pin, name and colour.
+   * They are no part of the signature above, which is what Undo restores,
+   * and Undo leaves the sniffers alone. What a sniffer has recorded is not
+   * in the file and does not count.
    */
-  const [saved, setSaved] = useState({ signature: documentSignature, configVersion, documentsReplaced });
+  const sniffersSignature = useMemo(
+    () => JSON.stringify([...debugSlice.sniffers.values()].map(({ target, name, color }) => [target.deviceId, target.pinName, name, color])),
+    [debugSlice.sniffers],
+  );
+  const [saved, setSaved] = useState({ signature: documentSignature, configVersion, sniffersSignature, documentsReplaced });
   if (saved.documentsReplaced !== documentsReplaced) {
     // New or Open: what is on the sheet now is the saved state. Adopted while
     // rendering, so no render ever reports the fresh document as unsaved.
-    setSaved({ signature: documentSignature, configVersion, documentsReplaced });
+    setSaved({ signature: documentSignature, configVersion, sniffersSignature, documentsReplaced });
   }
-  const isDirty = saved.signature !== documentSignature || saved.configVersion !== configVersion;
+  const isDirty = saved.signature !== documentSignature || saved.configVersion !== configVersion || saved.sniffersSignature !== sniffersSignature;
   const markSaved = useCallback(
-    () => setSaved({ signature: documentSignature, configVersion, documentsReplaced }),
-    [documentSignature, configVersion, documentsReplaced],
+    () => setSaved({ signature: documentSignature, configVersion, sniffersSignature, documentsReplaced }),
+    [documentSignature, configVersion, sniffersSignature, documentsReplaced],
   );
   const { saveSchematic: downloadSchematic } = fileOps;
   const saveSchematic = useCallback(

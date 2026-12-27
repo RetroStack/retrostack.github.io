@@ -841,6 +841,26 @@ runAgentContracts({
         },
       },
       {
+        // A sheet set up for debugging was saved without its probes.
+        name: "writes the sheet's sniffers, which opening the file puts back",
+        input: { kind: "circuit" },
+        arrange: async (ctx) => {
+          await andGate(ctx);
+          await callOk(ctx, "logic_set_mode", { mode: "debug" });
+          await callOk(ctx, "logic_edit_sniffers", { op: "add", device: "D2", pin: "Y", name: "Gate out" });
+          await callOk(ctx, "logic_set_mode", { mode: "edit" });
+        },
+        assert: async (result, ctx) => {
+          expect(JSON.parse(textOf(result)).sniffers).toEqual([{ target: { deviceId: "D2", pinName: "Y" }, name: "Gate out", color: expect.any(String) }]);
+
+          await callOk(ctx, "logic_new_schematic");
+          expect(await callOk(ctx, "logic_get_state")).toMatchObject({ counts: { sniffers: 0 } });
+          await callOk(ctx, "logic_open_file", { file: { name: "schematic.json", text: textOf(result) } });
+
+          expect(await callOk(ctx, "logic_get_trace", { view: "sniffers" })).toEqual({ sniffers: [{ id: "S0", name: "Gate out", pin: "D2.Y", samples: [] }] });
+        },
+      },
+      {
         name: "downloads a snapshot when asked",
         input: { kind: "snapshot", download: true },
         assert: (result) => {

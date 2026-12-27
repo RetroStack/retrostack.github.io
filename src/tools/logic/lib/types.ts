@@ -337,11 +337,16 @@ export type SavedSchematic = {
   junctions: SerializedJunction[];
   decorations: SerializedDecoration[];
   groups: SelectionGroup[];
+  /** The debug sniffers. A file without the section has none. */
+  sniffers?: SavedSniffer[];
   nextWireId?: number;
   nextJunctionId?: number;
   nextDecorationId?: number;
   nextGroupId?: number;
 };
+
+/** A sniffer as a file holds it: without its id, which is given as the file is read, and without what it recorded. */
+export type SavedSniffer = { target: CompositePin; name: string; color: SnifferColor };
 
 /**
  * Outcome of opening a file through useSchematicState.loadSchematic. The UI

@@ -34,6 +34,24 @@ import type {
   WireSegment,
 } from "@/tools/logic/lib/types";
 import { parseRotation } from "@/tools/logic/lib/transform-utils";
+import { SNIFFER_COLORS, type SavedSniffer, type SnifferId } from "@/tools/logic/lib/types";
+
+/** The parts a document was built from, to build another like it. */
+function partsOf(document: SavedSchematic) {
+  return {
+    kind: document.kind,
+    runtime: document.runtime,
+    positions: new Map(Object.entries(document.positions)) as Map<DeviceId, DevicePosition>,
+    wires: new Map(document.wires.map((wire) => [wire.id, wire as WireSegment])),
+    junctions: new Map(document.junctions.map((junction) => [junction.id, junction as Junction])),
+    decorations: new Map<DecorationId, Decoration>(),
+    groups: new Map<GroupId, SelectionGroup>(),
+    nextWireId: document.nextWireId ?? 0,
+    nextJunctionId: document.nextJunctionId ?? 0,
+    nextDecorationId: 0,
+    nextGroupId: 0,
+  };
+}
 
 function readFixture(name: string): string {
   return fs.readFileSync(path.join(__dirname, "fixtures", name), "utf-8");
@@ -449,6 +467,59 @@ function showcaseWithRotation(rotation: number): string {
     connections: [],
   });
 }
+
+/*
+ * The sniffers were no part of the file: a sheet set up for debugging, with
+ * its probes named, opened again with none.
+ */
+describe("saved sniffers", () => {
+  const SNIFFERS: SavedSniffer[] = [
+    { target: { deviceId: "D1", pinName: "OUT" }, name: "Buffered", color: SNIFFER_COLORS[0] },
+    { target: { deviceId: "D0", pinName: "OUT" }, name: "D0-OUT", color: SNIFFER_COLORS[1] },
+  ];
+  /** The one-of-everything document with a `sniffers` section put in by hand. */
+  const withSniffers = (sniffers: unknown) => JSON.stringify({ ...JSON.parse(JSON.stringify(buildDocument())), sniffers });
+
+  it("reads back the sniffers a document was written with: each one's pin, name and colour, in order", () => {
+    const document = buildSavedSchematic({ ...partsOf(buildDocument()), sniffers: SNIFFERS.map((sniffer, index) => ({ id: `S${index + 4}` as SnifferId, ...sniffer })) });
+
+    // Not the ids: a file's sniffers are numbered as they are read.
+    expect(document.sniffers).toEqual(SNIFFERS);
+    expect(parseOk(JSON.stringify(document)).document.sniffers).toEqual(SNIFFERS);
+  });
+
+  it("writes a name of any length as its first hundred characters, which is what the reader takes", () => {
+    const document = buildSavedSchematic({ ...partsOf(buildDocument()), sniffers: [{ ...SNIFFERS[0], name: "n".repeat(140) }] });
+
+    expect(document.sniffers![0].name).toBe("n".repeat(100));
+    expect(parseOk(JSON.stringify(document)).document.sniffers).toEqual(document.sniffers);
+  });
+
+  it("writes no section for a sheet with none, and reads a file without one as having none", () => {
+    const document = buildDocument();
+
+    expect("sniffers" in document).toBe(false);
+    expect(parseOk(JSON.stringify(document)).document.sniffers).toBeUndefined();
+    expect(parseOk(withSniffers([])).document.sniffers).toEqual([]);
+  });
+
+  it.each<[string, unknown, RegExp]>([
+    ["a sniffers section that is no list", { S0: SNIFFERS[0] }, /'sniffers' must be an array/],
+    ["a sniffer on a device the circuit does not have", [{ ...SNIFFERS[0], target: { deviceId: "D7", pinName: "OUT" } }], /Sniffer at index 0: its target names device 'D7', which the circuit does not have/],
+    ["a sniffer on a pin the device does not have", [SNIFFERS[0], { ...SNIFFERS[1], target: { deviceId: "D0", pinName: "NOPE" } }], /Sniffer at index 1: its target names pin 'NOPE', which device 'D0' does not have/],
+    ["a sniffer with no target", [{ name: "Loose", color: SNIFFER_COLORS[0] }], /Sniffer at index 0: its target must name a device and a pin/],
+    ["a sniffer whose name is not text", [{ ...SNIFFERS[0], name: 7 }], /Sniffer at index 0 must have a name of up to 100 characters/],
+    ["a sniffer with a name past a hundred characters", [{ ...SNIFFERS[0], name: "n".repeat(101) }], /Sniffer at index 0 must have a name of up to 100 characters/],
+  ])("refuses %s", (_, sniffers, message) => {
+    expect(parseError(withSniffers(sniffers))).toMatch(message);
+  });
+
+  it("gives a sniffer one of the sniffers' own colours where the file names another: a colour is drawn as it is given", () => {
+    const { document } = parseOk(withSniffers([SNIFFERS[0], { ...SNIFFERS[1], color: "url(https://example.test/paint.svg#p)" }, { ...SNIFFERS[1], color: undefined }]));
+
+    expect(document.sniffers!.map((sniffer) => sniffer.color)).toEqual([SNIFFER_COLORS[0], SNIFFER_COLORS[1], SNIFFER_COLORS[2]]);
+  });
+});
 
 describe("snapshots", () => {
   const EMPTY_SECTIONS = {

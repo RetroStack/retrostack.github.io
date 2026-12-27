@@ -13,8 +13,14 @@
  *     "junctions":   [ { id: "J0", position: { x, y }, wireIds: ["W0", ...] }, ... ],
  *     "decorations": [ ...serialized decorations (see serializeDecoration)... ],
  *     "groups":      [ { id: "G0", deviceIds: [...], decorationIds: [...] }, ... ],
+ *     "sniffers"?:   [ { target: { deviceId, pinName }, name, color }, ... ],
  *     "nextWireId"?, "nextJunctionId"?, "nextDecorationId"?, "nextGroupId"?
  *   }
+ *
+ * sniffers - the debug probes, in order, without their ids and without what
+ * they recorded. The section is written only for a sheet that has some, so a
+ * sheet without any is saved as it always was, and a file without it has
+ * none. A sniffer whose pin the circuit no longer has is not written.
  *
  * kind - a "circuit" carries no runtime state: every device starts from its
  * power-on values when the file is opened. A "snapshot" also carries each
@@ -58,7 +64,10 @@ import type {
   GroupId,
   PinConfiguration,
   Point,
+  CompositePin,
+  SavedSniffer,
 } from "@/tools/logic/lib/types";
+import { SNIFFER_COLORS } from "@/tools/logic/lib/types";
 import {
   deserializeDecoration,
   isFiniteNumber,
@@ -103,7 +112,12 @@ export interface SavedSchematicParts {
   nextJunctionId: number;
   nextDecorationId: number;
   nextGroupId: number;
+  /** The debug sniffers to write, each on a pin the circuit has. */
+  sniffers?: Iterable<SavedSniffer>;
 }
+
+/** The longest name a saved sniffer has: a longer one is written as its start. */
+export const SNIFFER_NAME_MAX_LENGTH = 100;
 
 function fail(error: string): ParseError {
   return { success: false, error };
@@ -226,6 +240,8 @@ function readDocument(version: number, raw: Record<string, unknown>): ParseOutco
   if (!checkedDecorations.success) return checkedDecorations;
   const checkedGroups = readGroups(groups, deviceIds, decorationIds.data);
   if (!checkedGroups.success) return checkedGroups;
+  const checkedSniffers = readSniffers(raw.sniffers, runtime.data);
+  if (!checkedSniffers.success) return checkedSniffers;
 
   const document: SavedSchematic = {
     format: SAVED_SCHEMATIC_FORMAT,
@@ -237,6 +253,7 @@ function readDocument(version: number, raw: Record<string, unknown>): ParseOutco
     junctions: checkedJunctions.data,
     decorations: checkedDecorations.data,
     groups: checkedGroups.data,
+    ...(checkedSniffers.data && { sniffers: checkedSniffers.data }),
   };
 
   for (const counter of COUNTERS) {
@@ -480,9 +497,39 @@ function readGroups(
 }
 
 /**
+ * Sniffers: each on a pin the circuit has, with a name. A missing section is
+ * no sniffers. The colour is one of the sniffers' own: it is drawn as it is
+ * given, so any other is replaced by the one a sniffer in that place gets.
+ */
+function readSniffers(section: unknown, runtime: SerializedRuntime): ParseOutcome<SavedSniffer[] | undefined> {
+  if (section === undefined) return { success: true, data: undefined };
+  if (!Array.isArray(section)) return fail("'sniffers' must be an array");
+  const problemWith = pinProblem(runtime);
+  const sniffers: SavedSniffer[] = [];
+  for (const [index, entry] of section.entries()) {
+    const name = `Sniffer at index ${index}`;
+    const sniffer = isRecord(entry) ? entry : {};
+    const problem = problemWith(sniffer.target);
+    if (problem) return fail(`${name}: its target ${problem}`);
+    if (typeof sniffer.name !== "string" || sniffer.name.length > SNIFFER_NAME_MAX_LENGTH) {
+      return fail(`${name} must have a name of up to ${SNIFFER_NAME_MAX_LENGTH} characters`);
+    }
+    const { deviceId, pinName } = sniffer.target as CompositePin;
+    const color = SNIFFER_COLORS.find((known) => known === sniffer.color) ?? SNIFFER_COLORS[index % SNIFFER_COLORS.length];
+    sniffers.push({ target: { deviceId, pinName }, name: sniffer.name, color });
+  }
+  return { success: true, data: sniffers };
+}
+
+/**
  * Assemble the document Save writes from the editor's state.
  */
 export function buildSavedSchematic(parts: SavedSchematicParts): SavedSchematic {
+  const sniffers = Array.from(parts.sniffers ?? [], ({ target, name, color }): SavedSniffer => ({
+    target: { deviceId: target.deviceId, pinName: target.pinName },
+    name: name.slice(0, SNIFFER_NAME_MAX_LENGTH),
+    color,
+  }));
   return {
     format: SAVED_SCHEMATIC_FORMAT,
     version: SAVED_SCHEMATIC_VERSION,
@@ -493,6 +540,8 @@ export function buildSavedSchematic(parts: SavedSchematicParts): SavedSchematic 
     junctions: Array.from(parts.junctions.values()),
     decorations: serializeDecorations(parts.decorations),
     groups: Array.from(parts.groups.values()),
+    // Only for a sheet that has some: a sheet without is saved as it always was
+    ...(sniffers.length > 0 && { sniffers }),
     nextWireId: parts.nextWireId,
     nextJunctionId: parts.nextJunctionId,
     nextDecorationId: parts.nextDecorationId,

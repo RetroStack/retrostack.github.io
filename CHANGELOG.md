@@ -5023,3 +5023,8 @@ Landed early, as the part needed before Phase 2:
 - The Logic Simulator's sniffers survive Undo and Redo. Either
   dropped every one, as New and Open do; a sniffer now stays
   while the pin it is on is still there.
+- The Logic Simulator saves a sheet's sniffers with it: each
+  one's pin, name and colour. A sheet set up for debugging opened
+  again with none. A sheet with no sniffers is saved byte for
+  byte as before, and setting, renaming or removing a sniffer
+  counts as unsaved work.

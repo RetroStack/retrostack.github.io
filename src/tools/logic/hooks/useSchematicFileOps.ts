@@ -26,7 +26,10 @@ import type {
   LoadResult,
   SelectionGroup,
   SavedSchematic,
+  SavedSniffer,
   SelectionTarget,
+  Sniffer,
+  SnifferId,
   WireId,
   WireSegment,
 } from "@/tools/logic/lib/types";
@@ -80,6 +83,10 @@ export interface UseSchematicFileOpsDeps {
   resetProbes: () => void;
   /** Keep the probes on pins for which this holds: what Undo and Redo do with them. */
   keepProbes: (has: (target: CompositePin) => boolean) => void;
+  /** The debug sniffers, which Save writes. */
+  sniffers: Map<SnifferId, Sniffer>;
+  /** Put a file's sniffers on the sheet in place of the ones there: what Open does. */
+  restoreSniffers: (saved: readonly SavedSniffer[]) => void;
   /**
    * Called when New or Open has put another document on the sheet, in the same
    * update as the document itself. Not called for undo and redo, which put
@@ -116,6 +123,8 @@ export function useSchematicFileOps({
   setHighlightedConnection,
   resetProbes,
   keepProbes,
+  sniffers,
+  restoreSniffers,
   onDocumentReplaced,
   cancelInteractions,
 }: UseSchematicFileOpsDeps): UseSchematicFileOpsReturn {
@@ -236,10 +245,11 @@ export function useSchematicFileOps({
     // Past this point the load cannot fail, so it is safe to replace the
     // document wholesale.
     applyDocumentState(saved);
-    resetProbes();
+    // The file's sniffers, in place of the ones that pointed at the old circuit
+    restoreSniffers(saved.sniffers ?? []);
     onDocumentReplaced();
     return { ok: true, fileName, kind: saved.kind, migratedFrom };
-  }, [runtime, applyDocumentState, resetProbes, onDocumentReplaced]);
+  }, [runtime, applyDocumentState, restoreSniffers, onDocumentReplaced]);
 
   /**
    * Download the document. By default it is a circuit: the runtime is saved
@@ -262,8 +272,11 @@ export function useSchematicFileOps({
       nextJunctionId,
       nextDecorationId,
       nextGroupId,
+      // A sniffer outlives the device it was set on, and a file that named
+      // a pin its circuit does not have would not open.
+      sniffers: [...sniffers.values()].filter(({ target }) => Object.hasOwn(runtime.runtime.getDeviceLayout(target.deviceId)?.pins ?? {}, target.pinName)),
     });
-  }, [runtime, positions, wires, nextWireId, junctions, nextJunctionId, decorations, nextDecorationId, groups, nextGroupId]);
+  }, [runtime, positions, wires, nextWireId, junctions, nextJunctionId, decorations, nextDecorationId, groups, nextGroupId, sniffers]);
 
   /**
    * Put a captured document back, runtime included.

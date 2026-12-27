@@ -15,6 +15,7 @@ import type {
   ComponentMode,
   CompositePin,
   ComputeLogEntry,
+  SavedSniffer,
   Sniffer,
   SnifferColor,
   SnifferData,
@@ -49,7 +50,12 @@ export interface UseDebugProbesReturn {
 export function useDebugProbes(
   runtime: UseLogicRuntimeReturn,
   mode: ComponentMode
-): { probes: UseDebugProbesReturn; resetProbes: () => void; keepProbes: (has: (target: CompositePin) => boolean) => void } {
+): {
+  probes: UseDebugProbesReturn;
+  resetProbes: () => void;
+  keepProbes: (has: (target: CompositePin) => boolean) => void;
+  restoreSniffers: (saved: readonly SavedSniffer[]) => void;
+} {
   // Sniffer state (debug mode signal probes)
   const [sniffers, setSniffers] = useState<Map<SnifferId, Sniffer>>(() => new Map());
   const [snifferData, setSnifferData] = useState<Map<SnifferId, SnifferData>>(() => new Map());
@@ -258,6 +264,20 @@ export function useDebugProbes(
     [sniffers],
   );
 
+  /**
+   * The sniffers of a file that has just been opened, in place of whatever
+   * was there: numbered as they come, with nothing recorded and none selected.
+   */
+  const restoreSniffers = useCallback((saved: readonly SavedSniffer[]) => {
+    const restored = saved.map((sniffer, index): Sniffer => ({ id: formatId("S", index), ...sniffer }));
+    setSniffers(new Map(restored.map((sniffer) => [sniffer.id, sniffer])));
+    setSnifferData(new Map(restored.map((sniffer) => [sniffer.id, { sniffer, samples: [] }])));
+    setSelectedSniffer(null);
+    setNextSnifferId(restored.length);
+    setTickLogs([]);
+    currentTickEntriesRef.current = [];
+  }, []);
+
   const probes = useMemo<UseDebugProbesReturn>(
     () => ({
       sniffers,
@@ -275,5 +295,5 @@ export function useDebugProbes(
     [sniffers, snifferData, selectedSniffer, addSniffer, removeSniffer, renameSniffer, recordSnifferValues, clearSnifferHistory, tickLogs, clearTickLogs]
   );
 
-  return { probes, resetProbes, keepProbes };
+  return { probes, resetProbes, keepProbes, restoreSniffers };
 }

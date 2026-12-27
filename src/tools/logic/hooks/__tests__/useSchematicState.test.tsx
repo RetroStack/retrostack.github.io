@@ -189,6 +189,106 @@ describe("useSchematicState.saveSchematic", () => {
   });
 });
 
+/*
+ * A sheet set up for debugging, its probes named, was saved without them and
+ * opened again with none.
+ */
+describe("useSchematicState: sniffers in the file", () => {
+  /** The buffer document on the sheet, with two sniffers set and the first renamed. */
+  async function probedBuffer() {
+    const view = renderHook(() => useSchematicState(andGate()));
+    await act(async () => {
+      await view.result.current.file.loadSchematic(fileWith(bufferDocument(), "buffer.json"));
+    });
+    act(() => {
+      view.result.current.debug.addSniffer({ deviceId: "D1" as DeviceId, pinName: "OUT" }, "Buffered");
+    });
+    act(() => {
+      view.result.current.debug.addSniffer({ deviceId: "D0" as DeviceId, pinName: "OUT" });
+    });
+    return view;
+  }
+  const saved = async (view: Awaited<ReturnType<typeof probedBuffer>>) => {
+    const downloads = captureDownloads();
+    try {
+      act(() => view.result.current.file.saveSchematic());
+      return (await downloads.read())[0].saved;
+    } finally {
+      downloads.restore();
+    }
+  };
+
+  it("saves them with the sheet, and opens the file with them: named, coloured and on their pins", async () => {
+    const view = await probedBuffer();
+    const colors = [...view.result.current.debug.sniffers.values()].map((sniffer) => sniffer.color);
+
+    const document = await saved(view);
+    expect(document.sniffers).toEqual([
+      { target: { deviceId: "D1", pinName: "OUT" }, name: "Buffered", color: colors[0] },
+      { target: { deviceId: "D0", pinName: "OUT" }, name: "D0-OUT", color: colors[1] },
+    ]);
+
+    // Opened on another sheet.
+    const { result } = renderHook(() => useSchematicState(andGate()));
+    await act(async () => {
+      await result.current.file.loadSchematic(fileWith(JSON.stringify(document), "probed.json"));
+    });
+
+    expect([...result.current.debug.sniffers.values()]).toEqual([
+      { id: "S0", target: { deviceId: "D1", pinName: "OUT" }, name: "Buffered", color: colors[0] },
+      { id: "S1", target: { deviceId: "D0", pinName: "OUT" }, name: "D0-OUT", color: colors[1] },
+    ]);
+    // Nothing recorded yet, none selected, and the next one is the third.
+    expect([...result.current.debug.snifferData.values()].map((data) => data.samples)).toEqual([[], []]);
+    expect(result.current.debug.selectedSniffer).toBeNull();
+    let next = "";
+    act(() => {
+      next = result.current.debug.addSniffer({ deviceId: "D1" as DeviceId, pinName: "IN" });
+    });
+    expect(next).toBe("S2");
+  });
+
+  it("does not write a sniffer whose device has been deleted: the file would not open", async () => {
+    const view = await probedBuffer();
+    act(() => view.result.current.selection.setSelection({ type: "device", deviceId: "D1" as DeviceId }));
+    act(() => view.result.current.actions.deleteSelected());
+
+    const document = await saved(view);
+
+    expect(document.sniffers).toEqual([expect.objectContaining({ target: { deviceId: "D0", pinName: "OUT" } })]);
+    const { result } = renderHook(() => useSchematicState(andGate()));
+    let outcome: LoadResult | undefined;
+    await act(async () => {
+      outcome = await result.current.file.loadSchematic(fileWith(JSON.stringify(document), "probed.json"));
+    });
+    expect(outcome).toMatchObject({ ok: true });
+  });
+
+  it("counts a sniffer set, renamed or taken off as unsaved work, since Save writes them", async () => {
+    const view = await probedBuffer();
+    expect(view.result.current.file.isDirty).toBe(true);
+
+    await saved(view);
+    expect(view.result.current.file.isDirty).toBe(false);
+
+    act(() => view.result.current.debug.renameSniffer("S0", "Output"));
+    expect(view.result.current.file.isDirty).toBe(true);
+    await saved(view);
+    act(() => view.result.current.debug.removeSniffer("S1"));
+    expect(view.result.current.file.isDirty).toBe(true);
+  });
+
+  it("does not count what a sniffer records as unsaved work", async () => {
+    const view = await probedBuffer();
+    await saved(view);
+
+    act(() => view.result.current.debug.recordSnifferValues());
+    act(() => view.result.current.debug.setSelectedSniffer("S0"));
+
+    expect(view.result.current.file.isDirty).toBe(false);
+  });
+});
+
 /** BUS_MAKER (an 8-bit bus output) next to a BUFFER (a 1-bit input). */
 function busAndBuffer(): { data: SchematicData; busPin: { deviceId: DeviceId; pinName: string }; bufferPin: { deviceId: DeviceId; pinName: string } } {
   const runtime = new LogicRuntime();

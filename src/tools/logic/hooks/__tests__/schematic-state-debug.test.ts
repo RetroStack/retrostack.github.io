@@ -450,7 +450,7 @@ describe("sniffers and Undo", () => {
 
     let next!: SnifferId;
     act(() => {
-      next = result.current.debug.addSniffer({ deviceId: ids.buffer, pinName: "Y" });
+      next = result.current.debug.addSniffer({ deviceId: ids.buffer, pinName: "OUT" });
     });
 
     expect(next).not.toBe(onToggle);
