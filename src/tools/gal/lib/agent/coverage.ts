@@ -19,6 +19,11 @@ type GalFeature =
   | "edit-source"
   | "open-pld"
   | "save-pld"
+  | "files-open"
+  | "files-save"
+  | "files-save-as"
+  | "files-open-file-name"
+  | "files-link"
   | "examples"
   | "compile"
   | "compile-errors"
@@ -44,6 +49,11 @@ const FEATURES: AgentCoverageMap<GalFeature, GalToolName> = {
   "edit-source": { tool: "gal_set_source" },
   "open-pld": { tool: "gal_open_file" },
   "save-pld": { tool: "gal_export_source" },
+  "files-open": { tool: "gal_open_file", op: "file.path" },
+  "files-save": { tool: "gal_save_file" },
+  "files-save-as": { tool: "gal_save_file", op: "path" },
+  "files-open-file-name": { tool: "gal_get_source", op: "file" },
+  "files-link": { excluded: "A link from Files (?file=) is how a person arrives; an agent opens the same file with gal_open_file and its path" },
   examples: { tool: "gal_load_example" },
   compile: { tool: "gal_set_source" },
   "compile-errors": { tool: "gal_get_output", op: "summary" },

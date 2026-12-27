@@ -1,6 +1,7 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { resultOf, runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { triggerDownload } from "@/core/lib/download";
+import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { createMemoryFileSystem, setFileSystem } from "@/core/vfs/lib/instance";
 import { GAL_SPECS } from "@/tools/gal/lib/agent/specs";
 import { getInputColumns } from "@/tools/gal/lib/chip-internals/layoutCalculator";
@@ -24,10 +25,18 @@ jest.mock("@/tools/gal/components/editor/CodeEditor", () => ({
 
 jest.mock("@/core/lib/download", () => ({ triggerDownload: jest.fn() }));
 
-beforeEach(() => {
+/** Files, held in memory: what the page's strip and the tools' file arguments both read and write. */
+let fs: FileSystem;
+
+beforeEach(async () => {
   window.localStorage.clear();
   jest.mocked(triggerDownload).mockClear();
+  fs = await createMemoryFileSystem();
+  await fs.ensureFolder("/GAL");
+  setFileSystem(fs);
 });
+
+afterEach(() => setFileSystem(null));
 
 const editor = () => (screen.getByLabelText("Source") as HTMLTextAreaElement).value;
 const [gates, second, third] = EXAMPLES;
@@ -77,7 +86,7 @@ runAgentContracts({
       {
         name: "reads the source the page opened with",
         input: {},
-        assert: (result) => expect(result).toEqual({ ok: true, result: { text: gates.code, offset: 0, total: gates.code.length, nextOffset: null } }),
+        assert: (result) => expect(result).toEqual({ ok: true, result: { text: gates.code, offset: 0, total: gates.code.length, nextOffset: null, file: null } }),
       },
       {
         name: "pages a long source",
@@ -199,18 +208,134 @@ runAgentContracts({
         },
       },
       {
-        name: "opens a .pld from Files, under its own name",
+        // As the strip's Open makes it: the file is the open one, and a save writes it back.
+        name: "opens a .pld from Files, under its own name, as the file the source belongs to",
         input: { file: { path: "/PLD/gates.pld" } },
         confirm: false,
         arrange: async () => {
-          const fs = await createMemoryFileSystem();
           await fs.writeFile("/PLD/gates.pld", { encoding: "text", data: third.code }, { createParents: true });
-          setFileSystem(fs);
         },
-        assert: (result) => {
-          setFileSystem(null);
-          expect(result).toMatchObject({ ok: true, result: { name: "gates.pld", success: true, galType: third.galType } });
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({ ok: true, result: { name: "gates.pld", file: "/PLD/gates.pld", success: true, galType: third.galType } });
           expect(editor()).toBe(third.code);
+          expect(await call("gal_get_source", {})).toMatchObject({ ok: true, result: { file: { path: "/PLD/gates.pld", unsaved: false } } });
+          expect(screen.getByText("gates.pld")).toBeInTheDocument();
+          // An edit is not in the file until it is saved there.
+          expect(await call("gal_set_source", { text: MINE })).toMatchObject({ ok: true });
+          expect(await call("gal_get_source", {})).toMatchObject({ ok: true, result: { file: { path: "/PLD/gates.pld", unsaved: true } } });
+          expect((await fs.readFile("/PLD/gates.pld")).payload.data).toBe(third.code);
+          expect(await call("gal_save_file", {})).toEqual({ ok: true, result: { path: "/PLD/gates.pld", name: "gates.pld" } });
+          expect((await fs.readFile("/PLD/gates.pld")).payload.data).toBe(MINE);
+        },
+      },
+      {
+        name: "asks nothing to open another file over a design that Files holds as it is",
+        input: { file: { path: "/GAL/second.pld" } },
+        confirm: false,
+        arrange: async ({ call }) => {
+          await fs.writeFile("/GAL/mine.pld", { encoding: "text", data: MINE }, { typeId: "gal-source" });
+          await fs.writeFile("/GAL/second.pld", { encoding: "text", data: second.code }, { typeId: "gal-source" });
+          expect(await call("gal_open_file", { file: { path: "/GAL/mine.pld" } })).toMatchObject({ ok: true });
+          expect(editor()).toBe(MINE);
+        },
+        assert: (result, ctx) => {
+          expect(titles(ctx)).toEqual([]);
+          expect(result).toMatchObject({ ok: true, result: { file: "/GAL/second.pld" } });
+          expect(editor()).toBe(second.code);
+        },
+      },
+      {
+        name: "belongs to no file when it is given as text: there is nothing in Files to write back to",
+        input: { file: { name: "second.pld", text: second.code } },
+        confirm: false,
+        arrange: async ({ call }) => {
+          await fs.writeFile("/GAL/third.pld", { encoding: "text", data: third.code }, { typeId: "gal-source" });
+          expect(await call("gal_open_file", { file: { path: "/GAL/third.pld" } })).toMatchObject({ ok: true });
+        },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({ ok: true, result: { name: "second.pld", file: null } });
+          expect(await call("gal_get_source", {})).toMatchObject({ ok: true, result: { file: null } });
+          expect(await call("gal_save_file", {})).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect((await fs.readFile("/GAL/third.pld")).payload.data).toBe(third.code);
+        },
+      },
+      {
+        name: "refuses a file in Files that is no text, and one that is not there, each for what it is",
+        input: { file: { path: "/GAL/chip.pld" } },
+        confirm: false,
+        arrange: async () => {
+          await fs.writeFile("/GAL/chip.pld", { encoding: "bytes", data: new Uint8Array([1, 2, 3]) }, { typeId: "gal-source" });
+        },
+        assert: async (result, { call }) => {
+          expect(result).toEqual({ ok: false, error: { code: "invalid-input", message: '"chip.pld" is not a text file, so it is no GAL source.' } });
+          expect(await call("gal_open_file", { file: { path: "/GAL/gone.pld" } })).toMatchObject({ ok: false, error: { code: "not-found" } });
+          expect(editor()).toBe(gates.code);
+        },
+      },
+    ],
+    gal_save_file: [
+      {
+        name: "saves the source as a new GAL source in Files, which is then the open file",
+        input: { path: "/GAL/mine" },
+        arrange: typed,
+        assert: async (result, { call }) => {
+          // .pld is added to a name that has no extension, as the dialog adds it.
+          expect(result).toEqual({ ok: true, result: { path: "/GAL/mine.pld", name: "mine.pld" } });
+          expect(fs.stat("/GAL/mine.pld")).toMatchObject({ typeId: "gal-source", toolId: "gal" });
+          expect((await fs.readFile("/GAL/mine.pld")).payload.data).toBe(MINE);
+          expect(await call("gal_get_source", {})).toMatchObject({ ok: true, result: { file: { path: "/GAL/mine.pld", unsaved: false } } });
+          expect(screen.getByText("mine.pld")).toBeInTheDocument();
+        },
+      },
+      {
+        name: "keeps the extension a GAL source may have",
+        input: { path: "/GAL/decoder.gal" },
+        assert: (result) => expect(result).toEqual({ ok: true, result: { path: "/GAL/decoder.gal", name: "decoder.gal" } }),
+      },
+      {
+        name: "has nowhere to save a source that has no file, until it is given a path",
+        input: {},
+        assert: (result) =>
+          expect(result).toEqual({ ok: false, error: { code: "conflict", message: "The source has no file in Files yet; give a path to save it under, as Save As does." } }),
+      },
+      {
+        name: "never writes over a file that is there",
+        input: { path: "/GAL/taken.pld" },
+        arrange: async () => {
+          await fs.writeFile("/GAL/taken.pld", { encoding: "text", data: "somebody's design" }, { typeId: "gal-source" });
+        },
+        assert: async (result) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining('"/GAL/taken.pld" is already there.') } });
+          expect((await fs.readFile("/GAL/taken.pld")).payload.data).toBe("somebody's design");
+        },
+      },
+      {
+        name: "says so for a folder that is not in Files, and makes none",
+        input: { path: "/No such folder/mine.pld" },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "not-found", message: 'There is no folder "/No such folder" in Files.' } });
+          expect(fs.stat("/No such folder")).toBeNull();
+        },
+      },
+      {
+        name: "refuses a name a file cannot have",
+        input: { path: "/GAL/ bad .pld" },
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
+      },
+      {
+        name: "does not write a file the user locked in Files, and says how to unlock it",
+        input: {},
+        arrange: async ({ call }) => {
+          await fs.writeFile("/GAL/locked.pld", { encoding: "text", data: third.code }, { typeId: "gal-source" });
+          expect(await call("gal_open_file", { file: { path: "/GAL/locked.pld" } })).toMatchObject({ ok: true });
+          expect(await call("gal_set_source", { text: MINE })).toMatchObject({ ok: true });
+          await act(async () => {
+            await fs.setLocked("/GAL/locked.pld", true);
+          });
+        },
+        assert: async (result) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining('"/GAL/locked.pld" is locked.') } });
+          expect((await fs.readFile("/GAL/locked.pld")).payload.data).toBe(third.code);
         },
       },
     ],

@@ -169,7 +169,7 @@ export const VFS_FILE_TYPES: readonly VfsFileType[] = [
     defaultFolder: "/GAL",
     openRoute: "/tools/gal",
     openParam: "file",
-    opensFiles: false,
+    opensFiles: true,
     toolLabel: "GAL Assembler",
     toolHref: "/tools/gal",
     icon: "gal",

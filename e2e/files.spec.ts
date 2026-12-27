@@ -72,6 +72,31 @@ test.describe("the Files browser", () => {
     await expect(page.getByText(/no longer in your library/i)).toHaveCount(0);
   });
 
+  test("keeps a GAL source saved from the assembler, and Open restores it there", async ({ page }) => {
+    // The source is the working copy the assembler always kept; the strip
+    // above its editor saves it to Files. Before, /GAL stayed empty and Open
+    // only went to the tool.
+    await gotoSettled(page, "/tools/gal");
+    await page.getByRole("button", { name: "Save As", exact: true }).click();
+    await page.getByLabel("File name").fill("round-trip");
+    await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("round-trip.pld", { exact: true })).toBeVisible();
+
+    await openFiles(page);
+    await listing(page).getByRole("option", { name: /GAL/ }).dblclick();
+    await settle(page);
+    const file = listing(page).getByRole("option", { name: /round-trip\.pld/ });
+    await expect(file).toBeVisible();
+
+    await file.click();
+    await details(page).getByRole("button", { name: "Open", exact: true }).click();
+
+    // The link is a request made once: it is taken off the address, and the file is the open one.
+    await expect(page).toHaveURL(/\/tools\/gal\/$/);
+    await expect(page.getByText("round-trip.pld", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Unsaved changes")).toHaveCount(0);
+  });
+
   test("creates a folder, and it is there afterwards", async ({ page }) => {
     await openFiles(page);
 

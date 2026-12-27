@@ -236,7 +236,7 @@ describe("which tools load a file from Files", () => {
 
   it("says so only for the tools that read the link's file", () => {
     const loading = VFS_FILE_TYPES.filter((type) => type.opensFiles).map((type) => type.id);
-    expect(loading).toEqual(["character-rom", "binary-rom", "machine-rom", "song", "kicad-project"]);
+    expect(loading).toEqual(["character-rom", "binary-rom", "machine-rom", "song", "gal-source", "kicad-project"]);
   });
 
   it("names each type's tool as the navigation does, at the navigation's address", () => {
@@ -256,13 +256,17 @@ describe("which tools load a file from Files", () => {
   });
 
   it("only goes to the tool, and says the file is not loaded, for a tool that does not", () => {
-    expect(openActionFor({ id: "abc", typeId: "gal-source" })).toEqual({
-      href: "/tools/gal/",
-      label: "Go to GAL Assembler",
-      note: "GAL Assembler does not open files from Files yet. This goes to the tool; the file is not loaded.",
+    expect(openActionFor({ id: "abc", typeId: "assembly" })).toEqual({
+      href: "/tools/ide/",
+      label: "Go to Assembly IDE",
+      note: "Assembly IDE does not open files from Files yet. This goes to the tool; the file is not loaded.",
     });
     // The tool's own page, not a route with no document to show.
     expect(openActionFor({ id: "abc", typeId: "schematic" })?.href).toBe("/tools/logic/");
+  });
+
+  it("opens a GAL source in the GAL Assembler, which takes the file the link names as its source", () => {
+    expect(openActionFor({ id: "abc", typeId: "gal-source" })).toEqual({ href: "/tools/gal/?file=abc", label: "Open", note: null });
   });
 
   it("opens a song in Chiptune Studio's editor, which reads the file the link names", () => {

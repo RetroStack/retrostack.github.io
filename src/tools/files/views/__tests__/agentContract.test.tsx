@@ -35,8 +35,8 @@ beforeEach(async () => {
 });
 
 /** A file whose tool does not read Files yet, for the cases that are about one. */
-const withGalSource = async () => {
-  await fs.writeFile("/GAL Sources/gates.pld", { encoding: "text", data: "GAL16V8" }, { typeId: "gal-source", createParents: true });
+const withAssembly = async () => {
+  await fs.writeFile("/Assembly/boot.asm", { encoding: "text", data: "        org $8000" }, { typeId: "assembly", createParents: true });
 };
 
 const data = <T,>(outcome: AgentResult) => (outcome.ok ? outcome.result : undefined) as T;
@@ -87,9 +87,9 @@ runAgentContracts({
       },
       {
         name: "says of a file whose tool does not read Files yet that the tool only opens",
-        input: { path: "/GAL Sources/gates.pld" },
-        arrange: withGalSource,
-        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { kind: "file", opensIn: "/tools/gal/", loadsFile: false } }),
+        input: { path: "/Assembly/boot.asm" },
+        arrange: withAssembly,
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { kind: "file", opensIn: "/tools/ide/", loadsFile: false } }),
       },
       {
         name: "says that a character ROM's editor loads the file",
@@ -495,16 +495,16 @@ runAgentContracts({
           }),
       },
       {
-        name: "goes to the GAL Assembler for a GAL source, saying that the file is not loaded",
-        input: { path: "/GAL Sources/gates.pld" },
-        arrange: withGalSource,
+        name: "goes to the Assembly IDE for an assembly source, saying that the file is not loaded",
+        input: { path: "/Assembly/boot.asm" },
+        arrange: withAssembly,
         assert: (outcome) =>
           expect(outcome).toEqual({
             ok: true,
             result: {
-              navigatingTo: "/tools/gal/",
+              navigatingTo: "/tools/ide/",
               loadsFile: false,
-              note: "GAL Assembler does not open files from Files yet. This goes to the tool; the file is not loaded.",
+              note: "Assembly IDE does not open files from Files yet. This goes to the tool; the file is not loaded.",
             },
           }),
       },

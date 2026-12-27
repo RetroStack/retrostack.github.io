@@ -57,7 +57,7 @@ export function DocumentFileBar({
 
   return (
     <div className={`flex flex-wrap items-center gap-2 ${className}`}>
-      <span className="min-w-0 flex-1 truncate text-sm text-gray-300" title={document.path ?? name}>
+      <span className="min-w-0 flex-1 truncate text-sm text-text-secondary" title={document.path ?? name}>
         {name}
         {document.isDirty && (
           <span className="text-retro-amber ml-1.5" aria-label="Unsaved changes">

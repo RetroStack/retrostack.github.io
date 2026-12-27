@@ -626,37 +626,37 @@ describe("the Files browser", () => {
     });
 
     describe("a file whose tool does not read Files yet", () => {
-      const note = "GAL Assembler does not open files from Files yet. This goes to the tool; the file is not loaded.";
+      const note = "Assembly IDE does not open files from Files yet. This goes to the tool; the file is not loaded.";
 
       async function selectDecoder() {
         const fs = await makeFileSystem();
-        await fs.ensureFolder("/GAL");
-        await fs.writeFile("/GAL/decoder.pld", { encoding: "text", data: "GAL16V8" }, { typeId: "gal-source" });
+        await fs.ensureFolder("/Assembly");
+        await fs.writeFile("/Assembly/decoder.asm", { encoding: "text", data: "        org $8000" }, { typeId: "assembly" });
         renderPage(fs);
-        await userEvent.dblClick(listing().getByRole("option", { name: /GAL/ }));
-        await userEvent.click(listing().getByRole("option", { name: /decoder\.pld/ }));
+        await userEvent.dblClick(listing().getByRole("option", { name: /Assembly/ }));
+        await userEvent.click(listing().getByRole("option", { name: /decoder\.asm/ }));
       }
 
       it("offers to go to the tool, and says the file will not load", async () => {
         await selectDecoder();
 
         expect(details().queryByRole("button", { name: "Open" })).toBeNull();
-        expect(details().getByRole("button", { name: "Go to GAL Assembler" })).toBeEnabled();
+        expect(details().getByRole("button", { name: "Go to Assembly IDE" })).toBeEnabled();
         expect(details().getByText(note)).toBeInTheDocument();
       });
 
       it("goes to the tool's page from the button", async () => {
         await selectDecoder();
 
-        await userEvent.click(details().getByRole("button", { name: "Go to GAL Assembler" }));
+        await userEvent.click(details().getByRole("button", { name: "Go to Assembly IDE" }));
 
-        expect(push).toHaveBeenCalledWith("/tools/gal/");
+        expect(push).toHaveBeenCalledWith("/tools/ide/");
       });
 
       it("stays and says why when the file itself is opened", async () => {
         await selectDecoder();
 
-        await userEvent.dblClick(listing().getByRole("option", { name: /decoder\.pld/ }));
+        await userEvent.dblClick(listing().getByRole("option", { name: /decoder\.asm/ }));
 
         // The toast, not the note that is in the details all along. It is a
         // note, not an error: said politely, among the notifications.

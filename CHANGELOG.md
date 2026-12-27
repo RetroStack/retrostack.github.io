@@ -5145,3 +5145,11 @@ Landed early, as the part needed before Phase 2:
   with no IndexedDB they stay in localStorage, as before. A reset
   no longer deletes songs: it clears their snapshots and the
   recovery copy.
+- The GAL Assembler opens and saves its source in Files. The
+  strip above the editor names the source's file and whether the
+  source differs from it, with Open, Save and Save As there; Open
+  on a GAL source in Files loads it. The working copy the page
+  always kept stays, with the file it belongs to remembered beside
+  it, and "Open .pld" and "Save .pld" still read and write this
+  computer. Agents save with `gal_save_file`, and `gal_open_file`
+  takes a path in Files as the open file.

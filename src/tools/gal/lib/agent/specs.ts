@@ -1,9 +1,10 @@
 /**
  * The GAL Assembler's agent tools.
  *
- * Nine tools cover the page: read and write the source, open a .pld, load
- * an example, read any part of the compiler output, export the source and
- * the JEDEC file, open a .jed file to look at, and change the view.
+ * Ten tools cover the page: read and write the source, open a .pld, save the
+ * source to Files, load an example, read any part of the compiler output,
+ * export the source and the JEDEC file, open a .jed file to look at, and
+ * change the view.
  *
  * The source is the document, and the page keeps one copy of it: what the
  * editor holds, stored as it changes. A replacement goes on the editor's
@@ -37,7 +38,9 @@ export const REPLACE_SOURCE: AgentConfirmation = {
 export const galGetSource = defineAgentTool({
   name: "gal_get_source",
   title: "Read the source",
-  description: "Read the GAL source in the editor, a page at a time; pass nextOffset as offset for the next page.",
+  description:
+    "Read the GAL source in the editor, a page at a time; pass nextOffset as offset for the next page. " +
+    "file is the file in Files the source belongs to (its path, and unsaved: whether the source differs from it), or null where it has none.",
   inputSchema: s.object({ ...pageArguments }),
   effect: "read",
   untrustedOutput: true,
@@ -65,10 +68,26 @@ export const galSetSource = defineAgentTool({
 export const galOpenFile = defineAgentTool({
   name: "gal_open_file",
   title: "Open a .pld file",
-  description: "Open a .pld file as the source and compile it, as Open .pld does. Returns the compile summary. Asks first over a design the user wrote.",
+  description:
+    "Open a .pld file as the source and compile it, as Open .pld does. Returns the compile summary. Asks first over a design the user wrote, unless Files holds it as it is. " +
+    "A file given by its path in Files becomes the open file, as the bar's Open makes it: gal_save_file then writes it back. Given as text or base64, the source belongs to no file.",
   inputSchema: s.object({ file: fileArgument("The .pld file") }, { required: ["file"] }),
   effect: "destructive",
   confirm: () => REPLACE_SOURCE,
+  untrustedOutput: true,
+});
+
+export const galSaveFile = defineAgentTool({
+  name: "gal_save_file",
+  title: "Save the source to Files",
+  description:
+    "Save the source to its file in Files, as Save does, or to a new file there with path. " +
+    "Without path it writes the file gal_get_source names, and is refused where there is none or it is locked. " +
+    "With path it makes a new file and opens it, as Save As does: a path that is taken is refused, the folder has to be there, and .pld is added to a name with no extension. Returns the file's path.",
+  inputSchema: s.object({
+    path: s.string({ minLength: 2, maxLength: 1000, description: "Where to save a new file, as a path in Files: /GAL/decoder.pld (default: the open file)" }),
+  }),
+  effect: "edit",
   untrustedOutput: true,
 });
 
@@ -149,6 +168,6 @@ export const galSetView = defineAgentTool({
   untrustedOutput: false,
 });
 
-export const GAL_SPECS = [galGetSource, galSetSource, galOpenFile, galLoadExample, galGetOutput, galExportSource, galExportJedec, galOpenJedec, galSetView] as const;
+export const GAL_SPECS = [galGetSource, galSetSource, galOpenFile, galSaveFile, galLoadExample, galGetOutput, galExportSource, galExportJedec, galOpenJedec, galSetView] as const;
 
 export const AGENT_SURFACES = { "/tools/gal": GAL_SPECS } satisfies AgentSurfaces;

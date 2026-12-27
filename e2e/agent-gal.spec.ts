@@ -17,6 +17,7 @@ const GAL_TOOLS = [
   "gal_load_example",
   "gal_open_file",
   "gal_open_jedec",
+  "gal_save_file",
   "gal_set_source",
   "gal_set_view",
 ];

@@ -17,7 +17,7 @@ import { CodeEditor } from '@/tools/gal/components/editor/CodeEditor';
 import { OutputPanel } from '@/tools/gal/components/output/OutputPanel';
 import { Examples } from '@/tools/gal/components/sidebar/Examples';
 import { useCompiler } from '@/tools/gal/hooks/useCompiler';
-import { GAL_STORAGE_KEY_SECURITY_FUSE, GAL_STORAGE_KEY_SOURCE } from '@/tools/gal/lib/storage/keys';
+import { GAL_SOURCE_TYPE_ID, GAL_STORAGE_KEY_SECURITY_FUSE, GAL_STORAGE_KEY_SOURCE } from '@/tools/gal/lib/storage/keys';
 import { useToast } from '@/core/components/toast/useToast';
 import { SITE_CONFIG } from '@/core/lib/constants';
 import { createLocalStorageWrapper } from '@/core/lib/storage/interfaces';
@@ -25,6 +25,11 @@ import { storageFailure } from '@/core/lib/storage/storageErrors';
 import { EXAMPLES, isOwnDesign } from '@/tools/gal/lib/examples';
 import { pldFileName } from '@/tools/gal/lib/files';
 import { assertJedecSize, openJedec, type OpenedJedec } from '@/tools/gal/lib/openedJedec';
+import { NotAGalSource, useGalFile } from '@/tools/gal/views/useGalFile';
+import { DocumentFileBar } from '@/core/vfs/components/DocumentFileBar';
+import { FileFromLink } from '@/core/vfs/components/FileFromLink';
+import type { SaveFileTarget } from '@/core/vfs/components/SaveFileDialog';
+import { describeVfsError } from '@/core/vfs/lib/errors';
 import { REPLACE_SOURCE } from '@/tools/gal/lib/agent/specs';
 import { ConfirmDialog } from '@/core/components/ConfirmDialog';
 import { triggerDownload } from '@/core/lib/download';
@@ -82,10 +87,35 @@ export function Page() {
    */
   const [openedJedec, setOpenedJedec] = useState<OpenedJedec | null>(null);
   const closeJedec = useCallback(() => setOpenedJedec(null), []);
-  const setSource = useCallback((next: string) => {
+  const loadSource = useCallback((next: string) => {
     setOpenedJedec(null);
     setSourceState(next);
   }, []);
+
+  /**
+   * The file in Files the source belongs to, if it has one. The source is
+   * written in two ways, and they are not the same to a file: an edit leaves
+   * the file open and unsaved, and a new document (an example, a .pld from
+   * this computer) is no file's, so none is open after it.
+   */
+  const file = useGalFile({ source, loadSource });
+  const { edited: fileEdited, forget: forgetFile } = file;
+  const setSource = useCallback(
+    (next: string) => {
+      loadSource(next);
+      fileEdited(next);
+    },
+    [loadSource, fileEdited],
+  );
+  const loadDocument = useCallback(
+    (next: string) => {
+      loadSource(next);
+      forgetFile();
+    },
+    [loadSource, forgetFile],
+  );
+  /** Whether replacing the source loses a design: one somebody wrote, that no file in Files holds as it is. */
+  const designAtRisk = isOwnDesign(source) && !file.savedInFile;
   const [outputTab, setOutputTab] = useState<GalOutputTab>('jedec');
   const internalsZoom = useRef<InternalsZoomHandle | null>(null);
 
@@ -103,7 +133,7 @@ export function Page() {
     }
   }, []);
 
-  useGalAgentTools({ source, setSource, result, isCompiling, compile, outputTab, setOutputTab, internalsZoom, securityFuse, openedJedec, showJedec: setOpenedJedec });
+  useGalAgentTools({ source, setSource, loadDocument, file, result, isCompiling, compile, outputTab, setOutputTab, internalsZoom, securityFuse, openedJedec, showJedec: setOpenedJedec });
 
   /**
    * Persist on every change.
@@ -141,14 +171,14 @@ export function Page() {
     event.target.value = '';
     if (!file) return;
     try {
-      setSource(await file.text());
+      loadDocument(await file.text());
     } catch (error) {
       // Unreadable file: leave the editor as it was rather than blanking it,
       // and say so. Nothing at all happened, and the user was left to guess.
       const reason = error instanceof Error && error.message ? `: ${error.message}` : '.';
       showError(`"${file.name}" could not be read, so the source is as it was${reason}`);
     }
-  }, [showError, setSource]);
+  }, [showError, loadDocument]);
 
   /** Open a `.jed` file to look at. JEDEC files were written and could not be read. */
   const handleOpenJedec = useCallback(() => {
@@ -192,18 +222,56 @@ export function Page() {
    * replaces a design that is nobody's example: that design would be gone.
    */
   const { success: showSuccess } = useToast();
-  const [pendingExample, setPendingExample] = useState<string | null>(null);
+  /** What waits for the user's answer before it replaces a design that would be lost: an example, or a file in Files. */
+  const [pending, setPending] = useState<{ kind: 'example'; code: string } | { kind: 'file'; id: string } | null>(null);
   const handleSelectExample = useCallback((code: string) => {
-    if (code !== source && isOwnDesign(source)) setPendingExample(code);
-    else setSource(code);
-  }, [source, setSource]);
-  const confirmExample = useCallback(() => {
-    if (pendingExample === null) return;
-    setSource(pendingExample);
-    setPendingExample(null);
-    const name = EXAMPLES.find((example) => example.code === pendingExample)?.name;
+    if (code !== source && designAtRisk) setPending({ kind: 'example', code });
+    else loadDocument(code);
+  }, [source, designAtRisk, loadDocument]);
+
+  /**
+   * Open a GAL source from Files: read it, then take it as the document. A
+   * file that cannot be opened is said, and the source is as it was.
+   */
+  const { read: readFile, take: takeFile, save: saveFile } = file;
+  const openFromFiles = useCallback(
+    async (id: string, announce: boolean) => {
+      try {
+        const opened = await readFile(id);
+        takeFile(opened);
+        if (announce) showSuccess(`Opened "${opened.node.name}"`);
+      } catch (error) {
+        showError(error instanceof NotAGalSource ? error.message : describeVfsError(error, 'That file could not be opened.'));
+      }
+    },
+    [readFile, takeFile, showSuccess, showError],
+  );
+  /** From the bar's Open and from a link in Files: asked about first where a design would be lost. */
+  const requestOpenFile = useCallback(
+    (id: string) => {
+      if (designAtRisk) setPending({ kind: 'file', id });
+      else void openFromFiles(id, false);
+    },
+    [designAtRisk, openFromFiles],
+  );
+  const confirmPending = useCallback(() => {
+    if (pending === null) return;
+    setPending(null);
+    if (pending.kind === 'file') {
+      void openFromFiles(pending.id, true);
+      return;
+    }
+    loadDocument(pending.code);
+    const name = EXAMPLES.find((example) => example.code === pending.code)?.name;
     showSuccess(name ? `Loaded "${name}"` : 'Example loaded');
-  }, [pendingExample, showSuccess, setSource]);
+  }, [pending, showSuccess, loadDocument, openFromFiles]);
+
+  /** Save and Save As, to Files. A save that is refused says why; one that lands shows in the bar. */
+  const handleSaveToFiles = useCallback((target: SaveFileTarget | null) => void saveFile(target), [saveFile]);
+  const fileError = file.document.error;
+  useEffect(() => {
+    if (fileError) showError(fileError.message);
+  }, [fileError, showError]);
 
   /**
    * Extract errors for editor markers.
@@ -227,7 +295,7 @@ export function Page() {
       {
         id: 'open-pld',
         label: 'Open .pld',
-        tooltip: 'Open a .pld source file',
+        tooltip: 'Open a .pld source file from this computer',
         icon: <FolderOpenIcon className="w-4 h-4" />,
         onClick: handleOpenFile,
         priority: 3,
@@ -235,7 +303,7 @@ export function Page() {
       {
         id: 'save-pld',
         label: 'Save .pld',
-        tooltip: 'Save the source as a .pld file',
+        tooltip: 'Download the source as a .pld file',
         icon: <SaveIcon className="w-4 h-4" />,
         onClick: handleSaveFile,
         priority: 3,
@@ -307,14 +375,15 @@ export function Page() {
         onChange={handleJedecChange}
         className="hidden"
       />
+      <FileFromLink onFile={requestOpenFile} />
       <ConfirmDialog
-        isOpen={pendingExample !== null}
+        isOpen={pending !== null}
         title={REPLACE_SOURCE.title}
         message={REPLACE_SOURCE.message}
         confirmLabel={REPLACE_SOURCE.confirmLabel}
         variant="warning"
-        onConfirm={confirmExample}
-        onCancel={() => setPendingExample(null)}
+        onConfirm={confirmPending}
+        onCancel={() => setPending(null)}
       />
 
       <div className="h-full flex flex-col min-h-0">
@@ -334,8 +403,18 @@ export function Page() {
         <div data-gal-split className="flex-1 flex flex-col lg:flex-row min-h-0">
           {/* Editor pane */}
           <div className="h-1/2 lg:h-auto lg:w-1/2 flex flex-col border-b lg:border-b-0 lg:border-r border-retro-grid/50 min-h-0">
-            <div className="px-4 py-2 bg-retro-navy/50 border-b border-retro-grid/50 text-sm text-text-muted">
-              Source Code (*.pld)
+            {/*
+              The source's file in Files: its name, whether the source differs from it, and Open, Save and
+              Save As there. Until the source has a file, the strip says what it always said.
+            */}
+            <div className="px-4 py-1.5 bg-retro-navy/50 border-b border-retro-grid/50 text-sm text-text-muted">
+              <DocumentFileBar
+                document={file.document}
+                typeId={GAL_SOURCE_TYPE_ID}
+                onOpen={(node) => requestOpenFile(node.id)}
+                onSave={handleSaveToFiles}
+                untitledName="Source Code (*.pld)"
+              />
             </div>
             <div className="flex-1 min-h-0">
               <CodeEditor

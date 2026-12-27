@@ -24,10 +24,23 @@ import { JedecParseError } from "@/tools/gal/lib/compiler/jedecParse";
 import { assertJedecSize, openJedec, type OpenedJedec } from "@/tools/gal/lib/openedJedec";
 import type { GalOutputTab } from "@/tools/gal/lib/outputTabs";
 import { useLatest } from "@/core/hooks/useLatest";
+import { VfsError } from "@/core/vfs/lib/errors";
+import { getFileType } from "@/core/vfs/lib/fileTypes";
+import { getFileSystem } from "@/core/vfs/lib/instance";
+import { basenameOf, joinPath, matchExtension, nameProblem, normalizePath, parentOf, withExtension } from "@/core/vfs/lib/path";
+import { GAL_SOURCE_TYPE_ID } from "@/tools/gal/lib/storage/keys";
+import { NotAGalSource, type GalFile } from "@/tools/gal/views/useGalFile";
+
+const { extensions: GAL_SOURCE_EXTENSIONS, primaryExtension: GAL_SOURCE_EXTENSION } = getFileType(GAL_SOURCE_TYPE_ID)!;
 
 export interface GalAgentState {
   source: string;
+  /** Write the source as an edit: a file that is open stays open, and is unsaved. */
   setSource(source: string): void;
+  /** Put a new document in the editor, which is no file's: none is open after it. */
+  loadDocument(source: string): void;
+  /** The file in Files the source belongs to, and what Open and Save there do. */
+  file: GalFile;
   result: CompilationResult | null;
   isCompiling: boolean;
   /** Compile the current source now, skipping the debounce. */
@@ -62,14 +75,20 @@ export function useGalAgentTools(state: GalAgentState): void {
   /** What an agent's call last put in the editor: still its own to replace until the user changes it. */
   const agentWrote = useRef<string | null>(null);
 
-  const replaceSource = (text: string, ctx: AgentBindingContext) => {
+  const replaceSource = (text: string, ctx: AgentBindingContext, as: "edit" | "document" = "document") => {
     // The text is the agent's own only where it replaced something, which
     // the user was asked about if it was theirs. Writing a design back
     // unchanged asks nothing, and so leaves it whose it was.
     const replaces = text !== latest.current.source;
-    ctx.commit(() => latest.current.setSource(text));
+    ctx.commit(() => (as === "edit" ? latest.current.setSource(text) : latest.current.loadDocument(text)));
     if (replaces) agentWrote.current = text;
     return compileSummary(current(ctx));
+  };
+
+  /** The file in Files the source belongs to, as the bar above the editor shows it. */
+  const openFile = () => {
+    const { node, isDirty } = latest.current.file.document;
+    return node ? { path: node.path, unsaved: isDirty } : null;
   };
 
   /**
@@ -78,23 +97,62 @@ export function useGalAgentTools(state: GalAgentState): void {
    * copy can be had again: it is empty, an example, or the agent's own text.
    */
   const designWouldBeLost = (next?: string): boolean => {
-    const { source } = latest.current;
-    if (source === next || source === agentWrote.current) return false;
+    const { source, file } = latest.current;
+    // What a file in Files holds as it is can be had again from there.
+    if (source === next || source === agentWrote.current || file.savedInFile) return false;
     return isOwnDesign(source);
   };
 
   useAgentTools(GAL_SPECS, {
-    gal_get_source: ({ offset, limit }) => pageText(latest.current.source, { offset, limit }),
+    gal_get_source: ({ offset, limit }) => ({ ...pageText(latest.current.source, { offset, limit }), file: openFile() }),
     gal_set_source: {
-      run: ({ text }, ctx) => replaceSource(text, ctx),
+      // An edit: the file that is open stays open, with the change not yet in it.
+      run: ({ text }, ctx) => replaceSource(text, ctx, "edit"),
       needsConfirm: ({ text }) => designWouldBeLost(text),
     },
     gal_open_file: {
       run: async ({ file }, ctx) => {
+        if (file.path !== undefined && file.base64 === undefined && file.text === undefined) {
+          // A file in Files is opened as the bar's Open opens it: read, then taken as the document, so Save writes it back.
+          const opened = await latest.current.file.read(file.path).catch((error: unknown) => {
+            if (error instanceof NotAGalSource) throw new AgentToolError("invalid-input", error.message);
+            throw error;
+          });
+          ctx.commit(() => latest.current.file.take(opened));
+          return { name: file.name ?? opened.node.name, file: opened.node.path, ...compileSummary(current(ctx)) };
+        }
         const { name, bytes } = await readFileArgument(file);
-        return { name, ...replaceSource(new TextDecoder().decode(bytes), ctx) };
+        return { name, file: null, ...replaceSource(new TextDecoder().decode(bytes), ctx) };
       },
       needsConfirm: () => designWouldBeLost(),
+    },
+    gal_save_file: async ({ path }) => {
+      const { file } = latest.current;
+      const fs = await getFileSystem();
+      if (path === undefined) {
+        // Save: to the file that is open, where there is one to write.
+        const { node } = file.document;
+        if (!node) throw new AgentToolError("conflict", "The source has no file in Files yet; give a path to save it under, as Save As does.");
+        if (node.locked || node.readOnly) throw new VfsError("LOCKED", `"${node.path}" is locked.`, node.path);
+        const written = await file.save(null);
+        if (!written) throw new AgentToolError("failed", "The file could not be saved.");
+        return { path: written.path, name: written.name };
+      }
+      // Save As: a new file, and never over another. The name is checked as the dialog checks it.
+      const full = normalizePath(path);
+      const folder = parentOf(full);
+      if (folder === null) throw new VfsError("INVALID_PATH", "Give the path of a file, not of the root folder.", full);
+      const given = basenameOf(full);
+      // The name as it is where it ends in an extension a GAL source may have, and with .pld otherwise.
+      const name = matchExtension(given, GAL_SOURCE_EXTENSIONS) ? given : withExtension(given, GAL_SOURCE_EXTENSION);
+      const problem = nameProblem(name);
+      if (problem) throw new VfsError("INVALID_NAME", problem, full);
+      if (fs.stat(folder)?.kind !== "folder") throw new VfsError("NOT_FOUND", `There is no folder "${folder}" in Files.`, folder);
+      const target = joinPath(folder, name);
+      if (fs.stat(target)) throw new VfsError("EXISTS", `"${target}" is already there. Give another name, or open that file and save to it.`, target);
+      const written = await file.save({ path: target, folder, name, typeId: GAL_SOURCE_TYPE_ID, overwrites: false });
+      if (!written) throw new AgentToolError("failed", "The file could not be saved.");
+      return { path: written.path, name: written.name };
     },
     gal_load_example: {
       run: ({ name }, ctx) => {
