@@ -32,6 +32,7 @@ import {
   CHIPTUNE_STORAGE_KEY_SORT_DIRECTION,
   CHIPTUNE_STORAGE_KEY_SORT_FIELD,
 } from "@/tools/chiptune/lib/storage/keys";
+import { duplicateSong } from "@/tools/chiptune/lib/library/songActions";
 import { SONG_DETAILS_SAVED } from "@/tools/chiptune/lib/messages";
 import { CHIPTUNE_BASE_PATH, editHref } from "@/tools/chiptune/lib/toolConfig";
 import type { SongMetadata } from "@/tools/chiptune/lib/types";
@@ -97,10 +98,7 @@ export function Page() {
     togglePinned,
     itemLabel: "song",
     messages: { metadataSaved: SONG_DETAILS_SAVED, metadataAction: (name) => `update "${name}"` },
-    duplicateItem: async (id) => {
-      const song = await getById(id);
-      return song ? saveAs(song, `${song.metadata.name} (Copy)`) : null;
-    },
+    duplicateItem: (id) => duplicateSong({ getById, saveAs }, id),
     onDuplicated: (newId) => router.push(editHref(newId)),
     isSelectable: (song) => !song.isBuiltIn,
   });

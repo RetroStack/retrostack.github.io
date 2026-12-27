@@ -41,7 +41,7 @@ function memoryStorage(seed: SerializedSong[] = []) {
     },
     saveAs: async (song: SerializedSong, name: string) => {
       const id = `${song.metadata.id}-copy`;
-      records.set(id, { ...song, metadata: { ...song.metadata, id, name } });
+      records.set(id, { ...song, metadata: { ...song.metadata, id, name, isBuiltIn: false, isPinned: false } });
       return id;
     },
     delete: async (id: string) => {
@@ -71,6 +71,49 @@ async function openEditor(seedSong = toSerializedSong(createSong("Neon Arcade"))
   return { ...view, storage, seedSong };
 }
 
+
+// The editor had no Duplicate: a built-in said "duplicate the song to change it", which meant leaving for the library.
+describe("useSongEditor - duplicate", () => {
+  it("saves the song as the editor holds it, changes not yet saved included, and gives the copy's id", async () => {
+    const { result, storage, seedSong } = await openEditor();
+    const storedTempo = seedSong.tempo.bpm;
+    act(() => result.current.edit((song) => setTempo(song, 173)));
+
+    let id: string | null = null;
+    await act(async () => {
+      id = await result.current.duplicate();
+    });
+
+    expect(id).toBe(`${seedSong.metadata.id}-copy`);
+    expect(storage.records.get(id!)).toMatchObject({ metadata: { name: "Neon Arcade (Copy)" }, tempo: { bpm: 173 } });
+    // The open song is not saved by it: its change is still unsaved, and the stored song is as it was.
+    expect(storage.records.get(seedSong.metadata.id)?.tempo.bpm).toBe(storedTempo);
+    expect(result.current.isDirty).toBe(true);
+  });
+
+  it("takes a name for the copy", async () => {
+    const { result, storage, seedSong } = await openEditor();
+
+    await act(async () => {
+      await result.current.duplicate("Neon Remix");
+    });
+
+    expect(storage.records.get(`${seedSong.metadata.id}-copy`)?.metadata.name).toBe("Neon Remix");
+  });
+
+  it("copies a built-in song, which Save refuses", async () => {
+    const builtIn = toSerializedSong(createSong("Factory Tune"));
+    builtIn.metadata.isBuiltIn = true;
+    const { result, storage } = await openEditor(builtIn);
+    expect(result.current.isReadOnly).toBe(true);
+
+    await act(async () => {
+      await result.current.duplicate();
+    });
+
+    expect(storage.records.get(`${builtIn.metadata.id}-copy`)?.metadata.name).toBe("Factory Tune (Copy)");
+  });
+});
 
 describe("useSongEditor - edits made faster than renders", () => {
   it("applies two edits made in one tick in order, the second building on the first", async () => {

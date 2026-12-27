@@ -1008,6 +1008,40 @@ runAgentContracts({
         },
       },
     ],
+    chiptune_duplicate_song: [
+      {
+        name: "copies the open song with its unsaved changes, and opens the copy",
+        input: { id: "duet" },
+        arrange: async ({ call }) => {
+          await call("chiptune_set_song", { bpm: 150 });
+        },
+        assert: async (result) => {
+          expect(result).toEqual({ ok: true, result: { id: "duet-copy", navigatingTo: "/tools/chiptune-studio/edit/?id=duet-copy" } });
+          expect(stored().get("duet-copy")).toMatchObject({ metadata: { name: "Duet (Copy)", isBuiltIn: false }, tempo: { bpm: 150 } });
+          // Duplicate is not Save: the song it was made from is as it was stored.
+          expect(stored().get("duet")?.tempo.bpm).toBe(duet().tempo.bpm);
+          expect(await screen.findByText('Duplicated "Duet"')).toBeInTheDocument();
+          await navigatedTo("/tools/chiptune-studio/edit/?id=duet-copy");
+        },
+      },
+      {
+        name: "names the copy, by the open song's name too, and stays on the song when asked",
+        input: { id: "Duet", name: "Duet for Two", open: false },
+        assert: (result) => {
+          expect(result).toEqual({ ok: true, result: { id: "duet-copy" } });
+          expect(stored().get("duet-copy")?.metadata.name).toBe("Duet for Two");
+          expect(push).not.toHaveBeenCalled();
+        },
+      },
+      {
+        name: "copies only the open song: another is the library's to copy",
+        input: { id: "another-song" },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringMatching(/not the open song/) } });
+          expect([...stored().keys()]).toEqual(["duet"]);
+        },
+      },
+    ],
     chiptune_save_file: [
       {
         name: "hands back the song file's text",
@@ -1441,6 +1475,20 @@ describe("agent tools on a built-in song", () => {
 
     expect(await ctx.call("chiptune_list_snapshots", {})).toEqual({ ok: true, result: { max: 10, snapshots: [] } });
     expect(await ctx.call("chiptune_create_snapshot", { name: "Mine" })).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringMatching(/built-in song/) } });
+  });
+
+  it("copy it into a song that can be changed, where they used to send the agent to the library", async () => {
+    storageRef.current = createStorageDouble([toStored(duet({ isBuiltIn: true }))]);
+    navigation.searchParams = new URLSearchParams("id=duet");
+    const { ctx } = await mountAgentSurface(<Page />, { surface: "/tools/chiptune-studio/edit" });
+
+    const refused = await ctx.call("chiptune_set_song", { bpm: 150 });
+    // The refusal names the tool that is on this page.
+    expect(refused).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringMatching(/chiptune_duplicate_song/) } });
+    expect(JSON.stringify(refused)).not.toMatch(/in the library/);
+
+    expect(await ctx.call("chiptune_duplicate_song", { id: "duet", open: false })).toEqual({ ok: true, result: { id: "duet-copy" } });
+    expect(stored().get("duet-copy")?.metadata).toMatchObject({ name: "Duet (Copy)", isBuiltIn: false });
   });
 
   it("refuse every change, as its disabled controls do", async () => {

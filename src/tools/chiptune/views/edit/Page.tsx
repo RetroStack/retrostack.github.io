@@ -1,7 +1,8 @@
 "use client";
 
 import { createLogger } from "@/core/lib/log";
-import { READ_ONLY_SONG, SONG_SAVED, couldNotSave, BACK_TO_LIBRARY } from "@/tools/chiptune/lib/messages";
+import { READ_ONLY_SONG, SONG_SAVED, couldNotDuplicate, couldNotSave, BACK_TO_LIBRARY } from "@/tools/chiptune/lib/messages";
+import { ITEM_MESSAGES } from "@/core/library/lib/messages";
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -63,7 +64,7 @@ import {
   toggleTrackFlag,
 } from "@/tools/chiptune/lib/model/editorActions";
 import { resolveDefaultInstrument } from "@/tools/chiptune/lib/model/defaultInstrument";
-import { CHIPTUNE_BASE_PATH } from "@/tools/chiptune/lib/toolConfig";
+import { CHIPTUNE_BASE_PATH, editHref } from "@/tools/chiptune/lib/toolConfig";
 import { INSPECTOR_TAB_LABELS, type InspectorTab } from "@/tools/chiptune/lib/inspectorTabs";
 import { TransportControls } from "@/tools/chiptune/views/edit/components/TransportControls";
 import { EditGestureProvider } from "@/tools/chiptune/views/edit/components/editGesture";
@@ -187,7 +188,7 @@ export function Page() {
     [quality, resetEngine],
   );
 
-  const { song, isDirty, isReadOnly, save, edit } = editor;
+  const { song, isDirty, isReadOnly, save, duplicate, edit } = editor;
 
   const [selectedTrackId, setSelectedTrackId] = useState<TrackId | null>(null);
   const [selectedClipId, setSelectedClipId] = useState<string | null>(null);
@@ -656,6 +657,20 @@ export function Page() {
     }
   }, [isReadOnly, save, toast]);
 
+  /** Duplicate: a copy of the song as it is here, saved and opened. On a built-in it is how the song is changed. */
+  const handleDuplicate = useCallback(async () => {
+    if (!song) return;
+    try {
+      const copyId = await duplicate();
+      if (!copyId) return;
+      toast.success(ITEM_MESSAGES.duplicated(song.metadata.name));
+      router.push(editHref(copyId));
+    } catch (caught) {
+      log.error("the song could not be duplicated:", caught);
+      toast.error(couldNotDuplicate(caught));
+    }
+  }, [song, duplicate, toast, router]);
+
   useChiptuneShortcuts({
     // Off while a panel or the recovery question is open over the song. They
     // were never switched off: Ctrl+Z undid the song behind the mixer, Space
@@ -803,17 +818,20 @@ export function Page() {
       redo: editor.redo,
       export: () => router.push(`${CHIPTUNE_BASE_PATH}/export/?id=${songId}`),
       saveAs: handleSaveFile,
+      duplicate: () => void handleDuplicate(),
       share: () => setShareOpen(true),
       // A built-in is not edited, so there is nothing of it to keep or to go back to, and none of its settings to change.
       ...(isReadOnly ? {} : { snapshots: () => setSnapshotsOpen(true), editMetadata: () => setSettingsOpen(true) }),
       keyboardShortcuts: () => setHelpOpen(true),
     },
-    labelOverrides: { saveAs: "Save as file", export: "Export audio", editMetadata: "Song Settings" },
+    // A built-in is changed by copying it, so there the action says what it is for.
+    labelOverrides: { saveAs: "Save as file", export: "Export audio", editMetadata: "Song Settings", ...(isReadOnly ? { duplicate: "Duplicate to Edit" } : {}) },
     // The catalogue's keys for these are not the studio's: they do nothing
     // here, and E picks the eraser. A tooltip names a key only if it works.
     shortcutOverrides: { saveAs: "", export: "", share: "", snapshots: "", editMetadata: "" },
     tooltipOverrides: {
       saveAs: `Save a .${SONG_FILE_EXTENSION} file you can keep or send`,
+      duplicate: isReadOnly ? "Make a copy of this song that you can change" : "Make a copy of this song, with its unsaved changes, and open it",
       export: "Render this song to WAV",
       share: "Copy a link that contains the whole song",
       editMetadata: "The song's name, key, length and limiter",

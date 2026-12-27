@@ -32,9 +32,10 @@ export function createStorageDouble(initial: SerializedSong[] = []): IChiptuneSt
     clear: async () => {
       songs.clear();
     },
+    // As the real store copies: the copy is the user's own, whatever it was copied from.
     saveAs: async (song, newName) => {
       const id = `${song.metadata.id}-copy`;
-      songs.set(id, { ...song, metadata: { ...song.metadata, id, name: newName } });
+      songs.set(id, { ...song, metadata: { ...song.metadata, id, name: newName, isBuiltIn: false, isPinned: false } });
       return id;
     },
     togglePinned: async (id) => {

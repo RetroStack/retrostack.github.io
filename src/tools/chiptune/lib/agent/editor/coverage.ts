@@ -127,7 +127,7 @@ const TOOLBAR: AgentCoverageMap<DocumentActionId, EditorToolName> = {
   share: { tool: "chiptune_share_link" },
   keyboardShortcuts: { excluded: "The keyboard help sheet; agents read the tools' descriptions instead" },
   new: { excluded: NOT_OFFERED },
-  duplicate: { excluded: NOT_OFFERED },
+  duplicate: { tool: "chiptune_duplicate_song" },
   delete: { excluded: NOT_OFFERED },
   editMetadata: { tool: "chiptune_set_song", op: "Song Settings: name, key, lengthBars and limiter" },
   notes: { excluded: NOT_OFFERED },

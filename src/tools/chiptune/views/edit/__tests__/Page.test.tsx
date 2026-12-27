@@ -655,6 +655,63 @@ async function studio(song: Song) {
 }
 
 /*
+ * A built-in song said "Duplicate the song to change it", and the editor had
+ * no Duplicate: the way to it was back to the library.
+ */
+describe("duplicating the open song", () => {
+  /** Press a toolbar action, wherever the toolbar has put it. */
+  async function press(name: string) {
+    const direct = screen.queryByRole("button", { name });
+    if (direct) return fireEvent.click(direct);
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name }));
+  }
+  const copyOf = (song: Song) => storageRef.current.songs.get(`${song.metadata.id}-copy`);
+
+  it("makes of a built-in song a copy that can be changed, and opens it", async () => {
+    const song = audibleSong();
+    song.metadata.isBuiltIn = true;
+    await open(song);
+
+    await press("Duplicate to Edit");
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/tools/chiptune-studio/edit/?id=${song.metadata.id}-copy`));
+    expect(copyOf(song)?.metadata).toMatchObject({ name: `${song.metadata.name} (Copy)`, isBuiltIn: false });
+    expect(storageRef.current.songs.get(song.metadata.id)?.metadata.isBuiltIn).toBe(true);
+    expect(toasts).toContainEqual({ kind: "success", message: `Duplicated "${song.metadata.name}"` });
+  });
+
+  it("is Duplicate on a song of the user's own, and the copy has the changes not yet saved", async () => {
+    const song = audibleSong();
+    const storedTempo = song.tempo.bpm;
+    await open(song);
+    enterTempo("173");
+
+    await press("Duplicate");
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/tools/chiptune-studio/edit/?id=${song.metadata.id}-copy`));
+    expect(copyOf(song)?.tempo.bpm).toBe(173);
+    // Duplicate is not Save: the song it was made from is as it was stored.
+    expect(storageRef.current.songs.get(song.metadata.id)?.tempo.bpm).toBe(storedTempo);
+    expect(screen.queryByRole("button", { name: "Duplicate to Edit" })).toBeNull();
+  });
+
+  it("says why when the copy cannot be saved, and stays on the song", async () => {
+    const song = audibleSong();
+    await open(song);
+    storageRef.current.saveAs = async () => {
+      throw new Error("The disk is full");
+    };
+
+    await press("Duplicate");
+
+    await waitFor(() => expect(toasts.some((toast) => toast.kind === "error" && /duplicate the song/.test(toast.message))).toBe(true));
+    expect(push).not.toHaveBeenCalled();
+    expect(toasts.some((toast) => toast.kind === "success")).toBe(false);
+  });
+});
+
+/*
  * The key for the editor's preferences was declared, "last-used note length
  * and snap division in the piano roll", and nothing read or wrote it: both
  * were four rows again on every visit.

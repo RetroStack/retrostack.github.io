@@ -12,6 +12,7 @@ import { renameSong } from "@/tools/chiptune/lib/model/reducers";
 import type { IChiptuneStorage } from "@/tools/chiptune/lib/storage/interfaces";
 import { fromSerializedSong, toSerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
 import { chiptuneStorage } from "@/tools/chiptune/lib/storage/storage";
+import { saveSongCopy } from "@/tools/chiptune/lib/library/songActions";
 import type { Song } from "@/tools/chiptune/lib/types";
 import type { UseAutoSaveBaseResult } from "@/core/hooks/useAutoSaveBase";
 import { errorMessage } from "@/core/lib/errors";
@@ -61,6 +62,8 @@ export interface UseSongEditorResult {
   endBatch: (label?: string) => void;
 
   save: () => Promise<void>;
+  /** Save a copy of the song as it is here, under the name given or its own with "(Copy)". Gives the copy's id. */
+  duplicate: (name?: string) => Promise<string | null>;
   rename: (name: string) => void;
   autoSave: UseAutoSaveBaseResult<SongAutoSaveData>;
   /** Adopt a recovered song, replacing what was loaded. */
@@ -224,6 +227,16 @@ export function useSongEditor(options: UseSongEditorOptions): UseSongEditorResul
     }
   }, [song, isReadOnly, storage, markSaved, clearAutoSave]);
 
+  /**
+   * Save a copy of the song as the editor holds it, with the changes it has
+   * not saved, and return the copy's id. The open song is not saved by it. A
+   * built-in song is copied too: that is how one is changed.
+   */
+  const duplicate = useCallback(
+    async (name?: string) => (song ? saveSongCopy(storage, toSerializedSong(song), name) : null),
+    [song, storage],
+  );
+
   // A recovered draft is in no store until it is saved.
   const recoverSong = useCallback((recovered: Song) => resetState(recovered, { unsaved: true }), [resetState]);
 
@@ -247,6 +260,7 @@ export function useSongEditor(options: UseSongEditorOptions): UseSongEditorResul
     startBatch: history.startBatch,
     endBatch: history.endBatch,
     save,
+    duplicate,
     rename,
     autoSave,
     recoverSong,

@@ -4962,3 +4962,9 @@ Landed early, as the part needed before Phase 2:
   piano roll's snap and note length, per browser. Both had a
   storage key that nothing read or wrote, so each went back to
   its default on every visit.
+- Chiptune Studio's editor has Duplicate. A built-in song said
+  "Duplicate the song to change it" and the way to do it was back
+  in the library; the toolbar now has Duplicate to Edit there, and
+  Duplicate on a song of the user's own, whose copy keeps the
+  changes not yet saved. `chiptune_duplicate_song` is on the
+  editor's page too.

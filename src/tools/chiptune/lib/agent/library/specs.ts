@@ -10,6 +10,7 @@ import { downloadArgument, fileArgument } from "@/core/agent/lib/files";
 import { deleteConfirm, directionArgument, libraryViewArguments, listPageArguments, namesArgument, pinnedArgument } from "@/core/agent/lib/libraryArguments";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
+import { chiptuneDuplicateSong } from "@/tools/chiptune/lib/agent/duplicate";
 import { chiptuneGoTo } from "@/tools/chiptune/lib/agent/navigation";
 import { SONG_TEMPLATES } from "@/tools/chiptune/lib/content/templates";
 import { EXPORT_FORMATS } from "@/tools/chiptune/lib/export/build";
@@ -54,23 +55,6 @@ export const chiptuneSetLibraryView = defineAgentTool({
     ...libraryViewArguments,
   }),
   effect: "view",
-  untrustedOutput: true,
-});
-
-export const chiptuneDuplicateSong = defineAgentTool({
-  name: "chiptune_duplicate_song",
-  title: "Duplicate a song",
-  description:
-    "Copy a song into a new one, as Duplicate does; a built-in song must be copied to be edited. Opens the copy unless open is false.",
-  inputSchema: s.object(
-    {
-      id: SONG_REF,
-      name: s.string({ description: 'The copy\'s name (default "<name> (Copy)")', minLength: 1, maxLength: SONG_NAME_MAX_LENGTH }),
-      open: s.boolean({ description: "Open the copy in the editor (default true)" }),
-    },
-    { required: ["id"] },
-  ),
-  effect: "edit",
   untrustedOutput: true,
 });
 

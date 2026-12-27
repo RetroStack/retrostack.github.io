@@ -121,6 +121,11 @@ test("writes a melody in the editor, and asks before leaving it unsaved", async 
   const written = await callAgentTool(page, "chiptune_write_notes", { patternId: pattern.id, voices: [{ text: "C-4 . E-4 . G-4 . C-5 ." }] });
   expect(written).toMatchObject({ ok: true, result: { change: "Wrote 4 notes", notes: 4 } });
 
+  // The editor's own Duplicate: the copy is saved with what is not saved here yet, and the song stays open.
+  const copied = await callAgentTool(page, "chiptune_duplicate_song", { id: "Agent Melody", name: "Agent Melody Copy", open: false });
+  expect(copied).toMatchObject({ ok: true, result: { id: expect.any(String) } });
+  await expect(page.getByText('Duplicated "Agent Melody"')).toBeVisible();
+
   // The song is unsaved now, so leaving asks the user first, in the agent dialog.
   const leaving = callAgentTool(page, "chiptune_go_to", { page: "library" });
   const dialog = page.getByRole("dialog");

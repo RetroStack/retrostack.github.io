@@ -15,6 +15,7 @@ import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import { INSTRUMENT_CHANGES } from "@/tools/chiptune/lib/agent/editor/instrument";
 import { DRUM_LANE_IDS } from "@/tools/chiptune/lib/agent/editor/notes";
+import { chiptuneDuplicateSong } from "@/tools/chiptune/lib/agent/duplicate";
 import { chiptuneGoTo } from "@/tools/chiptune/lib/agent/navigation";
 import { INSPECTOR_TAB_IDS } from "@/tools/chiptune/lib/inspectorTabs";
 import { PATTERN_LENGTHS } from "@/tools/chiptune/lib/patternOptions";
@@ -326,7 +327,7 @@ export const chiptuneClearHistory = defineAgentTool({
 export const chiptuneSave = defineAgentTool({
   name: "chiptune_save",
   title: "Save the song",
-  description: "Save the song to the library, as Save does. A built-in song cannot be saved; duplicate it in the library first.",
+  description: "Save the song to the library, as Save does. A built-in song cannot be saved; duplicate it first (chiptune_duplicate_song).",
   inputSchema: s.object({}),
   effect: "edit",
   untrustedOutput: true,
@@ -514,6 +515,7 @@ export const EDITOR_SPECS = [
   chiptuneRenameSnapshot,
   chiptuneDeleteSnapshot,
   chiptuneSave,
+  chiptuneDuplicateSong,
   chiptuneSaveFile,
   chiptuneShareLink,
   chiptuneTransport,

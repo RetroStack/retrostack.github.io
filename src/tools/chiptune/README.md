@@ -174,6 +174,12 @@ export page names each one it must leave out and why.
 - **The playhead and the level meters are written into the DOM from `rAF`**, never React
   state: sixty re-renders a second across a grid of clips is the most likely source of
   jank here.
+- **Duplicate is one action.** `duplicateSong` (`lib/library/songActions.ts`) copies a
+  stored song for the library's card and its tool. The editor's Duplicate saves the song
+  as it is open (`useSongEditor.duplicate`, through `saveSongCopy`), so the copy has the
+  changes not yet saved and the open song stays unsaved. On a built-in the toolbar calls
+  it Duplicate to Edit. `chiptune_duplicate_song` (`lib/agent/duplicate.ts`) is on both
+  pages; in the editor it copies only the open song.
 - **Preferences are the browser's, not the song's.** The quality tier
   (`lib/playback/quality.ts`), and the scope's mode and colour and the roll's snap and note
   length (`lib/storage/preferences.ts`), are read when the editor opens and written when

@@ -22,3 +22,4 @@ export const SONG_SAVED = "Song saved";
 
 /** A song that could not be saved, with the reason where what was thrown gives one. */
 export const couldNotSave = (error?: unknown) => couldNot("save the song", error);
+export const couldNotDuplicate = (error?: unknown) => couldNot("duplicate the song", error);

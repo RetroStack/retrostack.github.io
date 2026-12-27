@@ -6,7 +6,8 @@
  * cut in one place and kept in the next.
  */
 import { chiptuneSetSong } from "@/tools/chiptune/lib/agent/editor/specs";
-import { chiptuneCreateSong, chiptuneDuplicateSong, chiptuneRenameSong } from "@/tools/chiptune/lib/agent/library/specs";
+import { chiptuneCreateSong, chiptuneRenameSong } from "@/tools/chiptune/lib/agent/library/specs";
+import { chiptuneDuplicateSong } from "@/tools/chiptune/lib/agent/duplicate";
 import { SONG_NAME_MAX_LENGTH, songNameFrom } from "../songName";
 import { TRACK_NAME_MAX_LENGTH, trackNameFrom } from "../trackName";
 

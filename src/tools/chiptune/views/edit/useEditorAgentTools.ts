@@ -14,7 +14,9 @@
  */
 
 import { URL_LENGTH_MESSAGES } from "@/core/lib/storage/sharingUtils";
-import { READ_ONLY_SONG, SONG_SAVED, couldNotSave } from "@/tools/chiptune/lib/messages";
+import { READ_ONLY_SONG, SONG_SAVED, couldNotDuplicate, couldNotSave } from "@/tools/chiptune/lib/messages";
+import { ITEM_MESSAGES } from "@/core/library/lib/messages";
+import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { NO_AUDIO } from "@/tools/chiptune/lib/playback/engine";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { ensureUserActivation } from "@/core/agent/lib/activation";
@@ -30,7 +32,7 @@ import { applyInstrumentChanges } from "@/tools/chiptune/lib/agent/editor/instru
 import { chipOfPattern, editNotes, setDrumSteps, writeNotes } from "@/tools/chiptune/lib/agent/editor/notes";
 import { EDITOR_SPECS } from "@/tools/chiptune/lib/agent/editor/specs";
 import { chiptuneGoTo } from "@/tools/chiptune/lib/agent/navigation";
-import { goToBinding } from "@/tools/chiptune/lib/agent/navigation";
+import { chiptunePageHref, goToBinding } from "@/tools/chiptune/lib/agent/navigation";
 import { ALL_PRESETS, findPreset, presetsForChip } from "@/tools/chiptune/lib/audio/instruments/presets";
 import type { UsePlaybackResult } from "@/tools/chiptune/hooks/usePlayback";
 import type { UseSongSnapshotsResult } from "@/tools/chiptune/hooks/useSongSnapshots";
@@ -108,6 +110,7 @@ export interface EditorAgentState {
     | "jumpToHistory"
     | "clearHistory"
     | "save"
+    | "duplicate"
   >;
   /** The open clip and the track it is on, which the pattern editor follows. */
   clipLocation: { track: Track; clip: Clip } | null;
@@ -230,7 +233,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
     if (latest.current.editor.isReadOnly) {
       throw new AgentToolError(
         "conflict",
-        "This is a built-in song, so it cannot be changed. Duplicate it in the library (chiptune_duplicate_song) and edit the copy.",
+        "This is a built-in song, so it cannot be changed. Duplicate it (chiptune_duplicate_song) and edit the copy.",
       );
     }
     let made: T | undefined;
@@ -243,7 +246,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
   const writable = () => {
     song();
     if (latest.current.editor.isReadOnly) {
-      throw new AgentToolError("conflict", "This is a built-in song, so it keeps no snapshots. Duplicate it in the library (chiptune_duplicate_song) and work on the copy.");
+      throw new AgentToolError("conflict", "This is a built-in song, so it keeps no snapshots. Duplicate it (chiptune_duplicate_song) and work on the copy.");
     }
   };
   const snapshotOf = (ref: string) =>
@@ -707,6 +710,24 @@ export function useEditorAgentTools(state: EditorAgentState): void {
         }
         latest.current.toast.success(SONG_SAVED);
         return { saved: current.metadata.name };
+      },
+      chiptune_duplicate_song: async ({ id, name, open }) => {
+        const current = song();
+        // The library copies any song; here there is the one that is open.
+        if (current.metadata.id !== id && current.metadata.name.trim().toLowerCase() !== id.trim().toLowerCase()) {
+          throw new AgentToolError("conflict", `"${id}" is not the open song, "${current.metadata.name}"; copy other songs from the library (chiptune_go_to).`);
+        }
+        let copyId: string | null;
+        try {
+          copyId = await latest.current.editor.duplicate(name);
+        } catch (caught) {
+          // The user is told what the agent is told.
+          latest.current.toast.error(couldNotDuplicate(caught));
+          throw new AgentToolError("failed", couldNotDuplicate(caught));
+        }
+        if (!copyId) throw new AgentToolError("conflict", "No song is open.");
+        latest.current.toast.success(ITEM_MESSAGES.duplicated(current.metadata.name));
+        return open === false ? { id: copyId } : navigateAfterCall(latest.current.push, chiptunePageHref("edit", copyId), { id: copyId });
       },
       chiptune_save_file: ({ offset, limit, download }) => {
         const current = song();

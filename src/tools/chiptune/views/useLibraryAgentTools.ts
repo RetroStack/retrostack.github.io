@@ -26,6 +26,7 @@ import {
   type SongSortField,
 } from "@/tools/chiptune/lib/library/filters";
 import type { SongListItem } from "@/tools/chiptune/lib/library/listItem";
+import { duplicateSong } from "@/tools/chiptune/lib/library/songActions";
 import { songDetailsFrom } from "@/tools/chiptune/lib/library/songDetails";
 import { SONG_DETAILS_SAVED } from "@/tools/chiptune/lib/messages";
 import { orNull, resolveByIdOrName } from "@/core/agent/lib/lookup";
@@ -134,10 +135,10 @@ export function useLibraryAgentTools(state: LibraryAgentState): void {
       },
       chiptune_duplicate_song: async ({ id, name, open }) => {
         const { library, toast, push } = latest.current;
-        const stored = await library.getById(find(id).id);
-        if (!stored) throw new AgentToolError("not-found", `No song with id "${id}" in the library.`);
-        const newId = await library.saveAs(stored, name ?? `${stored.metadata.name} (Copy)`);
-        toast.success(ITEM_MESSAGES.duplicated(stored.metadata.name));
+        const song = find(id);
+        const newId = await duplicateSong(library, song.id, name);
+        if (!newId) throw new AgentToolError("not-found", `No song with id "${id}" in the library.`);
+        toast.success(ITEM_MESSAGES.duplicated(song.name));
         return open === false ? { id: newId } : navigateAfterCall(push, chiptunePageHref("edit", newId), { id: newId });
       },
       chiptune_rename_song: async ({ id, name }) => {
