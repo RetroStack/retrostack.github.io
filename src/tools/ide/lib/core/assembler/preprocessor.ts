@@ -83,20 +83,23 @@ function macroHeader(line: string): RegExpMatchArray | null {
   // Without its comment: one on the MACRO line was part of the last
   // parameter's name, which then matched nothing in the body.
   const header = withoutComment(line);
-  return header.match(/^\s*(\w+)\s+MACRO\s*(.*)/i) ?? header.match(/^\s*MACRO\s+(\w+)\s*(.*)/i);
+  return header.match(/^\s*(\w+)\s+\.?MACRO\s*(.*)/i) ?? header.match(/^\s*\.?MACRO\s+(\w+)\s*(.*)/i);
 }
+
+/** The line that closes a macro's definition. With a dot or without, as each of the directives here is read. */
+const closesMacro = (line: string) => /^\s*\.?ENDM\b/i.test(line);
 
 /** A line of conditional assembly: which directive it is, and for the three that test something, what. */
 type Conditional = { kind: "if" | "ifdef" | "ifndef"; operand: string } | { kind: "else" } | { kind: "endif" };
 
 function conditional(line: string): Conditional | null {
   // IF takes a number or one name, with any comment after it left off.
-  const test = /^\s*IF\s+(.+)/i.exec(line);
+  const test = /^\s*\.?IF\s+(.+)/i.exec(line);
   if (test) return { kind: "if", operand: test[1].split(/;|\/\//)[0].trim() };
-  const whether = /^\s*(IFDEF|IFNDEF)\s+(\w+)/i.exec(line);
+  const whether = /^\s*\.?(IFDEF|IFNDEF)\s+(\w+)/i.exec(line);
   if (whether) return { kind: whether[1].toLowerCase() as "ifdef" | "ifndef", operand: whether[2] };
-  if (/^\s*ELSE\b/i.test(line)) return { kind: "else" };
-  if (/^\s*ENDIF\b/i.test(line)) return { kind: "endif" };
+  if (/^\s*\.?ELSE\b/i.test(line)) return { kind: "else" };
+  if (/^\s*\.?ENDIF\b/i.test(line)) return { kind: "endif" };
   return null;
 }
 
@@ -193,6 +196,8 @@ const MAX_ADDED_LINES = 200_000;
 const MAX_ADDED_CHARACTERS = 4_000_000;
 /** The INCLUDEs that could not be read are listed this far. The Problems panel is a list someone reads. */
 const MAX_INCLUDE_ERRORS = 100;
+/** How deep one macro's calls of another may go. Past any program's need, and short of a runaway. */
+const MAX_MACRO_DEPTH = 16;
 
 /**
  * Preprocess assembly source: expand INCLUDEs, macros, and conditionals.
@@ -313,7 +318,7 @@ export function preprocess(
           if (include) included();
           else keep(lines[i]);
         }
-        if (/^\s*ENDM\b/i.test(lines[i])) definition = null;
+        if (closesMacro(lines[i])) definition = null;
         continue;
       }
 
@@ -379,11 +384,21 @@ export function preprocess(
           else errors.push({ message: `${name} MACRO: "${param}" cannot be the name of a parameter. A name is letters, digits and underscores.`, line: writtenAt(i), severity: "error" });
         }
         const body: string[] = [];
+        const opened = i;
+        let closed = false;
         i++;
         while (i < lines.length) {
-          if (/^\s*ENDM\b/i.test(lines[i])) { i++; break; }
+          if (closesMacro(lines[i])) { i++; closed = true; break; }
+          // Another definition opens: this one was never closed, and the lines from here on are not its body.
+          if (macroHeader(lines[i])) break;
           body.push(lines[i]);
           i++;
+        }
+        if (!closed) {
+          // Every line to the end of the file used to be its body: the rest
+          // of the program was gone, and what was left assembled without a word.
+          errors.push({ message: `${name} MACRO has no ENDM.`, line: writtenAt(opened), severity: "error" });
+          continue;
         }
         const argumentAt = new Map<string, number>();
         params.forEach((param, index) => {
@@ -423,9 +438,14 @@ export function preprocess(
       result.push(text);
       srcIndex.push(origin);
     };
-    for (let oi = 0; oi < output.length && !overrun; oi++) {
-      const line = output[oi];
-      const origin = outputIndex[oi];
+    /**
+     * Write a line out, or, where it calls a macro, that macro's body in its
+     * place, each line of which may call another. `chain` is the macros being
+     * expanded, outermost first, and `owner` the one whose body the line is
+     * from. A call inside a body used to be passed on as an instruction.
+     */
+    const emit = (line: string, origin: number, chain: readonly string[], owner?: MacroDef, read = 0): void => {
+      if (overrun) return;
       // A call is a macro's name where an instruction's would be: after a
       // label and its colon, first on the line, or, where a label needs no
       // colon, after a word in the first column. Each is the label, the name
@@ -440,6 +460,15 @@ export function preprocess(
 
       const macro = call ? macros.get(call[2].toUpperCase()) : undefined;
       if (call && macro) {
+        // A macro that comes back to itself would be expanded until the limits on what is written out stopped it.
+        if (chain.includes(macro.name)) {
+          errors.push({ message: `${macro.name} MACRO calls itself (${[...chain, macro.name].join(" > ")}).`, line: writtenAt(origin), severity: "error" });
+          return;
+        }
+        if (chain.length === MAX_MACRO_DEPTH) {
+          errors.push({ message: `Macros are nested more than ${MAX_MACRO_DEPTH} deep at ${macro.name}.`, line: writtenAt(origin), severity: "error" });
+          return;
+        }
         // The label is a line of its own, ahead of the expansion. It used to
         // go with the call: `START: PUSHALL` left START undefined.
         if (call[1].trim()) {
@@ -451,7 +480,7 @@ export function preprocess(
           // One not given used to be a "0", and one too many was dropped.
           const takes = macro.params.length === 0 ? "no arguments" : `${macro.params.length} argument${macro.params.length === 1 ? "" : "s"} (${macro.params.join(", ")})`;
           errors.push({ message: `${macro.name} takes ${takes}. This call has ${args.length || "none"}.`, line: writtenAt(origin), severity: "error" });
-          continue;
+          return;
         }
         macroCounter++;
         const localPrefix = `__M${macroCounter}_`;
@@ -489,14 +518,18 @@ export function preprocess(
           expanded = outsideQuotes(expanded, (text) =>
             text.replace(/@@(\w+)/g, `${localPrefix}$1`).replace(/\.([A-Za-z_]\w*)/g, (m, name: string) => (macro.locals.has(name) ? `${localPrefix}${name}` : m)),
           );
-          write(macro, expanded, origin, bodyLine.length);
+          // The line as this call wrote it, which may itself be a call.
+          emit(expanded, origin, [...chain, macro.name], macro, bodyLine.length);
         }
         write(macro, `; --- END MACRO ---`, origin);
+      } else if (owner) {
+        write(owner, line, origin, read);
       } else {
         result.push(line);
         srcIndex.push(origin);
       }
-    }
+    };
+    for (let oi = 0; oi < output.length && !overrun; oi++) emit(output[oi], outputIndex[oi], []);
 
     return { lines: result, srcIndex };
   }

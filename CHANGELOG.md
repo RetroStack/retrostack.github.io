@@ -5209,3 +5209,10 @@ Landed early, as the part needed before Phase 2:
   refused as an invalid expression. The 6800's syntaxes are left
   as they were: Motorola's assemblers use the same two signs to
   force an addressing mode.
+- The assembler's preprocessor no longer loses the rest of a file
+  to a `MACRO` with no `ENDM`: it is an error at the line that
+  opens it, where the program used to assemble to whatever came
+  before. A macro may call another, up to 16 deep, and one that
+  calls itself is refused by name. `MACRO`, `ENDM`, `IF`, `IFDEF`,
+  `IFNDEF`, `ELSE` and `ENDIF` are read with a leading dot, as
+  `.INCLUDE` already was.
