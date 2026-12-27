@@ -318,6 +318,94 @@ describe("MacroEditor", () => {
     expect(onChange).toHaveBeenCalledWith({ steps: [], loopStart: null, releaseStart: null });
   });
 
+  /*
+   * The loop began at the first step and the release at the last, and nowhere
+   * else: an attack that plays once and then loops its last three steps could
+   * not be drawn. And a table grew by painting and shrank only by Clear.
+   */
+  describe("its markers, on any step", () => {
+    const press = (index: number, keys: { altKey?: boolean; shiftKey?: boolean }) => {
+      const group = screen.getByRole("group", { name: "Volume macro" });
+      stubRect(group, 0, 0, 400, 64);
+      // Ten pixels a step: the middle of the step, halfway up.
+      fireEvent.pointerDown(group, { pointerId: 1, clientX: index * 10 + 5, clientY: 32, ...keys });
+    };
+
+    it("starts the loop at the step that is pressed with Alt, and paints nothing", () => {
+      const { onChange } = mount();
+
+      press(2, { altKey: true });
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith({ steps: [15, 12, 8, 4], loopStart: 2, releaseStart: null });
+    });
+
+    it("starts the release at the step that is pressed with Shift", () => {
+      const { onChange } = mount();
+
+      press(1, { shiftKey: true });
+
+      expect(onChange).toHaveBeenCalledWith({ steps: [15, 12, 8, 4], loopStart: null, releaseStart: 1 });
+    });
+
+    it("takes a marker off the step it is on, pressed again", () => {
+      const { onChange } = mount({ macro: { ...macro, loopStart: 2 } });
+
+      press(2, { altKey: true });
+
+      expect(onChange).toHaveBeenCalledWith({ steps: [15, 12, 8, 4], loopStart: null, releaseStart: null });
+    });
+
+    it("puts no marker past the table's last step", () => {
+      const { onChange } = mount();
+
+      press(6, { altKey: true });
+      press(6, { shiftKey: true });
+
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("says on its buttons how a marker is put on a step", () => {
+      mount();
+
+      expect(screen.getByRole("button", { name: "Loop" })).toHaveAttribute("title", "Loop from the first step. Alt-click a step to loop from there.");
+      expect(screen.getByRole("button", { name: "Release" })).toHaveAttribute("title", "Release at the last step. Shift-click a step to release from there.");
+    });
+
+    it("moves nothing while read-only", () => {
+      const { onChange } = mount({ readOnly: true });
+
+      press(2, { altKey: true });
+
+      expect(onChange).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("Remove Last Step", () => {
+    const remove = () => fireEvent.click(screen.getByRole("button", { name: "Remove Last Step" }));
+
+    it("shortens the table by its last step", () => {
+      const { onChange } = mount();
+
+      remove();
+
+      expect(onChange).toHaveBeenCalledWith({ steps: [15, 12, 8], loopStart: null, releaseStart: null });
+    });
+
+    it("takes a marker off with the step it was on, and leaves one on a step that stays", () => {
+      const { onChange } = mount({ macro: { ...macro, loopStart: 1, releaseStart: 3 } });
+
+      remove();
+
+      expect(onChange).toHaveBeenCalledWith({ steps: [15, 12, 8], loopStart: 1, releaseStart: null });
+    });
+
+    it("has nothing to remove from an empty table, nor while read-only", () => {
+      mount({ macro: { steps: [], loopStart: null, releaseStart: null } });
+      expect(screen.getByRole("button", { name: "Remove Last Step" })).toBeDisabled();
+    });
+  });
+
   it("has nothing to clear or mark on an empty macro", () => {
     mount({ macro: { steps: [], loopStart: null, releaseStart: null } });
 
@@ -513,6 +601,30 @@ describe("InstrumentInspector", () => {
     mount({ track: null, instrument: null });
 
     expect(screen.queryByLabelText("Tone")).toBeNull();
+  });
+
+  // A chosen preset is copied under an id of its own; the picker looked for the preset of that id and marked none.
+  describe("the preset the instrument was made from", () => {
+    /** The presets whose buttons are pressed, of the fourteen the picker lists. */
+    const pressed = () => AY_PRESETS.map((preset) => preset.name).filter((name) => screen.getByRole("button", { name }).getAttribute("aria-pressed") === "true");
+
+    it("is the one marked, though the instrument is a copy with an id of its own", () => {
+      mount({ instrument: { ...AY, id: "a-copy-of-it" } });
+
+      expect(pressed()).toEqual([AY.name]);
+    });
+
+    it("stays marked when the copy's sound has been changed", () => {
+      mount({ instrument: { ...AY, id: "a-copy-of-it", noiseEnabled: !AY.noiseEnabled } });
+
+      expect(pressed()).toEqual([AY.name]);
+    });
+
+    it("is none once the instrument has a name of its own", () => {
+      mount({ instrument: { ...AY, id: "mine", name: "Glass Lead" } });
+
+      expect(pressed()).toEqual([]);
+    });
   });
 
   // An instrument's name and category were words in the header: a copy of a preset kept the preset's for good.

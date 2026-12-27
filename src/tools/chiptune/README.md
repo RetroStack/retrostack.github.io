@@ -179,6 +179,13 @@ held until the list is accepted.
   vibrato's depth, rate and delay in ticks; the header holds the instrument's name, held to
   the rule a track's name is, and its category, which the preset picker groups by and a MIDI
   export picks a sound by. `chiptune_set_instrument` takes each at the control's range.
+- **A preset is marked by name, and a macro's markers go on any step.** Choosing a preset
+  copies it under an id of its own, so the picker marks the preset of the instrument's chip
+  that has its name (`presetOf`): a copy stays marked however its sound is changed, until
+  it is renamed. In the macro editor Alt-click a step for the loop's start and Shift-click
+  for the release's (again takes it off); Loop and Release still put them on the first and
+  last step, and − Step shortens the table by one. `chiptune_set_instrument` takes
+  `loopStep` and `releaseStep` beside `loop` and `release`.
 - **A section marker belongs to a bar, and a bar holds one.** The ruler's markers (Intro,
   Verse, Chorus) are added from the rail's + Section, at the bar the playhead is in, and
   renamed or deleted where they stand: a marker is a button that opens its name in place.

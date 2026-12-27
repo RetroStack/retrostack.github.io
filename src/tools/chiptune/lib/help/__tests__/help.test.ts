@@ -118,6 +118,16 @@ describe("shortcuts", () => {
     expect(forPlatform(redo.keys, true)).toBe("⌘+Shift+Z / ⌘+Y");
   });
 
+  // A press that does something a plain press does not is a shortcut like any other, and was written nowhere.
+  it("documents the presses that put a macro's markers on a step", () => {
+    const sound = SHORTCUT_GROUPS.find((group) => group.id === "sound")!.shortcuts;
+
+    expect(sound).toEqual([
+      { keys: "Alt+Click a step", action: "Start a macro's loop there", note: "Again takes it off" },
+      { keys: "Shift+Click a step", action: "Start a macro's release there", note: "Again takes it off" },
+    ]);
+  });
+
   it("documents the piano roll's own key map", () => {
     const rollKeys = SHORTCUT_GROUPS.find((group) => group.id === "roll-keyboard")!.shortcuts.map((s) => s.keys);
 

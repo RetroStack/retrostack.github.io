@@ -827,6 +827,17 @@ runAgentContracts({
         },
       },
       {
+        // The macro editor puts a marker on any step; the tool could say only the first and the last.
+        name: "starts a macro's loop and release on the steps given",
+        input: { instrumentId: "lead", changes: { volume: { steps: [15, 12, 8, 4, 0], loopStep: 1, releaseStep: 3 } } },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({ ok: true, result: { volume: { steps: [15, 12, 8, 4, 0], loopStart: 1, releaseStart: 3 } } });
+          // A step the macro does not have is refused, and the macro is as it was.
+          expect(await call("chiptune_set_instrument", { instrumentId: "lead", changes: { volume: { loopStep: 9 } } })).toMatchObject({ ok: false, error: { code: "invalid-input" } });
+          expect(await call("chiptune_get_instrument", { instrumentId: "lead" })).toMatchObject({ result: { volume: { loopStart: 1 } } });
+        },
+      },
+      {
         name: "refuses a name with nothing in it",
         input: { instrumentId: "lead", changes: { name: "   " } },
         assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "invalid-input", message: expect.stringMatching(/name/) } }),

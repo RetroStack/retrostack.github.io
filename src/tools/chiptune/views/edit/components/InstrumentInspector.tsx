@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
+import { presetOf } from "@/tools/chiptune/lib/audio/instruments/presets";
 import { TRACK_NAME_MAX_LENGTH, trackNameFrom } from "@/tools/chiptune/lib/model/trackName";
 import { INSTRUMENT_CATEGORIES } from "@/tools/chiptune/lib/model/validate";
 import { isAyInstrument, type ChipConfig, type Instrument, type InstrumentCategory, type Track } from "@/tools/chiptune/lib/types";
@@ -133,7 +134,8 @@ export function InstrumentInspector({
               <PresetPicker
                 chip={track.chip}
                 chipConfig={chipConfig}
-                selectedId={instrument.id}
+                // The preset it was made from: the instrument is a copy, under an id of its own.
+                selectedId={presetOf(instrument)?.id ?? null}
                 onSelect={onSelectPreset}
                 onAudition={onAudition}
                 disabled={readOnly}

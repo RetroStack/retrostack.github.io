@@ -120,6 +120,14 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     ],
   },
   {
+    id: "sound",
+    title: "An instrument's macros",
+    shortcuts: [
+      { keys: "Alt+Click a step", action: "Start a macro's loop there", note: "Again takes it off" },
+      { keys: "Shift+Click a step", action: "Start a macro's release there", note: "Again takes it off" },
+    ],
+  },
+  {
     id: "canvas",
     title: "Getting around",
     shortcuts: [

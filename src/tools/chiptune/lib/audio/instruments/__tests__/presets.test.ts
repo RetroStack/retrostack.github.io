@@ -3,7 +3,7 @@ import { isAyInstrument } from "@/tools/chiptune/lib/types";
 import { AyChip, AY_CLOCKS } from "@/tools/chiptune/lib/audio/chips/ay";
 import { SidChip, SID_CLOCKS } from "@/tools/chiptune/lib/audio/chips/sid";
 import { rmsLevel } from "@/core/lib/audio/mix";
-import { ALL_PRESETS, AY_PRESETS, defaultInstrumentFor, findPreset, presetsForChip, SID_PRESETS } from "../presets";
+import { ALL_PRESETS, AY_PRESETS, defaultInstrumentFor, findPreset, presetOf, presetsForChip, SID_PRESETS } from "../presets";
 import { AyDriver, SidDriver, type VoiceNote } from "../driver";
 
 const AY_CONFIG: AyConfig = { kind: "ay", variant: "ay-3-8910", clockHz: AY_CLOCKS.zxSpectrum, stereoMode: "abc" };
@@ -90,6 +90,39 @@ describe("preset catalogue", () => {
   it("tags each preset with its own chip", () => {
     for (const preset of AY_PRESETS) expect(preset.chip).toBe("ay");
     for (const preset of SID_PRESETS) expect(preset.chip).toBe("sid");
+  });
+
+  /*
+   * Choosing a preset copies it into the song under an id of its own, and the
+   * picker marked the preset whose id the instrument had: none, ever again.
+   */
+  describe("the preset an instrument was made from", () => {
+    const [squareLead] = AY_PRESETS;
+
+    it("is the one of its chip that has its name, whatever its id and however it has been changed since", () => {
+      const copy = { ...squareLead, id: "a-copy-of-it", vibrato: { ...squareLead.vibrato, depthCents: 99 } };
+
+      expect(presetOf(copy)?.id).toBe(squareLead.id);
+      expect(presetOf(squareLead)?.id).toBe(squareLead.id);
+    });
+
+    it("is none once the instrument has a name of its own", () => {
+      expect(presetOf({ ...squareLead, id: "mine", name: "Glass Lead" })).toBeUndefined();
+    });
+
+    it("is not the other chip's preset of the same name", () => {
+      const shared = AY_PRESETS.find((preset) => SID_PRESETS.some((other) => other.name === preset.name));
+      // Where the two chips have a preset of one name, a SID instrument of that name is the SID's.
+      if (shared) {
+        const sid = SID_PRESETS.find((other) => other.name === shared.name)!;
+        expect(presetOf({ ...sid, id: "copy" })?.id).toBe(sid.id);
+      }
+      expect(presetOf({ ...SID_PRESETS[0], id: "copy" })?.chip).toBe("sid");
+    });
+
+    it("is one preset for every name: no two of a chip's presets share one", () => {
+      for (const presets of [AY_PRESETS, SID_PRESETS]) expect(new Set(presets.map((preset) => preset.name)).size).toBe(presets.length);
+    });
   });
 
   it("looks presets up by id and by chip", () => {

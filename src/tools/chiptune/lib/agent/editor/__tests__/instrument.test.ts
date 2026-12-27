@@ -106,3 +106,24 @@ describe("the settings the Sound tab had no control for", () => {
     expect(applyInstrumentChanges(sid, { category: "bass" }).name).toBe(sid.name);
   });
 });
+
+// The macro editor puts a marker on any step; a tool that could only say "first" and "last" could not make what it makes.
+describe("a macro's markers, on a step", () => {
+  it("starts the loop and the release at the steps given, counted from 0", () => {
+    const changed = applyInstrumentChanges(ay, { volume: { steps: [15, 12, 8, 4, 0], loopStep: 1, releaseStep: 3 } }) as AyInstrument;
+
+    expect(changed.volume).toEqual({ steps: [15, 12, 8, 4, 0], loopStart: 1, releaseStart: 3 });
+  });
+
+  it("moves a marker on the steps the macro has, without their being given again", () => {
+    const made = applyInstrumentChanges(ay, { volume: { steps: [15, 12, 8, 4], loop: true } }) as AyInstrument;
+
+    expect((applyInstrumentChanges(made, { volume: { loopStep: 2 } }) as AyInstrument).volume).toEqual({ steps: [15, 12, 8, 4], loopStart: 2, releaseStart: null });
+  });
+
+  it("refuses a step the macro does not have, and both ways of saying where at once", () => {
+    expect(() => applyInstrumentChanges(ay, { volume: { steps: [15, 12], loopStep: 2 } })).toThrow(/The volume macro has 2 steps, so its loop starts on a step from 0 to 1/);
+    expect(() => applyInstrumentChanges(ay, { volume: { steps: [15, 12], release: true, releaseStep: 0 } })).toThrow(/Give release or releaseStep, not both/);
+    expect(() => applyInstrumentChanges(ay, { volume: { steps: [], loopStep: 0 } })).toThrow(/The volume macro has no steps for a loop to start on/);
+  });
+});

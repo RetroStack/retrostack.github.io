@@ -341,6 +341,16 @@ export function presetsForChip(chip: Instrument["chip"]): readonly Instrument[] 
   return chip === "ay" ? AY_PRESETS : SID_PRESETS;
 }
 
+/**
+ * The preset an instrument was made from: the one of its chip that has its
+ * name. Choosing a preset copies it into the song under an id of its own, so
+ * the id says nothing; the name is the preset's until the instrument is given
+ * one of its own, and then it is no preset's.
+ */
+export function presetOf(instrument: Instrument): Instrument | undefined {
+  return presetsForChip(instrument.chip).find((preset) => preset.name === instrument.name);
+}
+
 /** Look up a preset by id. */
 export function findPreset(id: string): Instrument | undefined {
   return ALL_PRESETS.find((preset) => preset.id === id);

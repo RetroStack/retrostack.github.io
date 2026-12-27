@@ -4993,3 +4993,8 @@ Landed early, as the part needed before Phase 2:
   fourth note at once on a chip or a tempo that changes, is
   listed before the song is made. MIDI could be exported and not
   read back.
+- Chiptune Studio's preset picker marks the preset an instrument
+  was made from; it looked for a preset with the instrument's id,
+  which a copy never has. A macro's loop and release go on any
+  step (Alt-click and Shift-click), where they could only be the
+  first and the last, and − Step shortens a table by one.

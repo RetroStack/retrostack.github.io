@@ -3,8 +3,9 @@
  * Sound tab: the AY and SID panels and their macro editors.
  *
  * The ranges are the panels' sliders'. A macro's markers do what the macro
- * editor's buttons do: the loop starts at the first step, and the release at
- * the last. The name and the category are the inspector's header's.
+ * editor does: `loop` and `release` are its buttons, the first step and the
+ * last, and `loopStep` and `releaseStep` are a press on a step. The name and
+ * the category are the inspector's header's.
  *
  * @module tools/chiptune/lib/agent/editor/instrument
  */
@@ -23,7 +24,9 @@ const macro = (min: number, max: number, what: string) =>
     {
       steps: s.array(s.integer({ minimum: min, maximum: max }), { maxItems: MAX_MACRO_STEPS, description: `${what}, one value per tick; [] clears` }),
       loop: s.boolean({ description: "Loop from the first step once the table runs out" }),
+      loopStep: s.integer({ minimum: 0, maximum: MAX_MACRO_STEPS - 1, description: "Loop from this step, counted from 0, in place of loop" }),
       release: s.boolean({ description: "Start the release at the last step" }),
+      releaseStep: s.integer({ minimum: 0, maximum: MAX_MACRO_STEPS - 1, description: "Start the release at this step, counted from 0, in place of release" }),
     },
     { description: `${what} macro (${min} to ${max})` },
   );
@@ -74,13 +77,31 @@ function changeMacro(current: Macro | null, change: MacroChange, optional: true,
 function changeMacro(current: Macro, change: MacroChange, optional: false, what: string): Macro;
 function changeMacro(current: Macro | null, change: MacroChange, optional: boolean, what: string): Macro | null {
   const steps = change.steps ?? current?.steps ?? [];
-  if (change.release && steps.length === 0) throw new AgentToolError("invalid-input", `${what} has no steps for a release to start on.`);
+  // A marker stands on a step: a table with none has nowhere for one.
+  const marked = change.release || change.releaseStep !== undefined ? "release" : change.loopStep !== undefined ? "loop" : null;
+  if (marked && steps.length === 0) throw new AgentToolError("invalid-input", `${what} has no steps for a ${marked} to start on.`);
   if (steps.length === 0) return optional ? null : { steps: [], loopStart: null, releaseStart: null };
   const keep = (marker: number | null | undefined) => (marker !== null && marker !== undefined && marker < steps.length ? marker : null);
+  /** A marker put on a step: one the macro has, and said one way. */
+  const onStep = (step: number, flag: boolean | undefined, name: "loop" | "release") => {
+    if (flag !== undefined) throw new AgentToolError("invalid-input", `Give ${name} or ${name}Step, not both.`);
+    if (step >= steps.length) {
+      const has = steps.length === 1 ? "1 step" : `${steps.length} steps`;
+      throw new AgentToolError("invalid-input", `${what} has ${has}, so its ${name} starts on a step from 0 to ${steps.length - 1}.`);
+    }
+    return step;
+  };
   return {
     steps,
-    loopStart: change.loop === undefined ? keep(current?.loopStart) : change.loop ? 0 : null,
-    releaseStart: change.release === undefined ? keep(current?.releaseStart) : change.release ? steps.length - 1 : null,
+    loopStart: change.loopStep !== undefined ? onStep(change.loopStep, change.loop, "loop") : change.loop === undefined ? keep(current?.loopStart) : change.loop ? 0 : null,
+    releaseStart:
+      change.releaseStep !== undefined
+        ? onStep(change.releaseStep, change.release, "release")
+        : change.release === undefined
+          ? keep(current?.releaseStart)
+          : change.release
+            ? steps.length - 1
+            : null,
   };
 }
 

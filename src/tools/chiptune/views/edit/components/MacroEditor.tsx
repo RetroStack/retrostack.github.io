@@ -114,6 +114,12 @@ export function MacroEditor({
         className="relative bg-retro-dark border border-retro-grid/40 rounded overflow-hidden cursor-crosshair"
         onPointerDown={(event) => {
           if (readOnly) return;
+          // With Alt or Shift a press is for a marker, on the step under it: the loop's start, or the release's.
+          if (event.altKey || event.shiftKey) {
+            const index = indexAt(event.clientX);
+            if (index < macro.steps.length) setMarker(event.altKey ? "loopStart" : "releaseStart", index);
+            return;
+          }
           event.currentTarget.setPointerCapture(event.pointerId);
           paintingRef.current = true;
           // A stroke across the steps is one edit to undo, not one a step.
@@ -161,6 +167,7 @@ export function MacroEditor({
           label="Loop"
           active={macro.loopStart !== null}
           color="text-retro-amber"
+          title="Loop from the first step. Alt-click a step to loop from there."
           disabled={readOnly || macro.steps.length === 0}
           onClick={() => setMarker("loopStart", macro.loopStart === null ? 0 : macro.loopStart)}
         />
@@ -168,16 +175,33 @@ export function MacroEditor({
           label="Release"
           active={macro.releaseStart !== null}
           color="text-retro-pink"
+          title="Release at the last step. Shift-click a step to release from there."
           disabled={readOnly || macro.steps.length === 0}
           onClick={() =>
             setMarker("releaseStart", macro.releaseStart === null ? Math.max(0, macro.steps.length - 1) : macro.releaseStart)
           }
         />
+        {/* A table grows by painting past its end; this is the way back, a step at a time. */}
+        <button
+          type="button"
+          aria-label="Remove Last Step"
+          title="Remove the last step"
+          disabled={readOnly || macro.steps.length === 0}
+          onClick={() => {
+            const steps = macro.steps.slice(0, -1);
+            // A marker goes with the step it was on.
+            const kept = (marker: number | null) => (marker !== null && marker < steps.length ? marker : null);
+            onChange({ steps, loopStart: kept(macro.loopStart), releaseStart: kept(macro.releaseStart) });
+          }}
+          className="ml-auto px-1.5 py-0.5 text-[10px] font-mono rounded text-gray-400 hover:text-gray-300 hover:bg-retro-purple/30 transition-colors disabled:opacity-40"
+        >
+          − Step
+        </button>
         <button
           type="button"
           disabled={readOnly || macro.steps.length === 0}
           onClick={() => onChange({ steps: [], loopStart: null, releaseStart: null })}
-          className="ml-auto px-1.5 py-0.5 text-[10px] rounded text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-40"
+          className="px-1.5 py-0.5 text-[10px] rounded text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-40"
         >
           Clear
         </button>
@@ -198,12 +222,14 @@ function Marker({ index, color, label }: { index: number; color: string; label: 
 
 function MarkerButton({
   label,
+  title,
   active,
   color,
   disabled,
   onClick,
 }: {
   label: string;
+  title: string;
   active: boolean;
   color: string;
   disabled: boolean;
@@ -212,6 +238,7 @@ function MarkerButton({
   return (
     <button
       type="button"
+      title={title}
       onClick={onClick}
       disabled={disabled}
       aria-pressed={active}
