@@ -318,6 +318,7 @@ export class ViewController<T> {
     this.redraw.dispose();
     this.stopDprWatch();
     for (const cleanup of this.cleanups) cleanup();
+    this.renderer.dispose();
   }
 
   private listen<K extends keyof HTMLElementEventMap>(type: K, handler: (event: HTMLElementEventMap[K]) => void, options?: AddEventListenerOptions): void {

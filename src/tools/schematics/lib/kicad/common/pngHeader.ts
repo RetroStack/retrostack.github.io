@@ -15,6 +15,33 @@ export interface PngHeader {
   ppi: number;
 }
 
+/**
+ * The most pixels one picture may declare and be drawn: 4096 by 4096, which
+ * is 64 MB once decoded. A picture's bytes are a file's, and a PNG of a few
+ * kilobytes can declare thirty thousand pixels a side.
+ */
+export const MAX_PICTURE_PIXELS = 4096 * 4096;
+/** The most pixels a sheet's pictures may declare together. */
+export const MAX_SHEET_PICTURE_PIXELS = 2 * MAX_PICTURE_PIXELS;
+
+/**
+ * Keeps count of a sheet's pictures against what one picture and one sheet
+ * may hold. `take` is whether a picture of this header may be drawn, and
+ * counts it when it may.
+ */
+export function pictureBudget(): { take(header: PngHeader | undefined): boolean } {
+  let taken = 0;
+  return {
+    take(header) {
+      if (!header) return false;
+      const pixels = header.width * header.height;
+      if (pixels > MAX_PICTURE_PIXELS || taken + pixels > MAX_SHEET_PICTURE_PIXELS) return false;
+      taken += pixels;
+      return true;
+    },
+  };
+}
+
 /** What KiCad takes a picture to be when its file gives no resolution. */
 const DEFAULT_PPI = 300;
 const SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];

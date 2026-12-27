@@ -3,6 +3,7 @@ import { CanvasRenderer } from "@/tools/schematics/lib/render/core/canvasRendere
 import type { Camera } from "@/tools/schematics/lib/render/core/camera";
 import { DisplayListBuilder } from "@/tools/schematics/lib/render/core/displayList";
 import type { RenderPolicy } from "@/tools/schematics/lib/render/core/frame";
+import { pngBase64 } from "@/tools/schematics/testing/pngFixture";
 
 function fakeCanvas() {
   const calls: string[] = [];
@@ -39,6 +40,8 @@ function fakeCanvas() {
 }
 
 const CAMERA: Camera = { center: [5, 5], scale: 10, flipX: false, width: 200, height: 100 };
+/** A picture of a few pixels: one a renderer may decode. */
+const SMALL = pngBase64({ width: 4, height: 2 });
 const POLICY: RenderPolicy = {
   background: [245, 244, 239, 1],
   layerOrder: ["fill", "wire"],
@@ -145,13 +148,25 @@ describe("CanvasRenderer", () => {
     const withImage = () => {
       const builder = new DisplayListBuilder();
       builder.stroke({ layer: "wire", role: "wire" }, 0.15, { kind: "polyline", points: [[0, 0], [10, 0]] });
-      builder.image("AAAA", { minX: 2, minY: 3, maxX: 12, maxY: 8 });
+      builder.image(SMALL, { minX: 2, minY: 3, maxX: 12, maxY: 8 });
       return builder.build();
+    };
+    /** A renderer whose decoder hands back a named stand-in that records being closed. */
+    const recording = () => {
+      const fake = fakeCanvas();
+      const closed: string[] = [];
+      let made = 0;
+      const decode = jest.fn(async (data: string) => {
+        const id = `bitmap${++made}`;
+        return { id, close: () => closed.push(id), data } as unknown as CanvasImageSource;
+      });
+      const renderer = new CanvasRenderer(fake.canvas, fake.createPath, undefined, decode);
+      return { ...fake, renderer, decode, closed };
     };
 
     it("is drawn at its bounds once it is decoded, under the wiring, and the view is asked to paint again", async () => {
       const { canvas, calls, createPath } = fakeCanvas();
-      const decode = jest.fn(async (data: string) => ({ id: `bitmap:${data}` }) as unknown as CanvasImageSource);
+      const decode = jest.fn(async () => ({ id: "bitmap" }) as unknown as CanvasImageSource);
       const renderer = new CanvasRenderer(canvas, createPath, undefined, decode);
       const onImage = jest.fn();
       renderer.onImage = onImage;
@@ -168,10 +183,10 @@ describe("CanvasRenderer", () => {
 
       calls.length = 0;
       renderer.render(list, CAMERA, POLICY, new Set());
-      expect(calls).toContain("drawImage(bitmap:AAAA,2,3,10,5)");
+      expect(calls).toContain("drawImage(bitmap,2,3,10,5)");
       expect(calls).not.toContain("strokeRect(2,3,10,5)");
       // Under the wiring: the picture goes down before the first path is stroked.
-      expect(calls.indexOf("drawImage(bitmap:AAAA,2,3,10,5)")).toBeLessThan(calls.findIndex((call) => call.startsWith("stroke(")));
+      expect(calls.indexOf("drawImage(bitmap,2,3,10,5)")).toBeLessThan(calls.findIndex((call) => call.startsWith("stroke(")));
       // Decoded once, however often the sheet is painted.
       renderer.render(list, { ...CAMERA, scale: 20 }, POLICY, new Set());
       expect(decode).toHaveBeenCalledTimes(1);
@@ -204,6 +219,95 @@ describe("CanvasRenderer", () => {
 
       expect(decode).not.toHaveBeenCalled();
       expect(calls.some((call) => call.startsWith("strokeRect") || call.startsWith("drawImage"))).toBe(false);
+    });
+
+    /*
+     * A picture's bytes are a file's. A PNG of a few kilobytes can declare
+     * thirty thousand pixels a side, and decoding it is gigabytes.
+     */
+    it("never hands the decoder a picture that declares more pixels than one may have, or one that is no PNG", async () => {
+      const { renderer, decode, calls } = recording();
+      const builder = new DisplayListBuilder();
+      builder.image(pngBase64({ width: 30_000, height: 30_000 }), { minX: 0, minY: 0, maxX: 5, maxY: 5 });
+      builder.image("AAAA", { minX: 6, minY: 0, maxX: 9, maxY: 5 });
+      const list = builder.build();
+
+      renderer.render(list, CAMERA, POLICY, new Set());
+      await decoded();
+      calls.length = 0;
+      renderer.render(list, CAMERA, POLICY, new Set());
+
+      expect(decode).not.toHaveBeenCalled();
+      // Where each lies is still seen.
+      expect(calls).toEqual(expect.arrayContaining(["strokeRect(0,0,5,5)", "strokeRect(6,0,3,5)"]));
+    });
+
+    it("stops decoding where a sheet's pictures together pass what a sheet may hold", async () => {
+      const { renderer, decode } = recording();
+      const builder = new DisplayListBuilder();
+      // Three of 4000 by 4000, sixteen million pixels each: two fit in a sheet's thirty-two million and a bit, the third does not.
+      for (const x of [0, 4, 8]) builder.image(pngBase64({ width: 4000, height: 4000 }), { minX: x, minY: 0, maxX: x + 3, maxY: 3 });
+      const list = builder.build();
+
+      renderer.render(list, CAMERA, POLICY, new Set());
+      await decoded();
+      renderer.render(list, CAMERA, POLICY, new Set());
+      await decoded();
+
+      expect(decode).toHaveBeenCalledTimes(2);
+    });
+
+    it("decodes one picture at a time, and only a picture the view shows", async () => {
+      const { renderer, decode } = recording();
+      const builder = new DisplayListBuilder();
+      builder.image(SMALL, { minX: 0, minY: 0, maxX: 3, maxY: 3 });
+      builder.image(SMALL, { minX: 5, minY: 0, maxX: 8, maxY: 3 });
+      // Far off to the right of what the camera shows.
+      builder.image(SMALL, { minX: 500, minY: 0, maxX: 503, maxY: 3 });
+      const list = builder.build();
+
+      renderer.render(list, CAMERA, POLICY, new Set());
+      await Promise.resolve();
+      await Promise.resolve();
+      // The second waits for the first.
+      expect(decode).toHaveBeenCalledTimes(1);
+      await decoded();
+      expect(decode).toHaveBeenCalledTimes(2);
+
+      // Looked at, the third is decoded too.
+      renderer.render(list, { ...CAMERA, center: [501, 1] }, POLICY, new Set());
+      await decoded();
+      expect(decode).toHaveBeenCalledTimes(3);
+    });
+
+    it("lets go of a sheet's pictures when another sheet is drawn, and when the view closes", async () => {
+      const { renderer, closed } = recording();
+      const first = withImage();
+      renderer.render(first, CAMERA, POLICY, new Set());
+      await decoded();
+      expect(closed).toEqual([]);
+
+      const second = withImage();
+      renderer.render(second, CAMERA, POLICY, new Set());
+      expect(closed).toEqual(["bitmap1"]);
+      await decoded();
+
+      renderer.dispose();
+      expect(closed).toEqual(["bitmap1", "bitmap2"]);
+    });
+
+    it("closes a picture that finishes decoding after its sheet has gone", async () => {
+      const { renderer, closed, calls } = recording();
+      renderer.render(withImage(), CAMERA, POLICY, new Set());
+      // Another sheet before the decode is done: the picture belongs to nothing drawn.
+      const next = new DisplayListBuilder().build();
+      renderer.render(next, CAMERA, POLICY, new Set());
+      await decoded();
+
+      expect(closed).toEqual(["bitmap1"]);
+      calls.length = 0;
+      renderer.render(next, CAMERA, POLICY, new Set());
+      expect(calls.some((call) => call.startsWith("drawImage"))).toBe(false);
     });
   });
 });

@@ -13,7 +13,7 @@ import { screenToWorld, worldToScreen, type Camera } from "@/tools/schematics/li
 import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { pinchCamera, ViewController, type Scene } from "@/tools/schematics/lib/viewer/viewController";
 
-const mockRenderer = { resize: jest.fn(), render: jest.fn(), release: jest.fn(), hold: jest.fn(), preview: jest.fn() };
+const mockRenderer = { resize: jest.fn(), render: jest.fn(), release: jest.fn(), hold: jest.fn(), preview: jest.fn(), dispose: jest.fn() };
 jest.mock("@/tools/schematics/lib/render/core/canvasRenderer", () => ({ CanvasRenderer: jest.fn().mockImplementation(() => mockRenderer) }));
 
 /** What a canvas is to the controller: a size, a place on screen, and where events land. */

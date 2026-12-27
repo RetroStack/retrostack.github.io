@@ -1,4 +1,4 @@
-import { pngHeader } from "@/tools/schematics/lib/kicad/common/pngHeader";
+import { pictureBudget, pngHeader } from "@/tools/schematics/lib/kicad/common/pngHeader";
 import { parseColor, parseEffects, parsePaper, parsePts, parseStroke, parseTitleBlock, parseUuid, parseXY, parseFill } from "@/tools/schematics/lib/kicad/common/parseCommon";
 import { parseLibSymbols } from "@/tools/schematics/lib/kicad/schematic/parseLibSymbols";
 import { parseSchShape, parseSchTable, parseSchText, parseSchTextBox } from "@/tools/schematics/lib/kicad/schematic/parseSchShapes";
@@ -194,6 +194,7 @@ export function parseSchematic(text: string, file: string): SchematicFile {
   const skip = (token: string) => {
     result.skipped[token] = (result.skipped[token] ?? 0) + 1;
   };
+  const pictures = pictureBudget();
 
   for (const node of root.children()) {
     const labelKind = LABEL_KINDS[node.head];
@@ -272,8 +273,9 @@ export function parseSchematic(text: string, file: string): SchematicFile {
       case "image": {
         const at = parseXY(node.child("at"));
         const data = node.child("data")?.atoms().map(String).join("") ?? "";
-        // A picture with no place, or whose data is no PNG with a size, cannot be drawn: the report says so.
-        if (at && data && pngHeader(data)) result.images.push({ uuid: parseUuid(node), at, scale: node.childNum("scale") ?? 1, data });
+        // A picture with no place, whose data is no PNG with a size, or that declares more pixels
+        // than a picture or a sheet may hold, is not drawn: the report says so.
+        if (at && data && pictures.take(pngHeader(data))) result.images.push({ uuid: parseUuid(node), at, scale: node.childNum("scale") ?? 1, data });
         else skip("image");
         break;
       }

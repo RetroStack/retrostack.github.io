@@ -57,7 +57,9 @@ below. Below the `lg` breakpoint they stack.
 - A schematic's embedded pictures are drawn under the wiring, at the size KiCad
   gives them: the PNG's own resolution, or 300 pixels per inch, times the
   picture's scale. A picture shows as an outline until it is decoded, and stays
-  one where the browser cannot decode it.
+  one where the browser cannot decode it. A picture may declare up to 4096 by
+  4096 pixels, and a sheet's pictures twice that together: past either, a
+  picture is not drawn, and the import notes say so.
 
 **Selecting.**
 - A click on a pin, wire, label, junction, pad, via, track or zone selects its

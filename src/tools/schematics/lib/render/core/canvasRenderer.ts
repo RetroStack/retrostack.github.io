@@ -1,6 +1,8 @@
 import type { Bounds } from "@/tools/schematics/lib/kicad/common/geometry";
 import type { Rgba, Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
-import { deviceTransform, pictureTransform, type Camera } from "@/tools/schematics/lib/render/core/camera";
+import { boundsIntersect } from "@/tools/schematics/lib/kicad/common/geometry";
+import { pictureBudget, pngHeader } from "@/tools/schematics/lib/kicad/common/pngHeader";
+import { deviceTransform, pictureTransform, viewBounds, type Camera } from "@/tools/schematics/lib/render/core/camera";
 import { toCss } from "@/tools/schematics/lib/render/core/color";
 import { tracePath, type DisplayBatch, type DisplayImage, type DisplayList } from "@/tools/schematics/lib/render/core/displayList";
 import { base64ToBytes } from "@/core/lib/encoding/base64";
@@ -19,6 +21,11 @@ const MARKER_LINE_PX = 1.5;
 /** The outline of a picture that is not decoded yet, or cannot be: where it lies is still seen. */
 const PICTURE_OUTLINE: Rgba = [128, 128, 128, 1];
 
+/** Frees a decoded picture now, without waiting for it to be collected. */
+function closePicture(picture: CanvasImageSource | "pending" | "failed"): void {
+  if (typeof picture !== "string" && "close" in picture && typeof picture.close === "function") picture.close();
+}
+
 /** A picture's base64 PNG as something a canvas draws. */
 async function decodePicture(data: string): Promise<CanvasImageSource> {
   return createImageBitmap(new Blob([new Uint8Array(base64ToBytes(data))], { type: "image/png" }));
@@ -27,8 +34,17 @@ async function decodePicture(data: string): Promise<CanvasImageSource> {
 /** Paints display lists onto a canvas; Path2D objects are built once per batch. */
 export class CanvasRenderer {
   private readonly paths = new WeakMap<DisplayBatch, Path2D>();
-  /** Each picture decoded, or on its way ("pending"), or not a picture a canvas can draw ("failed"). */
-  private readonly pictures = new WeakMap<DisplayImage, CanvasImageSource | "pending" | "failed">();
+  /**
+   * The pictures of the sheet being drawn: each decoded, on its way ("pending"), or not one a
+   * canvas may draw ("failed"). They are a file's bytes, so each is held to what a picture and a
+   * sheet may declare before it is decoded, here as well as where the file is read: a project
+   * file's bundle did not come through the parser.
+   */
+  private pictures = new Map<DisplayImage, CanvasImageSource | "pending" | "failed">();
+  private pictureList: DisplayList | undefined;
+  private budget = pictureBudget();
+  /** The decode under way: the next waits for it, so that one picture is decoded at a time. */
+  private decoding: Promise<unknown> = Promise.resolve();
   /** Called when a picture has been decoded: what is on the canvas has only its outline. */
   onImage: (() => void) | undefined;
   private dpr = 1;
@@ -86,8 +102,15 @@ export class CanvasRenderer {
     ctx.setTransform(...deviceTransform(camera, this.dpr));
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    // The sheet's pictures lie under everything drawn.
+    // Another sheet's pictures are let go of before this one's are decoded.
+    if (list !== this.pictureList) {
+      this.releasePictures();
+      this.pictureList = list;
+    }
+    // The sheet's pictures lie under everything drawn. One out of view is neither drawn nor decoded.
+    const view = list.images ? viewBounds(camera) : undefined;
     for (const image of list.images ?? []) {
+      if (!boundsIntersect(image.bounds, view!)) continue;
       const { minX, minY, maxX, maxY } = image.bounds;
       const picture = this.pictureFor(image);
       if (typeof picture !== "string") {
@@ -129,21 +152,41 @@ export class CanvasRenderer {
     }
   }
 
-  /** A picture as the canvas draws it; decoding starts the first time it is asked for. */
+  /** Lets go of everything the renderer holds for the sheet it drew: its decoded pictures. */
+  dispose(): void {
+    this.releasePictures();
+    this.pictureList = undefined;
+  }
+
+  private releasePictures(): void {
+    for (const picture of this.pictures.values()) closePicture(picture);
+    this.pictures = new Map();
+    this.budget = pictureBudget();
+  }
+
+  /** A picture as the canvas draws it; decoding is asked for the first time it is drawn. */
   private pictureFor(image: DisplayImage): CanvasImageSource | "pending" | "failed" {
     const known = this.pictures.get(image);
     if (known) return known;
-    this.pictures.set(image, "pending");
-    // A decode that throws at once is a failed one too.
-    Promise.resolve()
-      .then(() => this.decode(image.data))
-      .then(
-        (picture) => {
-          this.pictures.set(image, picture);
-          this.onImage?.();
-        },
-        () => this.pictures.set(image, "failed"),
-      );
+    // Its declared size, before anything is decoded.
+    if (!this.budget.take(pngHeader(image.data))) {
+      this.pictures.set(image, "failed");
+      return "failed";
+    }
+    const pictures = this.pictures;
+    pictures.set(image, "pending");
+    const decoded = this.decoding.then(() => this.decode(image.data));
+    // Whether this one works or not, the next has its turn.
+    this.decoding = decoded.catch(() => undefined);
+    decoded.then(
+      (picture) => {
+        // Its sheet may have gone while it was decoded.
+        if (this.pictures !== pictures) return closePicture(picture);
+        pictures.set(image, picture);
+        this.onImage?.();
+      },
+      () => pictures.set(image, "failed"),
+    );
     return "pending";
   }
 

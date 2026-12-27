@@ -204,6 +204,18 @@ describe("an embedded picture", () => {
     expect(parsed.skipped).toEqual({});
   });
 
+  it("is counted as skipped where it declares more pixels than a picture may have, and where the sheet's pictures together pass what a sheet may hold", () => {
+    const huge = pngBase64({ width: 30_000, height: 30_000 });
+    const large = pngBase64({ width: 4000, height: 4000 });
+    const image = (data: string, x: number) => `(image (at ${x} 10) (data "${data}"))`;
+
+    expect(sheet(image(huge, 10)).skipped).toEqual({ image: 1 });
+    // Two of sixteen million pixels are a sheet's worth; the third is not kept.
+    const three = sheet(image(large, 10) + image(large, 20) + image(large, 30));
+    expect(three.images.map((kept) => kept.at[0])).toEqual([10, 20]);
+    expect(three.skipped).toEqual({ image: 1 });
+  });
+
   it("is counted as skipped where it is no PNG, has no data or no place: it cannot be drawn", () => {
     const parsed = sheet(`(image (at 10 10) (data "bm90IGEgcGljdHVyZSBhdCBhbGwsIG9ubHkgc29tZSB3b3Jkcw==")) (image (at 20 20)) (image (data "${png}"))`);
 
