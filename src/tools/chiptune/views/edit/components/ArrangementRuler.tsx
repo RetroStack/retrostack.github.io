@@ -27,6 +27,7 @@ export function ArrangementRuler({ endRow, scale, width, sections = [], onScrub 
 
   return (
     <div
+      data-testid="arrangement-ruler"
       style={{ width, height: RULER_HEIGHT }}
       className={`relative bg-retro-navy/50 border-b border-retro-grid/30 select-none ${
         onScrub ? "cursor-pointer" : ""

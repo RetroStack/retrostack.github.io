@@ -4950,3 +4950,6 @@ Landed early, as the part needed before Phase 2:
   line and in its first cell. The name is the song file's: a line
   break, comma, semicolon or tab in it started a row or a cell of
   its own, which a spreadsheet reads as a formula.
+- Chiptune Studio's status bar shows where the playhead is. It
+  showed "001:1:00" wherever the song was: the position of row
+  zero, written once.

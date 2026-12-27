@@ -28,6 +28,7 @@ import { makeClip, makeNote, makePattern, makeSong } from "@/tools/chiptune/lib/
 import { findPreset } from "@/tools/chiptune/lib/audio/instruments/presets";
 import { CHIPTUNE_STORAGE_KEY_QUALITY } from "@/tools/chiptune/lib/storage/keys";
 import { DEFAULT_ZOOM_INDEX, ZOOM_LEVELS } from "@/tools/chiptune/lib/arrangementGeometry";
+import { installPointerEvents } from "@/tools/chiptune/views/edit/components/__tests__/pointerEvents";
 import { createStorageDouble, toStored } from "@/tools/chiptune/views/__tests__/storageDouble";
 import type { Instrument, Song } from "@/tools/chiptune/lib/types";
 import type { ISongSnapshotStorage } from "@/tools/chiptune/lib/storage/interfaces";
@@ -652,6 +653,30 @@ async function studio(song: Song) {
   };
   return { call };
 }
+
+/*
+ * The status bar wrote the position of row zero, once: "001:1:00" wherever
+ * the playhead was.
+ */
+describe("the status bar's position", () => {
+  // jsdom's pointer events carry no coordinates of their own.
+  beforeAll(installPointerEvents);
+
+  it("is where the playhead is, as the transport's is", async () => {
+    await open(audibleSong({ loopMode: "untilNext", lengthBars: 4 }));
+    const status = () => screen.getByLabelText("Song position");
+    expect(status()).toHaveTextContent("001:1:00");
+
+    // A press on the ruler at the start of bar 2, before anything has played: sixteen rows in.
+    const ruler = screen.getByTestId("arrangement-ruler");
+    fireEvent.pointerDown(ruler, { clientX: 16 * ZOOM_LEVELS[DEFAULT_ZOOM_INDEX], clientY: 5 });
+
+    await waitFor(() => expect(status()).toHaveTextContent("002:1:00"));
+    expect(screen.getByLabelText("Playback position")).toHaveTextContent("002:1:00");
+    // Beside it, the tempo, as before.
+    expect(status().parentElement).toHaveTextContent("002:1:00 · 240 BPM");
+  });
+});
 
 /*
  * The help lists Mod+Wheel as Zoom. Neither the timeline nor the roll took

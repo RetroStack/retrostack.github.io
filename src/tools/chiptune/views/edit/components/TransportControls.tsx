@@ -1,14 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-
 import { ToolbarButton } from "@/core/editor/components/ToolbarButton";
 import { LoopIcon, PauseIcon, PlayIcon, SkipBackIcon, StopIcon } from "@/core/components/icons/MusicIcons";
 import { NumberField } from "@/core/components/NumberField";
-import { usePrefersReducedMotion } from "@/core/hooks/useMediaQuery";
 import { MAX_BPM, MIN_BPM } from "@/tools/chiptune/lib/model/defaults";
-import { formatBarBeat } from "@/tools/chiptune/lib/model/position";
 import type { SongTempo } from "@/tools/chiptune/lib/types";
+import { PositionReadout } from "@/tools/chiptune/views/edit/components/PositionReadout";
 
 export interface TransportControlsProps {
   isPlaying: boolean;
@@ -116,7 +113,12 @@ export function TransportControls({
 
       <div className="h-8 w-px bg-retro-grid/30 mx-1" />
 
-      <PositionReadout tempo={tempo} getPositionRow={getPositionRow} isPlaying={isPlaying} />
+      <PositionReadout
+        tempo={tempo}
+        getPositionRow={getPositionRow}
+        isPlaying={isPlaying}
+        className="font-mono text-xs text-retro-cyan tabular-nums min-w-[5.5rem] text-center"
+      />
 
       <div className="h-8 w-px bg-retro-grid/30 mx-1" />
 
@@ -152,51 +154,4 @@ export function TransportControls({
   );
 }
 
-/**
- * The bar:beat:row readout.
- *
- * Written straight into the DOM from a `rAF` loop rather than held in React
- * state. At 50 ticks a second a stateful readout would re-render the whole
- * editor header — including the toolbar — for every frame of playback.
- */
-function PositionReadout({
-  tempo,
-  getPositionRow,
-  isPlaying,
-}: {
-  tempo: SongTempo;
-  getPositionRow: () => number;
-  isPlaying: boolean;
-}) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const reducedMotion = usePrefersReducedMotion();
 
-  useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-
-    const write = () => {
-      element.textContent = formatBarBeat(getPositionRow(), tempo);
-    };
-
-    write();
-    // Reduced motion still needs a truthful readout, just not an animated one:
-    // it updates on start and stop rather than every frame.
-    if (!isPlaying || reducedMotion) return;
-
-    let handle = requestAnimationFrame(function step() {
-      write();
-      handle = requestAnimationFrame(step);
-    });
-    return () => cancelAnimationFrame(handle);
-  }, [getPositionRow, tempo, isPlaying, reducedMotion]);
-
-  return (
-    <span
-      ref={ref}
-      className="font-mono text-xs text-retro-cyan tabular-nums min-w-[5.5rem] text-center"
-      aria-live="off"
-      aria-label="Playback position"
-    />
-  );
-}

@@ -62,7 +62,6 @@ import {
   toggleTrackFlag,
 } from "@/tools/chiptune/lib/model/editorActions";
 import { resolveDefaultInstrument } from "@/tools/chiptune/lib/model/defaultInstrument";
-import { formatBarBeat } from "@/tools/chiptune/lib/model/position";
 import { CHIPTUNE_BASE_PATH } from "@/tools/chiptune/lib/toolConfig";
 import { INSPECTOR_TAB_LABELS, type InspectorTab } from "@/tools/chiptune/lib/inspectorTabs";
 import { TransportControls } from "@/tools/chiptune/views/edit/components/TransportControls";
@@ -72,6 +71,7 @@ import { ArrangementGrid } from "@/tools/chiptune/views/edit/components/Arrangem
 import { ChordLane, ChordRailHeader } from "@/tools/chiptune/views/edit/components/ChordLane";
 import { DrumGrid } from "@/tools/chiptune/views/edit/components/DrumGrid";
 import { TrackRail } from "@/tools/chiptune/views/edit/components/TrackRail";
+import { PositionReadout } from "@/tools/chiptune/views/edit/components/PositionReadout";
 import { ClipInspector } from "@/tools/chiptune/views/edit/components/ClipInspector";
 import { InstrumentInspector } from "@/tools/chiptune/views/edit/components/InstrumentInspector";
 import { HelpPanel } from "@/tools/chiptune/views/edit/components/HelpPanel";
@@ -999,7 +999,9 @@ export function Page() {
           ),
           centerSlot: (
             <span className="font-mono text-[10px] text-gray-400">
-              {formatBarBeat(0, song.tempo)} · {(heardSong ?? song).tempo.bpm} BPM
+              <PositionReadout tempo={song.tempo} getPositionRow={getPositionRow} isPlaying={playback.isPlaying} label="Song position" className="tabular-nums" />
+              {" · "}
+              {(heardSong ?? song).tempo.bpm} BPM
             </span>
           ),
           rightSlot: (
