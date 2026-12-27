@@ -4958,3 +4958,7 @@ Landed early, as the part needed before Phase 2:
   and a song that is playing plays on from the first row. The
   status bar shows the zoom as a multiple of the size the editor
   opens at ("×1", "×2") in place of pixels to a row.
+- Chiptune Studio remembers the scope's mode and colour, and the
+  piano roll's snap and note length, per browser. Both had a
+  storage key that nothing read or wrote, so each went back to
+  its default on every visit.

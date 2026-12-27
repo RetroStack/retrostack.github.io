@@ -318,6 +318,9 @@ function readInstrument(id: string, value: unknown): Instrument | null {
 /** The most rows into a song anything may start, as a clip's start is read. */
 const MAX_ROW = 1000000;
 
+/** The longest a pattern may be, and so the longest note in one. */
+export const MAX_PATTERN_ROWS = 100000;
+
 /**
  * Read a chord, or null when it is not one.
  *
@@ -500,7 +503,7 @@ export function validateSong(input: unknown): ValidationResult {
       continue;
     }
     const inPattern = (field: string) => at(`patterns.${quoted(id)}.${field}`);
-    const lengthRows = wholeOr(value.lengthRows, 16, 1, 100000, inPattern("lengthRows"));
+    const lengthRows = wholeOr(value.lengthRows, 16, 1, MAX_PATTERN_ROWS, inPattern("lengthRows"));
     const name = stringOr(value.name, "Pattern", inPattern("name"))!;
     const editorMode = oneOf(value.editorMode, ["piano", "drums"], "piano", inPattern("editorMode"));
     const color = stringOr(value.color, "#00f5ff", inPattern("color"))!;

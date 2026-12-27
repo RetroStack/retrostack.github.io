@@ -2,7 +2,7 @@
 
 import { createLogger } from "@/core/lib/log";
 import { READ_ONLY_SONG, SONG_SAVED, couldNotSave, BACK_TO_LIBRARY } from "@/tools/chiptune/lib/messages";
-import { useCallback, useMemo, useState, useRef } from "react";
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { useAgentLeaveGuard } from "@/core/agent/hooks/useAgentLeaveGuard";
@@ -27,6 +27,7 @@ import { useSoundingNow } from "@/tools/chiptune/hooks/useSoundingNow";
 import { useSongSnapshots } from "@/tools/chiptune/hooks/useSongSnapshots";
 import { useSongEditor } from "@/tools/chiptune/hooks/useSongEditor";
 import { QUALITY_DESCRIPTIONS, QUALITY_LABELS, QUALITY_TIERS, readQualityPreference, writeQualityPreference } from "@/tools/chiptune/lib/playback/quality";
+import { readEditorPreferences, writeEditorPreferences } from "@/tools/chiptune/lib/storage/preferences";
 import type { QualityTier } from "@/core/lib/audio/dsp";
 import {
   addChord,
@@ -208,11 +209,14 @@ export function Page() {
     const opened = editor.song;
     return fitZoomIndex(opened ? resolveSongEndRow(opened) : 0, arrangementRef.current?.clientWidth ?? 0);
   }, [editor.song]);
-  const [snapDivision, setSnapDivision] = useState(4);
+  // The snap and the note length are as the roll was last used, in this browser.
+  const [snapDivision, setSnapDivision] = useState(() => readEditorPreferences().snapDivision);
   const [rollTool, setRollTool] = useState<RollTool>("draw");
   const [keyHeightIndex, setKeyHeightIndex] = useState(DEFAULT_KEY_HEIGHT_INDEX);
   const [topPitch, setTopPitch] = useState(DEFAULT_TOP_PITCH);
-  const [defaultNoteLength, setDefaultNoteLength] = useState(4);
+  const [defaultNoteLength, setDefaultNoteLength] = useState(() => readEditorPreferences().defaultNoteLength);
+  // Written from here, whoever set them: the status bar, the toolbar, a drawn note or an agent.
+  useEffect(() => writeEditorPreferences({ snapDivision, defaultNoteLength }), [snapDivision, defaultNoteLength]);
   /**
    * The instrument the user picked in the Sound panel, and the pattern they
    * picked it for.

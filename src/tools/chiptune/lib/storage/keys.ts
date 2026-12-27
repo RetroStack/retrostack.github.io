@@ -23,16 +23,17 @@ export const CHIPTUNE_STORAGE_KEY_TIPS_OVERLAY = commonKeys.tipsOverlay;
 export const CHIPTUNE_STORAGE_KEY_SORT_FIELD = commonKeys.sortField;
 export const CHIPTUNE_STORAGE_KEY_SORT_DIRECTION = commonKeys.sortDirection;
 export const CHIPTUNE_STORAGE_KEY_PAGE_SIZE = commonKeys.pageSize;
+/** Reserved: the library's view mode is not stored until core `useLibraryPageState` takes a key. */
 export const CHIPTUNE_STORAGE_KEY_VIEW_MODE = commonKeys.viewMode;
 
 /** Playback quality tier, remembered per browser rather than per song. */
 export const CHIPTUNE_STORAGE_KEY_QUALITY = createStorageKey(TOOL_NAME, "quality");
 
-/** Which scope preset the oscilloscope view uses. */
+/** The scope's mode and phosphor colour (`lib/storage/preferences.ts`). */
 export const CHIPTUNE_STORAGE_KEY_SCOPE_PRESET = createStorageKey(TOOL_NAME, "scope-preset");
 
 /** Which version of the built-in songs has been seeded into the library. */
 export const CHIPTUNE_STORAGE_KEY_BUILTIN_VERSION = createStorageKey(TOOL_NAME, "builtin-version");
 
-/** Last-used note length and snap division in the piano roll. */
+/** Last-used note length and snap division in the piano roll (`lib/storage/preferences.ts`). */
 export const CHIPTUNE_STORAGE_KEY_EDITOR_PREFS = createStorageKey(TOOL_NAME, "editor-prefs");

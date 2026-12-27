@@ -9,7 +9,7 @@
  * Playback builds its engine lazily on the first play, so nothing here starts
  * an AudioContext — the transport's state is asserted, never its sound.
  */
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AgentContext } from "@/core/agent/hooks/agentContext";
 import { AgentRegistry, type AgentConfirmRequest } from "@/core/agent/lib/registry";
 import { s } from "@/core/agent/lib/schema";
@@ -26,7 +26,7 @@ import { Page } from "@/tools/chiptune/views/edit/Page";
 import { audibleSong, ayTrack, sidTrack } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
 import { makeClip, makeNote, makePattern, makeSong } from "@/tools/chiptune/lib/model/__tests__/fixtures";
 import { findPreset } from "@/tools/chiptune/lib/audio/instruments/presets";
-import { CHIPTUNE_STORAGE_KEY_QUALITY } from "@/tools/chiptune/lib/storage/keys";
+import { CHIPTUNE_STORAGE_KEY_EDITOR_PREFS, CHIPTUNE_STORAGE_KEY_QUALITY } from "@/tools/chiptune/lib/storage/keys";
 import { DEFAULT_ZOOM_INDEX, ZOOM_LEVELS } from "@/tools/chiptune/lib/arrangementGeometry";
 import { installPointerEvents } from "@/tools/chiptune/views/edit/components/__tests__/pointerEvents";
 import { createStorageDouble, toStored } from "@/tools/chiptune/views/__tests__/storageDouble";
@@ -653,6 +653,46 @@ async function studio(song: Song) {
   };
   return { call };
 }
+
+/*
+ * The key for the editor's preferences was declared, "last-used note length
+ * and snap division in the piano roll", and nothing read or wrote it: both
+ * were four rows again on every visit.
+ */
+describe("the snap and the note length", () => {
+  const view = (call: Awaited<ReturnType<typeof studio>>["call"]) => call<{ snap: number; noteLength: number }>("chiptune_set_view");
+
+  it("are as they were left, the next time a song is opened", async () => {
+    const first = await open();
+    fireEvent.click(screen.getByLabelText("Snap division"));
+    fireEvent.click(await screen.findByRole("option", { name: "1/8" }));
+    first.unmount();
+
+    const { call } = await studio(audibleSong());
+
+    expect(screen.getByLabelText("Snap division")).toHaveTextContent("1/8");
+    expect(await view(call)).toMatchObject({ snap: 8, noteLength: 4 });
+  });
+
+  it("are remembered whoever set them: the note length an agent chose is the next visit's", async () => {
+    const first = await studio(audibleSong());
+    await first.call("chiptune_set_view", { noteLength: 16, snap: 0 });
+    cleanup();
+
+    const { call } = await studio(audibleSong());
+
+    expect(await view(call)).toMatchObject({ snap: 0, noteLength: 16 });
+    expect(screen.getByLabelText("Snap division")).toHaveTextContent("Off");
+  });
+
+  it("are four rows each where what was stored is nothing the editor offers", async () => {
+    window.localStorage.setItem(CHIPTUNE_STORAGE_KEY_EDITOR_PREFS, JSON.stringify({ snapDivision: 5, defaultNoteLength: -2 }));
+
+    const { call } = await studio(audibleSong());
+
+    expect(await view(call)).toMatchObject({ snap: 4, noteLength: 4 });
+  });
+});
 
 /*
  * The status bar wrote the position of row zero, once: "001:1:00" wherever

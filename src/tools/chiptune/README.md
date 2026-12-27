@@ -174,6 +174,11 @@ export page names each one it must leave out and why.
 - **The playhead and the level meters are written into the DOM from `rAF`**, never React
   state: sixty re-renders a second across a grid of clips is the most likely source of
   jank here.
+- **Preferences are the browser's, not the song's.** The quality tier
+  (`lib/playback/quality.ts`), and the scope's mode and colour and the roll's snap and note
+  length (`lib/storage/preferences.ts`), are read when the editor opens and written when
+  they change. A stored value is checked part by part, and a bad part takes its default.
+  The library's view mode has a key and is not stored: core `useLibraryPageState` takes none.
 - **Standard theme.** `force-dark` is gone; every tool, imported or not, now follows the
   site theme.
 

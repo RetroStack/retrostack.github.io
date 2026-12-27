@@ -4,14 +4,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { usePrefersReducedMotion } from "@/core/hooks/useMediaQuery";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
-import {
-  binToX,
-  DEFAULT_PHOSPHOR_ID,
-  findTrigger,
-  phosphorById,
-  SCOPE_PHOSPHORS,
-  type ScopeMode,
-} from "@/tools/chiptune/lib/scopePalette";
+import { binToX, findTrigger, phosphorById, SCOPE_PHOSPHORS, type ScopeMode } from "@/tools/chiptune/lib/scopePalette";
+import { readScopePreference, writeScopePreference, type ScopePreference } from "@/tools/chiptune/lib/storage/preferences";
 
 export interface ScopeProps {
   analyser: AnalyserNode | null;
@@ -36,8 +30,13 @@ const PHOSPHOR_OPTIONS = SCOPE_PHOSPHORS.map((preset) => ({ value: preset.id, la
  */
 export function Scope({ analyser, isPlaying, className = "" }: ScopeProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [mode, setMode] = useState<ScopeMode>("wave");
-  const [phosphorId, setPhosphorId] = useState(DEFAULT_PHOSPHOR_ID);
+  // As it was left: the mode and the colour are remembered per browser.
+  const [{ mode, phosphorId }, setPreference] = useState(() => readScopePreference());
+  const choose = (change: Partial<ScopePreference>) => {
+    const next = { mode, phosphorId, ...change };
+    setPreference(next);
+    writeScopePreference(next);
+  };
   const reducedMotion = usePrefersReducedMotion();
 
   const phosphor = phosphorById(phosphorId);
@@ -102,13 +101,13 @@ export function Scope({ analyser, isPlaying, className = "" }: ScopeProps) {
       <div className="flex flex-wrap items-center gap-2 p-2 border-b border-retro-grid/30">
         <span className="text-[10px] text-gray-400 uppercase tracking-wider">Scope</span>
         <div className="min-w-0 flex-1 basis-24">
-          <SingleSelectDropdown options={MODE_OPTIONS} value={mode} onChange={setMode} ariaLabel="Scope mode" />
+          <SingleSelectDropdown options={MODE_OPTIONS} value={mode} onChange={(next) => choose({ mode: next })} ariaLabel="Scope mode" />
         </div>
         <div className="min-w-0 flex-1 basis-32">
           <SingleSelectDropdown
             options={PHOSPHOR_OPTIONS}
             value={phosphorId}
-            onChange={setPhosphorId}
+            onChange={(next) => choose({ phosphorId: next })}
             ariaLabel="Scope colour"
           />
         </div>

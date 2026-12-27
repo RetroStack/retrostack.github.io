@@ -10,6 +10,7 @@
  * is the DOM after a frame, not a rendered value.
  */
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { CHIPTUNE_STORAGE_KEY_SCOPE_PRESET } from "@/tools/chiptune/lib/storage/keys";
 import { DrumGrid } from "../DrumGrid";
 import { HelpPanel } from "../HelpPanel";
 import { IssuesPanel } from "../IssuesPanel";
@@ -494,6 +495,39 @@ describe("Mixer", () => {
 });
 
 describe("Scope", () => {
+  // The scope remembers its mode and colour: each case starts from a browser that has chosen neither.
+  beforeEach(() => window.localStorage.clear());
+
+  /*
+   * The key for the scope's preset was declared and never used: the colour
+   * and the mode went back to green and the waveform on every visit.
+   */
+  it("opens in the mode and the colour it was left in", () => {
+    const first = render(<Scope analyser={null} isPlaying={false} />);
+    fireEvent.click(screen.getByLabelText("Scope mode"));
+    fireEvent.click(screen.getByRole("option", { name: "Spectrum" }));
+    fireEvent.click(screen.getByLabelText("Scope colour"));
+    fireEvent.click(screen.getByRole("option", { name: "Amber Phosphor" }));
+    first.unmount();
+
+    canvas.reset();
+    render(<Scope analyser={null} isPlaying={false} />);
+
+    expect(screen.getByLabelText("Scope mode")).toHaveTextContent("Spectrum");
+    expect(screen.getByLabelText("Scope colour")).toHaveTextContent("Amber Phosphor");
+    // And it is drawn in it: the screen behind an amber trace.
+    expect(canvas.calls.some((call) => call.method === "fillRect" && call.fill === "#1a0a00")).toBe(true);
+  });
+
+  it("opens as a green waveform where what was stored is no colour it has", () => {
+    window.localStorage.setItem(CHIPTUNE_STORAGE_KEY_SCOPE_PRESET, JSON.stringify({ mode: "radar", phosphorId: "plasma" }));
+
+    render(<Scope analyser={null} isPlaying={false} />);
+
+    expect(screen.getByLabelText("Scope mode")).toHaveTextContent("Waveform");
+    expect(screen.getByLabelText("Scope colour")).toHaveTextContent("Green Phosphor");
+  });
+
   it("draws its graticule even with no analyser attached", () => {
     render(<Scope analyser={null} isPlaying={false} />);
 

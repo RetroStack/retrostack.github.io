@@ -550,6 +550,11 @@ left it.
 - **`ring-retro-yellow`** on pinned cards (`LibraryCardBase.tsx`) is still not a
   defined theme token and still renders as nothing. The chiptune cards use
   `text-retro-amber`, which is what the compact card already did correctly.
+- **The library's view mode is not remembered.** `CHIPTUNE_STORAGE_KEY_VIEW_MODE`
+  is declared and reserved. Core `useLibraryPageState` holds the view mode in
+  state for every library and takes no storage key, so storing it is a decision
+  for all the libraries and not for this one. The scope's mode and colour and
+  the roll's snap and note length are remembered (`lib/storage/preferences.ts`).
 
 ### Deployment
 
