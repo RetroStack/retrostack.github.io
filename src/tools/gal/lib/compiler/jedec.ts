@@ -323,27 +323,35 @@ class JedecFormatter {
    * Sum of all characters between STX (0x02) and ETX (0x03), inclusive.
    */
   private calculateFileChecksum(text: string): number {
-    let checksum = 0;
-    let inData = false;
+    return calculateFileChecksum(text);
+  }
+}
 
-    for (let i = 0; i < text.length; i++) {
-      const char = text.charCodeAt(i);
+/**
+ * The file checksum of a JEDEC text: the sum of its characters from STX
+ * (0x02) to ETX (0x03), both counted. A text with no STX has none to sum.
+ */
+export function calculateFileChecksum(text: string): number {
+  let checksum = 0;
+  let inData = false;
 
-      if (char === 0x02) {
-        // Start of data
-        inData = true;
-      }
+  for (let i = 0; i < text.length; i++) {
+    const char = text.charCodeAt(i);
 
-      if (inData) {
-        checksum = (checksum + char) % 0x10000;
-
-        if (char === 0x03) {
-          // End of data
-          break;
-        }
-      }
+    if (char === 0x02) {
+      // Start of data
+      inData = true;
     }
 
-    return checksum;
+    if (inData) {
+      checksum = (checksum + char) % 0x10000;
+
+      if (char === 0x03) {
+        // End of data
+        break;
+      }
+    }
   }
+
+  return checksum;
 }

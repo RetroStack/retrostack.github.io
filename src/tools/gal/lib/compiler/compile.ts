@@ -159,9 +159,10 @@ export function compile(source: string): CompilationResult {
 }
 
 /**
- * Build pin information array for visualization.
+ * Build pin information array for visualization. A design read back from a
+ * JEDEC file builds its pin table here too, from pins it has only numbers for.
  */
-function buildPinInfo(
+export function buildPinInfo(
   galType: GalType,
   pins: { name: string; pinNumber: number; isNegated: boolean }[],
   olmcConfigs: ReturnType<typeof analyze>['olmcConfigs'],
