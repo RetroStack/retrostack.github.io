@@ -202,6 +202,15 @@ preset are optional.
 ];
 
 /**
+ * Whether a source is somebody's own design: neither empty nor an example as
+ * it is bundled. The page keeps one copy of the source, so replacing such a
+ * source loses it; an example can be had again from the menu.
+ */
+export function isOwnDesign(source: string): boolean {
+  return source.trim() !== '' && !EXAMPLES.some((example) => example.code === source);
+}
+
+/**
  * Get an example by name.
  */
 export function getExampleByName(name: string): Example | undefined {

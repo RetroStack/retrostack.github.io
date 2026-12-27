@@ -2,7 +2,9 @@ import {
   EXAMPLES,
   getExampleByName,
   getExamplesByGalType,
+  isOwnDesign,
 } from "@/tools/gal/lib/examples";
+import { jedecFileName, pldFileName } from "@/tools/gal/lib/files";
 import { compile } from "@/tools/gal/lib/compiler/compile";
 import { GAL_STORAGE_KEY_SOURCE } from "@/tools/gal/lib/storage/keys";
 
@@ -109,3 +111,26 @@ describe("storage keys", () => {
     expect(GAL_STORAGE_KEY_SOURCE).toBe("retrostack-gal-source");
   });
 });
+
+/*
+ * The page keeps one copy of the source, so replacing it loses a design
+ * only where that copy cannot be had again.
+ */
+describe("isOwnDesign", () => {
+  it("is false of an example as it is bundled and of an empty editor, and true of anything else", () => {
+    for (const example of EXAMPLES) expect(isOwnDesign(example.code)).toBe(false);
+    expect(isOwnDesign("")).toBe(false);
+    expect(isOwnDesign("  \n\t")).toBe(false);
+    expect(isOwnDesign(`${EXAMPLES[0].code} `)).toBe(true);
+    expect(isOwnDesign("GAL16V8\nMine")).toBe(true);
+  });
+});
+
+describe("the names of what the page saves", () => {
+  it("names a source after its device, as the JEDEC file is, and by a name of its own without one", () => {
+    expect(pldFileName("GAL22V10")).toBe("gal22v10.pld");
+    expect(pldFileName(undefined)).toBe("source.pld");
+    expect(jedecFileName("GAL22V10")).toBe("gal22v10.jed");
+  });
+});
+

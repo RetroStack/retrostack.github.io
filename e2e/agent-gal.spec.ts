@@ -11,6 +11,7 @@ import { chromiumOnly } from "./support/projects";
 
 const GAL_TOOLS = [
   "gal_export_jedec",
+  "gal_export_source",
   "gal_get_output",
   "gal_get_source",
   "gal_load_example",

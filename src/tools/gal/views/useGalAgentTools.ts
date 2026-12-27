@@ -17,8 +17,8 @@ import type { InternalsZoomHandle } from "@/tools/gal/components/chip-internals/
 import { compiled as compiledDesign, compileSummary, describeOutput } from "@/tools/gal/lib/agent/output";
 import { GAL_SPECS } from "@/tools/gal/lib/agent/specs";
 import type { CompilationResult, CompileResult } from "@/tools/gal/lib/compiler/types";
-import { EXAMPLES, getExampleByName } from "@/tools/gal/lib/examples";
-import { jedecFileName } from "@/tools/gal/lib/files";
+import { getExampleByName, isOwnDesign } from "@/tools/gal/lib/examples";
+import { jedecFileName, pldFileName } from "@/tools/gal/lib/files";
 import type { GalOutputTab } from "@/tools/gal/lib/outputTabs";
 import { useLatest } from "@/core/hooks/useLatest";
 
@@ -67,8 +67,8 @@ export function useGalAgentTools(state: GalAgentState): void {
    */
   const designWouldBeLost = (next?: string): boolean => {
     const { source } = latest.current;
-    if (source.trim() === "" || source === next || source === agentWrote.current) return false;
-    return !EXAMPLES.some((example) => example.code === source);
+    if (source === next || source === agentWrote.current) return false;
+    return isOwnDesign(source);
   };
 
   useAgentTools(GAL_SPECS, {
@@ -93,6 +93,11 @@ export function useGalAgentTools(state: GalAgentState): void {
       needsConfirm: ({ name }) => designWouldBeLost(getExampleByName(name)?.code),
     },
     gal_get_output: ({ part, fuse, offset, limit }, ctx) => describeOutput(current(ctx), part, { fuse, offset, limit }),
+    gal_export_source: ({ download, offset, limit }, ctx) => {
+      // Named as Save .pld names it: after the device, where the source compiles to one.
+      const result = current(ctx);
+      return textOutput(latest.current.source, { name: pldFileName(result.success ? result.galType : undefined), type: "text/plain", download, offset, limit });
+    },
     gal_export_jedec: ({ download, offset, limit }, ctx) => {
       const result = compiled(ctx);
       return textOutput(result.jedecText, { name: jedecFileName(result.galType), type: "text/plain", download, offset, limit });

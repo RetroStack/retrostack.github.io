@@ -26,7 +26,8 @@ import { GAL_OUTPUT_TAB_IDS } from "@/tools/gal/lib/outputTabs";
 
 const EXAMPLE_NAMES = EXAMPLES.map((example) => example.name) as [string, ...string[]];
 
-const REPLACE_SOURCE: AgentConfirmation = {
+/** What is asked before a design somebody wrote is replaced: by an agent's call, and by the page's own Examples menu. */
+export const REPLACE_SOURCE: AgentConfirmation = {
   title: "Replace the Source?",
   message:
     "The editor holds a design that is not one of the examples, and the page keeps no other copy of it. Undo in the editor brings it back only until the page is reloaded.",
@@ -98,6 +99,15 @@ export const galGetOutput = defineAgentTool({
   untrustedOutput: true,
 });
 
+export const galExportSource = defineAgentTool({
+  name: "gal_export_source",
+  title: "Export the source file",
+  description: "Get the source as a .pld file's text, named after its device, as Save .pld does. Pass download: true to also save it as a .pld file.",
+  inputSchema: s.object({ download: downloadArgument, ...pageArguments }),
+  effect: "export",
+  untrustedOutput: true,
+});
+
 export const galExportJedec = defineAgentTool({
   name: "gal_export_jedec",
   title: "Export the JEDEC file",
@@ -119,6 +129,6 @@ export const galSetView = defineAgentTool({
   untrustedOutput: false,
 });
 
-export const GAL_SPECS = [galGetSource, galSetSource, galOpenFile, galLoadExample, galGetOutput, galExportJedec, galSetView] as const;
+export const GAL_SPECS = [galGetSource, galSetSource, galOpenFile, galLoadExample, galGetOutput, galExportSource, galExportJedec, galSetView] as const;
 
 export const AGENT_SURFACES = { "/tools/gal": GAL_SPECS } satisfies AgentSurfaces;

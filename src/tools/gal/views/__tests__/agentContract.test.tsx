@@ -257,6 +257,36 @@ runAgentContracts({
         assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringMatching(DOES_NOT_COMPILE) } }),
       },
     ],
+    gal_export_source: [
+      {
+        name: "returns the source as a .pld file's text, named after its device, without saving it",
+        input: {},
+        arrange: typed,
+        assert: (result) => {
+          expect(result).toEqual({ ok: true, result: { name: "gal16v8.pld", downloaded: false, text: MINE, offset: 0, total: MINE.length, nextOffset: null } });
+          expect(triggerDownload).not.toHaveBeenCalled();
+        },
+      },
+      {
+        name: "saves the .pld file when asked, as Save .pld does",
+        input: { download: true },
+        arrange: typed,
+        assert: async (result) => {
+          expect(result).toMatchObject({ ok: true, result: { name: "gal16v8.pld", downloaded: true } });
+          const [blob, name] = jest.mocked(triggerDownload).mock.calls[0];
+          expect(name).toBe("gal16v8.pld");
+          expect(await blob.text()).toBe(MINE);
+        },
+      },
+      {
+        name: "gives a source that does not compile as well, under a name of its own",
+        input: {},
+        arrange: async ({ call }) => {
+          await call("gal_set_source", { text: BROKEN });
+        },
+        assert: (result) => expect(result).toMatchObject({ ok: true, result: { name: "source.pld", text: BROKEN } }),
+      },
+    ],
     gal_export_jedec: [
       {
         name: "returns the JEDEC text, named after the device, without saving it",

@@ -5118,3 +5118,7 @@ Landed early, as the part needed before Phase 2:
 - The KiCad import takes a project folder that is dropped on the
   page. It saw that a folder had been dropped and said to choose
   it with the button instead.
+- The GAL Assembler saves the source as a .pld file, and asks
+  before an example replaces a design that is nobody's example.
+  A .pld could be opened and not saved, and an example wrote over
+  the only copy of the source without a word.

@@ -11,3 +11,8 @@
 export function jedecFileName(galType: string | undefined): string {
   return galType ? `${galType.toLowerCase()}.jed` : "output.jed";
 }
+
+/** The source file's name, after the device it targets, as the JEDEC file's is. */
+export function pldFileName(galType: string | undefined): string {
+  return galType ? `${galType.toLowerCase()}.pld` : "source.pld";
+}

@@ -36,7 +36,10 @@ jest.mock("@/tools/gal/components/editor/CodeEditor", () => ({
   ),
 }));
 
+jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
+
 import { ToastProvider } from "@/core/components/toast/ToastProvider";
+import { downloads } from "@/core/lib/__tests__/moduleMocks";
 import { Page } from "@/tools/gal/views/Page";
 import { EXAMPLES } from "@/tools/gal/lib/examples";
 import { GAL_STORAGE_KEY_SOURCE } from "@/tools/gal/lib/storage/keys";
@@ -63,6 +66,14 @@ async function type(text: string) {
     jest.advanceTimersByTime(400);
   });
 }
+
+/*
+ * jsdom lays nothing out, so every element is 0 wide and the toolbar, seeing no room, folds all
+ * but two of its entries into its overflow menu. The page is tested at a desktop's width.
+ */
+const offsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth")!;
+beforeAll(() => Object.defineProperty(HTMLElement.prototype, "offsetWidth", { configurable: true, get: () => 1280 }));
+afterAll(() => Object.defineProperty(HTMLElement.prototype, "offsetWidth", offsetWidth));
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -336,3 +347,92 @@ describe("Page - the chrome", () => {
     await waitFor(() => expect(source().value).toBe(EXAMPLES[0].code));
   });
 });
+
+/*
+ * The page keeps one copy of the source. Picking an example wrote over it
+ * without a word, and what the user had typed was gone on the next visit.
+ */
+describe("Page - an example over the user's own design", () => {
+  const MINE = EXAMPLES[0].code.replace("W = A * B * C", "W = A * B");
+  const pick = (name: string) => {
+    fireEvent.click(screen.getByRole("button", { name: /Examples/ }));
+    fireEvent.click(screen.getByText(name));
+  };
+
+  beforeEach(() => {
+    expect(EXAMPLES.map((example) => example.code)).not.toContain(MINE);
+    window.localStorage.setItem(GAL_STORAGE_KEY_SOURCE, MINE);
+  });
+
+  it("asks before it replaces a source that is no example, and leaves it where the user says no", () => {
+    renderPage();
+    pick(EXAMPLES[1].name);
+
+    const dialog = screen.getByRole("alertdialog", { name: "Replace the Source?" });
+    expect(dialog).toHaveTextContent("The editor holds a design that is not one of the examples");
+    expect(source().value).toBe(MINE);
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(source().value).toBe(MINE);
+    expect(window.localStorage.getItem(GAL_STORAGE_KEY_SOURCE)).toBe(MINE);
+    expect(screen.queryByText(/loaded/i)).toBeNull();
+  });
+
+  it("replaces it once the user says so, and says that it did", () => {
+    renderPage();
+    pick(EXAMPLES[1].name);
+    fireEvent.click(screen.getByRole("button", { name: "Replace" }));
+
+    expect(source().value).toBe(EXAMPLES[1].code);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByText(`Loaded "${EXAMPLES[1].name}"`)).toBeInTheDocument();
+  });
+
+  it("asks nothing over an example, an empty editor, or the example already there", () => {
+    window.localStorage.setItem(GAL_STORAGE_KEY_SOURCE, EXAMPLES[2].code);
+    renderPage();
+    pick(EXAMPLES[1].name);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(source().value).toBe(EXAMPLES[1].code);
+
+    // Emptied by hand: nothing is there to lose.
+    fireEvent.change(source(), { target: { value: "  \n" } });
+    pick(EXAMPLES[0].name);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(source().value).toBe(EXAMPLES[0].code);
+    // And no toast for a choice that asked nothing.
+    expect(screen.queryByText(/^Loaded/)).toBeNull();
+  });
+});
+
+/*
+ * A .pld could be opened and not saved: the only way to keep a design was to
+ * copy it out of the editor.
+ */
+describe("Page - saving a .pld file", () => {
+  const saveButton = () => screen.getByRole("button", { name: "Save .pld" });
+  const saved = async () => Promise.all(downloads.map(async ({ name, blob }) => ({ name, text: new TextDecoder().decode(await blob.arrayBuffer()) })));
+
+  beforeEach(() => {
+    downloads.length = 0;
+  });
+
+  it("downloads the source as it is in the editor, named after its device", async () => {
+    renderPage();
+    const mine = EXAMPLES[0].code.replace("W = A * B * C", "W = A * B");
+    await type(mine);
+    fireEvent.click(saveButton());
+
+    expect(await saved()).toEqual([{ name: `${EXAMPLES[0].galType.toLowerCase()}.pld`, text: mine }]);
+  });
+
+  it("saves a source that does not compile too, under a name of its own", async () => {
+    renderPage();
+    await type("not a GAL source at all");
+    fireEvent.click(saveButton());
+
+    expect(await saved()).toEqual([{ name: "source.pld", text: "not a GAL source at all" }]);
+  });
+});
+

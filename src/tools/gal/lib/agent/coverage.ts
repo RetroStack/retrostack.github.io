@@ -18,6 +18,7 @@ type GalToolName = SurfaceToolName<typeof AGENT_SURFACES>;
 type GalFeature =
   | "edit-source"
   | "open-pld"
+  | "save-pld"
   | "examples"
   | "compile"
   | "compile-errors"
@@ -39,6 +40,7 @@ const OUTPUT_TABS: AgentCoverageMap<GalOutputTab, GalToolName> = {
 const FEATURES: AgentCoverageMap<GalFeature, GalToolName> = {
   "edit-source": { tool: "gal_set_source" },
   "open-pld": { tool: "gal_open_file" },
+  "save-pld": { tool: "gal_export_source" },
   examples: { tool: "gal_load_example" },
   compile: { tool: "gal_set_source" },
   "compile-errors": { tool: "gal_get_output", op: "summary" },

@@ -22,13 +22,17 @@ import { useToast } from '@/core/components/toast/useToast';
 import { SITE_CONFIG } from '@/core/lib/constants';
 import { createLocalStorageWrapper } from '@/core/lib/storage/interfaces';
 import { storageFailure } from '@/core/lib/storage/storageErrors';
-import { EXAMPLES } from '@/tools/gal/lib/examples';
+import { EXAMPLES, isOwnDesign } from '@/tools/gal/lib/examples';
+import { pldFileName } from '@/tools/gal/lib/files';
+import { REPLACE_SOURCE } from '@/tools/gal/lib/agent/specs';
+import { ConfirmDialog } from '@/core/components/ConfirmDialog';
+import { triggerDownload } from '@/core/lib/download';
 import type { GalOutputTab } from '@/tools/gal/lib/outputTabs';
 import type { InternalsZoomHandle } from '@/tools/gal/components/chip-internals/ChipInternalsViewer';
 import { useGalAgentTools } from '@/tools/gal/views/useGalAgentTools';
 import { ToolLayout } from '@/layout/ToolLayout';
 import { EditorStatusBar } from '@/core/editor/sections/EditorStatusBar';
-import { FolderOpenIcon } from '@/core/components/icons/FileIcons';
+import { FolderOpenIcon, SaveIcon } from '@/core/components/icons/FileIcons';
 import type { ToolbarItem } from '@/core/components/ResponsiveToolbar';
 
 // Default to first example
@@ -117,12 +121,30 @@ export function Page() {
       .map((pin) => pin.name);
   }, [result]);
 
+  /** Save the source as a `.pld` file. A file could be opened and not saved. */
+  const handleSaveFile = useCallback(() => {
+    triggerDownload(new Blob([source], { type: 'text/plain' }), pldFileName(result?.success ? result.galType : undefined));
+  }, [source, result]);
+
   /**
    * Handle loading an example.
+   *
+   * The page keeps one copy of the source, so an example asks before it
+   * replaces a design that is nobody's example: that design would be gone.
    */
+  const { success: showSuccess } = useToast();
+  const [pendingExample, setPendingExample] = useState<string | null>(null);
   const handleSelectExample = useCallback((code: string) => {
-    setSource(code);
-  }, []);
+    if (code !== source && isOwnDesign(source)) setPendingExample(code);
+    else setSource(code);
+  }, [source]);
+  const confirmExample = useCallback(() => {
+    if (pendingExample === null) return;
+    setSource(pendingExample);
+    setPendingExample(null);
+    const name = EXAMPLES.find((example) => example.code === pendingExample)?.name;
+    showSuccess(name ? `Loaded "${name}"` : 'Example loaded');
+  }, [pendingExample, showSuccess]);
 
   /**
    * Extract errors for editor markers.
@@ -136,7 +158,7 @@ export function Page() {
   /**
    * The header controls, as toolbar entries.
    *
-   * "Open .pld" is an ordinary action. Examples and the repository link render
+   * "Open .pld" and "Save .pld" are ordinary actions. Examples and the repository link render
    * their own markup - a dropdown and an anchor - so they ride along as custom
    * items, which keeps them inside the toolbar's collapse behaviour instead of
    * pinning the row open on a phone.
@@ -149,6 +171,14 @@ export function Page() {
         tooltip: 'Open a .pld source file',
         icon: <FolderOpenIcon className="w-4 h-4" />,
         onClick: handleOpenFile,
+        priority: 3,
+      },
+      {
+        id: 'save-pld',
+        label: 'Save .pld',
+        tooltip: 'Save the source as a .pld file',
+        icon: <SaveIcon className="w-4 h-4" />,
+        onClick: handleSaveFile,
         priority: 3,
       },
       {
@@ -185,7 +215,7 @@ export function Page() {
         ),
       },
     ],
-    [handleOpenFile, handleSelectExample],
+    [handleOpenFile, handleSaveFile, handleSelectExample],
   );
 
   return (
@@ -202,6 +232,15 @@ export function Page() {
         accept=".pld,.PLD,text/plain"
         onChange={handleFileChange}
         className="hidden"
+      />
+      <ConfirmDialog
+        isOpen={pendingExample !== null}
+        title={REPLACE_SOURCE.title}
+        message={REPLACE_SOURCE.message}
+        confirmLabel={REPLACE_SOURCE.confirmLabel}
+        variant="warning"
+        onConfirm={confirmExample}
+        onCancel={() => setPendingExample(null)}
       />
 
       <div className="h-full flex flex-col min-h-0">
