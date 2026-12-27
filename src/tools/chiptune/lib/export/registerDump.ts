@@ -16,6 +16,9 @@
  * the shape it holds cannot show, so an AY dump has a column that says in
  * which frames it was written.
  *
+ * The first line names the track. It is a comment, and the only text in the
+ * file that is not the dump's own: see `nameInComment`.
+ *
  * That is not a playback format, and it is not pretending to be one. It is what
  * you feed an emulator's register interface, diff against a real machine's
  * capture, or read to see what a filter sweep is actually doing. CSV because
@@ -80,6 +83,23 @@ export const AY_REGISTER_NAMES: string[] = [
 /** R13 of an AY: a write to it starts the envelope again, whatever is written. */
 const AY_ENVELOPE_SHAPE = 13;
 
+/**
+ * A track's name as the dump's first line carries it: on that line, and in
+ * its first cell.
+ *
+ * The name is the song file's, and a song file comes from anywhere. A line
+ * break in it would start a row of its own, and a comma, a semicolon or a tab
+ * a cell of its own, which a spreadsheet reads as a formula where it begins
+ * with one. Each run of them, and of quotes and control characters, becomes a
+ * space, so the name stays inside the cell that begins with `#`.
+ */
+function nameInComment(name: string): string {
+  return name
+    .replace(/[\p{Cc}\u2028\u2029,;"]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** The line that says what chip the registers are for: its kind and clock decide how they sound. */
 function chipLine(track: LoggedTrack): string {
   return track.chip === "sid" ? `MOS ${track.variant}` : track.variant.toUpperCase();
@@ -101,7 +121,7 @@ export function encodeRegisterDump(log: SongRegisterLog, trackId: string): Regis
   const names = isAy ? AY_REGISTER_NAMES : SID_REGISTER_NAMES;
   const registers = new Uint8Array(names.length);
   const lines: string[] = [
-    `# ${track.name} — ${chipLine(track)}, ${track.clockHz} Hz, ${log.frameRate} frames per second`,
+    `# ${[nameInComment(track.name), "—"].filter(Boolean).join(" ")} ${chipLine(track)}, ${track.clockHz} Hz, ${log.frameRate} frames per second`,
     ["frame", ...names, ...(isAy ? ["env_struck"] : [])].join(","),
   ];
 

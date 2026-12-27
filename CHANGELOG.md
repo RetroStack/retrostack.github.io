@@ -4946,3 +4946,7 @@ Landed early, as the part needed before Phase 2:
   register-level export at all. An AY dump names R0 to R13 and
   says in which frames the envelope was struck; its file ends in
   `-ay.csv`.
+- A register dump's first line keeps the track's name on that
+  line and in its first cell. The name is the song file's: a line
+  break, comma, semicolon or tab in it started a row or a cell of
+  its own, which a spreadsheet reads as a formula.

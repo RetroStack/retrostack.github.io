@@ -173,3 +173,33 @@ describe("an AY track's dump", () => {
     expect(comment).toBe(`# ${track.name} — AY-3-8910, ${track.clockHz} Hz, ${blipLog.frameRate} frames per second`);
   });
 });
+
+/*
+ * A track's name is the song file's, and a song file comes from anywhere. It
+ * was written into the dump's first line as it stood: a line break in it
+ * started a row of its own, and a comma or a semicolon a cell of its own,
+ * which a spreadsheet that opens the file reads as a formula where it begins
+ * with one.
+ */
+describe("a track's name in a dump's first line", () => {
+  const named = (name: string) => ({ ...lullabyLog, tracks: lullabyLog.tracks.map((track, index) => (index === 0 ? { ...track, name } : track)) });
+  const firstLines = (name: string) => encodeRegisterDump(named(name), lullaby.tracks[0].id).csv.split("\n").slice(0, 2);
+
+  it("stays on the one line, and in the one cell that begins with #", () => {
+    const [comment, header] = firstLines('Lead\r\n=HYPERLINK("http://example.test","x"),;\t=1+1\u2028@SUM(A1)\u0085-2+3');
+
+    expect(comment).toBe(`# Lead =HYPERLINK( http://example.test x ) =1+1 @SUM(A1) -2+3 — MOS 6581, 985248 Hz, ${lullabyLog.frameRate} frames per second`);
+    // The line after it is still the header: the name made no row.
+    expect(header.startsWith("frame,v1_freq_lo")).toBe(true);
+    // Split as a spreadsheet splits it, by any of its separators: the cells after the first are the dump's own words.
+    expect(comment.split(/[,;\t]/).slice(1)).toEqual([" 985248 Hz", ` ${lullabyLog.frameRate} frames per second`]);
+  });
+
+  it("is left as it is where it is an ordinary name", () => {
+    expect(firstLines("Lead 2 (Soft)")[0]).toBe(`# Lead 2 (Soft) — MOS 6581, 985248 Hz, ${lullabyLog.frameRate} frames per second`);
+  });
+
+  it("is still one row of its own where it is all separators", () => {
+    expect(firstLines(",;\n\"")[0]).toBe(`# — MOS 6581, 985248 Hz, ${lullabyLog.frameRate} frames per second`);
+  });
+});
