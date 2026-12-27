@@ -94,6 +94,33 @@ describe("dragging a device", () => {
     expect(position).toMatchObject(START);
     expect(written.get(wire.id)).toEqual(original);
   });
+
+  // What else is selected moves by as much as the dragged device: the drag says where it put it.
+  it("says where it put the device, on the grid, and nothing when no device is held", () => {
+    let position: DevicePosition = { ...START };
+    const { result } = renderHook(() =>
+      useDeviceDrag({
+        onPositionChange: (_id, next) => (position = { ...position, ...next }),
+        getDeviceType: () => "AND",
+        getDevicePosition: () => position,
+        getDeviceLayout: () => LAYOUT,
+      }),
+    );
+    let placed: Point | null = null;
+    act(() => {
+      placed = result.current.updateDrag({ x: 300, y: 300 });
+    });
+    expect(placed).toBeNull();
+
+    act(() => result.current.startDrag(GATE, { x: START.x + 5, y: START.y + 5 }));
+    act(() => {
+      // Off the grid by three and four: it lands on the grid.
+      placed = result.current.updateDrag({ x: START.x + 5 + 63, y: START.y + 5 + 44 });
+    });
+
+    expect(placed).toEqual({ x: 160, y: 140 });
+    expect(position).toMatchObject({ x: 160, y: 140 });
+  });
 });
 
 describe("a drag that the document is replaced under", () => {

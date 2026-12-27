@@ -132,7 +132,7 @@ export const logicDeleteItems = defineAgentTool({
 export const logicMoveItems = defineAgentTool({
   name: "logic_move_items",
   title: "Move items",
-  description: "Move devices and decorations by an offset, as dragging does; wires follow their devices.",
+  description: "Move devices and decorations by an offset, as dragging does; wires follow their devices. Several move as one, as a drag on a selection does.",
   inputSchema: s.object({ ids: ids("What to move"), dx: coordinate("Right by"), dy: coordinate("Down by") }, { required: ["ids", "dx", "dy"] }),
   effect: "edit",
   untrustedOutput: true,

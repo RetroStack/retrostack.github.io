@@ -16,6 +16,9 @@ Served at `/tools/logic` (the editor, opened on a blank sheet) and
   itself, `known-failing-devices.ts`
 - `components/` — canvas, toolbars, panels, property panel, decorations, interaction layer
 - `hooks/` — editor state hooks (`useSchematicState` and the hooks extracted from it)
+  A drag belongs to the item under the pointer (`useDeviceDrag`, `useDecorationDrag`);
+  what else is selected goes as far with it (`useDragCompanions` over
+  `lib/drag-companions.ts`), and a wire between two devices that both move is moved whole
 - `views/` — the two pages above
 - `__tests__/` beside each of those — the Jest suites, next to what they test
 

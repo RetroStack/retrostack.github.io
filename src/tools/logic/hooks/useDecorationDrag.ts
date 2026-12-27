@@ -17,7 +17,8 @@ import { translateDecoration } from "@/tools/logic/lib/decoration-geometry";
 export interface UseDecorationDragReturn {
   decorationDragState: DecorationDragState;
   startDecorationDrag: (decorationId: DecorationId, startPoint: Point) => void;
-  updateDecorationDrag: (currentPoint: Point) => void;
+  /** Returns how far the decoration has come from where it was, or null when none is held. */
+  updateDecorationDrag: (currentPoint: Point) => Point | null;
   completeDecorationDrag: () => void;
   cancelDecorationDrag: () => void;
 }
@@ -51,9 +52,9 @@ export function useDecorationDrag({ decorations, updateDecoration, restoreDecora
 
   // Update decoration drag
   const updateDecorationDrag = useCallback(
-    (currentPoint: Point) => {
+    (currentPoint: Point): Point | null => {
       if (!decorationDragState.isDragging || !decorationDragState.originalDecoration || !decorationDragState.startPoint || !decorationDragState.decorationId) {
-        return;
+        return null;
       }
 
       const original = decorationDragState.originalDecoration;
@@ -62,6 +63,7 @@ export function useDecorationDrag({ decorations, updateDecoration, restoreDecora
       const dy = snappedPoint.y - decorationDragState.startPoint.y;
 
       updateDecoration(decorationDragState.decorationId, translateDecoration(original, dx, dy));
+      return { x: dx, y: dy };
     },
     [decorationDragState, updateDecoration]
   );

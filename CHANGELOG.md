@@ -5005,3 +5005,9 @@ Landed early, as the part needed before Phase 2:
 - `logic_export_image` pages a long SVG. One over a page came
   back with a `nextOffset`, and the tool's schema refused the
   `offset` the rest was to be asked for with.
+- A drag on one of several selected items in the Logic Simulator
+  moves them all: devices and decorations, with a wire between two
+  moving devices moved whole. It moved the item under the pointer
+  alone, and the click that ended it then selected that one.
+  Escape puts all of them back. `logic_move_items` moves several
+  items the same way, and moves nothing when one is locked.

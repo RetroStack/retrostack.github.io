@@ -33,6 +33,8 @@ import {
   noDevice,
 } from "@/tools/logic/lib/agent/logic/describe";
 import { translateDecoration } from "@/tools/logic/lib/decoration-geometry";
+import { gatherCompanions, moveCompanions } from "@/tools/logic/lib/drag-companions";
+import { companionSheet } from "@/tools/logic/hooks/useDragCompanions";
 import { loadFailureNotice } from "@/tools/logic/lib/notices";
 import type { CompositePin, DeviceId, EditorNotice, JunctionId, WireId } from "@/tools/logic/lib/types";
 import { bytesToDataUrl } from "@/core/lib/encoding/base64";
@@ -214,20 +216,32 @@ export function useLogicEditAgentTools({ getSvg, viewportRef }: LogicEditAgentTo
       requireEdit(state());
       const sorted = sortIds(ids, state().document);
       if (sorted.wires.length || sorted.junctions.length) throw new AgentToolError("invalid-input", "Wires and junctions move with their devices; give devices and decorations.");
-      for (const deviceId of sorted.devices) {
-        const at = state().document.positions.get(deviceId)!;
-        // As a drag does, from the device's own position, then reconnecting what it lands on.
-        ctx.commit(() => state().deviceDrag.startDrag(deviceId, { x: at.x, y: at.y }));
-        ctx.commit(() => state().deviceDrag.updateDrag({ x: at.x + dx, y: at.y + dy }));
+      // Before anything moves: the devices went first, and then the call failed on the decoration.
+      for (const decorationId of sorted.decorations) {
+        if (state().document.decorations.get(decorationId)!.locked) throw new AgentToolError("conflict", `${decorationId} is locked; unlock it with logic_arrange first.`);
+      }
+      const [lead] = sorted.devices;
+      if (lead) {
+        // As a drag on one of several selected items does: the first device
+        // is dragged from its own position, the rest go as far with it, and
+        // each reconnects what it lands on.
+        const at = state().document.positions.get(lead)!;
+        const sheet = () => companionSheet(state().document, state().runtime.runtime);
+        const companions = gatherCompanions({ type: "multi", deviceIds: sorted.devices, wireIds: [], decorationIds: sorted.decorations }, lead, sheet());
+        ctx.commit(() => state().deviceDrag.startDrag(lead, { x: at.x, y: at.y }));
+        ctx.commit(() => {
+          const placed = state().deviceDrag.updateDrag({ x: at.x + dx, y: at.y + dy });
+          if (placed && companions) moveCompanions(companions, placed.x - at.x, placed.y - at.y, sheet());
+        });
         ctx.commit(() => {
           state().deviceDrag.endDrag();
-          state().document.autoConnectWiresToDevice(deviceId);
+          for (const deviceId of sorted.devices) state().document.autoConnectWiresToDevice(deviceId);
         });
-      }
-      for (const decorationId of sorted.decorations) {
-        const decoration = state().document.decorations.get(decorationId)!;
-        if (decoration.locked) throw new AgentToolError("conflict", `${decorationId} is locked; unlock it with logic_arrange first.`);
-        ctx.commit(() => state().document.updateDecoration(decorationId, translateDecoration(decoration, dx, dy)));
+      } else {
+        for (const decorationId of sorted.decorations) {
+          const decoration = state().document.decorations.get(decorationId)!;
+          ctx.commit(() => state().document.updateDecoration(decorationId, translateDecoration(decoration, dx, dy)));
+        }
       }
       return {
         moved: [

@@ -63,8 +63,12 @@ export interface UseDeviceDragReturn {
   state: DeviceDragState;
   /** Start dragging a device */
   startDrag: (deviceId: DeviceId, mousePosition: Point) => void;
-  /** Update drag position (call on mouse move) */
-  updateDrag: (mousePosition: Point, shiftKey?: boolean) => void;
+  /**
+   * Update drag position (call on mouse move). Returns where the device was
+   * put, which is how far the rest of a selection moves with it, or null
+   * when no device is held.
+   */
+  updateDrag: (mousePosition: Point, shiftKey?: boolean) => Point | null;
   /** End the drag operation */
   endDrag: () => void;
   /** Cancel drag and revert to original position */
@@ -146,8 +150,8 @@ export function useDeviceDrag(options: UseDeviceDragOptions = {}): UseDeviceDrag
   );
 
   const updateDrag = useCallback(
-    (mousePosition: Point, shiftKey = false) => {
-      if (!state.isDragging || !state.draggedDeviceId) return;
+    (mousePosition: Point, shiftKey = false): Point | null => {
+      if (!state.isDragging || !state.draggedDeviceId) return null;
 
       const deviceId = state.draggedDeviceId;
       const deviceType = getDeviceType?.(deviceId);
@@ -193,6 +197,7 @@ export function useDeviceDrag(options: UseDeviceDragOptions = {}): UseDeviceDrag
           onWireUpdate,
         });
       }
+      return newPosition;
     },
     [
       state.isDragging,

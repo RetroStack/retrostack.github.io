@@ -16,7 +16,7 @@ import { ActionToolbar } from "@/tools/logic/components/ActionToolbar";
 import { ItemListPanel } from "@/tools/logic/components/ItemListPanel";
 import { SchematicCanvas } from "@/tools/logic/components/SchematicCanvas";
 import { selectionItems } from "@/tools/logic/lib/selection";
-import type { DecorationId, DeviceId, JunctionId, RectangleDecoration, SchematicData, SelectionTarget, WireId } from "@/tools/logic/lib/types";
+import type { DecorationId, DeviceId, JunctionId, Point, RectangleDecoration, SchematicData, SelectionTarget, WireId, WireSegment } from "@/tools/logic/lib/types";
 
 beforeAll(() => {
   Object.defineProperty(SVGElement.prototype, "getBBox", {
@@ -47,6 +47,13 @@ interface Sheet {
   /** Puts a box on the sheet, `dx` to the right of the first. */
   addBox: (dx?: number) => DecorationId;
   wireIds: () => WireId[];
+  /** Where a device is on the sheet. */
+  positionOf: (deviceId: DeviceId) => { x: number; y: number };
+  /** The wire from one device to another, as it is drawn now. */
+  wireBetween: (from: DeviceId, to: DeviceId) => WireSegment;
+  /** Where a box is on the sheet. */
+  boxAt: (decorationId: DecorationId) => { x: number; y: number };
+  lock: (decorationId: DecorationId) => void;
   /** Puts a junction on a wire, at the wire's second point. */
   addJunction: (wireId: WireId) => JunctionId;
   multiSelectMode: (on: boolean) => void;
@@ -54,7 +61,7 @@ interface Sheet {
 
 /** The sheet's own operations, handed out of the provider. */
 function Handle({ ref }: { ref: Ref<Sheet> }) {
-  const { wires, addDecoration, createJunctionOnWire } = useSchematicDocument();
+  const { wires, positions, decorations, addDecoration, updateDecoration, createJunctionOnWire } = useSchematicDocument();
   const { selection, setSelection } = useSchematicSelection();
   const { setTouchSelectMode } = useSchematicMode();
   useImperativeHandle(
@@ -67,10 +74,14 @@ function Handle({ ref }: { ref: Ref<Sheet> }) {
         return addDecoration(box);
       },
       wireIds: () => [...wires.keys()],
+      positionOf: (deviceId) => ({ x: positions.get(deviceId)!.x, y: positions.get(deviceId)!.y }),
+      wireBetween: (from, to) => [...wires.values()].find((wire) => wire.fromPin?.deviceId === from && wire.toPin?.deviceId === to)!,
+      boxAt: (decorationId) => ({ ...(decorations.get(decorationId) as RectangleDecoration).position }),
+      lock: (decorationId) => updateDecoration(decorationId, { locked: true }),
       addJunction: (wireId) => createJunctionOnWire(wires.get(wireId)!.points[1], wireId)!.junctionId,
       multiSelectMode: setTouchSelectMode,
     }),
-    [selection, setSelection, wires, addDecoration, createJunctionOnWire, setTouchSelectMode],
+    [selection, setSelection, wires, positions, decorations, addDecoration, updateDecoration, createJunctionOnWire, setTouchSelectMode],
   );
   return null;
 }
@@ -233,6 +244,144 @@ describe("a click on the sheet", () => {
       clickWire(1);
       expect(selected()).toEqual([device(ids[0])]);
     });
+  });
+});
+
+/*
+ * A drag moved the item under the pointer and nothing else. Rubber-band
+ * three devices and drag one: the other two stayed where they were, and the
+ * click that ends the drag then selected the dragged one alone.
+ */
+describe("a drag on one of several selected items", () => {
+  const BY = { x: 40, y: 20 };
+  const plus = (point: Point, by = BY) => ({ x: point.x + by.x, y: point.y + by.y });
+  const shifted = (points: Point[]) => points.map((point) => plus(point));
+
+  function dragging() {
+    const sheet = mount();
+    const { container } = sheet;
+    const deviceAt = (i: number) => ({ target: container.querySelectorAll("g.devices-layer > g")[i], from: { clientX: 45 + i * 90, clientY: 65 } });
+    const boxAt = (i: number) => ({ target: [...container.querySelectorAll("g.decorations-layer > g")].filter((group) => group.querySelector("rect"))[i], from: { clientX: 70 + i * 100, clientY: 210 } });
+    /** Presses on the item and moves by `BY`, with the button still down. */
+    const pull = ({ target, from }: { target: Element; from: { clientX: number; clientY: number } }) => {
+      const to = { clientX: from.clientX + BY.x, clientY: from.clientY + BY.y };
+      fireEvent.mouseDown(target, { button: 0, buttons: 1, ...from });
+      fireEvent.mouseMove(target, { buttons: 1, ...to });
+      return { target, to };
+    };
+    /** Lets go: the release, and the click a browser sends after it. */
+    const drop = ({ target, to }: { target: Element; to: { clientX: number; clientY: number } }) => {
+      fireEvent.mouseUp(target, { button: 0, ...to });
+      fireEvent.click(target, { button: 0, ...to });
+    };
+    const positions = () => sheet.ids.map((id) => sheet.sheet.current!.positionOf(id));
+    return { ...sheet, deviceAt, boxAt, pull, drop, drag: (item: { target: Element; from: { clientX: number; clientY: number } }) => drop(pull(item)), positions };
+  }
+
+  it("moves every selected device by as much, and leaves the rest", () => {
+    const { ids, select, deviceAt, drag, positions } = dragging();
+    const before = positions();
+    select({ type: "multi", deviceIds: [ids[0], ids[2]], wireIds: [] });
+
+    drag(deviceAt(0));
+
+    expect(positions()).toEqual([plus(before[0]), before[1], plus(before[2]), before[3]]);
+  });
+
+  it("leaves them all selected: the click that ends the drag is no click on the one", () => {
+    const { ids, select, selected, deviceAt, drag } = dragging();
+    select({ type: "multi", deviceIds: [ids[0], ids[2]], wireIds: [] });
+
+    drag(deviceAt(0));
+
+    expect(selected()).toEqual([device(ids[0]), device(ids[2])]);
+  });
+
+  it("still selects the one at a click with no move between press and release", () => {
+    const { ids, select, selected, deviceAt, positions } = dragging();
+    const before = positions();
+    select({ type: "multi", deviceIds: [ids[0], ids[2]], wireIds: [] });
+
+    const { target, from } = deviceAt(0);
+    fireEvent.mouseDown(target, { button: 0, buttons: 1, ...from });
+    fireEvent.mouseUp(target, { button: 0, ...from });
+    fireEvent.click(target, { button: 0, ...from });
+
+    expect(selected()).toEqual([device(ids[0])]);
+    expect(positions()).toEqual(before);
+  });
+
+  it("moves a wire between two of them whole, and only the near end of a wire to a device that stays", () => {
+    const { sheet, ids, select, deviceAt, drag } = dragging();
+    const [a, b, gate, led] = ids;
+    const before = { inner: sheet.current!.wireBetween(a, gate).points, fromB: sheet.current!.wireBetween(b, gate).points, toLed: sheet.current!.wireBetween(gate, led).points };
+    select({ type: "multi", deviceIds: [a, gate], wireIds: [] });
+
+    drag(deviceAt(0));
+
+    expect(sheet.current!.wireBetween(a, gate).points).toEqual(shifted(before.inner));
+    // From the toggle that stayed to the gate that moved.
+    const fromB = sheet.current!.wireBetween(b, gate).points;
+    expect(fromB[0]).toEqual(before.fromB[0]);
+    expect(fromB[fromB.length - 1]).toEqual(plus(before.fromB[before.fromB.length - 1]));
+    // From the gate that moved to the LED that stayed.
+    const toLed = sheet.current!.wireBetween(gate, led).points;
+    expect(toLed[0]).toEqual(plus(before.toLed[0]));
+    expect(toLed[toLed.length - 1]).toEqual(before.toLed[before.toLed.length - 1]);
+  });
+
+  it("takes the selected decorations along, and leaves a locked one and the ones not selected", () => {
+    const { container, sheet, ids, first, second, select, deviceAt, drag } = dragging();
+    let third!: DecorationId;
+    act(() => {
+      third = sheet.current!.addBox(200);
+    });
+    act(() => sheet.current!.lock(second));
+    const before = [first, second, third].map((id) => sheet.current!.boxAt(id));
+    select({ type: "multi", deviceIds: [ids[0]], wireIds: [], decorationIds: [first, second] });
+    expect(container.querySelectorAll("g.decorations-layer > g").length).toBeGreaterThanOrEqual(3);
+
+    drag(deviceAt(0));
+
+    expect([first, second, third].map((id) => sheet.current!.boxAt(id))).toEqual([plus(before[0]), before[1], before[2]]);
+  });
+
+  it("moves the selected devices and the other decorations with a dragged decoration", () => {
+    const { sheet, ids, first, second, select, selected, boxAt, drag, positions } = dragging();
+    const before = { devices: positions(), boxes: [first, second].map((id) => sheet.current!.boxAt(id)) };
+    select({ type: "multi", deviceIds: [ids[0], ids[2]], wireIds: [], decorationIds: [first, second] });
+
+    drag(boxAt(0));
+
+    expect(positions()).toEqual([plus(before.devices[0]), before.devices[1], plus(before.devices[2]), before.devices[3]]);
+    expect([first, second].map((id) => sheet.current!.boxAt(id))).toEqual(before.boxes.map((at) => plus(at)));
+    expect(selected()).toEqual([device(ids[0]), device(ids[2]), decoration(first), decoration(second)]);
+  });
+
+  it("puts everything back at Escape", () => {
+    const { container, sheet, ids, first, select, deviceAt, pull, positions } = dragging();
+    const [a, , gate] = ids;
+    const before = { devices: positions(), wire: sheet.current!.wireBetween(a, gate).points, box: sheet.current!.boxAt(first) };
+    select({ type: "multi", deviceIds: [a, gate], wireIds: [], decorationIds: [first] });
+    pull(deviceAt(0));
+    expect(positions()[2]).toEqual(plus(before.devices[2]));
+
+    fireEvent.keyDown(container.querySelector('[tabindex="0"]')!, { key: "Escape" });
+
+    expect(positions()).toEqual(before.devices);
+    expect(sheet.current!.wireBetween(a, gate).points).toEqual(before.wire);
+    expect(sheet.current!.boxAt(first)).toEqual(before.box);
+  });
+
+  it("moves the one device when it alone is selected, and leaves it selected", () => {
+    const { ids, selected, clickDevice, deviceAt, drag, positions } = dragging();
+    const before = positions();
+    clickDevice(0);
+
+    drag(deviceAt(0));
+
+    expect(positions()).toEqual([plus(before[0]), before[1], before[2], before[3]]);
+    expect(selected()).toEqual([device(ids[0])]);
   });
 });
 

@@ -11,6 +11,7 @@
 import { memo, useRef, useCallback, useMemo, useState, useEffect, useLayoutEffect, type ComponentType } from "react";
 import type { Point, DeviceId, WireId, DecorationId, SelectionModifier } from "@/tools/logic/lib/types";
 import { selectionModifierOf } from "@/tools/logic/lib/selection";
+import { useDragCompanions } from "@/tools/logic/hooks/useDragCompanions";
 import { generateDeviceSVGTransform, getEffectiveTransform } from "@/tools/logic/lib/transform-utils";
 import { useSchematicMode, useSchematicRuntime, useSchematicDocument, useSchematicSelection, useSchematicInteraction } from "@/tools/logic/lib/SchematicContext";
 import { useRuntimeStatus, selectSignalVersion } from "@/tools/logic/hooks/useRuntimeStatus";
@@ -100,6 +101,12 @@ function SchematicCanvasComponent({
     endSignal: gesturesEnded,
   });
 
+  // What else is selected, in a drag on one of several selected items: it moves by as much
+  const companions = useDragCompanions();
+  // Whether the press now under way has moved what it holds. The click that
+  // ends such a drag is the end of the drag, and no click on the item.
+  const movedInDragRef = useRef(false);
+
   // Track mouse position for interaction layer
   const [mousePosition, setMousePosition] = useState<Point | null>(null);
   const lastMousePositionRef = useRef<Point | null>(null);
@@ -180,7 +187,9 @@ function SchematicCanvasComponent({
 
       // Update decoration drag
       if (decorationDragState.isDragging) {
-        updateDecorationDrag(svgPos);
+        const moved = updateDecorationDrag(svgPos);
+        if (moved && (moved.x !== 0 || moved.y !== 0)) movedInDragRef.current = true;
+        if (moved) companions.moveBy(moved.x, moved.y);
         return;
       }
 
@@ -229,7 +238,15 @@ function SchematicCanvasComponent({
 
       // Update device drag
       if (deviceDrag.state.isDragging) {
-        deviceDrag.updateDrag(svgPos, e.shiftKey);
+        const placed = deviceDrag.updateDrag(svgPos, e.shiftKey);
+        const from = deviceDrag.state.originalPosition;
+        if (placed && from) {
+          const dx = placed.x - from.x;
+          const dy = placed.y - from.y;
+          if (dx !== 0 || dy !== 0) movedInDragRef.current = true;
+          // After the device's own move, which a wire the two share is then put right over
+          companions.moveBy(dx, dy);
+        }
         return;
       }
 
@@ -243,7 +260,7 @@ function SchematicCanvasComponent({
         devicePlacement.updatePreview(svgPos);
       }
     },
-    [zoomHandlers, screenToSvg, wireDrawing, devicePlacement, deviceDrag, rectangleSelectState.isSelecting, updateRectangleSelect, isSelectMode, startRectangleSelect, isPanningAllowed, getSelectionModifier, wireSegmentDragState.isDragging, updateWireSegmentDrag, decorationDrawState.isDrawing, updateDecorationDraw, decorationResizeState.isResizing, updateDecorationResize, decorationDragState.isDragging, updateDecorationDrag, activeDecorationTool]
+    [zoomHandlers, screenToSvg, wireDrawing, devicePlacement, deviceDrag, rectangleSelectState.isSelecting, updateRectangleSelect, isSelectMode, startRectangleSelect, isPanningAllowed, getSelectionModifier, wireSegmentDragState.isDragging, updateWireSegmentDrag, decorationDrawState.isDrawing, updateDecorationDraw, decorationResizeState.isResizing, updateDecorationResize, decorationDragState.isDragging, updateDecorationDrag, activeDecorationTool, companions]
   );
 
   // End whatever the mouse was doing, at a point of the window
@@ -255,6 +272,8 @@ function SchematicCanvasComponent({
       // Handle decoration drag completion
       if (decorationDragState.isDragging) {
         completeDecorationDrag();
+        // The devices that came along reconnect where they land, as a dragged device does
+        for (const deviceId of companions.end()) autoConnectWiresToDevice(deviceId);
         return;
       }
 
@@ -295,11 +314,13 @@ function SchematicCanvasComponent({
         if (draggedDeviceId) {
           autoConnectWiresToDevice(draggedDeviceId);
         }
+        // And to the selected devices that came along
+        for (const deviceId of companions.end()) autoConnectWiresToDevice(deviceId);
         return;
       }
       zoomHandlers.onMouseUp();
     },
-    [deviceDrag, zoomHandlers, rectangleSelectState.isSelecting, completeRectangleSelect, wireSegmentDragState.isDragging, completeWireSegmentDrag, autoConnectWiresToDevice, decorationDrawState.isDrawing, completeDecorationDraw, screenToSvg, decorationResizeState.isResizing, completeDecorationResize, decorationDragState.isDragging, completeDecorationDrag]
+    [deviceDrag, zoomHandlers, rectangleSelectState.isSelecting, completeRectangleSelect, wireSegmentDragState.isDragging, completeWireSegmentDrag, autoConnectWiresToDevice, decorationDrawState.isDrawing, completeDecorationDraw, screenToSvg, decorationResizeState.isResizing, completeDecorationResize, decorationDragState.isDragging, completeDecorationDrag, companions]
   );
 
   const handleMouseUp = useCallback((e: React.MouseEvent) => endGesture(e.clientX, e.clientY), [endGesture]);
@@ -447,14 +468,16 @@ function SchematicCanvasComponent({
 
       const deviceIsSelected = isDeviceSelected(deviceId);
 
+      movedInDragRef.current = false;
       if (deviceIsSelected) {
-        // Start dragging selected device (or multi-selection if part of multi)
+        // Start dragging the selected device, and with it what else is selected
         const svgPos = screenToSvg(e.clientX, e.clientY);
         deviceDrag.startDrag(deviceId, svgPos);
+        companions.begin(deviceId);
       }
       // Selection is handled in click, not mouse down (so we can distinguish click from drag)
     },
-    [isSelectMode, isDeviceSelected, screenToSvg, deviceDrag, wireDrawing.isDrawing]
+    [isSelectMode, isDeviceSelected, screenToSvg, deviceDrag, wireDrawing.isDrawing, companions]
   );
 
   // Handle wire mouse down (for segment dragging)
@@ -479,19 +502,27 @@ function SchematicCanvasComponent({
       // Only handle in select mode
       if (!isSelectMode) return;
 
-      // If decoration is already selected, start dragging
+      movedInDragRef.current = false;
+      // If decoration is already selected, start dragging, and with it what else is selected
       if (isDecorationSelected(decorationId)) {
         const svgPos = screenToSvg(e.clientX, e.clientY);
         startDecorationDrag(decorationId, svgPos);
+        companions.begin(decorationId);
       }
     },
-    [isSelectMode, isDecorationSelected, screenToSvg, startDecorationDrag]
+    [isSelectMode, isDecorationSelected, screenToSvg, startDecorationDrag, companions]
   );
 
   // Handle decoration click
   const handleDecorationClick = useCallback(
     (decorationId: DecorationId, e: React.MouseEvent) => {
       e.stopPropagation();
+
+      // The click that ends a drag is no click on the decoration
+      if (movedInDragRef.current) {
+        movedInDragRef.current = false;
+        return;
+      }
 
       // Only handle selection in select mode
       if (!isSelectMode) return;
@@ -508,6 +539,12 @@ function SchematicCanvasComponent({
 
       // Don't select if we were dragging
       if (deviceDrag.state.isDragging) return;
+      // The click that ends a drag is no click on the device: it selected the
+      // dragged one alone, out of several that had just moved together.
+      if (movedInDragRef.current) {
+        movedInDragRef.current = false;
+        return;
+      }
 
       // If drawing wire, try to complete at the nearest pin on this device
       if (wireDrawing.isDrawing && isSelectMode) {
@@ -549,6 +586,7 @@ function SchematicCanvasComponent({
         // Cancel decoration operations first
         if (decorationDragState.isDragging) {
           cancelDecorationDrag();
+          companions.restore();
           return;
         }
         if (decorationResizeState.isResizing) {
@@ -575,6 +613,7 @@ function SchematicCanvasComponent({
         }
         if (deviceDrag.state.isDragging) {
           deviceDrag.cancelDrag();
+          companions.restore();
           return;
         }
         if (wireDrawing.isDrawing) {
@@ -591,7 +630,7 @@ function SchematicCanvasComponent({
         }
       }
     },
-    [wireDrawing, devicePlacement, deviceDrag, rectangleSelectState.isSelecting, cancelRectangleSelect, isSelectMode, selection, clearSelection, wireSegmentDragState.isDragging, cancelWireSegmentDrag, decorationDrawState.isDrawing, cancelDecorationDraw, decorationResizeState.isResizing, cancelDecorationResize, decorationDragState.isDragging, cancelDecorationDrag, activeDecorationTool, setActiveDecorationTool]
+    [wireDrawing, devicePlacement, deviceDrag, rectangleSelectState.isSelecting, cancelRectangleSelect, isSelectMode, selection, clearSelection, wireSegmentDragState.isDragging, cancelWireSegmentDrag, decorationDrawState.isDrawing, cancelDecorationDraw, decorationResizeState.isResizing, cancelDecorationResize, decorationDragState.isDragging, cancelDecorationDrag, activeDecorationTool, setActiveDecorationTool, companions]
   );
 
   // Determine cursor style

@@ -71,6 +71,8 @@ const textOf = (result: AgentResult) => resultOf<{ text: string }>(result).text;
 
 /** What an arrangement read, for its assertion. */
 const start = { x: 0, y: 0, tick: 0, queue: 0 };
+/** The sheet an arrangement read before a move. */
+const moving: Record<string, unknown> = {};
 
 /** A saved file: Sheet Input A driving Sheet Output Y. */
 const BUFFER = (() => {
@@ -346,6 +348,54 @@ runAgentContracts({
           Object.assign(start, (await schematic(ctx)).devices[0]);
         },
         assert: (result) => expect(result).toEqual({ ok: true, result: { moved: [{ id: "D0", x: start.x + 40, y: start.y - 20 }] } }),
+      },
+      {
+        /*
+         * As a drag on one of several selected items: they move as one. Each
+         * device was dragged by itself, so a wire between two of them was
+         * bent end by end and its middle stayed where it had been.
+         */
+        name: "moves several items as one: a wire between two of them moves whole, and a box with them",
+        input: { ids: ["D2", "D3", "R0"], dx: 200, dy: 60 },
+        arrange: async (ctx) => {
+          await andGate(ctx);
+          await callOk(ctx, "logic_add_decoration", { kind: "rectangle", x: 180, y: 60, width: 240, height: 80 });
+          Object.assign(moving, await schematic(ctx));
+        },
+        assert: async (result, ctx) => {
+          type Sheet = { devices: { id: string; x: number; y: number }[]; wires: { id: string; from: string; to: string; points: { x: number; y: number }[] }[]; decorations: { id: string; position: { x: number; y: number } }[] };
+          const before = moving as unknown as Sheet;
+          const after: Sheet = await schematic(ctx);
+          const by = (point: { x: number; y: number }) => ({ x: point.x + 200, y: point.y + 60 });
+          const device = (sheet: Sheet, id: string) => sheet.devices.find((entry) => entry.id === id)!;
+          const wire = (sheet: Sheet, from: string, to: string) => sheet.wires.find((entry) => entry.from === from && entry.to === to)!.points;
+
+          expect(result).toMatchObject({ ok: true, result: { moved: [{ id: "D2", ...by(device(before, "D2")) }, { id: "D3", ...by(device(before, "D3")) }, { id: "R0" }] } });
+          // The gate and the LED, and the wire between them, point for point.
+          expect(wire(after, "D2.Y", "D3.IN")).toEqual(wire(before, "D2.Y", "D3.IN").map(by));
+          // A toggle that stayed keeps its end of the wire to the gate; the gate's end went with the gate.
+          const fromToggle = wire(after, "D0.OUT", "D2.IN0");
+          expect(fromToggle[0]).toEqual(wire(before, "D0.OUT", "D2.IN0")[0]);
+          expect(fromToggle[fromToggle.length - 1]).toEqual(by(wire(before, "D0.OUT", "D2.IN0").at(-1)!));
+          expect(device(after, "D0")).toEqual(device(before, "D0"));
+          // The box came by as much.
+          expect(after.decorations[0].position).toEqual(by(before.decorations[0].position));
+        },
+      },
+      {
+        // Nothing moves when one of them cannot: the devices used to move first, and then the call failed.
+        name: "moves nothing when a decoration among them is locked",
+        input: { ids: ["D0", "R0"], dx: 40, dy: 0 },
+        arrange: async (ctx) => {
+          await place(ctx, "AND", 200, 80);
+          await callOk(ctx, "logic_add_decoration", { kind: "rectangle", x: 0, y: 0, width: 100, height: 50 });
+          await callOk(ctx, "logic_arrange", { op: "lock", ids: ["R0"] });
+          Object.assign(start, (await schematic(ctx)).devices[0]);
+        },
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect((await schematic(ctx)).devices[0]).toMatchObject({ x: start.x, y: start.y });
+        },
       },
       {
         name: "refuses to move a locked decoration",
