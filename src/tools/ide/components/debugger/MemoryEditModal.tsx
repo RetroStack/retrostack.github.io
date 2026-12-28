@@ -303,6 +303,7 @@ export default function MemoryEditModal({
           {FORMATS.map(({ key, label }, index) => (
             <div key={key} style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <label
+                htmlFor={`${titleId}-${key}`}
                 style={{
                   width: 64,
                   fontSize: 12,
@@ -313,6 +314,7 @@ export default function MemoryEditModal({
                 {label}:
               </label>
               <input
+                id={`${titleId}-${key}`}
                 ref={index === 0 ? firstFieldRef : undefined}
                 type="text"
                 value={

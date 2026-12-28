@@ -49,7 +49,7 @@ export default function CrossEncodingPanel() {
 
       {/* Source encoding selector */}
       <div className="flex items-center gap-3 mb-3">
-        <label className="text-xs text-text-muted">Source encoding:</label>
+        <span className="text-xs text-text-muted">Source encoding:</span>
         <SingleSelectDropdown
           value={sourceEncodingId ?? ""}
           onChange={(id) => setSourceEncoding(id === "" ? null : id)}

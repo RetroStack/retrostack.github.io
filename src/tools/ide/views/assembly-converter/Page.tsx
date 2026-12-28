@@ -275,6 +275,7 @@ export function Page() {
                 setTimeout(() => store.autoDetect(), 50);
               }}
               placeholder="Paste or type assembly source code here..."
+              aria-label="Assembly source"
               spellCheck={false}
               className="flex-1 min-h-0 resize-none bg-retro-dark text-text-primary font-mono text-sm p-3 outline-none placeholder:text-text-muted"
               style={{ tabSize: 8 }}
@@ -309,6 +310,7 @@ export function Page() {
               value={store.outputSource}
               readOnly
               placeholder="Converted output will appear here..."
+              aria-label="Converted output"
               spellCheck={false}
               className="flex-1 min-h-0 resize-none bg-retro-dark text-text-primary font-mono text-sm p-3 outline-none placeholder:text-text-muted"
               style={{ tabSize: 8 }}

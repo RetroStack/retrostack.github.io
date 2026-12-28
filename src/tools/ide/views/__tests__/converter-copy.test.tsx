@@ -34,6 +34,17 @@ beforeEach(() => {
   });
 });
 
+// The two boxes had a placeholder for a name, which goes when there is text in them.
+describe("the assembly converter's two boxes", () => {
+  it("are named for what they hold, with text in them or without", () => {
+    render(<AssemblyConverterPage />);
+    act(() => useConverterStore.setState({ inputSource: "    LD A,1\n", outputSource: "    MVI A,1\n" }));
+
+    expect(screen.getByRole("textbox", { name: "Assembly source" })).toHaveValue("    LD A,1\n");
+    expect(screen.getByRole("textbox", { name: "Converted output" })).toHaveValue("    MVI A,1\n");
+  });
+});
+
 describe("the assembly converter's Copy", () => {
   const withOutput = () => {
     render(<AssemblyConverterPage />);

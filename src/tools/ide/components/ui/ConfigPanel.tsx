@@ -110,7 +110,7 @@ function CharRomBankSelector({ bank }: { bank: CharRomBank }) {
   return (
     <div className="mt-1 space-y-1.5">
       <div className="flex items-center gap-2">
-        <label className="text-[10px] text-text-muted shrink-0">Character ROM:</label>
+        <span className="text-[10px] text-text-muted shrink-0">Character ROM:</span>
         {hasToggles && hasNamed ? (
           <SingleSelectDropdown
             value={mode}
@@ -233,7 +233,7 @@ function ComponentSection({
         <div className="px-3 pb-2 pl-8">
           {hasAlternatives && (
             <div className="flex items-center gap-2 mt-1">
-              <label className="text-[10px] text-text-muted shrink-0">ROM:</label>
+              <span className="text-[10px] text-text-muted shrink-0">ROM:</span>
               <SingleSelectDropdown
                 value={romChoice}
                 onChange={handleRomSelect}

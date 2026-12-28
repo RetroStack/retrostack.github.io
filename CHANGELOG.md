@@ -5560,3 +5560,9 @@ Landed early, as the part needed before Phase 2:
   New Snapshot" is its name field's label (and the description beside
   it has a name that does not go when it is typed in), and the file
   type's heading, over a list that is named already, is a heading.
+- In the Assembly IDE the memory editor's six formats (Hex, Unsigned,
+  Signed, Octal, Binary, ASCII) are each their field's label; a
+  breakpoint's condition and the converter's two boxes have names
+  that stay when there is text in them, where a placeholder was all
+  they had; and the headings beside the disk format, track count, ROM
+  and source encoding lists, which are named already, are headings.

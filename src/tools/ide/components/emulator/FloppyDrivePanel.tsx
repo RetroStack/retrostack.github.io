@@ -157,7 +157,7 @@ function NewDiskDialog({ onClose }: { onClose: () => void }) {
         <h3 id={titleId} className="font-semibold mb-3">Create Blank Disk</h3>
         <div className="space-y-2">
           <div className="flex items-center gap-2">
-            <label className="text-xs text-text-muted w-14">Format:</label>
+            <span className="text-xs text-text-muted w-14">Format:</span>
             <SingleSelectDropdown
               value={format}
               onChange={setFormat}
@@ -168,7 +168,7 @@ function NewDiskDialog({ onClose }: { onClose: () => void }) {
             />
           </div>
           <div className="flex items-center gap-2">
-            <label className="text-xs text-text-muted w-14">Tracks:</label>
+            <span className="text-xs text-text-muted w-14">Tracks:</span>
             <SingleSelectDropdown
               value={tracks}
               onChange={setTracks}

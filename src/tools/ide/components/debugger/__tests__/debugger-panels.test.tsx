@@ -480,6 +480,16 @@ describe("BreakpointsPanel", () => {
     expect(screen.getByText("logs HL")).toBeInTheDocument();
   });
 
+  // The condition's field had a placeholder for a name, which goes when a condition is in it.
+  it("names the condition's field, which holds the condition the breakpoint has", () => {
+    debuggerStore().addBreakpointAtLine(12, "A == 0");
+    render(<BreakpointsPanel />);
+
+    fireEvent.click(screen.getByTitle("Edit condition and action"));
+
+    expect(screen.getByRole("textbox", { name: "Breakpoint condition" })).toHaveValue("A == 0");
+  });
+
   it("keeps the condition and the action it had when only one of them is edited", () => {
     debuggerStore().addBreakpointAtLine(12, "A == 0");
     debuggerStore().setBreakpointAction(debuggerStore().breakpoints[0].id, "log", "HL");

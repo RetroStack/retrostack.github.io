@@ -226,9 +226,9 @@ describe("MemoryEditModal", () => {
     );
   }
 
-  /** The input beside a format label. */
+  /** The field a format's label names. Each stood beside its field and was tied to none. */
   function field(label: string): HTMLInputElement {
-    return screen.getByText(`${label}:`).parentElement!.querySelector("input")!;
+    return screen.getByLabelText(`${label}:`);
   }
 
   beforeEach(() => {

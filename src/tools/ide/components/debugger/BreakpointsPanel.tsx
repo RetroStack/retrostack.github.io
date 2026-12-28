@@ -184,6 +184,7 @@ export default function BreakpointsPanel() {
                     if (e.key === "Escape") setEditingId(null);
                   }}
                   placeholder="Condition (e.g. A==0)"
+                  aria-label="Breakpoint condition"
                   className="flex-1 bg-retro-dark border border-retro-grid/50 rounded px-1.5 py-0.5 text-[10px] font-mono text-text-primary placeholder-gray-600 focus:outline-none focus:border-retro-cyan"
                   autoFocus
                 />
