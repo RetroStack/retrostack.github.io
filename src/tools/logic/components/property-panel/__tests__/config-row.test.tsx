@@ -181,6 +181,14 @@ describe("a setting's description", () => {
     expect(container.textContent).toBe("Period");
   });
 
+  // Each box of a list stood beside its number and had no name.
+  it("names each box of a list by the list and its place in it", () => {
+    render(<StringArrayConfigRow label="pinNames" value={["A", "B"]} onChange={jest.fn()} />);
+
+    expect(screen.getByRole("textbox", { name: "Pin Names 0" })).toHaveValue("A");
+    expect(screen.getByRole("textbox", { name: "Pin Names 1" })).toHaveValue("B");
+  });
+
   it("is under a list of names as well", () => {
     const { container } = render(<StringArrayConfigRow label="pinNames" value={["A", "B"]} onChange={jest.fn()} metadata={{ type: "string-array", description: "One name for each line of the bus" }} />);
 

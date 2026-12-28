@@ -438,6 +438,7 @@ function SignalLabel({
     >
       {isEditing ? (
         <input
+          aria-label="Signal name"
           value={editValue}
           onChange={(e) => onEditChange(e.target.value)}
           onBlur={onFinishRename}

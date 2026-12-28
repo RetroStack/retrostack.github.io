@@ -118,8 +118,8 @@ function ExportModalComponent({ isOpen, onClose, initialFormat = "png", getSvg }
 
         <div style={styles.content}>
           {/* Format Selection */}
-          <div style={styles.field}>
-            <label style={styles.label}>Format</label>
+          <div style={styles.field} role="group" aria-labelledby={`${titleId}-format`}>
+            <span id={`${titleId}-format`} style={styles.label}>Format</span>
             <div style={styles.formatButtons}>
               <button
                 style={{
@@ -153,8 +153,9 @@ function ExportModalComponent({ isOpen, onClose, initialFormat = "png", getSvg }
 
           {/* Padding */}
           <div style={styles.field}>
-            <label style={styles.label}>Padding (px)</label>
+            <label htmlFor={`${titleId}-padding`} style={styles.label}>Padding (px)</label>
             <input
+              id={`${titleId}-padding`}
               type="number"
               value={padding}
               onChange={(e) => setPadding(Math.max(0, parseInt(e.target.value) || 0))}
@@ -167,7 +168,7 @@ function ExportModalComponent({ isOpen, onClose, initialFormat = "png", getSvg }
           {/* PNG-specific: Scale */}
           {format === "png" && (
             <div style={styles.field}>
-              <label style={styles.label}>Scale Factor</label>
+              <span style={styles.label}>Scale Factor</span>
               <SingleSelectDropdown
                 value={scale}
                 onChange={setScale}
@@ -183,8 +184,9 @@ function ExportModalComponent({ isOpen, onClose, initialFormat = "png", getSvg }
           {format === "pdf" && (
             <>
               <div style={styles.field}>
-                <label style={styles.label}>Pixels per mm</label>
+                <label htmlFor={`${titleId}-density`} style={styles.label}>Pixels per mm</label>
                 <input
+                  id={`${titleId}-density`}
                   type="number"
                   value={pixelsPerMm}
                   onChange={(e) => setPixelsPerMm(Math.max(0.1, parseFloat(e.target.value) || 3.78))}
@@ -194,7 +196,7 @@ function ExportModalComponent({ isOpen, onClose, initialFormat = "png", getSvg }
                 />
               </div>
               <div style={styles.field}>
-                <label style={styles.label}>Page Size</label>
+                <span style={styles.label}>Page Size</span>
                 <SingleSelectDropdown
                   value={pageSize}
                   onChange={(value) => setPageSize(value as "a4" | "letter" | "custom")}

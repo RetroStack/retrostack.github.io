@@ -240,9 +240,10 @@ function TextDecorationComponentImpl({
         >
           {/* A text of one line keeps the field it had. One of several lines has a field that holds lines. */}
           {lines.length === 1 ? (
-            <input type="text" value={editText} onChange={handleInputChange} onBlur={handleInputBlur} onKeyDown={handleInputKeyDown} style={fieldStyle} />
+            <input type="text" aria-label="Text" value={editText} onChange={handleInputChange} onBlur={handleInputBlur} onKeyDown={handleInputKeyDown} style={fieldStyle} />
           ) : (
             <textarea
+              aria-label="Text"
               value={editText}
               onChange={handleInputChange}
               onBlur={handleInputBlur}

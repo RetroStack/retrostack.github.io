@@ -39,7 +39,3 @@ describe("a label that names no field", () => {
     expect(() => looseLabels("src/no-such-folder")).toThrow("No components under src/no-such-folder");
   });
 });
-
-it("the shared components have no label that names no field", () => {
-  expect(looseLabels("src/core")).toEqual([]);
-});

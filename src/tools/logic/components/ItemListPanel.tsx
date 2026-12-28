@@ -277,6 +277,7 @@ function ItemListPanelComponent() {
           value={filterText}
           onChange={handleFilterChange}
           placeholder="Filter items..."
+          aria-label="Filter items"
           style={styles.filterInput}
         />
         {filterText && (

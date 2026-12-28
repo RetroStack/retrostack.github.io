@@ -301,6 +301,14 @@ describe("ItemListPanel", () => {
     expect(container.textContent).toMatch(/AND/i);
   });
 
+  it("names its filter box, which had a placeholder for a name", () => {
+    mount(<ItemListPanel />);
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Filter items" }), { target: { value: "AND" } });
+
+    expect(screen.getByRole("textbox", { name: "Filter items" })).toHaveValue("AND");
+  });
+
   it("says so when there is nothing to list", () => {
     const { container } = mount(<ItemListPanel />, empty());
     expect(container.textContent).toContain("No items");
@@ -381,7 +389,9 @@ describe("DigitalAnalyzer", () => {
         sheet.current!.debug.addSniffer({ deviceId: ids.a as DeviceId, pinName: "OUT" }, "S1");
       });
       fireEvent.doubleClick(screen.getByText("S1"));
-      const field = screen.getByDisplayValue("S1");
+      // By its name: the box had none.
+      const field = screen.getByRole("textbox", { name: "Signal name" });
+      expect(field).toHaveValue("S1");
       fireEvent.change(field, { target: { value: "CLK2" } });
       const names = () => [...sheet.current!.debug.sniffers.values()].map((sniffer) => sniffer.name);
       return { field, names };
@@ -567,6 +577,14 @@ describe("DeviceCatalogModal", () => {
     expect(container.textContent).toBe("");
   });
 
+  it("names its search box, which had a placeholder for a name", () => {
+    mount(<DeviceCatalogModal isOpen onClose={jest.fn()} onSelectDevice={jest.fn()} />);
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Search devices" }), { target: { value: "7400" } });
+
+    expect(screen.getByRole("textbox", { name: "Search devices" })).toHaveValue("7400");
+  });
+
   it("lists categories and the devices in the selected one", () => {
     const { container } = mount(
       <DeviceCatalogModal isOpen onClose={jest.fn()} onSelectDevice={jest.fn()} />,
@@ -636,6 +654,18 @@ describe("ExportModal", () => {
       <ExportModal isOpen={false} onClose={jest.fn()} getSvg={() => svg()} />,
     );
     expect(container.textContent).toBe("");
+  });
+
+  // The dialog's names were written over its fields and tied to nothing.
+  it("ties Padding and Pixels per mm to their fields, and names the formats as a group", () => {
+    mount(<ExportModal isOpen onClose={jest.fn()} getSvg={() => svg()} />);
+
+    expect(screen.getByLabelText("Padding (px)")).toHaveValue(20);
+    const formats = within(screen.getByRole("group", { name: "Format" }));
+    expect(formats.getAllByRole("button").map((button) => button.textContent)).toEqual(["PNG", "SVG", "PDF"]);
+
+    fireEvent.click(formats.getByRole("button", { name: "PDF" }));
+    expect(screen.getByLabelText("Pixels per mm")).toHaveValue(3.78);
   });
 
   it("offers the scale and page-size choices when open", () => {

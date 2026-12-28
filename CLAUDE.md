@@ -379,6 +379,8 @@ Use via Tailwind: `bg-retro-dark`, `text-retro-pink`, etc.
 
 Use `ToggleSwitch` for boolean options, `ModalActions` for modal buttons.
 
+**A `<label>` names a field**: it has `htmlFor`, or it holds the field. A heading over a row of buttons, a pair of fields or a dropdown that has an `ariaLabel` is a `<span>`; give the group `role="group"` and `aria-labelledby` where the heading is what tells its fields apart. A label tied to a field takes no `onClick` (the click presses the field already). `src/app/__tests__/fieldLabels.test.ts` fails on a label that names nothing.
+
 ## Shared Base Patterns
 
 The codebase uses a **base + wrapper** pattern for code reuse across tools.

@@ -131,6 +131,16 @@ describe("the catalogue's Advanced switch", () => {
     expect(advanced()).toHaveAttribute("aria-checked", "true");
   });
 
+  // Its name stood in a label that held no field: the pointer said it could be clicked, and a click did nothing.
+  it("is switched by a click on its name, once", () => {
+    open();
+
+    fireEvent.click(screen.getByText("Advanced"));
+    expect(advanced()).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByText("Advanced"));
+    expect(advanced()).toHaveAttribute("aria-checked", "false");
+  });
+
   it("keeps Space from scrolling the list behind it, and leaves other keys alone", () => {
     open();
 

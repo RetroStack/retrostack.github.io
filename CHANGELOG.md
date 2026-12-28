@@ -5573,3 +5573,14 @@ Landed early, as the part needed before Phase 2:
   Control Point 1, Style, Transform) is a group named by its title. A
   text's box, an arc's and the rotation's sliders, and a color that
   can be taken away with its None button have names of their own.
+- The Logic Simulator's export dialog ties Padding and Pixels per mm
+  to their fields and names its three formats as a group. The device
+  catalogue's Advanced switch answers a click on its name: the name
+  stood in a label that held no field, so the pointer said it could
+  be clicked and a click did nothing. The catalogue's search, the
+  item list's filter, a signal's name box, each box of a list of
+  names, a sheet test's tick and a text edited in place have names;
+  a placeholder, or nothing, was all they had.
+- One check holds the whole site to it: a `<label>` names a field, by
+  `htmlFor` or by holding it, and one that is tied to a field has no
+  click handler of its own. 156 labels did not when it was written.

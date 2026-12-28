@@ -121,6 +121,11 @@ describe("a text of several lines, edited in place", () => {
     return { ...drawing, field };
   }
 
+  it("opens in a field that is named, of one line or of several", () => {
+    expect(editing("one\ntwo").field).toHaveAccessibleName("Text");
+    expect(editing("one").field).toHaveAccessibleName("Text");
+  });
+
   it("opens with its lines, in a field that holds lines", () => {
     const { field } = editing("one\ntwo");
 

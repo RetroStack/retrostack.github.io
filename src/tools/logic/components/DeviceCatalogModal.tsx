@@ -227,8 +227,9 @@ function DeviceCatalogModalComponent({
           >
             <h2 id={titleId} style={{ margin: 0, fontSize: isMobile ? 16 : 18, color: "var(--text-primary)" }}>Add Device</h2>
             <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 12 : 16 }}>
-              {/* Simple/Advanced toggle */}
-              <label
+              {/* Simple/Advanced toggle. A click anywhere on it switches: on its name too, which a label that holds no field did not do. */}
+              <div
+                onClick={() => setShowAdvanced(!showAdvanced)}
                 style={{
                   display: "flex",
                   alignItems: "center",
@@ -244,7 +245,6 @@ function DeviceCatalogModalComponent({
                   aria-checked={showAdvanced}
                   aria-label="Advanced"
                   tabIndex={0}
-                  onClick={() => setShowAdvanced(!showAdvanced)}
                   onKeyDown={(event) => {
                     // As a switch answers the keyboard; Space would otherwise scroll the list.
                     if (event.key !== " " && event.key !== "Enter") return;
@@ -274,7 +274,7 @@ function DeviceCatalogModalComponent({
                     }}
                   />
                 </div>
-              </label>
+              </div>
               <button
                 onClick={onClose}
                 aria-label="Close"
@@ -300,6 +300,7 @@ function DeviceCatalogModalComponent({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search devices..."
+              aria-label="Search devices"
               style={{
                 width: "100%",
                 padding: isMobile ? "8px 32px 8px 12px" : "10px 36px 10px 14px",

@@ -202,6 +202,7 @@ function StringArrayConfigRowComponent({
             <span style={styles.index}>{index}:</span>
             <input
               type="text"
+              aria-label={`${displayLabel} ${index}`}
               value={item}
               onChange={(e) => handleChange(index, e.target.value)}
               onBlur={() => handleBlur(index)}

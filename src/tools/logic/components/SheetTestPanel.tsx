@@ -227,6 +227,7 @@ const TestScriptRowComponent = memo(function TestScriptRowComponent({
       <td style={styles.td}>
         <input
           type="number"
+          aria-label={`Tick of row ${rowIndex + 1}`}
           value={row.tick}
           onChange={(e) => onTickChange(rowIndex, e)}
           style={styles.tickInput}
