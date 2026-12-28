@@ -1,5 +1,6 @@
 "use client";
 
+import { NumberField } from "@/core/components/NumberField";
 import { formatCount } from "@/core/lib/utils/formatting";
 import { useState, useCallback, useMemo, useId } from "react";
 import { readText } from "@/core/lib/clipboard";
@@ -140,33 +141,21 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
           <div role="group" aria-labelledby={`${fieldId}-dimensions`}>
             <span id={`${fieldId}-dimensions`} className="block text-xs text-gray-400 mb-1">Dimensions</span>
             <div className="flex items-center gap-2">
-              <input
+              <NumberField
                 aria-label="Width"
-                type="number"
                 min={1}
                 max={16}
                 value={options.charWidth}
-                onChange={(e) =>
-                  setOptions((prev) => ({
-                    ...prev,
-                    charWidth: Math.max(1, Math.min(16, parseInt(e.target.value) || 1)),
-                  }))
-                }
+                onCommit={(value) => setOptions((prev) => ({ ...prev, charWidth: value }))}
                 className="w-14 px-2 py-1 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white text-center focus:outline-none focus:border-retro-cyan"
               />
               <span className="text-gray-400">×</span>
-              <input
+              <NumberField
                 aria-label="Height"
-                type="number"
                 min={1}
                 max={16}
                 value={options.charHeight}
-                onChange={(e) =>
-                  setOptions((prev) => ({
-                    ...prev,
-                    charHeight: Math.max(1, Math.min(16, parseInt(e.target.value) || 1)),
-                  }))
-                }
+                onCommit={(value) => setOptions((prev) => ({ ...prev, charHeight: value }))}
                 className="w-14 px-2 py-1 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white text-center focus:outline-none focus:border-retro-cyan"
               />
             </div>

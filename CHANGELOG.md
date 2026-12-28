@@ -5617,3 +5617,9 @@ Landed early, as the part needed before Phase 2:
   be taken out to type 12. The text stays now, marked, with that line
   under it, and the field takes the nearest it can when it is left.
   The count's field has a name: the heading over it was not its label.
+- A number can be typed into Resize, Paste Hex and Scale. Resize's and
+  Paste Hex's sizes clamped each key, so an emptied field was 1 at
+  once. Scale's own factor refused what was not yet a factor: the 0
+  of 0.5 was not taken and the field went back to what it held, so a
+  factor below one could only be pasted. Enter in Resize's or Scale's
+  field applies what was typed.

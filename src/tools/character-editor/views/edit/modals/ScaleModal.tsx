@@ -1,5 +1,6 @@
 "use client";
 
+import { NumberField } from "@/core/components/NumberField";
 import { useState, useCallback, useMemo, useId } from "react";
 import { AnchorPoint, Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { scaleCharacter, ScaleAlgorithm } from "@/tools/character-editor/lib/transforms";
@@ -176,19 +177,15 @@ export function ScaleModal({
             ))}
             <div className="flex items-center gap-1.5 ml-2">
               <span className="text-xs text-gray-400">or</span>
-              <input
+              <NumberField
                 aria-label="Custom scale factor"
-                type="number"
+                integer={false}
                 min={0.1}
                 max={10}
                 step={0.1}
                 value={scale}
-                onChange={(e) => {
-                  const value = parseFloat(e.target.value);
-                  if (!isNaN(value) && value > 0 && value <= 10) {
-                    setScale(Math.round(value * 100) / 100); // Round to 2 decimal places
-                  }
-                }}
+                // Held to two places
+                onCommit={(value) => setScale(Math.round(value * 100) / 100)}
                 className="w-20 px-2 py-1.5 text-sm bg-retro-dark border border-retro-grid/50 rounded text-white text-center focus:outline-none focus:border-retro-pink"
               />
               <span className="text-xs text-gray-400">x</span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { NumberField } from "@/core/components/NumberField";
 import { useState, useCallback, useId } from "react";
 import { AnchorPoint } from "@/tools/character-editor/lib/types";
 import { AnchorPositionGrid } from "@/tools/character-editor/components/selectors/AnchorPositionGrid";
@@ -47,26 +48,24 @@ export function ResizeModal({ isOpen, onClose, currentWidth, currentHeight, onRe
         <div className="grid grid-cols-2 gap-4 mb-6">
           <div>
             <label htmlFor={`${fieldId}-width`} className="block text-sm text-gray-300 mb-1">Width</label>
-            <input
+            <NumberField
               id={`${fieldId}-width`}
-              type="number"
               min={1}
               max={32}
               value={width}
-              onChange={(e) => setWidth(Math.max(1, Math.min(32, parseInt(e.target.value) || 1)))}
+              onCommit={setWidth}
               className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
               autoFocus
             />
           </div>
           <div>
             <label htmlFor={`${fieldId}-height`} className="block text-sm text-gray-300 mb-1">Height</label>
-            <input
+            <NumberField
               id={`${fieldId}-height`}
-              type="number"
               min={1}
               max={32}
               value={height}
-              onChange={(e) => setHeight(Math.max(1, Math.min(32, parseInt(e.target.value) || 1)))}
+              onCommit={setHeight}
               className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
             />
           </div>

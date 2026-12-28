@@ -24,6 +24,7 @@ describe("pasting hex at a size that is not the set's", () => {
     expect(screen.queryByText(/fitted to the set/)).not.toBeInTheDocument();
 
     fireEvent.change(height, { target: { value: "16" } });
+    fireEvent.blur(height);
 
     expect(screen.getByText("These are read as 8×16 and the set is 8×8: each is fitted to the set from its top left, cropped or padded.")).toBeInTheDocument();
   });
@@ -32,7 +33,9 @@ describe("pasting hex at a size that is not the set's", () => {
     const { height } = open();
 
     fireEvent.change(height, { target: { value: "16" } });
+    fireEvent.blur(height);
     fireEvent.change(height, { target: { value: "8" } });
+    fireEvent.blur(height);
 
     expect(screen.queryByText(/fitted to the set/)).not.toBeInTheDocument();
   });
@@ -40,6 +43,7 @@ describe("pasting hex at a size that is not the set's", () => {
   it("hands over what was read, at the size it was read at: the fitting is the editor's", () => {
     const { imported, height } = open();
     fireEvent.change(height, { target: { value: "16" } });
+    fireEvent.blur(height);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: SIXTEEN_ROWS } });
 
     fireEvent.click(screen.getByRole("button", { name: /^Import/ }));

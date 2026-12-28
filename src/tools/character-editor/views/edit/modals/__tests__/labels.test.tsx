@@ -32,6 +32,7 @@ describe("Resize", () => {
     const onResize = mount();
 
     fireEvent.change(screen.getByLabelText("Width"), { target: { value: "16" } });
+    fireEvent.blur(screen.getByLabelText("Width"));
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
 
     expect(onResize).toHaveBeenCalledWith(16, 12, expect.anything());
