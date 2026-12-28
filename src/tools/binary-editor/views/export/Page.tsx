@@ -554,6 +554,19 @@ function StartAddressField({ text, problem, onType }: StartAddressFieldProps) {
   );
 }
 
+/** A switch and the word that names it. The word stood beside the switch and was tied to nothing: a screen reader heard "switch, on" and no more. */
+function OptionSwitch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
+  const id = useId();
+  return (
+    <div className="flex items-center justify-between">
+      <label htmlFor={id} className="text-xs text-gray-400">
+        {label}
+      </label>
+      <ToggleSwitch id={id} checked={checked} onChange={onChange} />
+    </div>
+  );
+}
+
 interface CArrayOptionsPanelProps {
   options: CArrayOptions;
   onChange: (options: CArrayOptions) => void;
@@ -620,37 +633,13 @@ function CArrayOptionsPanel({ options, onChange }: CArrayOptionsPanelProps) {
         />
       </div>
 
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-gray-400">Uppercase Hex</span>
-        <ToggleSwitch
-          checked={options.uppercase !== false}
-          onChange={(checked) => onChange({ ...options, uppercase: checked })}
-        />
-      </div>
+      <OptionSwitch label="Uppercase Hex" checked={options.uppercase !== false} onChange={(checked) => onChange({ ...options, uppercase: checked })} />
 
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-gray-400">Include Size Constant</span>
-        <ToggleSwitch
-          checked={options.includeSize !== false}
-          onChange={(checked) => onChange({ ...options, includeSize: checked })}
-        />
-      </div>
+      <OptionSwitch label="Include Size Constant" checked={options.includeSize !== false} onChange={(checked) => onChange({ ...options, includeSize: checked })} />
 
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-gray-400">Use #pragma once</span>
-        <ToggleSwitch
-          checked={options.usePragmaOnce === true}
-          onChange={(checked) => onChange({ ...options, usePragmaOnce: checked })}
-        />
-      </div>
+      <OptionSwitch label="Use #pragma once" checked={options.usePragmaOnce === true} onChange={(checked) => onChange({ ...options, usePragmaOnce: checked })} />
 
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-gray-400">Add const qualifier</span>
-        <ToggleSwitch
-          checked={options.addConst !== false}
-          onChange={(checked) => onChange({ ...options, addConst: checked })}
-        />
-      </div>
+      <OptionSwitch label="Add const qualifier" checked={options.addConst !== false} onChange={(checked) => onChange({ ...options, addConst: checked })} />
     </div>
   );
 }
@@ -724,29 +713,11 @@ function AssemblyOptionsPanel({ options, onChange, startAddress }: AssemblyOptio
 
       <StartAddressField {...startAddress} />
 
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-gray-400">Uppercase Hex</span>
-        <ToggleSwitch
-          checked={options.uppercase !== false}
-          onChange={(checked) => onChange({ ...options, uppercase: checked })}
-        />
-      </div>
+      <OptionSwitch label="Uppercase Hex" checked={options.uppercase !== false} onChange={(checked) => onChange({ ...options, uppercase: checked })} />
 
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-gray-400">Include Size Label</span>
-        <ToggleSwitch
-          checked={options.includeSize !== false}
-          onChange={(checked) => onChange({ ...options, includeSize: checked })}
-        />
-      </div>
+      <OptionSwitch label="Include Size Label" checked={options.includeSize !== false} onChange={(checked) => onChange({ ...options, includeSize: checked })} />
 
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-gray-400">Include Address Comments</span>
-        <ToggleSwitch
-          checked={options.includeComments !== false}
-          onChange={(checked) => onChange({ ...options, includeComments: checked })}
-        />
-      </div>
+      <OptionSwitch label="Include Address Comments" checked={options.includeComments !== false} onChange={(checked) => onChange({ ...options, includeComments: checked })} />
     </div>
   );
 }

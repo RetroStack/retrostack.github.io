@@ -255,20 +255,20 @@ export function SearchModal({
           {query.type === "text" && (
             <div className="mb-4 flex gap-6">
               <div className="flex items-center gap-2">
-                <ToggleSwitch checked={query.caseSensitive} onChange={handleCaseSensitiveChange} />
-                <span className="text-sm text-gray-400">Case sensitive</span>
+                <ToggleSwitch id={`${fieldId}-case-sensitive`} checked={query.caseSensitive} onChange={handleCaseSensitiveChange} />
+                <label htmlFor={`${fieldId}-case-sensitive`} className="text-sm text-gray-400">Case sensitive</label>
               </div>
               <div className="flex items-center gap-2">
-                <ToggleSwitch checked={query.wholeWord} onChange={handleWholeWordChange} />
-                <span className="text-sm text-gray-400">Whole word</span>
+                <ToggleSwitch id={`${fieldId}-whole-word`} checked={query.wholeWord} onChange={handleWholeWordChange} />
+                <label htmlFor={`${fieldId}-whole-word`} className="text-sm text-gray-400">Whole word</label>
               </div>
             </div>
           )}
 
           {/* Wrap option */}
           <div className="mb-4 flex items-center gap-2">
-            <ToggleSwitch checked={query.wrap} onChange={handleWrapChange} />
-            <span className="text-sm text-gray-400">Wrap around</span>
+            <ToggleSwitch id={`${fieldId}-wrap`} checked={query.wrap} onChange={handleWrapChange} />
+            <label htmlFor={`${fieldId}-wrap`} className="text-sm text-gray-400">Wrap around</label>
           </div>
 
           {/* Search Results Summary */}

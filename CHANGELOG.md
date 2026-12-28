@@ -5808,3 +5808,7 @@ Landed early, as the part needed before Phase 2:
   the page as built had the desktop navigation alone, which a
   phone's stylesheet hides. Both are in the page, and the stylesheet
   shows one.
+- The switches on the Binary ROM Editor's export page and in its
+  search dialog have names. Ten of them stood beside a word that was
+  tied to nothing, so a screen reader heard "switch, on" and no more.
+  The word is the switch's label, and a press on it turns the switch.

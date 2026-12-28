@@ -303,6 +303,26 @@ describe("the C array options", () => {
     await openCArray();
     expect(screen.queryByText("Element Byte Order")).not.toBeInTheDocument();
   });
+
+  // Each switch stood beside a word that named it for the eye only: a screen reader heard four of "switch, on".
+  it("names each switch by the word beside it", async () => {
+    await openCArray();
+
+    const named = ["Uppercase Hex", "Include Size Constant", "Use #pragma once", "Add const qualifier"].map((name) => screen.getByRole("switch", { name }));
+    expect(screen.getAllByRole("switch")).toEqual(named);
+  });
+
+  it("turns a switch found by its name, and the file follows", async () => {
+    const user = await openCArray();
+    expect(preview()).toContain("const ");
+
+    await user.click(screen.getByRole("switch", { name: "Add const qualifier" }));
+    await waitFor(() => expect(preview()).not.toContain("const "));
+
+    // The word is the switch's label, so a press on the word turns it too.
+    await user.click(screen.getByText("Add const qualifier"));
+    await waitFor(() => expect(preview()).toContain("const "));
+  });
 });
 
 describe("the assembly options", () => {
@@ -324,6 +344,14 @@ describe("the assembly options", () => {
     await user.click(await screen.findByRole("option", { name: "Binary" }));
 
     await waitFor(() => expect(preview()).toMatch(/[01]{8}/));
+  });
+
+  it("names each switch by the word beside it", async () => {
+    const user = await open();
+    await chooseFormat(user, "Assembly");
+
+    const named = ["Uppercase Hex", "Include Size Label", "Include Address Comments"].map((name) => screen.getByRole("switch", { name }));
+    expect(screen.getAllByRole("switch")).toEqual(named);
   });
 });
 

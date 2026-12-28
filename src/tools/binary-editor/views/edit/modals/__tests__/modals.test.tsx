@@ -288,6 +288,22 @@ describe("SearchModal", () => {
     expect(within(screen.getByRole("group", { name: "Search Type" })).getAllByRole("button").length).toBeGreaterThan(1);
   });
 
+  // Three switches with their words beside them and no name: "switch, off", three times over.
+  it("names the switches of a text search by the words beside them", async () => {
+    const user = open({ query: { ...query, type: "text" } });
+
+    expect(screen.getAllByRole("switch")).toEqual(["Case sensitive", "Whole word", "Wrap around"].map((name) => screen.getByRole("switch", { name })));
+
+    await user.click(screen.getByRole("switch", { name: "Whole word" }));
+    expect(onQueryChange).toHaveBeenCalledWith(expect.objectContaining({ wholeWord: true }));
+  });
+
+  it("offers a hex search only the wrap, by name", () => {
+    open();
+
+    expect(screen.getAllByRole("switch")).toEqual([screen.getByRole("switch", { name: "Wrap around" })]);
+  });
+
   describe("the searches made before", () => {
     const made: SearchQuery[] = [
       { ...query, type: "text", pattern: "BASIC", caseSensitive: true },
