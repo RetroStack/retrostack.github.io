@@ -434,14 +434,16 @@ export const ide = {
   },
 
   /**
-   * The status bar's run state. `StatusBar.tsx:26` renders exactly one of these
-   * three words, so matching on them is stable without a test id.
+   * The status bar's run state. `StatusBar.tsx` renders exactly one of these
+   * four words (`RUN_STATE_LABELS`), so matching on them is stable without a
+   * test id. A machine that is off reads "Stopped"; it read "Ready".
    *
-   * "unknown" when none of them is on the page. That used to read as "Ready",
-   * so a status bar that was missing, or not drawn yet, passed for an idle one.
+   * "unknown" when none of them is on the page. That used to read as the idle
+   * word, so a status bar that was missing, or not drawn yet, passed for an
+   * idle one.
    */
-  async runState(page: Page): Promise<"Ready" | "Running" | "Paused" | "unknown"> {
-    for (const state of ["Running", "Paused", "Ready"] as const) {
+  async runState(page: Page): Promise<"Stopped" | "Running" | "Paused" | "Stepping" | "unknown"> {
+    for (const state of ["Running", "Paused", "Stepping", "Stopped"] as const) {
       if ((await page.getByText(state, { exact: true }).count()) > 0) return state;
     }
     return "unknown";

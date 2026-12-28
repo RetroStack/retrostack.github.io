@@ -46,6 +46,7 @@ const ACTIONS: AgentCoverageMap<ActionName, ToolName> = {
   onPowerToggle: { tool: "ide_control", op: "power" },
   onBuildAndRun: { tool: "ide_build", op: "run" },
   onSaveSource: { tool: "ide_manage_source", op: "save" },
+  onShowShortcuts: { excluded: "opens the sheet of keyboard shortcuts; agents read the tools' descriptions instead" },
   onTypeText: { tool: "ide_type_keys" },
   onCassetteRecord: { tool: "ide_use_cassette", op: "record" },
   onCassetteEject: { tool: "ide_use_cassette", op: "eject" },

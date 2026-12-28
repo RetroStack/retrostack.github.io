@@ -430,6 +430,7 @@ export function Page() {
         : () => worker.send({ type: "nmi" }),
       onPowerToggle: handlePowerToggle,
       onBuildAndRun: handleBuildAndRun,
+      onShowShortcuts: () => setShortcutsOpen(true),
       onCassetteRecord: () => worker.send({ type: "cassetteRecord" }),
       onCassetteEject: () => worker.send({ type: "cassetteEject" }),
       onDiskLoad: worker.loadDisk,

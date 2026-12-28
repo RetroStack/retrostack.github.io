@@ -3,9 +3,13 @@
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { EditorStatusBar } from "@/core/editor/sections/EditorStatusBar";
+import type { EmulatorRunState } from "@/tools/ide/lib/types/emulator";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 import { useIsMac } from "@/core/hooks/useKeyboardShortcuts";
 import { shortcutLabel } from "@/tools/ide/lib/shortcuts";
+
+/** What the machine is doing, in a word. A machine that is off read "Ready", over a screen that was black for no reason given. */
+const RUN_STATE_LABELS: Record<EmulatorRunState, string> = { running: "Running", paused: "Paused", stepping: "Stepping", stopped: "Stopped" };
 
 /**
  * The IDE's status bar.
@@ -44,9 +48,7 @@ export default function StatusBar({ machineConfig }: { machineConfig: MachineCon
       leftSlot={
         <div className="flex items-center gap-4 text-[10px] text-text-muted">
           {machineConfig && <span className="text-text-muted">{machineConfig.name}</span>}
-          <span className={runStateClass}>
-            {runState === "running" ? "Running" : runState === "paused" ? "Paused" : "Ready"}
-          </span>
+          <span className={runStateClass}>{RUN_STATE_LABELS[runState]}</span>
           {effectiveClockHz > 0 && (
             <span>
               {clockLabel}

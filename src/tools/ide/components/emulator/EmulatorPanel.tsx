@@ -47,6 +47,12 @@ export default function EmulatorPanel({
           phosphorType={phosphorType}
         />
       </div>
+      {/* A machine that is off is a black screen, and nothing said so or what lights it. */}
+      {runState === "stopped" && (
+        <p className="shrink-0 px-2 py-1 text-center text-[11px] text-text-muted">
+          The machine is off. Power On starts it, and Build &amp; Run starts it with your program.
+        </p>
+      )}
       {runState === "running" && effectiveClockHz > 0 && (
         <div className="absolute top-1 right-1 px-1.5 py-0.5 bg-black/60 rounded text-[9px] text-text-muted font-mono pointer-events-none">
           {effectiveClockHz >= 1_000_000

@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/core/components/ConfirmDialog";
 import { deleteLayoutQuestion, replaceLayoutQuestion, RESET_LAYOUT_QUESTION } from "@/tools/ide/lib/confirm-questions";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { useLayoutStore } from "@/tools/ide/store/layout-store";
+import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { PANEL_LABELS, PANEL_CATEGORIES } from "@/tools/ide/lib/default-layout";
 import { useDropdown } from "@/core/hooks/useDropdown";
 
@@ -126,6 +127,20 @@ export default function ToolbarViewMenu() {
             className="flex items-center w-full px-3 py-1.5 text-left text-sm hover:bg-retro-grid/30 text-text-primary"
           >
             <span className="w-5" /><span>Reset Layout</span>
+          </button>
+
+          {/* The sheet opened on "?" alone: a key nobody is told of, and one a touch screen does not have. */}
+          <div className="h-px bg-retro-grid/30 my-1" />
+          <button
+            onClick={() => {
+              useActionsStore.getState().onShowShortcuts?.();
+              close();
+            }}
+            className="flex items-center w-full px-3 py-1.5 text-left text-sm hover:bg-retro-grid/30 text-text-primary"
+          >
+            <span className="w-5" />
+            <span className="flex-1">Keyboard Shortcuts</span>
+            <span className="text-xs text-text-muted">?</span>
           </button>
         </div>
       )}

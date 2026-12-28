@@ -14,6 +14,8 @@ interface ActionsState {
   onBuildAndRun: (() => void) | null;
   /** Ask for a name and save the program, as the toolbar's Save does: the toolbar registers it. */
   onSaveSource: (() => void) | null;
+  /** Open the sheet of keyboard shortcuts, as "?" does: the page, which holds the sheet, registers it. */
+  onShowShortcuts: (() => void) | null;
   /**
    * Type text on the machine's keyboard, a character at a time, as the on-screen keyboard of a touch screen sends it.
    * Null where the machine has no keyboard that takes text.
@@ -46,6 +48,7 @@ const NO_ACTIONS = {
   onPowerToggle: null,
   onBuildAndRun: null,
   onSaveSource: null,
+  onShowShortcuts: null,
   onTypeText: null,
   onCassetteRecord: null,
   onCassetteEject: null,

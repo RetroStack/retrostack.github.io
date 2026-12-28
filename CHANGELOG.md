@@ -5770,3 +5770,9 @@ Landed early, as the part needed before Phase 2:
   there through every conversion that worked afterwards. The buttons
   say what they do ("Download JV3 (.jv3)"), and the list of formats
   says what a `.dsk` file is.
+- The IDE's View menu opens the sheet of keyboard shortcuts. It opened
+  on "?" and from nowhere else: a key nobody is told of, and one a
+  touch screen does not have.
+- A machine that is switched off reads "Stopped" in the IDE's status
+  bar, where it read "Ready", and the emulator panel says under the
+  black screen that the machine is off and what starts it.
