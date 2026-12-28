@@ -34,7 +34,7 @@ import {
 } from "@/tools/chiptune/lib/storage/keys";
 import { duplicateSong } from "@/tools/chiptune/lib/library/songActions";
 import { SONG_DETAILS_SAVED } from "@/tools/chiptune/lib/messages";
-import { CHIPTUNE_BASE_PATH, editHref } from "@/tools/chiptune/lib/toolConfig";
+import { CHIPTUNE_BASE_PATH, editHref, exportHref } from "@/tools/chiptune/lib/toolConfig";
 import type { SongMetadata } from "@/tools/chiptune/lib/types";
 import { useLibraryAgentTools } from "@/tools/chiptune/views/useLibraryAgentTools";
 
@@ -112,7 +112,7 @@ export function Page() {
 
   const handleExport = useCallback(
     (id: string) => {
-      router.push(`${CHIPTUNE_BASE_PATH}/export/?id=${id}`);
+      router.push(exportHref([id]));
     },
     [router],
   );
@@ -127,7 +127,7 @@ export function Page() {
 
   const handleExportSelected = useCallback(() => {
     if (pageState.selectedIds.size === 0) return;
-    router.push(`${CHIPTUNE_BASE_PATH}/export/?id=${Array.from(pageState.selectedIds).join(",")}`);
+    router.push(exportHref(Array.from(pageState.selectedIds)));
   }, [pageState.selectedIds, router]);
 
   const handleSelectAll = useCallback(() => {

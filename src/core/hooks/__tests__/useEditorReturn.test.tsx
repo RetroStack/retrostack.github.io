@@ -60,6 +60,15 @@ describe("useEditorReturn", () => {
     expect(result.current.backLabel).toBe("Back to Systems");
   });
 
+  // The id is read from the address, and went back into one as it stood.
+  it("writes the document's id into an address as one value, whatever is in it", () => {
+    const result = withSearch("from=editor&editId=x%26id%3Dy%20z");
+
+    expect(result.editId).toBe("x&id=y z");
+    expect(result.backUrl).toBe("/tools/character-rom-editor/edit?id=x%26id%3Dy%20z");
+    expect(result.buildEditorReturnParams()).toBe("from=editor&editId=x%26id%3Dy%20z");
+  });
+
   it("passes the editor context on to the next page", () => {
     const result = withSearch("from=editor&editId=abc123");
 

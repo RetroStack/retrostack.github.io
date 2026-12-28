@@ -124,6 +124,9 @@ export function useExportAgentTools(state: ExportAgentState): void {
       binrom_open_editor: () => {
         const { id, push } = latest.current;
         if (!id) throw new AgentToolError("not-found", "No document ID provided");
+        // The document first, as the page's other tools ask for it: an address
+        // that names one that did not open led to an editor with nothing in it.
+        loaded();
         return navigateAfterCall(push, editHref(id));
       },
       binrom_go_to: (input) => binromGoToBinding(latest.current.push)(input),

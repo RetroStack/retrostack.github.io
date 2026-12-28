@@ -6,6 +6,14 @@ describe("where a set opens", () => {
     expect(editHref("abc")).toBe("/tools/character-rom-editor/edit?id=abc");
     expect(exportHref(["a", "b"])).toBe("/tools/rom-export?ids=a,b&source=character-rom-editor");
   });
+
+  // An id went into the address as it stood: one with an & in it named another parameter.
+  it("writes an id into the address as one value, whatever is in it", () => {
+    expect(editHref("x&id=y")).toBe("/tools/character-rom-editor/edit?id=x%26id%3Dy");
+    expect(exportHref(["a&source=x", "b c"])).toBe("/tools/rom-export?ids=a%26source%3Dx,b%20c&source=character-rom-editor");
+    expect(new URL(editHref("x&id=y"), "https://example.test").searchParams.get("id")).toBe("x&id=y");
+    expect(new URL(exportHref(["a&source=x", "b c"]), "https://example.test").searchParams.get("ids")).toBe("a&source=x,b c");
+  });
 });
 
 describe("duplicateSet", () => {

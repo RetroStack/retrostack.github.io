@@ -79,7 +79,8 @@ export function useEditorReturn(options: UseEditorReturnOptions): UseEditorRetur
 
   const backUrl = useMemo(() => {
     if (isFromEditor && editId) {
-      return `${options.editPagePath}?id=${editId}`;
+      // As one value of the address: the id was read from one, and went back in as it stood.
+      return `${options.editPagePath}?id=${encodeURIComponent(editId)}`;
     }
     return options.defaultBackUrl;
   }, [isFromEditor, editId, options.editPagePath, options.defaultBackUrl]);
@@ -94,7 +95,7 @@ export function useEditorReturn(options: UseEditorReturnOptions): UseEditorRetur
   const buildEditorReturnParams = useMemo(() => {
     return () => {
       if (isFromEditor && editId) {
-        return `from=editor&editId=${editId}`;
+        return `from=editor&editId=${encodeURIComponent(editId)}`;
       }
       return "";
     };

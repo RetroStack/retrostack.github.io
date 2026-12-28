@@ -42,6 +42,27 @@ describe("where a document opens", () => {
   it("exports a document by its id", () => {
     expect(exportHref("boot")).toBe("/tools/binary-rom-editor/export?id=boot");
   });
+
+  // An id is read from the address a page was opened with, and went back into
+  // an address as it stood: export?id=x%26charSetId%3Dy gave an Edit link to
+  // edit?id=x&charSetId=y, which is another document's.
+  it("writes an id into the address as one value, whatever is in it", () => {
+    const odd = { ...binary, metadata: { ...binary.metadata, id: "x&charSetId=y" } };
+    const oddRom = { ...characterRom, metadata: { ...characterRom.metadata, linkedCharacterSetId: "cs 1#top&id=2" } };
+
+    expect(editHref("x&charSetId=y")).toBe("/tools/binary-rom-editor/edit?id=x%26charSetId%3Dy");
+    expect(exportHref("a b#c")).toBe("/tools/binary-rom-editor/export?id=a%20b%23c");
+    expect(editorHref(lookup, odd)).toBe("/tools/binary-rom-editor/edit?id=x%26charSetId%3Dy");
+    expect(editorHref(lookup, oddRom)).toBe("/tools/binary-rom-editor/edit?charSetId=cs%201%23top%26id%3D2");
+    expect(characterEditorHref(lookup, oddRom)).toBe("/tools/character-rom-editor/edit?id=cs%201%23top%26id%3D2");
+  });
+
+  it("reads back from the address as the id it was", () => {
+    for (const id of ["x&charSetId=y", "a b#c", "50%", "boot"]) {
+      expect(new URL(editHref(id), "https://example.test").searchParams.get("id")).toBe(id);
+      expect(new URL(exportHref(id), "https://example.test").searchParams.get("id")).toBe(id);
+    }
+  });
 });
 
 describe("duplicateDocument", () => {

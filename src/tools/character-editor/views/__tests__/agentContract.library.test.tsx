@@ -267,7 +267,8 @@ runAgentContracts({
         assert: (outcome) => {
           expect(outcome).toEqual({
             ok: true,
-            result: { id: "copy-of-Stock-as-Stock (Copy)", navigatingTo: "/tools/character-rom-editor/edit?id=copy-of-Stock-as-Stock (Copy)" },
+            // The stand-in library's id has a space in it: it is written into the address as one value.
+            result: { id: "copy-of-Stock-as-Stock (Copy)", navigatingTo: "/tools/character-rom-editor/edit?id=copy-of-Stock-as-Stock%20(Copy)" },
           });
           expect(toasts).toEqual(['Duplicated "Stock"']);
         },

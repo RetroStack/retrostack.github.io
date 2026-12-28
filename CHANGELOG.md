@@ -3055,6 +3055,15 @@ Landed early, as the part needed before Phase 2:
   `import:corpus:check` runs is the one the committed-evidence test
   runs, where the test's copy had fallen behind. The check is tested
   with planted faults for the first time.
+- A document's id is written into a link as one value, whatever is
+  in it. The Binary ROM Editor's, the Character ROM Editor's and
+  Chiptune Studio's links to their edit and export pages, and the
+  way back to an editor, took an id read from the address and put
+  it into the next address as it stood, so one with an `&` in it
+  named another parameter. Chiptune's hand-written links go through
+  the two builders the agent's navigation uses. On the binary
+  export page, an agent's request for the editor is refused where
+  the document did not open.
 
 ### Phase 12 - Test-helper consolidation
 

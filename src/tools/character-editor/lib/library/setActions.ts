@@ -16,11 +16,11 @@ import { formatCount } from "@/core/lib/utils/formatting";
 
 export const CHARACTER_EDITOR_PATH = "/tools/character-rom-editor";
 
-/** Where Edit opens a set. */
-export const editHref = (id: string) => `${CHARACTER_EDITOR_PATH}/edit?id=${id}`;
+/** Where Edit opens a set. An id is written as one value of the address, whatever is in it. */
+export const editHref = (id: string) => `${CHARACTER_EDITOR_PATH}/edit?id=${encodeURIComponent(id)}`;
 
 /** Where Export, and Export Selected, open sets: the ROM Export wizard, with them chosen. */
-export const exportHref = (ids: readonly string[]) => `/tools/rom-export?ids=${ids.join(",")}&source=character-rom-editor`;
+export const exportHref = (ids: readonly string[]) => `/tools/rom-export?ids=${ids.map(encodeURIComponent).join(",")}&source=character-rom-editor`;
 
 /** A name no set in the library holds: the name itself, trimmed, else "name (2)", "name (3)" and so on. */
 export async function freeSetName(name: string, nameExists: (name: string) => Promise<boolean>): Promise<string> {

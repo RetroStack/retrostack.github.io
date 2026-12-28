@@ -68,7 +68,7 @@ import {
   toggleTrackFlag,
 } from "@/tools/chiptune/lib/model/editorActions";
 import { resolveDefaultInstrument } from "@/tools/chiptune/lib/model/defaultInstrument";
-import { CHIPTUNE_BASE_PATH, editHref } from "@/tools/chiptune/lib/toolConfig";
+import { CHIPTUNE_BASE_PATH, editHref, exportHref } from "@/tools/chiptune/lib/toolConfig";
 import { INSPECTOR_TAB_LABELS, type InspectorTab } from "@/tools/chiptune/lib/inspectorTabs";
 import { TransportControls } from "@/tools/chiptune/views/edit/components/TransportControls";
 import { EditGestureProvider } from "@/tools/chiptune/views/edit/components/editGesture";
@@ -830,7 +830,10 @@ export function Page() {
       save: () => void handleSave(),
       undo: editor.undo,
       redo: editor.redo,
-      export: () => router.push(`${CHIPTUNE_BASE_PATH}/export/?id=${songId}`),
+      // An address that names no song has none to export: it went to the export page for "null".
+      export: () => {
+        if (songId) router.push(exportHref([songId]));
+      },
       saveAs: handleSaveFile,
       duplicate: () => void handleDuplicate(),
       share: () => setShareOpen(true),

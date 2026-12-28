@@ -24,25 +24,29 @@ export const BINARY_EDITOR_PATH = "/tools/binary-rom-editor";
 /** The compare view: two files side by side, with what differs. */
 export const COMPARE_PATH = `${BINARY_EDITOR_PATH}/compare`;
 
-/** Where a document opens in the editor. */
-export const editHref = (id: string) => `${BINARY_EDITOR_PATH}/edit?id=${id}`;
+/**
+ * Where a document opens in the editor. The id is written as one value of the
+ * address, here and below: it is read from an address, and one with an & in
+ * it went back in as two parameters.
+ */
+export const editHref = (id: string) => `${BINARY_EDITOR_PATH}/edit?id=${encodeURIComponent(id)}`;
 
 type LibraryLookup = Pick<UseBinaryLibraryResult, "isCharacterRom" | "getCharacterSetId">;
 
 /** Where Edit opens a document: a character ROM by its character set, anything else by its id. */
 export function editorHref(library: LibraryLookup, doc: SerializedBinaryDocument): string {
   const charSetId = library.isCharacterRom(doc) ? library.getCharacterSetId(doc) : null;
-  return charSetId ? `${BINARY_EDITOR_PATH}/edit?charSetId=${charSetId}` : editHref(doc.metadata.id);
+  return charSetId ? `${BINARY_EDITOR_PATH}/edit?charSetId=${encodeURIComponent(charSetId)}` : editHref(doc.metadata.id);
 }
 
 /** Where Open in Character Editor opens a character ROM; null for any other document. */
 export function characterEditorHref(library: LibraryLookup, doc: SerializedBinaryDocument): string | null {
   const charSetId = library.isCharacterRom(doc) ? library.getCharacterSetId(doc) : null;
-  return charSetId ? `/tools/character-rom-editor/edit?id=${charSetId}` : null;
+  return charSetId ? `/tools/character-rom-editor/edit?id=${encodeURIComponent(charSetId)}` : null;
 }
 
 /** Where Export opens a document. */
-export const exportHref = (id: string) => `${BINARY_EDITOR_PATH}/export?id=${id}`;
+export const exportHref = (id: string) => `${BINARY_EDITOR_PATH}/export?id=${encodeURIComponent(id)}`;
 
 /**
  * The id ROM Export reads a document by, which is its file's. A character set

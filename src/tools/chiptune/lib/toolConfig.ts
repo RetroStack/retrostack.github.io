@@ -24,8 +24,11 @@ import {
 export const CHIPTUNE_BASE_PATH = "/tools/chiptune-studio";
 export const CHIPTUNE_EDIT_PATH = `${CHIPTUNE_BASE_PATH}/edit`;
 
-/** Where a song opens in the editor. */
-export const editHref = (id: string) => `${CHIPTUNE_EDIT_PATH}/?id=${id}`;
+/** Where a song opens in the editor. An id is written as one value of the address, whatever is in it. */
+export const editHref = (id: string) => `${CHIPTUNE_EDIT_PATH}/?id=${encodeURIComponent(id)}`;
+
+/** Where songs are exported: one id, or several joined by commas, which the address keeps as they are. */
+export const exportHref = (ids: readonly string[]) => `${CHIPTUNE_BASE_PATH}/export/?id=${ids.map(encodeURIComponent).join(",")}`;
 
 export const chiptuneToolConfig: ToolConfig = {
   id: "chiptune",

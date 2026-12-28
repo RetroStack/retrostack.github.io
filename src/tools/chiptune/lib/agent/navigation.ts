@@ -12,7 +12,7 @@ import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
-import { CHIPTUNE_BASE_PATH, CHIPTUNE_EDIT_PATH } from "@/tools/chiptune/lib/toolConfig";
+import { CHIPTUNE_BASE_PATH, editHref, exportHref } from "@/tools/chiptune/lib/toolConfig";
 
 export const CHIPTUNE_PAGES = ["library", "new", "import", "edit", "export"] as const;
 export type ChiptunePage = (typeof CHIPTUNE_PAGES)[number];
@@ -44,10 +44,9 @@ export function chiptunePageHref(page: ChiptunePage, id?: string): string {
     case "import":
       return `${CHIPTUNE_BASE_PATH}/import/`;
     case "edit":
-      return `${CHIPTUNE_EDIT_PATH}/?id=${encodeURIComponent(id ?? "")}`;
+      return editHref(id ?? "");
     case "export":
-      // One id, or several joined by commas, which the address keeps as they are.
-      return `${CHIPTUNE_BASE_PATH}/export/?id=${(id ?? "").split(",").map(encodeURIComponent).join(",")}`;
+      return exportHref((id ?? "").split(","));
   }
 }
 
