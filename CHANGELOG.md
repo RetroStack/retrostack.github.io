@@ -5635,3 +5635,9 @@ Landed early, as the part needed before Phase 2:
   set and closed without a word.
 - A note is saved with Command+Enter on a Mac, where only Ctrl+Enter
   did it, and the dialog names the key as the keyboard has it.
+- The export-all page's "Select All" chose the sets its filters show
+  and no others, and "Add Filtered" said the same of itself in another
+  word. They are "Select Shown" and "Add Shown".
+- A pinned set's ring and pin are drawn. Their color was
+  `retro-yellow`, which the site does not have, so they were drawn in
+  nothing; they are amber, as the list view's pin was.

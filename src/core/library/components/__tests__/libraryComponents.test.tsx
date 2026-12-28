@@ -273,7 +273,9 @@ describe("LibraryCardBase", () => {
       />,
     );
 
-    expect(container.querySelector(".card-retro")!.className).toMatch(/ring-retro-yellow/);
+    // By a color the site has: `retro-yellow` is none, so the ring and the pin were drawn in nothing.
+    expect(container.querySelector(".card-retro")!.className).toMatch(/ring-retro-amber\/50/);
+    expect(container.innerHTML).not.toMatch(/retro-yellow/);
   });
 });
 

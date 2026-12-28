@@ -272,7 +272,7 @@ runAgentContracts({
         },
       },
       {
-        name: "exports every set the page shows, as Select All then Export does, saving the file with the page's toast",
+        name: "exports every set the page shows, as Select Shown then Export does, saving the file with the page's toast",
         input: { all: true, download: true },
         assert: async (outcome) => {
           expect(exported(outcome).count).toBe(3);

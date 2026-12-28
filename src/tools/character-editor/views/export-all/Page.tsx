@@ -312,15 +312,16 @@ export function Page() {
                 <button
                   onClick={selectAll}
                   className="px-3 py-1.5 text-xs bg-retro-cyan/20 text-retro-cyan rounded hover:bg-retro-cyan/30 transition-colors"
+                  title="Select the sets shown, and no others"
                 >
-                  Select All
+                  Select Shown
                 </button>
                 <button
                   onClick={selectFiltered}
                   className="px-3 py-1.5 text-xs bg-retro-violet/20 text-retro-violet-text rounded hover:bg-retro-violet/30 transition-colors"
-                  title="Add all filtered items to selection"
+                  title="Add the sets shown to the selection"
                 >
-                  Add Filtered
+                  Add Shown
                 </button>
                 <button
                   onClick={selectNone}
@@ -425,7 +426,7 @@ function SelectableCharacterSetRow({
             <span className="px-1.5 py-0.5 text-[10px] bg-retro-navy text-gray-400 rounded">Built-in</span>
           )}
           {metadata.isPinned && (
-            <PinIcon className="w-3.5 h-3.5 text-retro-yellow flex-shrink-0" />
+            <PinIcon className="w-3.5 h-3.5 text-retro-amber flex-shrink-0" />
           )}
         </div>
         <div className="text-[10px] text-gray-400 mt-0.5">

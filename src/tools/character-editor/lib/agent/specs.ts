@@ -199,7 +199,7 @@ export const charromExportSets = defineAgentTool({
   description: "Build Export All's JSON file of character sets, as stored. Comes back as paged text, or saved with download.",
   inputSchema: s.object({
     ids: s.array(SET_REF, { minItems: 1, maxItems: 1000, description: "The sets to export" }),
-    all: s.boolean({ description: "Export every set the page's filters show, as Select All does" }),
+    all: s.boolean({ description: "Export every set the page's filters show, as Select Shown does" }),
     download: downloadArgument,
     ...pageArguments,
   }),

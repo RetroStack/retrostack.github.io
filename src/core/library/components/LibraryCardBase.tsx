@@ -55,7 +55,7 @@ export function LibraryCardBase<T extends LibraryItemBase>({
     <div
       onClick={selectionMode ? handleCardClick : undefined}
       className={`card-retro p-4 flex flex-col gap-3 hover-glow-cyan transition-all h-full relative has-[[aria-expanded=true]]:z-50 ${
-        item.isPinned ? "ring-1 ring-retro-yellow/50" : ""
+        item.isPinned ? "ring-1 ring-retro-amber/50" : ""
       } ${isSelected ? "ring-2 ring-retro-cyan bg-retro-cyan/10" : ""} ${selectionMode ? "cursor-pointer" : ""}`}
     >
       {/* Selection checkbox */}
@@ -79,7 +79,7 @@ export function LibraryCardBase<T extends LibraryItemBase>({
             title={item.name}
             className={`text-sm font-semibold text-retro-cyan ${nameLines === 2 ? "line-clamp-2 break-words" : "truncate flex items-center gap-1.5"}`}
           >
-            {item.isPinned && <PinIcon className={`w-3.5 h-3.5 text-retro-yellow flex-shrink-0 ${nameLines === 2 ? "inline-block mr-1.5 align-[-2px]" : ""}`} />}
+            {item.isPinned && <PinIcon className={`w-3.5 h-3.5 text-retro-amber flex-shrink-0 ${nameLines === 2 ? "inline-block mr-1.5 align-[-2px]" : ""}`} />}
             {renderHeaderExtra && renderHeaderExtra(item)}
             {item.name}
           </h3>

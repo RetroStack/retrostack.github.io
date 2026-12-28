@@ -236,11 +236,37 @@ describe("exporting the whole library", () => {
     expect(button).toBeDisabled();
   });
 
+  /*
+   * "Select All" chose the sets the filters show and no others, and "Add
+   * Filtered" said the same of itself in another word. Each is named for
+   * what it does to what is shown.
+   */
+  it("selects the sets that are shown and no others, and adds the ones shown to a selection", async () => {
+    const user = userEvent.setup();
+    await renderPage(<ExportAllPage />);
+    const selected = () => screen.getByText(/selected/).textContent;
+    const search = () => screen.getAllByPlaceholderText(/search/i)[0];
+
+    await user.type(search(), "Alpha");
+    await waitFor(() => expect(screen.queryByText("Beta")).toBeNull());
+    await user.click(screen.getByRole("button", { name: "Select Shown" }));
+    expect(selected()).toMatch(/^1 selected/);
+
+    await user.clear(search());
+    await user.type(search(), "Beta");
+    await waitFor(() => expect(screen.queryByText("Alpha")).toBeNull());
+    await user.click(screen.getByRole("button", { name: "Add Shown" }));
+    expect(selected()).toMatch(/^2 selected/);
+
+    expect(screen.queryByRole("button", { name: "Select All" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add Filtered" })).toBeNull();
+  });
+
   it("writes one JSON document holding the selected sets", async () => {
     const user = userEvent.setup();
     await renderPage(<ExportAllPage />);
 
-    await user.click(screen.getByRole("button", { name: "Select All" }));
+    await user.click(screen.getByRole("button", { name: "Select Shown" }));
     await user.click(exportButton());
 
     await waitFor(() => expect(downloads).toHaveLength(1));
@@ -256,7 +282,7 @@ describe("exporting the whole library", () => {
   it("writes a shape the tool's own JSON exporter does not read", async () => {
     const user = userEvent.setup();
     await renderPage(<ExportAllPage />);
-    await user.click(screen.getByRole("button", { name: "Select All" }));
+    await user.click(screen.getByRole("button", { name: "Select Shown" }));
     await user.click(exportButton());
     await waitFor(() => expect(downloads).toHaveLength(1));
 
@@ -269,7 +295,7 @@ describe("exporting the whole library", () => {
   it("tells the user how many were exported", async () => {
     const user = userEvent.setup();
     await renderPage(<ExportAllPage />);
-    await user.click(screen.getByRole("button", { name: "Select All" }));
+    await user.click(screen.getByRole("button", { name: "Select Shown" }));
     await user.click(exportButton());
 
     await waitFor(() =>
@@ -280,7 +306,7 @@ describe("exporting the whole library", () => {
   it("clears the selection", async () => {
     const user = userEvent.setup();
     await renderPage(<ExportAllPage />);
-    await user.click(screen.getByRole("button", { name: "Select All" }));
+    await user.click(screen.getByRole("button", { name: "Select Shown" }));
     expect(exportButton()).toBeEnabled();
 
     await user.click(screen.getByRole("button", { name: "Clear Selection" }));

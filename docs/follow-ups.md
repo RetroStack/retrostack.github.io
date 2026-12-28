@@ -556,9 +556,6 @@ left it.
   and thumb, and the 15 raw `<input type="range">` instances across 7 files that
   the plan catalogued are still raw. Migrating them is mechanical and was out of
   scope.
-- **`ring-retro-yellow`** on pinned cards (`LibraryCardBase.tsx`) is still not a
-  defined theme token and still renders as nothing. The chiptune cards use
-  `text-retro-amber`, which is what the compact card already did correctly.
 - **A section marker's colour has no control, and the ruler does not move one.**
   A new marker takes the next of four colours. Moving a marker is the agent
   tool's (`chiptune_edit_sections` with `bar`); on the ruler it is delete and
