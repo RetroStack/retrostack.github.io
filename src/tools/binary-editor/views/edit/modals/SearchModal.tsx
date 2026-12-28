@@ -182,6 +182,7 @@ export function SearchModal({
                 <button
                   key={type.value}
                   type="button"
+                  aria-pressed={query.type === type.value}
                   onClick={() => handleTypeChange(type.value)}
                   className={`
                     flex-1 px-3 py-2 text-sm rounded border transition-colors

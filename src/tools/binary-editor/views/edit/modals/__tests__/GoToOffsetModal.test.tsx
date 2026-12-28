@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { GoToOffsetModal } from "../GoToOffsetModal";
 
 jest.mock("@/core/hooks/useFocusTrap", () => ({ useFocusTrap: () => ({ current: null }) }));
@@ -7,6 +7,19 @@ describe("GoToOffsetModal", () => {
   function renderModal() {
     return render(<GoToOffsetModal isOpen onClose={jest.fn()} onGoTo={jest.fn()} dataLength={4096} />);
   }
+
+  // Which format was chosen was a color and nothing else.
+  it("says which input format is chosen, and follows the choice", () => {
+    renderModal();
+    const formats = within(screen.getByRole("group", { name: "Input Format" }));
+    expect(formats.getByRole("button", { name: "Hexadecimal" })).toHaveAttribute("aria-pressed", "true");
+    expect(formats.getByRole("button", { name: "Decimal" })).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(formats.getByRole("button", { name: "Decimal" }));
+
+    expect(formats.getByRole("button", { name: "Hexadecimal" })).toHaveAttribute("aria-pressed", "false");
+    expect(formats.getByRole("button", { name: "Decimal" })).toHaveAttribute("aria-pressed", "true");
+  });
 
   describe("text that is not an offset", () => {
     function openWith(onGoTo: jest.Mock) {

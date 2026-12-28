@@ -145,6 +145,7 @@ function GoToOffsetForm({
             <div className="flex gap-2">
               <button
                 type="button"
+                aria-pressed={inputBase === "hex"}
                 onClick={() => handleBaseChange("hex")}
                 className={`
                   flex-1 px-3 py-2 text-sm rounded border transition-colors
@@ -159,6 +160,7 @@ function GoToOffsetForm({
               </button>
               <button
                 type="button"
+                aria-pressed={inputBase === "decimal"}
                 onClick={() => handleBaseChange("decimal")}
                 className={`
                   flex-1 px-3 py-2 text-sm rounded border transition-colors

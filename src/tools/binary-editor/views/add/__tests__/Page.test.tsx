@@ -23,7 +23,7 @@ jest.mock("@/tools/binary-editor/hooks/useBinaryLibrary", () => ({
   }),
 }));
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createSerializedDocument, ramp } from "@/tools/binary-editor/lib/__tests__/testUtils";
 import type { BinaryDocument, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
@@ -86,6 +86,56 @@ describe("step 1, the details", () => {
     const user = open();
     await user.type(screen.getByLabelText(/^Name/), "   ");
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+  });
+});
+
+/*
+ * The wizard's choices (where the document comes from, a preset size, what
+ * it is filled with) showed which was chosen by a border's color alone.
+ */
+describe("what is chosen, said as well as shown", () => {
+  const pressed = (name: string | RegExp) => screen.getByRole("button", { name }).getAttribute("aria-pressed");
+
+  it("says which source is chosen", async () => {
+    const user = open();
+    await toSourceStep(user);
+    expect(pressed(/Create Empty/)).toBe("true");
+    expect(pressed(/Copy from Existing/)).toBe("false");
+
+    await user.click(screen.getByRole("button", { name: /Copy from Existing/ }));
+
+    expect(pressed(/Create Empty/)).toBe("false");
+    expect(pressed(/Copy from Existing/)).toBe("true");
+  });
+
+  it("says which preset the size is, and none once another size is typed", async () => {
+    const user = open();
+    await toSourceStep(user);
+    await toSizeStep(user);
+    expect(pressed("4 KB")).toBe("true");
+    expect(pressed("1 KB")).toBe("false");
+
+    await user.click(screen.getByRole("button", { name: "1 KB" }));
+    expect(pressed("1 KB")).toBe("true");
+    expect(pressed("4 KB")).toBe("false");
+
+    await user.clear(sizeField());
+    await user.type(sizeField(), "1000");
+    expect(pressed("1 KB")).toBe("false");
+  });
+
+  it("says which fill is chosen, in a group named for it", async () => {
+    const user = open();
+    await toSourceStep(user);
+    await toSizeStep(user);
+    const fills = within(screen.getByRole("group", { name: "Initial Fill Pattern" })).getAllByRole("button");
+    const chosen = () => fills.filter((fill) => fill.getAttribute("aria-pressed") === "true").map((fill) => fill.textContent);
+
+    expect(fills).toHaveLength(5);
+    expect(chosen()).toEqual([expect.stringContaining("All zeros")]);
+
+    await user.click(fills[1]);
+    expect(chosen()).toEqual([fills[1].textContent]);
   });
 });
 

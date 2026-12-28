@@ -248,6 +248,8 @@ function EditBookmarkDialog({
               <button
                 key={c.value}
                 type="button"
+                aria-label={c.name}
+                aria-pressed={color === c.value}
                 onClick={() => setColor(c.value)}
                 className={`
                   w-6 h-6 rounded-full transition-all

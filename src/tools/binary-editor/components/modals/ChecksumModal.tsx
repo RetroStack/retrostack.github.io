@@ -182,8 +182,9 @@ export function ChecksumModal({ isOpen, onClose, data, selection, fileName = "Fi
         {/* Mode selector (only if selection exists) */}
         {hasSelection && (
           <div className="mb-4">
-            <div className="flex gap-2">
+            <div role="group" aria-label="Checksum of" className="flex gap-2">
               <button
+                aria-pressed={mode === "file"}
                 onClick={() => handleModeChange("file")}
                 className={`
                   flex-1 px-3 py-2 text-sm rounded border transition-colors
@@ -197,6 +198,7 @@ export function ChecksumModal({ isOpen, onClose, data, selection, fileName = "Fi
                 Entire File
               </button>
               <button
+                aria-pressed={mode === "selection"}
                 onClick={() => handleModeChange("selection")}
                 className={`
                   flex-1 px-3 py-2 text-sm rounded border transition-colors

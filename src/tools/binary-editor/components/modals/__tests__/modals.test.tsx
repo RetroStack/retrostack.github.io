@@ -8,7 +8,7 @@
  */
 jest.mock("@/core/hooks/useFocusTrap", () => ({ useFocusTrap: () => ({ current: null }) }));
 
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { execFileSync } from "node:child_process";
 import { MetadataEditModal } from "../MetadataEditModal";
@@ -145,8 +145,14 @@ describe("ChecksumModal", () => {
     // asking about.
     expect(await screen.findByText("Selection")).toBeInTheDocument();
     expect(screen.getByText("(16 bytes)")).toBeInTheDocument();
+    // Said, and not only colored: the two are a group named for what they choose.
+    const scope = within(screen.getByRole("group", { name: "Checksum of" }));
+    expect(scope.getByRole("button", { name: /^Selection/ })).toHaveAttribute("aria-pressed", "true");
+    expect(scope.getByRole("button", { name: "Entire File" })).toHaveAttribute("aria-pressed", "false");
 
     await user.click(screen.getByRole("button", { name: "Entire File" }));
+    expect(scope.getByRole("button", { name: "Entire File" })).toHaveAttribute("aria-pressed", "true");
+    expect(scope.getByRole("button", { name: /^Selection/ })).toHaveAttribute("aria-pressed", "false");
 
     await waitFor(() => expect(screen.getByText("kernal.bin")).toBeInTheDocument());
   });

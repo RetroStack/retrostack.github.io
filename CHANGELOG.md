@@ -5812,3 +5812,9 @@ Landed early, as the part needed before Phase 2:
   search dialog have names. Ten of them stood beside a word that was
   tied to nothing, so a screen reader heard "switch, on" and no more.
   The word is the switch's label, and a press on it turns the switch.
+- The Binary ROM Editor says which of a set of choices is chosen,
+  where it only colored it: the display mode in the header, the input
+  format in Go to Offset, the kind of search, what a checksum is of,
+  a bookmark's color, and the new-document wizard's source, preset
+  size and fill. The display modes are named in full (a phone shows
+  one letter of each), and each bookmark color has its name.

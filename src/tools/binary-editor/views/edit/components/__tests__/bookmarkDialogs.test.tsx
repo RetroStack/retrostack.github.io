@@ -6,7 +6,7 @@
  * was left on the page's body, so the next key went nowhere.
  */
 import { useState } from "react";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DEFAULT_DISPLAY_SETTINGS, type Bookmark } from "@/tools/binary-editor/lib/types";
 import { BookmarksPanel } from "../BookmarksPanel";
@@ -86,6 +86,22 @@ describe("the Add Bookmark dialog", () => {
     expect(within(dialog).getByLabelText("Name")).toBe(within(dialog).getByPlaceholderText("Enter bookmark name"));
     expect(within(dialog).getByLabelText("Note (optional)").tagName).toBe("TEXTAREA");
     expect(within(within(dialog).getByRole("group", { name: "Color" })).getAllByRole("button").length).toBeGreaterThan(2);
+  });
+
+  // The chosen color was a ring around it. Each color is named, and one of them says it is chosen.
+  it("says which color is chosen, and follows the choice", async () => {
+    render(<Host />);
+    const { dialog } = await open("Add bookmark at cursor");
+    const colors = within(within(dialog).getByRole("group", { name: "Color" })).getAllByRole("button");
+    const chosen = () => colors.filter((color) => color.getAttribute("aria-pressed") === "true");
+
+    expect(colors.every((color) => (color.getAttribute("aria-label") ?? "") !== "")).toBe(true);
+    expect(chosen()).toHaveLength(1);
+
+    const other = colors.find((color) => color.getAttribute("aria-pressed") === "false")!;
+    fireEvent.click(other);
+
+    expect(chosen()).toEqual([other]);
   });
 
   it("keeps Tab inside it, in both directions", async () => {

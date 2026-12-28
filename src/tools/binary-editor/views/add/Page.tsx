@@ -335,6 +335,7 @@ export function Page() {
             <div className="grid grid-cols-2 gap-4">
               {/* Create Empty */}
               <button
+                aria-pressed={sourceMode === "empty"}
                 onClick={() => handleSourceModeChange("empty")}
                 className={`
                       p-6 rounded-lg border-2 text-left transition-all
@@ -354,6 +355,7 @@ export function Page() {
 
               {/* Copy from Existing */}
               <button
+                aria-pressed={sourceMode === "copy"}
                 onClick={() => handleSourceModeChange("copy")}
                 className={`
                       p-6 rounded-lg border-2 text-left transition-all
@@ -424,6 +426,7 @@ export function Page() {
                   {SIZE_PRESETS.map((preset) => (
                     <button
                       key={preset.bytes}
+                      aria-pressed={fileSize === preset.bytes}
                       onClick={() => handlePresetSize(preset.bytes)}
                       className={`
                             px-2 py-1 text-xs rounded border transition-all
@@ -442,9 +445,10 @@ export function Page() {
 
               {/* Fill Pattern */}
               <div>
-                <h3 className="text-sm font-medium text-gray-300 mb-3">Initial Fill Pattern</h3>
-                <div className="flex flex-wrap gap-3">
+                <h3 id={`${fieldId}-fill`} className="text-sm font-medium text-gray-300 mb-3">Initial Fill Pattern</h3>
+                <div role="group" aria-labelledby={`${fieldId}-fill`} className="flex flex-wrap gap-3">
                   <button
+                    aria-pressed={fillPattern === "zero"}
                     onClick={() => setFillPattern("zero")}
                     className={`
                           flex-1 min-w-[80px] p-3 rounded border text-center transition-all
@@ -459,6 +463,7 @@ export function Page() {
                     <div className="text-xs text-gray-400 mt-1">All zeros</div>
                   </button>
                   <button
+                    aria-pressed={fillPattern === "ff"}
                     onClick={() => setFillPattern("ff")}
                     className={`
                           flex-1 min-w-[80px] p-3 rounded border text-center transition-all
@@ -473,6 +478,7 @@ export function Page() {
                     <div className="text-xs text-gray-400 mt-1">All ones</div>
                   </button>
                   <button
+                    aria-pressed={fillPattern === "aa"}
                     onClick={() => setFillPattern("aa")}
                     className={`
                           flex-1 min-w-[80px] p-3 rounded border text-center transition-all
@@ -487,6 +493,7 @@ export function Page() {
                     <div className="text-xs text-gray-400 mt-1">10101010</div>
                   </button>
                   <button
+                    aria-pressed={fillPattern === "55"}
                     onClick={() => setFillPattern("55")}
                     className={`
                           flex-1 min-w-[80px] p-3 rounded border text-center transition-all
@@ -501,6 +508,7 @@ export function Page() {
                     <div className="text-xs text-gray-400 mt-1">01010101</div>
                   </button>
                   <button
+                    aria-pressed={fillPattern === "random"}
                     onClick={() => setFillPattern("random")}
                     className={`
                           flex-1 min-w-[80px] p-3 rounded border text-center transition-all

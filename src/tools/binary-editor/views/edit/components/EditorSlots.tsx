@@ -52,11 +52,14 @@ export function HeaderDisplayModeSelector({
   onDisplayModeChange: (mode: DisplayMode) => void;
 }) {
   return (
-    <div className="flex items-center gap-1 bg-retro-dark/30 rounded p-0.5">
+    <div role="group" aria-label="Display mode" className="flex items-center gap-1 bg-retro-dark/30 rounded p-0.5">
       {DISPLAY_MODES.map((mode) => (
         <button
           key={mode.value}
           onClick={() => onDisplayModeChange(mode.value)}
+          // In full: a phone has room for one letter of it. And which is chosen is said, not only colored.
+          aria-label={mode.label}
+          aria-pressed={displaySettings.mode === mode.value}
           className={`px-2 py-1 text-xs rounded transition-colors ${
             displaySettings.mode === mode.value
               ? "bg-retro-cyan/20 text-retro-cyan"

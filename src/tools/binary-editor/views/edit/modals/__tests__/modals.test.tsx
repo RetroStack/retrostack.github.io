@@ -288,6 +288,14 @@ describe("SearchModal", () => {
     expect(within(screen.getByRole("group", { name: "Search Type" })).getAllByRole("button").length).toBeGreaterThan(1);
   });
 
+  it("says which kind of search is chosen", () => {
+    open({ query: { ...query, type: "text" } });
+
+    const kinds = within(screen.getByRole("group", { name: "Search Type" })).getAllByRole("button");
+    expect(kinds.filter((kind) => kind.getAttribute("aria-pressed") === "true").map((kind) => kind.textContent)).toEqual(["Text"]);
+    expect(kinds.every((kind) => kind.hasAttribute("aria-pressed"))).toBe(true);
+  });
+
   // Three switches with their words beside them and no name: "switch, off", three times over.
   it("names the switches of a text search by the words beside them", async () => {
     const user = open({ query: { ...query, type: "text" } });
