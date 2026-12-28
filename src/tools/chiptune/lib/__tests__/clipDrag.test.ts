@@ -49,22 +49,35 @@ describe("createTargetRow", () => {
   });
 });
 
+/*
+ * The label was "1/" and the number of rows. At four rows to the beat that
+ * called a sixteenth "1/1", an eighth "1/2" and two beats "1/8": each the
+ * reverse of what it is. The beat was taken for a quarter of the bar, so in
+ * 3/4 the beat was not called one, and sixteen rows were a "Bar" of twelve.
+ */
 describe("snapLabel", () => {
-  it("names the musical divisions rather than showing raw rows", () => {
-    expect(snapLabel(0, 16)).toBe("Off");
-    expect(snapLabel(4, 16)).toBe("Beat");
-    expect(snapLabel(16, 16)).toBe("Bar");
-    expect(snapLabel(2, 16)).toBe("1/2");
+  const COMMON = { rowsPerBeat: 4, beatsPerBar: 4 };
+  const WALTZ = { rowsPerBeat: 4, beatsPerBar: 3 };
+
+  it("names every option of the toolbar by the note it is, in common time", () => {
+    expect(SNAP_DIVISIONS.map((division) => snapLabel(division, COMMON))).toEqual(["Off", "1/16", "1/8", "Beat", "1/2", "Bar"]);
   });
 
-  it("treats anything at or beyond a bar as a bar", () => {
-    expect(snapLabel(32, 16)).toBe("Bar");
+  it("calls the beat a beat and the bar a bar by the song's own time", () => {
+    expect(snapLabel(4, WALTZ)).toBe("Beat");
+    expect(snapLabel(12, WALTZ)).toBe("Bar");
+    // Sixteen rows are a whole note there, and no bar.
+    expect(snapLabel(16, WALTZ)).toBe("1/1");
+    // Two rows to the beat: a row is an eighth, and the beat is two of them.
+    expect(snapLabel(1, { rowsPerBeat: 2, beatsPerBar: 4 })).toBe("1/8");
+    expect(snapLabel(2, { rowsPerBeat: 2, beatsPerBar: 4 })).toBe("Beat");
   });
 
-  it("offers a division for every option in the toolbar", () => {
-    for (const division of SNAP_DIVISIONS) {
-      expect(snapLabel(division, 16)).toBeTruthy();
-    }
+  it("gives the rows where a division is no whole note value", () => {
+    expect(snapLabel(8, { rowsPerBeat: 3, beatsPerBar: 4 })).toBe("8 rows");
+    expect(snapLabel(32, COMMON)).toBe("32 rows");
+    expect(snapLabel(1, { rowsPerBeat: 5, beatsPerBar: 4 })).toBe("1/20");
+    expect(snapLabel(3, { rowsPerBeat: 5, beatsPerBar: 4 })).toBe("3 rows");
   });
 });
 

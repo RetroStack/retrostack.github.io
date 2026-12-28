@@ -806,12 +806,13 @@ describe("the snap and the note length", () => {
   it("are as they were left, the next time a song is opened", async () => {
     const first = await open();
     fireEvent.click(screen.getByLabelText("Snap division"));
-    fireEvent.click(await screen.findByRole("option", { name: "1/8" }));
+    // Eight rows at four to the beat: two beats, a half note. It was offered as "1/8".
+    fireEvent.click(await screen.findByRole("option", { name: "1/2" }));
     first.unmount();
 
     const { call } = await studio(audibleSong());
 
-    expect(screen.getByLabelText("Snap division")).toHaveTextContent("1/8");
+    expect(screen.getByLabelText("Snap division")).toHaveTextContent("1/2");
     expect(await view(call)).toMatchObject({ snap: 8, noteLength: 4 });
   });
 

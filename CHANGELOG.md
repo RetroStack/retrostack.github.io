@@ -5987,3 +5987,8 @@ Landed early, as the part needed before Phase 2:
   a test keeps a bare new-tab link from coming back.
 - The TRS-80 Model I page lists its seven sections at the top, each a
   link to its section.
+- Chiptune Studio's Snap options are named for what they are. At four
+  rows to the beat a sixteenth was offered as "1/1", an eighth as "1/2"
+  and two beats as "1/8". They read 1/16, 1/8, Beat, 1/2 and Bar, and
+  the beat and the bar are the song's own: in 3/4 the beat was not
+  called one, and sixteen rows were called a bar of twelve.

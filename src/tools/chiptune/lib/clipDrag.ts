@@ -75,10 +75,18 @@ export function nextClipRow(clips: readonly Clip[], patterns: Readonly<Record<st
 /** Snap divisions offered in the toolbar, in rows. */
 export const SNAP_DIVISIONS = [0, 1, 2, 4, 8, 16] as const;
 
-export function snapLabel(division: number, rowsPerBar: number): string {
+/**
+ * What a snap division is called: the beat and the bar by the song's own
+ * time, and anything else by the note it is, a beat being a quarter note.
+ * Where the rows make no whole note value, the rows are given.
+ *
+ * It was "1/" and the number of rows, which at four rows to the beat called
+ * a sixteenth "1/1" and two beats "1/8".
+ */
+export function snapLabel(division: number, tempo: { rowsPerBeat: number; beatsPerBar: number }): string {
   if (division <= 0) return "Off";
-  if (division >= rowsPerBar) return "Bar";
-  const perBeat = rowsPerBar / 4;
-  if (division === perBeat) return "Beat";
-  return `1/${division}`;
+  if (division === tempo.rowsPerBeat) return "Beat";
+  if (division === tempo.rowsPerBeat * tempo.beatsPerBar) return "Bar";
+  const noteValue = (4 * tempo.rowsPerBeat) / division;
+  return Number.isInteger(noteValue) ? `1/${noteValue}` : `${division} rows`;
 }

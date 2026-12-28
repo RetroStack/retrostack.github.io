@@ -1046,7 +1046,7 @@ export function Page() {
                   ariaLabel="Snap division"
                   options={SNAP_DIVISIONS.map((division) => ({
                     value: division,
-                    label: snapLabel(division, rowsPerBarOf(song.tempo)),
+                    label: snapLabel(division, song.tempo),
                   }))}
                   value={snapDivision}
                   onChange={setSnapDivision}
