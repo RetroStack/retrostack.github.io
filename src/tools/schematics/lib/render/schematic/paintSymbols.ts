@@ -195,26 +195,43 @@ function paintSimExclusion(ctx: SchPaintContext, body: Bounds): void {
   ctx.builder.stroke(style, ctx.style.defaultLineWidth, { kind: "polyline", points: curve });
 }
 
+/** The variables that are a field of the symbol under another name. */
+const FIELD_OF_VARIABLE = new Map([
+  ["VALUE", "Value"],
+  ["FOOTPRINT", "Footprint"],
+  ["DATASHEET", "Datasheet"],
+]);
+
 /**
  * What a text on a placed symbol can name of the symbol itself
  * (`SCH_SYMBOL::ResolveTextVar`): its reference with the unit's suffix, its
  * value, footprint and datasheet, its unit, and any of its fields by name.
  * The unit is written as the reference's suffix is. Anything else is the
  * sheet's to answer.
+ *
+ * A text comes from a file as it is: it may name one field ten thousand
+ * times, and the field may be a megabyte. So the fields are gone through
+ * once, and a field's value is unescaped once, the first time it is asked
+ * for: what a name costs to answer does not grow with the field. It did,
+ * and before the limit on how far a text may grow could refuse the value.
  */
-function symbolVariables(symbol: PlacedSymbol, reference: string, unit: string): VariableResolver {
-  const field = (name: string) => symbol.fields.find((entry) => entry.name === name)?.value;
-  const own = new Map<string, string | undefined>([
-    ["REFERENCE", reference],
-    ["Reference", reference],
-    ["VALUE", field("Value")],
-    ["FOOTPRINT", field("Footprint")],
-    ["DATASHEET", field("Datasheet")],
+export function symbolVariables(symbol: PlacedSymbol, reference: string, unit: string): VariableResolver {
+  // The first field of a name answers, as a search from the front found it.
+  const written = new Map<string, SchField>();
+  for (const field of symbol.fields) if (!written.has(field.name)) written.set(field.name, field);
+  const shown = new Map<string, string>([
+    ["REFERENCE", unescapeKicadString(reference)],
+    ["Reference", unescapeKicadString(reference)],
     ["UNIT", unit],
   ]);
   return (name) => {
-    const value = own.has(name) ? own.get(name) : field(name);
-    return value === undefined ? undefined : unescapeKicadString(value);
+    const known = shown.get(name);
+    if (known !== undefined) return known;
+    const field = written.get(FIELD_OF_VARIABLE.get(name) ?? name);
+    if (!field) return undefined;
+    const text = unescapeKicadString(field.value);
+    shown.set(name, text);
+    return text;
   };
 }
 
@@ -266,6 +283,8 @@ export function paintSymbol(ctx: SchPaintContext, symbol: PlacedSymbol, lib: Lib
   }
 
   for (const field of symbol.fields) {
+    // A field that is not shown is not expanded either.
+    if (field.effects.hidden) continue;
     let text = expandText(unescapeKicadString(field.value));
     if (field.name === "Reference") text = reference;
     if (field.showName) text = `${field.name}: ${text}`;

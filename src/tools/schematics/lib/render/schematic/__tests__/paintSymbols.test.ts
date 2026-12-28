@@ -5,6 +5,8 @@ import { parseSchematic } from "@/tools/schematics/lib/kicad/schematic/parseSche
 import type { DisplayList } from "@/tools/schematics/lib/render/core/displayList";
 import { hierLabelShape } from "@/tools/schematics/lib/render/schematic/paintLabels";
 import { paintSchematicPage } from "@/tools/schematics/lib/render/schematic/paintSchematicPage";
+import { symbolVariables } from "@/tools/schematics/lib/render/schematic/paintSymbols";
+import type { PlacedSymbol } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import { schematicStyle } from "@/tools/schematics/lib/render/schematic/schematicStyle";
 
 const font = `(effects (font (size 1.27 1.27)))`;
@@ -354,5 +356,58 @@ describe("a text on a symbol that names the symbol", () => {
     const box = (value: string) => painted(sheetWith("-", `(text_box "${value}" (at 4 8 0) (size 20 4) (stroke (width 0.2) (type default)) (fill (type none)) ${font})`), "device");
 
     expect(box("${VALUE}")).toEqual(box("74LS00"));
+  });
+});
+
+/*
+ * What answering a name costs. A text comes from a file as it is: it may name
+ * one field ten thousand times, the field may be a megabyte, and a symbol may
+ * have a thousand fields. The resolver went through every field for every
+ * name and unescaped the field's whole value each time, before the limit on
+ * how far a text may grow could refuse it: the work was the two multiplied.
+ */
+describe("what a symbol's variables cost to answer", () => {
+  /** A symbol of `count` fields that counts how often a field's name and its value are read. */
+  function counted(count: number) {
+    const reads = { names: 0, values: 0 };
+    const fields = Array.from({ length: count }, (_, i) => ({
+      get name() {
+        reads.names++;
+        return `F${i}`;
+      },
+      get value() {
+        reads.values++;
+        return `value {slash} ${i}`;
+      },
+    }));
+    return { reads, symbol: { fields } as unknown as PlacedSymbol };
+  }
+
+  it("reads a field's value once, however often a text names it", () => {
+    const { reads, symbol } = counted(3);
+    const resolve = symbolVariables(symbol, "U1", "A");
+
+    const answers = new Set(Array.from({ length: 1000 }, () => resolve("F1")));
+
+    expect([...answers]).toEqual(["value / 1"]);
+    expect(reads.values).toBeLessThanOrEqual(3);
+  });
+
+  it("goes through its fields once, and not again for every name", () => {
+    const { reads, symbol } = counted(1000);
+    const resolve = symbolVariables(symbol, "U1", "A");
+
+    for (let i = 0; i < 1000; i++) resolve(`F${i}`);
+    for (let i = 0; i < 1000; i++) resolve("NOPE");
+
+    expect(resolve("F999")).toBe("value / 999");
+    expect(reads.names).toBeLessThanOrEqual(4 * 1000);
+  });
+
+  it("answers with the first field of a name, as it did", () => {
+    const symbol = { fields: [{ name: "Note", value: "first" }, { name: "Note", value: "second" }, { name: "Value", value: "74LS00" }] } as unknown as PlacedSymbol;
+    const resolve = symbolVariables(symbol, "U1", "A");
+
+    expect([resolve("Note"), resolve("VALUE"), resolve("Value"), resolve("REFERENCE"), resolve("UNIT"), resolve("NOPE"), resolve("constructor")]).toEqual(["first", "74LS00", "74LS00", "U1", "A", undefined, undefined]);
   });
 });
