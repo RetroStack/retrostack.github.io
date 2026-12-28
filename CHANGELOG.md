@@ -5385,3 +5385,9 @@ Landed early, as the part needed before Phase 2:
   digit's RBI was told nothing and a row of digits kept its leading
   zeros. The pin goes both ways now; a wire that drove it before
   still blanks the digit.
+- In the Logic Simulator, an image's border takes its Line Style,
+  and can be taken off. Dashed and Dotted did nothing to it, and
+  Stroke Width stopped at 1, so the border every new image has
+  could not be removed in the panel. An image's Stroke Width goes
+  down to 0 now, which is no border; the other shapes keep at
+  least 1.

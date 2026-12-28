@@ -11,6 +11,7 @@ import { memo, useCallback } from "react";
 import type { ImageDecoration, DecorationId, ResizeHandle } from "@/tools/logic/lib/types";
 import { decorationTransform } from "@/tools/logic/components/decorations/decorationTransform";
 import { DecorationResizeHandles, type DecorationHandle } from "@/tools/logic/components/decorations/DecorationResizeHandles";
+import { getStrokeDasharray } from "@/tools/logic/components/decorations/FillPatternDefs";
 
 export interface ImageDecorationComponentProps {
   decoration: ImageDecoration;
@@ -34,6 +35,11 @@ function ImageDecorationComponentImpl({
   const centerY = position.y + height / 2;
 
   const groupTransform = decorationTransform({ x: centerX, y: centerY }, rotation, flipH, flipV);
+
+  // The border's line style, as the other shapes take theirs: strokeStyle if
+  // set, else the dashes a file gave. The panel offers Line Style for an
+  // image as for any shape, and the border took none of it.
+  const dasharray = style.strokeStyle ? getStrokeDasharray(style.strokeStyle) : style.strokeDasharray;
 
   const handleMouseDown = useCallback(
     (e: React.MouseEvent) => {
@@ -147,6 +153,7 @@ function ImageDecorationComponentImpl({
           fill="none"
           stroke={style.strokeColor}
           strokeWidth={style.strokeWidth}
+          strokeDasharray={dasharray}
           rx={borderRadius ?? 0}
           opacity={style.opacity}
         />

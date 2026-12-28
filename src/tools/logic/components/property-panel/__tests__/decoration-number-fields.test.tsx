@@ -182,6 +182,33 @@ describe("the limits of a shape's number fields", () => {
     expect(shape().style.strokeWidth).toBe(20);
   });
 
+  // An image's border is not drawn at a width of 0. The field stopped at 1, so
+  // the panel could not take the border off: every new image has one.
+  it("takes 0 for an image's stroke width, which is no border", () => {
+    const { shape, field } = mount<ImageDecoration>(IMAGE);
+
+    typeOver(field("Stroke Width"), "0");
+
+    expect(shape().style.strokeWidth).toBe(0);
+  });
+
+  it("gives an image its border back when a width is typed again", () => {
+    const { shape, field } = mount<ImageDecoration>(IMAGE);
+
+    typeOver(field("Stroke Width"), "0");
+    typeOver(field("Stroke Width"), "3");
+
+    expect(shape().style.strokeWidth).toBe(3);
+  });
+
+  it("keeps the stroke width of a shape that is its outline at 1 or more, as it was", () => {
+    const { shape, field } = mount<RectangleDecoration>(RECTANGLE);
+
+    typeOver(field("Stroke Width"), "0");
+
+    expect(shape().style.strokeWidth).toBe(1);
+  });
+
   it("leaves a value alone when its field is emptied and left", () => {
     const { shape, field } = mount<RectangleDecoration>(RECTANGLE);
     const width = field("Width");

@@ -117,7 +117,9 @@ function DecorationPropertiesImpl({ decorationId }: DecorationPropertiesProps) {
               integer={false}
               value={decoration.style.strokeWidth}
               onCommit={(value) => handleStyleChange("strokeWidth", value)}
-              min={1}
+              // An image's stroke is a border about it, which 0 takes off.
+              // The other shapes are their stroke, and keep at least 1.
+              min={decoration.type === "image" ? 0 : 1}
               max={20}
               step={0.5}
               style={panelStyles.input}
