@@ -18,10 +18,14 @@
  * Active-low outputs with open collector
  * LT = Lamp Test, RBI = Ripple Blanking Input
  * BI/RBO = Blanking Input / Ripple Blanking Output
+ *   One pin, BI here. Pulled LOW from outside it blanks the digit; the part
+ *   pulls it LOW itself while it ripple-blanks a zero, for the next digit's
+ *   RBI (shared/ripple-blanking), and lets go of it otherwise.
  */
 
 import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
 import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import { withRippleBlankingOutput } from "@/tools/logic/lib/devices/shared/ripple-blanking";
 import { LIT_WITHOUT_TAILS, segmentLevels } from "@/tools/logic/lib/devices/shared/seven-segment-glyphs";
 import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { applyOpenCollector, getSingleInput } from "@/tools/logic/lib/utils";
@@ -35,7 +39,7 @@ const PIN_TABLE: DipPinTable = {
     { name: "B", slot: -3.5 },
     { name: "C", slot: -2.5 },
     { name: "LT", slot: -1.5 },
-    { name: "BI", slot: -0.5 },
+    { name: "BI", slot: -0.5, kind: "bidirectional", openCollector: true },
     { name: "RBI", slot: 0.5 },
     { name: "D", slot: 1.5 },
     { name: "A", slot: 2.5 },
@@ -59,7 +63,7 @@ export const IC_74LS47_DEFINITION = defineDipDevice({
   passInvalidOn: { except: ["LT", "BI", "RBI"] },
   sublabel: "BCD-7Seg",
 
-  compute: (context: DeviceContext): ComputeResults => {
+  compute: withRippleBlankingOutput((context: DeviceContext): ComputeResults => {
     const a = getSingleInput(context.input, "A");
     const b = getSingleInput(context.input, "B");
     const c = getSingleInput(context.input, "C");
@@ -105,11 +109,16 @@ export const IC_74LS47_DEFINITION = defineDipDevice({
         g: drive(segments[6]),
       },
     }];
-  },
+  }),
 
   testCases: {
     // An unlit segment's output lets go (High-Z): these are open-collector outputs.
     truthTable: [
+      // BI/RBO as an output: pulled LOW while a zero is ripple-blanked, and let go otherwise.
+      { description: "Ripple blanking (RBI=L, input 0): BI/RBO is pulled low", inputs: { A: false, B: false, C: false, D: false, LT: true, RBI: false }, expectedOutputs: { BI: false } },
+      { description: "RBI=L with an input that is not 0: BI/RBO is let go", inputs: { A: true, B: false, C: true, D: false, LT: true, RBI: false }, expectedOutputs: { BI: null } },
+      { description: "RBI=H with input 0: BI/RBO is let go", inputs: { A: false, B: false, C: false, D: false, LT: true, RBI: true }, expectedOutputs: { BI: null } },
+      { description: "Lamp test (LT=L) with RBI=L and input 0: BI/RBO is let go", inputs: { A: false, B: false, C: false, D: false, LT: false, RBI: false }, expectedOutputs: { BI: null } },
       { description: "BCD 0 displays 0 (segments a-f on, g off)", inputs: { A: false, B: false, C: false, D: false, LT: true, BI: true, RBI: true }, expectedOutputs: { a: false, b: false, c: false, d: false, e: false, f: false, g: null } },
       { description: "BCD 1 displays 1 (segments b,c on)", inputs: { A: true, B: false, C: false, D: false, LT: true, BI: true, RBI: true }, expectedOutputs: { a: null, b: false, c: false, d: null, e: null, f: null, g: null } },
       { description: "BCD 6 has no tail on this part: a is off", inputs: { A: false, B: true, C: true, D: false, LT: true, BI: true, RBI: true }, expectedOutputs: { a: null, b: null, c: false, d: false, e: false, f: false, g: false } },

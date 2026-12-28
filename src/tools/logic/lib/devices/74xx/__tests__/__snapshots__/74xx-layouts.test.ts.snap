@@ -66,11 +66,11 @@ exports[`74xx layouts 74LS44 1`] = `"60x128 A@80,56:input B@80,40:input BI@80,-5
 
 exports[`74xx layouts 74LS45 1`] = `"60x128 A@80,-56:input B@80,-40:input C@80,-24:input D@80,-8:input Y0@-20,-56:output Y1@-20,-40:output Y2@-20,-24:output Y3@-20,-8:output Y4@-20,8:output Y5@-20,24:output Y6@-20,40:output Y7@80,40:output Y8@80,24:output Y9@80,8:output"`;
 
-exports[`74xx layouts 74LS46 1`] = `"60x128 a@80,-24:output A@-20,40:input b@80,-8:output B@-20,-56:input BI@-20,-8:input c@80,8:output C@-20,-40:input d@80,24:output D@-20,24:input e@80,40:output f@80,-56:output g@80,-40:output LT@-20,-24:input RBI@-20,8:input"`;
+exports[`74xx layouts 74LS46 1`] = `"60x128 a@80,-24:output A@-20,40:input b@80,-8:output B@-20,-56:input BI@-20,-8:bidirectional c@80,8:output C@-20,-40:input d@80,24:output D@-20,24:input e@80,40:output f@80,-56:output g@80,-40:output LT@-20,-24:input RBI@-20,8:input"`;
 
-exports[`74xx layouts 74LS47 1`] = `"60x128 a@80,-24:output A@-20,40:input b@80,-8:output B@-20,-56:input BI@-20,-8:input c@80,8:output C@-20,-40:input d@80,24:output D@-20,24:input e@80,40:output f@80,-56:output g@80,-40:output LT@-20,-24:input RBI@-20,8:input"`;
+exports[`74xx layouts 74LS47 1`] = `"60x128 a@80,-24:output A@-20,40:input b@80,-8:output B@-20,-56:input BI@-20,-8:bidirectional c@80,8:output C@-20,-40:input d@80,24:output D@-20,24:input e@80,40:output f@80,-56:output g@80,-40:output LT@-20,-24:input RBI@-20,8:input"`;
 
-exports[`74xx layouts 74LS48 1`] = `"60x128 a@80,-24:output A@-20,40:input b@80,-8:output B@-20,-56:input BI@-20,-8:input c@80,8:output C@-20,-40:input d@80,24:output D@-20,24:input e@80,40:output f@80,-56:output g@80,-40:output LT@-20,-24:input RBI@-20,8:input"`;
+exports[`74xx layouts 74LS48 1`] = `"60x128 a@80,-24:output A@-20,40:input b@80,-8:output B@-20,-56:input BI@-20,-8:bidirectional c@80,8:output C@-20,-40:input d@80,24:output D@-20,24:input e@80,40:output f@80,-56:output g@80,-40:output LT@-20,-24:input RBI@-20,8:input"`;
 
 exports[`74xx layouts 74LS49 1`] = `"60x112 a@80,-16:output A@-20,16:input b@80,0:output B@-20,-48:input BI@-20,-16:input c@80,16:output C@-20,-32:input d@80,32:output D@-20,0:input e@-20,32:output f@80,-48:output g@80,-32:output"`;
 
@@ -264,9 +264,9 @@ exports[`74xx layouts 74LS244 1`] = `"60x160 1A1@-20,-56:input 1A2@-20,-24:input
 
 exports[`74xx layouts 74LS245 1`] = `"60x160 A1@-20,-56:bidirectional A2@-20,-40:bidirectional A3@-20,-24:bidirectional A4@-20,-8:bidirectional A5@-20,8:bidirectional A6@-20,24:bidirectional A7@-20,40:bidirectional A8@-20,56:bidirectional B1@80,-56:bidirectional B2@80,-40:bidirectional B3@80,-24:bidirectional B4@80,-8:bidirectional B5@80,8:bidirectional B6@80,24:bidirectional B7@80,40:bidirectional B8@80,56:bidirectional DIR@-20,-72:input OE@80,-72:input"`;
 
-exports[`74xx layouts 74LS247 1`] = `"60x128 a@80,-24:output A@-20,40:input b@80,-8:output B@-20,-56:input BI@-20,-8:input c@80,8:output C@-20,-40:input d@80,24:output D@-20,24:input e@80,40:output f@80,-56:output g@80,-40:output LT@-20,-24:input RBI@-20,8:input"`;
+exports[`74xx layouts 74LS247 1`] = `"60x128 a@80,-24:output A@-20,40:input b@80,-8:output B@-20,-56:input BI@-20,-8:bidirectional c@80,8:output C@-20,-40:input d@80,24:output D@-20,24:input e@80,40:output f@80,-56:output g@80,-40:output LT@-20,-24:input RBI@-20,8:input"`;
 
-exports[`74xx layouts 74LS248 1`] = `"60x128 a@80,-24:output A@-20,40:input b@80,-8:output B@-20,-56:input BI@-20,-8:input c@80,8:output C@-20,-40:input d@80,24:output D@-20,24:input e@80,40:output f@80,-56:output g@80,-40:output LT@-20,-24:input RBI@-20,8:input"`;
+exports[`74xx layouts 74LS248 1`] = `"60x128 a@80,-24:output A@-20,40:input b@80,-8:output B@-20,-56:input BI@-20,-8:bidirectional c@80,8:output C@-20,-40:input d@80,24:output D@-20,24:input e@80,40:output f@80,-56:output g@80,-40:output LT@-20,-24:input RBI@-20,8:input"`;
 
 exports[`74xx layouts 74LS251 1`] = `"60x128 A@80,8:input B@80,24:input C@80,40:input D0@-20,-8:input D1@-20,-24:input D2@-20,-40:input D3@-20,-56:input D4@80,-56:input D5@80,-40:input D6@80,-24:input D7@80,-8:input G@-20,40:input W@-20,24:output Y@-20,8:output"`;
 

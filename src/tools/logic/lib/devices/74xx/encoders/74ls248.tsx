@@ -18,11 +18,15 @@
  * Active-high segment outputs (a lit segment is HIGH); the 6 and the 9 have tails
  * LT = Lamp Test (active-low)
  * BI/RBO = Blanking Input/Ripple Blanking Output
+ *   One pin, BI here. Pulled LOW from outside it blanks the digit; the part
+ *   pulls it LOW itself while it ripple-blanks a zero, for the next digit's
+ *   RBI (shared/ripple-blanking), and lets go of it otherwise.
  * RBI = Ripple Blanking Input
  */
 
 import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
 import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import { withRippleBlankingOutput } from "@/tools/logic/lib/devices/shared/ripple-blanking";
 import { LIT_WITH_TAILS, SEGMENTS } from "@/tools/logic/lib/devices/shared/seven-segment-glyphs";
 import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
@@ -41,7 +45,7 @@ const PIN_TABLE: DipPinTable = {
     { name: "B", slot: -3.5 },
     { name: "C", slot: -2.5 },
     { name: "LT", slot: -1.5 },
-    { name: "BI", slot: -0.5 },
+    { name: "BI", slot: -0.5, kind: "bidirectional", openCollector: true },
     { name: "RBI", slot: 0.5 },
     { name: "D", slot: 1.5 },
     { name: "A", slot: 2.5 },
@@ -65,7 +69,7 @@ export const IC_74LS248_DEFINITION = defineDipDevice({
   passInvalidOn: { except: ["LT", "BI", "RBI"] },
   sublabel: "BCD-7seg PU",
 
-  compute: (context: DeviceContext): ComputeResults => {
+  compute: withRippleBlankingOutput((context: DeviceContext): ComputeResults => {
     const lt = getSingleInput(context.input, "LT");
     const bi = getSingleInput(context.input, "BI");
     const rbi = getSingleInput(context.input, "RBI");
@@ -98,11 +102,16 @@ export const IC_74LS248_DEFINITION = defineDipDevice({
       ticks: 0,
       output: Object.fromEntries(SEGMENTS.map((segment) => [segment, LIT[value].includes(segment)])),
     }];
-  },
+  }),
 
   testCases: {
     // TI's function table for the 'LS248 (SDLS083, table T2): outputs are active-high.
     truthTable: [
+      // BI/RBO as an output: pulled LOW while a zero is ripple-blanked, and let go otherwise.
+      { description: "Ripple blanking (RBI=L, input 0): BI/RBO is pulled low", inputs: { A: false, B: false, C: false, D: false, LT: true, RBI: false }, expectedOutputs: { BI: false } },
+      { description: "RBI=L with an input that is not 0: BI/RBO is let go", inputs: { A: true, B: false, C: true, D: false, LT: true, RBI: false }, expectedOutputs: { BI: null } },
+      { description: "RBI=H with input 0: BI/RBO is let go", inputs: { A: false, B: false, C: false, D: false, LT: true, RBI: true }, expectedOutputs: { BI: null } },
+      { description: "Lamp test (LT=L) with RBI=L and input 0: BI/RBO is let go", inputs: { A: false, B: false, C: false, D: false, LT: false, RBI: false }, expectedOutputs: { BI: null } },
       { description: "BI=L blanks: every segment LOW, whatever else is set", inputs: { BI: false, LT: false, RBI: true, A: false, B: false, C: false, D: true }, expectedOutputs: { a: false, b: false, c: false, d: false, e: false, f: false, g: false } },
       { description: "LT=L lights every segment (HIGH)", inputs: { BI: true, LT: false, RBI: true, A: false, B: false, C: false, D: false }, expectedOutputs: { a: true, b: true, c: true, d: true, e: true, f: true, g: true } },
       { description: "RBI=L with 0 blanks it (LOW)", inputs: { BI: true, LT: true, RBI: false, A: false, B: false, C: false, D: false }, expectedOutputs: { a: false, b: false, c: false, d: false, e: false, f: false, g: false } },

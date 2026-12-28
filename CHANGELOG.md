@@ -5379,3 +5379,9 @@ Landed early, as the part needed before Phase 2:
   and clear both held low, both outputs are HIGH. Every other pin
   is where it was, an input left unwired is released, and saved
   circuits open as before.
+- The Logic Simulator's 7-segment decoders drive their BI/RBO pin.
+  The 74LS46, 47, 48, 247 and 248 read it as the blanking input
+  and never pulled it LOW while blanking a zero, so the next
+  digit's RBI was told nothing and a row of digits kept its leading
+  zeros. The pin goes both ways now; a wire that drove it before
+  still blanks the digit.

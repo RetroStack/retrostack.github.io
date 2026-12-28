@@ -290,7 +290,11 @@ because the copies had come apart:
 - A BCD-to-seven-segment decoder lights the segments of
   `seven-segment-glyphs.ts`: one list without tails on the 6 and the 9 (the
   46 to 49) and one with them (the 246 to 249), turned into the part's own
-  output levels by `segmentLevels`.
+  output levels by `segmentLevels`. On the five that have BI/RBO (46, 47, 48,
+  247, 248) the pin goes both ways: read as the blanking input, and pulled
+  LOW by `withRippleBlankingOutput` (`ripple-blanking.ts`) while the part
+  blanks a zero, so that a row of digits wired BI to RBI drops its leading
+  zeros.
 
 **Table fields:**
 - `pinCount` - 14, 16, 20 or 24; sets the body height (one slot per pin per side).
