@@ -75,6 +75,46 @@ function renderModal(
 
 const sizes = () => screen.getAllByTestId("preview-grid").map((grid) => grid.getAttribute("data-size"));
 
+/*
+ * A snapshot's row was a box with a click handler. Tab went past it, and
+ * Restore is offered only for the snapshot that is chosen: from the keyboard
+ * a snapshot could be renamed and deleted, and never restored.
+ */
+describe("SnapshotsModal — without a pointer", () => {
+  it("chooses a snapshot with Enter, and Restore is then within reach", async () => {
+    const { user } = renderModal(async () => tall());
+    const first = screen.getByRole("button", { name: /^First/ });
+
+    expect(first).toHaveAttribute("aria-pressed", "false");
+    first.focus();
+    await user.keyboard("{Enter}");
+
+    expect(await screen.findByRole("button", { name: "Restore This Snapshot" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /^First/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /^Second/ })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("asks for the snapshot once for a click on its name", async () => {
+    const onRestore = jest.fn(async () => tall());
+    const { user } = renderModal(onRestore);
+
+    await user.click(screen.getByRole("button", { name: /^First/ }));
+    await screen.findByRole("button", { name: "Restore This Snapshot" });
+
+    expect(onRestore).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives the row's place to the name's field while it is renamed", async () => {
+    const { user } = renderModal(async () => tall());
+
+    await user.click(screen.getAllByRole("button", { name: "Rename" })[0]!);
+
+    expect(screen.getByDisplayValue("First")).toHaveFocus();
+    expect(screen.queryByRole("button", { name: /^First/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /^Second/ })).toBeInTheDocument();
+  });
+});
+
 describe("SnapshotsModal — renaming", () => {
   // Escape in the name being edited went on to the dialog, which closed with it.
   it("gives up a rename on Escape, and stays open", async () => {

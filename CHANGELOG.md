@@ -5510,3 +5510,9 @@ Landed early, as the part needed before Phase 2:
 - A character set's row in the list has a menu with Rename, Edit
   Metadata, Export and Duplicate, which only its card in the grid
   offered.
+- A snapshot is chosen from the keyboard. In the Character ROM
+  Editor's Snapshots dialog and in the shared one Chiptune Studio
+  uses, a snapshot's row was a clickable box that Tab went past: one
+  could be renamed and deleted from the keyboard, and never chosen,
+  so never restored. Its name and facts are a button now, which says
+  whether it is the one chosen.

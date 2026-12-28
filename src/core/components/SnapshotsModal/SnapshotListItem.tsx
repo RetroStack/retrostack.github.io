@@ -112,6 +112,8 @@ export function SnapshotListItem<T extends SnapshotBase>({
     setShowDeleteConfirm(false);
   }, []);
 
+  const info = renderInfo ? renderInfo(snapshot) : <h3 className="text-sm text-white font-medium truncate">{snapshot.name}</h3>;
+
   return (
     <div
       className={`p-3 rounded border transition-colors ${onClick ? "cursor-pointer" : ""} ${
@@ -122,8 +124,8 @@ export function SnapshotListItem<T extends SnapshotBase>({
       onClick={onClick}
     >
       <div className="flex items-start justify-between gap-2">
-        <div className="flex-1 min-w-0">
-          {isEditing ? (
+        {isEditing ? (
+          <div className="flex-1 min-w-0">
             <input
               type="text"
               value={editName}
@@ -134,12 +136,26 @@ export function SnapshotListItem<T extends SnapshotBase>({
               onKeyDown={handleKeyDown}
               onBlur={handleFinishRename}
             />
-          ) : renderInfo ? (
-            renderInfo(snapshot)
-          ) : (
-            <h3 className="text-sm text-white font-medium truncate">{snapshot.name}</h3>
-          )}
-        </div>
+          </div>
+        ) : onClick ? (
+          // The row's own button: what Tab reaches, and what Enter or Space
+          // chooses. The row is not a button itself, because it holds its
+          // Rename and Delete. A click beside it is the row's as before, so
+          // this one stops here and is not counted twice.
+          <button
+            type="button"
+            aria-pressed={isSelected}
+            onClick={(e) => {
+              e.stopPropagation();
+              onClick();
+            }}
+            className="flex-1 min-w-0 text-left rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-retro-cyan focus-visible:outline-offset-2"
+          >
+            {info}
+          </button>
+        ) : (
+          <div className="flex-1 min-w-0">{info}</div>
+        )}
 
         <div className="flex items-center gap-1">
           {renderActions?.(snapshot)}

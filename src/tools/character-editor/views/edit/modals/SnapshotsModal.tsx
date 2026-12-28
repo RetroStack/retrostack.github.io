@@ -45,6 +45,21 @@ export interface SnapshotsModalProps {
   onRestoreApply: (restored: RestoredSnapshot, selectedIndices: Set<number>, snapshotName?: string) => void;
 }
 
+/** A snapshot's age, how many characters it holds and their size: under its name in the list. */
+function SnapshotFacts({ snapshot }: { snapshot: Snapshot }) {
+  return (
+    <div className="flex items-center gap-2 mt-1">
+      <span className="text-xs text-gray-400">{formatRelativeTime(snapshot.createdAt)}</span>
+      <span className="text-xs text-gray-600">|</span>
+      <span className="text-xs text-gray-400">{formatCount(snapshot.characterCount, "char")}</span>
+      <span className="text-xs text-gray-600">|</span>
+      <span className="text-xs text-gray-400">
+        {snapshot.config.width}x{snapshot.config.height}
+      </span>
+    </div>
+  );
+}
+
 /**
  * Modal for managing snapshots
  */
@@ -381,8 +396,8 @@ export function SnapshotsModal({
                       onClick={() => handleSelect(snapshot.id)}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="flex-1 min-w-0">
-                          {editingId === snapshot.id ? (
+                        {editingId === snapshot.id ? (
+                          <div className="flex-1 min-w-0">
                             <input
                               type="text"
                               value={editingName}
@@ -402,19 +417,27 @@ export function SnapshotsModal({
                               }}
                               onBlur={handleFinishRename}
                             />
-                          ) : (
-                            <h3 className="text-sm text-white font-medium truncate">{snapshot.name}</h3>
-                          )}
-                          <div className="flex items-center gap-2 mt-1">
-                            <span className="text-xs text-gray-400">{formatRelativeTime(snapshot.createdAt)}</span>
-                            <span className="text-xs text-gray-600">|</span>
-                            <span className="text-xs text-gray-400">{formatCount(snapshot.characterCount, "char")}</span>
-                            <span className="text-xs text-gray-600">|</span>
-                            <span className="text-xs text-gray-400">
-                              {snapshot.config.width}x{snapshot.config.height}
-                            </span>
+                            <SnapshotFacts snapshot={snapshot} />
                           </div>
-                        </div>
+                        ) : (
+                          // The row's own button: what Tab reaches, and what Enter or Space
+                          // chooses. Restore is offered for the snapshot chosen, so without
+                          // it the keyboard could rename and delete one and never restore it.
+                          // The row holds its Rename and Delete, so it is no button itself;
+                          // a click beside this one is the row's as before.
+                          <button
+                            type="button"
+                            aria-pressed={selectedSnapshot === snapshot.id}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleSelect(snapshot.id);
+                            }}
+                            className="flex-1 min-w-0 text-left rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-retro-cyan focus-visible:outline-offset-2"
+                          >
+                            <h3 className="text-sm text-white font-medium truncate">{snapshot.name}</h3>
+                            <SnapshotFacts snapshot={snapshot} />
+                          </button>
+                        )}
                         <div className="flex items-center gap-1">
                           <button
                             onClick={(e) => {

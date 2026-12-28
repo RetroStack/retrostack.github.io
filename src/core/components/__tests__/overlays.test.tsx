@@ -10,6 +10,7 @@
  * phone cannot use.
  */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { AdaptivePresetSelector } from "../AdaptivePresetSelector";
 import { BottomSheet } from "../BottomSheet";
 import { MultiSelectDropdown } from "../MultiSelectDropdown";
@@ -448,6 +449,66 @@ describe("NewSnapshotForm", () => {
 
     expect(screen.getByRole("textbox")).toBeDisabled();
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+});
+
+/*
+ * A snapshot's row was a box with a click handler. Tab went past it to its
+ * Rename and Delete, so a snapshot could be renamed and deleted from the
+ * keyboard and never chosen: and what is done with one, a preview or a
+ * restore, starts with choosing it.
+ */
+describe("SnapshotListItem, without a pointer", () => {
+  const snapshot: SnapshotBase = { id: "s1", name: "Before the fix", createdAt: 0 };
+  const row = () => screen.getByRole("button", { name: /Before the fix/ });
+
+  it("is reached with Tab and chosen with Enter, ahead of its Rename and Delete", async () => {
+    const user = userEvent.setup();
+    const onClick = jest.fn();
+    render(<SnapshotListItem snapshot={snapshot} onClick={onClick} onRename={jest.fn()} onDelete={jest.fn()} />);
+
+    await user.tab();
+    expect(row()).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Rename" })).toHaveFocus();
+  });
+
+  it("is chosen once by a click, on its name and on the space around it", () => {
+    const onClick = jest.fn();
+    const view = render(<SnapshotListItem snapshot={snapshot} onClick={onClick} />);
+
+    fireEvent.click(row());
+    expect(onClick).toHaveBeenCalledTimes(1);
+    fireEvent.click(view.container.firstElementChild!);
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
+
+  it("says whether it is the one chosen", () => {
+    const view = render(<SnapshotListItem snapshot={snapshot} onClick={jest.fn()} isSelected={false} />);
+    expect(row()).toHaveAttribute("aria-pressed", "false");
+
+    view.rerender(<SnapshotListItem snapshot={snapshot} onClick={jest.fn()} isSelected />);
+    expect(row()).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("is no button in a list that chooses nothing", () => {
+    render(<SnapshotListItem snapshot={snapshot} onRename={jest.fn()} />);
+
+    expect(screen.queryByRole("button", { name: /Before the fix/ })).toBeNull();
+    expect(screen.getByText("Before the fix")).toBeInTheDocument();
+  });
+
+  it("gives its place to the name's field while it is renamed", async () => {
+    const user = userEvent.setup();
+    render(<SnapshotListItem snapshot={snapshot} onClick={jest.fn()} onRename={jest.fn()} />);
+
+    await user.click(screen.getByRole("button", { name: "Rename" }));
+
+    expect(screen.getByRole("textbox")).toHaveValue("Before the fix");
+    expect(screen.queryByRole("button", { name: /Before the fix/ })).toBeNull();
   });
 });
 
