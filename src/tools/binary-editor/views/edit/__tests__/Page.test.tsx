@@ -1339,8 +1339,9 @@ describe("the side panels on a small screen", () => {
     expect(within(openSheet()[0]!).getByText("Data Inspector")).toBeInTheDocument();
     expect(within(openSheet()[0]!).getByText("Character ROM Detection")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Open File Info" }));
-    await waitFor(() => expect(openSheet().map((sheet) => sheet.getAttribute("aria-label"))).toEqual(["File Info"]));
+    // Named for both things it holds: it was "File Info", and the bookmarks were the part nobody looked for there.
+    fireEvent.click(screen.getByRole("button", { name: "Open File Info & Bookmarks" }));
+    await waitFor(() => expect(openSheet().map((sheet) => sheet.getAttribute("aria-label"))).toEqual(["File Info & Bookmarks"]));
     expect(within(openSheet()[0]!).getByText("No bookmarks")).toBeInTheDocument();
     expect(within(openSheet()[0]!).getByRole("button", { name: "Open Checksums" })).toBeInTheDocument();
   }, PAGE_RENDER_TIMEOUT_MS);

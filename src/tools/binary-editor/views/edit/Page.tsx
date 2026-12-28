@@ -1155,7 +1155,7 @@ export function Page() {
             )}
           </div>
         }
-        leftSidebarTitle="File Info"
+        leftSidebarTitle="File Info & Bookmarks"
         leftSidebarCollapsible
         rightSidebar={
           <div className="flex flex-col h-full overflow-y-auto">

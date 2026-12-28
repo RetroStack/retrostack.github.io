@@ -5852,3 +5852,6 @@ Landed early, as the part needed before Phase 2:
   grouped and filtered and which one is picked, and a text's
   alignment, bold, italic, underline and strikethrough, which are
   named as well.
+- On a phone the Binary ROM Editor's sheet with the file's details and
+  the bookmarks is called "File Info & Bookmarks". It was "File Info",
+  and the bookmarks were not looked for there.
