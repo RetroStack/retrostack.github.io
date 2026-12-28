@@ -25,11 +25,10 @@ const STORE_ACTIONS: AgentCoverageMap<TapeConverterAction, ToolName> = {
   reset: { tool: "tape_open_file", op: "replaces the open tape" },
   setSourceEncoding: { tool: "tape_set_encoding" },
   setActiveTab: { tool: "tape_set_view" },
-  runConversion: { tool: "tape_convert_tape" },
-  convertDirect: { tool: "tape_convert_tape", op: "no encoding" },
-  convertReEncoded: { tool: "tape_convert_tape", op: "encoding" },
+  runConversion: { tool: "tape_convert_all" },
+  convertToFile: { tool: "tape_convert_tape" },
+  convertAndDownload: { tool: "tape_convert_tape", op: "download" },
   convertAll: { tool: "tape_convert_all" },
-  downloadResult: { tool: "tape_convert_tape", op: "download" },
 };
 
 const FEATURES: AgentCoverageMap<TapeConverterFeature, ToolName> = {

@@ -8,8 +8,7 @@ const btnClass =
   "px-3 py-1.5 rounded text-xs font-mono border border-retro-grid/50 hover:bg-retro-purple/30 disabled:opacity-30 disabled:cursor-not-allowed transition-colors";
 
 export default function DirectConversion() {
-  const convertDirect = useTapeConverterStore((s) => s.convertDirect);
-  const downloadResult = useTapeConverterStore((s) => s.downloadResult);
+  const convertAndDownload = useTapeConverterStore((s) => s.convertAndDownload);
   const conversionCache = useTapeConverterStore((s) => s.conversionCache);
   const convertingId = useTapeConverterStore((s) => s.convertingId);
   const conversionErrors = useTapeConverterStore((s) => s.conversionErrors);
@@ -19,18 +18,7 @@ export default function DirectConversion() {
   const wavError = conversionErrors.get("direct-wav");
   const cswError = conversionErrors.get("direct-csw");
 
-  function handleDownload(formatId: "wav" | "csw") {
-    const key = `direct-${formatId}`;
-    if (!conversionCache.has(key)) {
-      convertDirect(formatId);
-      // Download after conversion (next tick)
-      setTimeout(() => {
-        useTapeConverterStore.getState().downloadResult(key);
-      }, 10);
-    } else {
-      downloadResult(key);
-    }
-  }
+  const handleDownload = (formatId: "wav" | "csw") => void convertAndDownload(`direct-${formatId}`);
 
   return (
     <div className="rounded-lg border border-retro-grid/50 bg-retro-navy/50 p-4">

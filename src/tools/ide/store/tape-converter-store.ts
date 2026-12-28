@@ -63,10 +63,11 @@ interface TapeConverterState {
   setSourceEncoding: (id: string | null) => void;
   setActiveTab: (tab: "waveform" | "hex" | "basic") => void;
   runConversion: (key: string) => void;
-  convertDirect: (formatId: "wav" | "csw") => void;
-  convertReEncoded: (targetId: string, outputFormat: "wav" | "csw") => void;
+  /** Convert, giving the page a moment to say so first, and hand back the file: its bytes are kept nowhere. */
+  convertToFile: (key: string) => Promise<{ bytes: Uint8Array; filename: string } | { error: string }>;
+  /** What a conversion button does: `convertToFile`, and the file downloaded. */
+  convertAndDownload: (key: string) => Promise<void>;
   convertAll: () => Promise<void>;
-  downloadResult: (key: string) => void;
   reset: () => void;
 }
 
@@ -292,12 +293,46 @@ export const useTapeConverterStore = create<TapeConverterState>((set, get) => ({
 
   setActiveTab: (tab) => set({ activeTab: tab }),
 
-  convertDirect: (formatId) => {
-    get().runConversion(`direct-${formatId}`);
+  /*
+   * The mark is set and the page given a moment to paint it before the work,
+   * which can take hundreds of milliseconds: set and cleared around the work
+   * with no pause between, a button never read "Converting...". The file is
+   * built once. A button used to convert for the size, and then convert again
+   * a tick later for the bytes to download.
+   */
+  convertToFile: async (key) => {
+    const state = get();
+    // What this run is for. Another tape opened while it waits is not converted in its place.
+    const tape = state._transitions;
+    const decoded = state.decodedBytes;
+    set({ convertingId: key });
+    await yieldToEventLoop();
+    const taken = { error: "The tape was replaced before it was converted." };
+    try {
+      if (get()._transitions !== tape || get().decodedBytes !== decoded) return taken;
+      const result = buildConversion(get(), key);
+      if ("error" in result) {
+        set({ conversionErrors: new Map(get().conversionErrors).set(key, result.error) });
+        return result;
+      }
+      // A failure noted for an earlier try is taken back with this one's success.
+      const errors = new Map(get().conversionErrors);
+      errors.delete(key);
+      set({ conversionCache: new Map(get().conversionCache).set(key, { filename: result.filename, size: result.bytes.length }), conversionErrors: errors });
+      return result;
+    } catch (e) {
+      const error = errorMessage(e);
+      set({ conversionErrors: new Map(get().conversionErrors).set(key, error) });
+      return { error };
+    } finally {
+      // The mark is this run's to take back only if nothing has taken it since.
+      if (get().convertingId === key) set({ convertingId: null });
+    }
   },
 
-  convertReEncoded: (targetId, outputFormat) => {
-    get().runConversion(`re-${targetId}-${outputFormat}`);
+  convertAndDownload: async (key) => {
+    const file = await get().convertToFile(key);
+    if ("bytes" in file) downloadBytes(file.bytes, file.filename);
   },
 
   convertAll: async () => {
@@ -323,15 +358,6 @@ export const useTapeConverterStore = create<TapeConverterState>((set, get) => ({
       }
       get().runConversion(key);
     }
-  },
-
-  downloadResult: (key) => {
-    const result = buildConversion(get(), key);
-    if ("error" in result) {
-      set({ conversionErrors: new Map(get().conversionErrors).set(key, result.error) });
-      return;
-    }
-    downloadBytes(result.bytes, result.filename);
   },
 
   reset: () => {

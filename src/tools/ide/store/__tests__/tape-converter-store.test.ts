@@ -19,6 +19,9 @@ jest.mock("@/tools/ide/lib/tape-converter/convert", () => {
   };
 });
 
+jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
+
+import { downloads } from "@/core/lib/__tests__/moduleMocks";
 import { useTapeConverterStore, buildConversion } from "@/tools/ide/store/tape-converter-store";
 import { encodingAdapters } from "@/tools/ide/lib/tape-converter/encoding-adapters";
 
@@ -26,6 +29,7 @@ const adapter = encodingAdapters[0];
 const payload = new Uint8Array([0x55, 0xaa, 0x01, 0x02]);
 
 beforeEach(() => {
+  downloads.length = 0;
   useTapeConverterStore.getState().reset();
   useTapeConverterStore.setState({
     inputFileName: "tape.cas",
@@ -35,9 +39,75 @@ beforeEach(() => {
   });
 });
 
+/*
+ * What one of the page's conversion buttons does. It marked the conversion
+ * as in hand, converted and took the mark back with no pause between, so the
+ * button never read "Converting..." through work that takes hundreds of
+ * milliseconds. Then it converted a second time, a tick later, for the bytes
+ * to download: the first time had kept only their size.
+ */
+describe("convert and download", () => {
+  const store = () => useTapeConverterStore.getState();
+
+  it("marks the conversion as in hand before the work, so the page can say so, and takes the mark back after", async () => {
+    const done = store().convertAndDownload("direct-wav");
+
+    // Not converted yet: the page has this moment to paint the mark.
+    expect(store().convertingId).toBe("direct-wav");
+    expect(store().conversionCache.has("direct-wav")).toBe(false);
+    expect(downloads).toEqual([]);
+
+    await done;
+    expect(store().convertingId).toBeNull();
+  });
+
+  it("downloads what it converted, under the conversion's name, and notes its size", async () => {
+    await store().convertAndDownload("direct-wav");
+
+    expect(downloads.map((download) => download.name)).toEqual(["tape.wav"]);
+    expect(store().conversionCache.get("direct-wav")).toEqual({ filename: "tape.wav", size: downloads[0]!.blob.size });
+  });
+
+  it("says why a conversion failed, and downloads nothing", async () => {
+    await store().convertAndDownload("direct-csw");
+
+    expect(store().conversionErrors.get("direct-csw")).toBe("csw boom");
+    expect(store().convertingId).toBeNull();
+    expect(downloads).toEqual([]);
+  });
+
+  it("takes a failure back when the same conversion then works", async () => {
+    useTapeConverterStore.setState({ conversionErrors: new Map([["direct-wav", "an earlier failure"]]) });
+
+    await store().convertAndDownload("direct-wav");
+
+    expect(store().conversionErrors.has("direct-wav")).toBe(false);
+    expect(downloads).toHaveLength(1);
+  });
+
+  it("leaves a tape alone that was opened while it waited: the file would have been of the wrong tape", async () => {
+    const done = store().convertAndDownload("direct-wav");
+    useTapeConverterStore.setState({ inputFileName: "other.cas", _transitions: adapter.encode(new Uint8Array([9]), adapter.referenceClockHz) });
+
+    await done;
+
+    expect(downloads).toEqual([]);
+    expect(store().conversionCache.size).toBe(0);
+    expect(store().convertingId).toBeNull();
+  });
+
+  it("hands the file to a caller that wants the bytes and no download: an agent", async () => {
+    const file = await store().convertToFile("direct-wav");
+
+    expect(file).toMatchObject({ filename: "tape.wav" });
+    expect("bytes" in file && file.bytes.length).toBe(store().conversionCache.get("direct-wav")!.size);
+    expect(downloads).toEqual([]);
+  });
+});
+
 describe("single conversions", () => {
   it("records size and filename, never the bytes", () => {
-    useTapeConverterStore.getState().convertDirect("wav");
+    useTapeConverterStore.getState().runConversion("direct-wav");
     const entry = useTapeConverterStore.getState().conversionCache.get("direct-wav");
     expect(entry?.filename).toBe("tape.wav");
     expect(entry?.size).toBeGreaterThan(44);
@@ -46,7 +116,7 @@ describe("single conversions", () => {
   });
 
   it("a throwing conversion clears convertingId and records the error", () => {
-    useTapeConverterStore.getState().convertDirect("csw");
+    useTapeConverterStore.getState().runConversion("direct-csw");
     const s = useTapeConverterStore.getState();
     expect(s.convertingId).toBeNull();
     expect(s.conversionCache.has("direct-csw")).toBe(false);

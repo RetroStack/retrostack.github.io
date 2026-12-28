@@ -6,7 +6,7 @@
  * could not be made into the .cas an emulator loads.
  */
 import "@/tools/ide/testing/dom-setup";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { getEncodingAdapter } from "@/tools/ide/lib/tape-converter/encoding-adapters";
 import { transitionsToWav } from "@/tools/ide/lib/tape-converter/convert";
 import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
@@ -22,7 +22,11 @@ jest.mock("@/tools/ide/views/tape-converter/components/WaveformPreview", () => (
 const DATA = [0x55, 0x54, 0x45, 0x53, 0x54, 0x20, 0x20, 0x3c, 0x02, 0x00, 0x70, 0xc9, 0x00, 0x39];
 const CAS = new Uint8Array([...new Array<number>(255).fill(0x00), 0xa5, ...DATA]);
 const store = () => useTapeConverterStore.getState();
-const saved = async () => Promise.all(downloads.map(async ({ name, blob }) => ({ name, bytes: [...new Uint8Array(await blob.arrayBuffer())] })));
+/** What was saved, once the button's conversion is through: it gives the page a moment to say it is converting first. */
+const saved = async () => {
+  await waitFor(() => expect(downloads.length).toBeGreaterThan(0));
+  return Promise.all(downloads.map(async ({ name, blob }) => ({ name, bytes: [...new Uint8Array(await blob.arrayBuffer())] })));
+};
 
 beforeEach(() => {
   downloads.length = 0;

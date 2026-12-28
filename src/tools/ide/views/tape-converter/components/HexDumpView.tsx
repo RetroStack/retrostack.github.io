@@ -17,12 +17,8 @@ export default function HexDumpView({ data }: { data: Uint8Array }) {
   const rawKey = `raw-${encodingId}`;
   const rawError = useTapeConverterStore((s) => s.conversionErrors.get(rawKey));
   const isTrs80 = encodingId === "trs80-cas";
-  const handleDownload = () => {
-    const { runConversion, downloadResult } = useTapeConverterStore.getState();
-    // Noted with the other conversions, then saved.
-    runConversion(rawKey);
-    downloadResult(rawKey);
-  };
+  // Noted with the other conversions, and saved.
+  const handleDownload = () => void useTapeConverterStore.getState().convertAndDownload(rawKey);
 
   const rows = useMemo(() => {
     const startRow = page * rowsPerPage;

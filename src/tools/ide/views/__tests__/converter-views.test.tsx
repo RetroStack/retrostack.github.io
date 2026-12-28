@@ -14,6 +14,7 @@ import "@/tools/ide/testing/dom-setup";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
 import { useDiskConverterStore } from "@/tools/ide/store/disk-converter-store";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 import { getEncodingAdapter } from "@/tools/ide/lib/tape-converter/encoding-adapters";
 import {
   detectAndParse as detectTape,
@@ -140,30 +141,36 @@ describe("the tape converter, with a tape", () => {
     render(<TapePage />);
     seedTape(kcsWav(), "tape.wav");
 
-    act(() => {
-      useTapeConverterStore.getState().convertDirect("wav");
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Convert & Download WAV" }));
+    // The button says so while the work is in hand: it never did.
+    expect(screen.getByRole("button", { name: "Converting..." })).toBeDisabled();
 
-    await waitFor(() => expect(useTapeConverterStore.getState().conversionCache.size).toBeGreaterThan(0));
-    act(() => {
-      useTapeConverterStore.getState().downloadResult("direct-wav");
-    });
-    expect(downloads[0].name).toBe("tape.wav");
+    await waitFor(() => expect(downloads.map((download) => download.name)).toEqual(["tape.wav"]));
+    // Converted once: what was downloaded is the size the page then shows.
+    expect(useTapeConverterStore.getState().conversionCache.get("direct-wav")!.size).toBe(downloads[0].blob.size);
+    expect(screen.getByRole("button", { name: "Download WAV" })).toBeEnabled();
   });
 
   it("converts to CSW under the source's base name", async () => {
     render(<TapePage />);
     seedTape(kcsWav(), "recording.wav");
 
-    act(() => {
-      useTapeConverterStore.getState().convertDirect("csw");
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Convert & Download CSW" }));
 
-    await waitFor(() => expect(useTapeConverterStore.getState().conversionCache.size).toBeGreaterThan(0));
-    act(() => {
-      useTapeConverterStore.getState().downloadResult("direct-csw");
-    });
-    expect(downloads[0].name).toBe("recording.csw");
+    await waitFor(() => expect(downloads.map((download) => download.name)).toEqual(["recording.csw"]));
+  });
+
+  // A conversion's size was the tooltip of its button in the table of encodings, which a touch screen never shows.
+  it("writes an encoding's size in its row once it is converted", async () => {
+    render(<TapePage />);
+    seedTape(kcsWav(), "tape.wav");
+    act(() => useTapeConverterStore.getState().setSourceEncoding("kcs"));
+    const row = (await screen.findAllByRole("row")).find((entry) => within(entry).queryAllByRole("button", { name: "WAV" }).length > 0)!;
+
+    fireEvent.click(within(row).getByRole("button", { name: "WAV" }));
+
+    await waitFor(() => expect(downloads).toHaveLength(1));
+    expect(within(row).getByText(formatFileSize(downloads[0].blob.size))).toBeInTheDocument();
   });
 
   it("asks the user to choose an encoding for a WAV, which implies none", () => {

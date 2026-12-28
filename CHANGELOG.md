@@ -5757,3 +5757,10 @@ Landed early, as the part needed before Phase 2:
   to it as well, about once a second: the same text an agent is given
   of a screen. It is off unless asked for. An agent sets it with
   `ide_set_settings`.
+- A tape conversion button says "Converting..." while it works, and
+  converts once. It marked the work as in hand and took the mark back
+  with no pause between, so the page never showed it; then it
+  converted a second time, a moment later, for the file to download.
+  A conversion's size is written in its row of the encodings table,
+  where it was a tooltip. A tape opened while a conversion waits is
+  not converted in the first one's place.

@@ -8,24 +8,13 @@ const dlBtnClass =
   "px-2 py-0.5 rounded text-xs font-mono border border-retro-grid/50 hover:bg-retro-purple/30 disabled:opacity-20 disabled:cursor-not-allowed transition-colors";
 
 export default function EncodingTable() {
-  const convertReEncoded = useTapeConverterStore((s) => s.convertReEncoded);
-  const downloadResult = useTapeConverterStore((s) => s.downloadResult);
+  const convertAndDownload = useTapeConverterStore((s) => s.convertAndDownload);
   const conversionCache = useTapeConverterStore((s) => s.conversionCache);
   const convertingId = useTapeConverterStore((s) => s.convertingId);
   const conversionErrors = useTapeConverterStore((s) => s.conversionErrors);
   const convertAll = useTapeConverterStore((s) => s.convertAll);
 
-  function handleDownload(targetId: string, outputFormat: "wav" | "csw") {
-    const key = `re-${targetId}-${outputFormat}`;
-    if (!conversionCache.has(key)) {
-      convertReEncoded(targetId, outputFormat);
-      setTimeout(() => {
-        useTapeConverterStore.getState().downloadResult(key);
-      }, 10);
-    } else {
-      downloadResult(key);
-    }
-  }
+  const handleDownload = (targetId: string, outputFormat: "wav" | "csw") => void convertAndDownload(`re-${targetId}-${outputFormat}`);
 
   // Each conversion that failed, with why. The reason was the tooltip of a
   // button that read ERR, which a touch screen never shows.
@@ -79,6 +68,8 @@ export default function EncodingTable() {
                     >
                       {convertingId === wavKey ? "..." : wavError ? "ERR" : "WAV"}
                     </button>
+                    {/* The size in words: a tooltip is all it was, and a touch screen shows none. */}
+                    {wavResult && <span className="block text-[10px] text-text-muted">{formatFileSize(wavResult.size)}</span>}
                   </td>
                   <td className="py-1.5 text-center">
                     <button
@@ -89,6 +80,7 @@ export default function EncodingTable() {
                     >
                       {convertingId === cswKey ? "..." : cswError ? "ERR" : "CSW"}
                     </button>
+                    {cswResult && <span className="block text-[10px] text-text-muted">{formatFileSize(cswResult.size)}</span>}
                   </td>
                 </tr>
               );

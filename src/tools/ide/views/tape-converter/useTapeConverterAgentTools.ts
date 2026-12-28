@@ -15,7 +15,7 @@ import { NO_ENCODING, TAPE_SPECS } from "@/tools/ide/lib/agent/tape/specs";
 import { INPUT_FORMATS, OUTPUT_FORMATS, REFERENCE_CLOCKS } from "@/tools/ide/lib/tape-converter/constants";
 import { encodingAdapters } from "@/tools/ide/lib/tape-converter/encoding-adapters";
 import { hexDumpText } from "@/tools/ide/lib/tape-converter/hex-dump";
-import { buildConversion, useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
+import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
 
 const store = () => useTapeConverterStore.getState();
 
@@ -121,11 +121,8 @@ export function useTapeConverterAgentTools(): void {
       }
       // As the Hex Dump tab's Download does for the decoded data, and the conversion buttons for the rest.
       const key = to === "raw" ? `raw-${state.sourceEncodingId}` : encoding ? `re-${encoding}-${to}` : `direct-${to}`;
-      // As the buttons do: convert, recording the size or the failure, then build the file.
-      state.runConversion(key);
-      const failed = store().conversionErrors.get(key);
-      if (failed) throw new AgentToolError("failed", failed);
-      const result = buildConversion(store(), key);
+      // As the buttons do: convert once, noting the size or the failure, and take the file that made.
+      const result = await state.convertToFile(key);
       if ("error" in result) throw new AgentToolError("failed", result.error);
       return fileOutput(result.bytes, { name: result.filename, download });
     },
