@@ -181,24 +181,8 @@ export function Page() {
     setName(fileBaseName(selectedFile.name));
   }, [setName]);
 
-  // A number outside what a field takes is not taken, and the field keeps its value: this says why.
+  // While a number outside what a field takes is typed, this says what it takes. The field holds the text until it is left.
   const [sizeHint, setSizeHint] = useState<string | null>(null);
-
-  const handleWidthChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = parseInt(e.target.value, 10);
-    if (isNaN(value)) return;
-    const taken = value >= 1 && value <= MAX_NEW_DIMENSION;
-    setSizeHint(taken ? null : rangeHint("Width", 1, MAX_NEW_DIMENSION, "pixels"));
-    if (taken) setConfig((prev) => ({ ...prev, width: value }));
-  }, []);
-
-  const handleHeightChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = parseInt(e.target.value, 10);
-    if (isNaN(value)) return;
-    const taken = value >= 1 && value <= MAX_NEW_DIMENSION;
-    setSizeHint(taken ? null : rangeHint("Height", 1, MAX_NEW_DIMENSION, "pixels"));
-    if (taken) setConfig((prev) => ({ ...prev, height: value }));
-  }, []);
 
   const handlePaddingChange = useCallback((padding: PaddingDirection) => {
     setConfig((prev) => ({ ...prev, padding }));
@@ -384,13 +368,13 @@ export function Page() {
                   <label htmlFor="width" className="block text-xs text-gray-400 mb-1">
                     Width (pixels)
                   </label>
-                  <input
-                    type="number"
+                  <NumberField
                     id="width"
                     min={1}
                     max={MAX_NEW_DIMENSION}
                     value={config.width}
-                    onChange={handleWidthChange}
+                    onCommit={(value) => setConfig((prev) => ({ ...prev, width: value }))}
+                    onOutOfRange={(outside) => setSizeHint(outside ? rangeHint("Width", 1, MAX_NEW_DIMENSION, "pixels") : null)}
                     className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
                   />
                 </div>
@@ -398,13 +382,13 @@ export function Page() {
                   <label htmlFor="height" className="block text-xs text-gray-400 mb-1">
                     Height (pixels)
                   </label>
-                  <input
-                    type="number"
+                  <NumberField
                     id="height"
                     min={1}
                     max={MAX_NEW_DIMENSION}
                     value={config.height}
-                    onChange={handleHeightChange}
+                    onCommit={(value) => setConfig((prev) => ({ ...prev, height: value }))}
+                    onOutOfRange={(outside) => setSizeHint(outside ? rangeHint("Height", 1, MAX_NEW_DIMENSION, "pixels") : null)}
                     className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
                   />
                 </div>

@@ -340,6 +340,20 @@ describe("the binary wizard, of a file with a header before its ROM", () => {
     expect(screen.getByText(/8 bytes\/char = 64 characters/)).toBeInTheDocument();
   });
 
+  // The size fields here are the add page's: they say what they take in a line under them.
+  it("says what a width takes while one outside it is typed, and takes the most when the field is left", async () => {
+    await configuring(new File([new Uint8Array(rom(64))], "901225-01.u5"));
+    const width = screen.getByLabelText("Width (pixels)") as HTMLInputElement;
+
+    fireEvent.change(width, { target: { value: "40" } });
+    expect(await screen.findByText("Width takes 1–16 pixels.")).toBeInTheDocument();
+    expect(width.value).toBe("40");
+
+    fireEvent.blur(width);
+    expect(width.value).toBe("16");
+    expect(screen.queryByText("Width takes 1–16 pixels.")).toBeNull();
+  });
+
   it("skips nothing of a file with no such header, until told to", async () => {
     const skip = await configuring(new File([new Uint8Array(rom(64))], "901225-01.u5"));
     expect(skip.value).toBe("0");

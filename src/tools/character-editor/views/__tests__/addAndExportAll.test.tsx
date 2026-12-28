@@ -109,29 +109,67 @@ describe("creating a set from scratch", () => {
     expect(push).toHaveBeenCalledWith(expect.stringContaining("edit?id="));
   });
 
-  /*
-   * A width of 20 was not taken and nothing said so: the field went back to
-   * what it held. The hint is built from the limit the page enforces.
-   */
-  it("says what a size field takes when a value outside it is typed, and keeps the field's value", async () => {
+  /** The wizard at its dimensions, for a set called `name`. */
+  async function sizing(name: string) {
     const user = userEvent.setup();
     await renderPage(<AddPage />);
-    fireEvent.change(screen.getAllByRole("textbox")[0], { target: { value: "Ranged" } });
+    fireEvent.change(screen.getAllByRole("textbox")[0], { target: { value: name } });
     await user.click(screen.getByRole("button", { name: /^next$/i }));
     await user.click(await screen.findByText("Create New"));
     await user.click(screen.getByRole("button", { name: /^next$/i }));
-    const width = await screen.findByLabelText("Width (pixels)");
-    const before = (width as HTMLInputElement).value;
+    return (await screen.findByLabelText("Width (pixels)")) as HTMLInputElement;
+  }
+
+  /*
+   * A width of 20 was not taken and nothing said so: the field went back to
+   * what it held. Then it said so, and still went back at once, with the 20
+   * gone from under the cursor. The text stays now, marked, with the line
+   * that says what the field takes, and the field takes the most it can
+   * when it is left. The hint is built from the limit the page enforces.
+   */
+  it("says what a size field takes while a value outside it is typed, keeps the text, and takes the most when the field is left", async () => {
+    const width = await sizing("Ranged");
 
     fireEvent.change(width, { target: { value: "20" } });
 
     expect(await screen.findByText("Width takes 1–16 pixels.")).toBeInTheDocument();
-    expect((width as HTMLInputElement).value).toBe(before);
+    expect(width.value).toBe("20");
+    expect(width).toHaveAttribute("aria-invalid", "true");
 
-    // A value it takes clears the hint.
+    fireEvent.blur(width);
+    expect(width.value).toBe("16");
+    expect(screen.queryByText("Width takes 1–16 pixels.")).toBeNull();
+
+    // A value it takes says nothing.
     fireEvent.change(width, { target: { value: "6" } });
-    await waitFor(() => expect(screen.queryByText("Width takes 1–16 pixels.")).toBeNull());
-    expect((width as HTMLInputElement).value).toBe("6");
+    expect(screen.queryByText("Width takes 1–16 pixels.")).toBeNull();
+    fireEvent.blur(width);
+    expect(width.value).toBe("6");
+  });
+
+  // An emptied field went back to what it held at once: the 8 could not be taken out to type 12.
+  it("lets a size be cleared and typed again", async () => {
+    const width = await sizing("Retyped");
+
+    fireEvent.change(width, { target: { value: "" } });
+    expect(width.value).toBe("");
+    fireEvent.change(width, { target: { value: "1" } });
+    fireEvent.change(width, { target: { value: "12" } });
+    fireEvent.blur(width);
+
+    expect(width.value).toBe("12");
+  });
+
+  it("names the character count's field, and says what it takes", async () => {
+    await sizing("Counted");
+    const count = screen.getByRole("spinbutton", { name: "Number of Characters" }) as HTMLInputElement;
+
+    fireEvent.change(count, { target: { value: "0" } });
+
+    expect(await screen.findByText(/^The character count takes 1–\d+ characters\.$/)).toBeInTheDocument();
+    expect(count.value).toBe("0");
+    fireEvent.blur(count);
+    expect(count.value).toBe("1");
   });
 
   it("creates the character count the user asked for", async () => {

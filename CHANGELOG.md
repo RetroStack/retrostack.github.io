@@ -5609,3 +5609,11 @@ Landed early, as the part needed before Phase 2:
   that confirms on Enter held such a field until now. The field can
   also tell a page when what is typed is out of range, for a page
   that says so in words of its own.
+- A new character set's Width, Height and Number of Characters, and
+  the binary importer's Width and Height, keep what is typed. A
+  number outside the range was not taken and the field went back to
+  what it held at once, with the line that says what the field takes
+  left under it; an emptied field went back too, so the 8 could not
+  be taken out to type 12. The text stays now, marked, with that line
+  under it, and the field takes the nearest it can when it is left.
+  The count's field has a name: the heading over it was not its label.
