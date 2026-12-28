@@ -485,6 +485,74 @@ describe("Page - an example over the user's own design", () => {
 });
 
 /*
+ * An example asked before it replaced a design of the user's own. A .pld from
+ * this computer did not: the design in the editor was gone with no question.
+ */
+describe("Page - a .pld over the user's own design", () => {
+  const MINE = EXAMPLES[0].code.replace("W = A * B * C", "W = A * B");
+  const THEIRS = "GAL22V10\nfrom a file";
+  const open = async (text: string, name = "design.pld") => {
+    await act(async () => {
+      fireEvent.change(document.querySelector<HTMLInputElement>('input[type="file"][accept*=".pld"]')!, { target: { files: [new File([text], name, { type: "text/plain" })] } });
+    });
+  };
+
+  beforeEach(() => window.localStorage.setItem(GAL_STORAGE_KEY_SOURCE, MINE));
+
+  it("asks before it replaces a source that is no example, and leaves it where the user says no", async () => {
+    renderPage();
+    await open(THEIRS);
+
+    const dialog = await screen.findByRole("alertdialog", { name: "Replace the Source?" });
+    expect(dialog).toHaveTextContent("The editor holds a design that is not one of the examples");
+    expect(source().value).toBe(MINE);
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(source().value).toBe(MINE);
+    expect(screen.queryByText(/^Opened/)).toBeNull();
+  });
+
+  it("replaces it once the user says so, and says which file it opened", async () => {
+    renderPage();
+    await open(THEIRS, "counter.pld");
+    fireEvent.click(await screen.findByRole("button", { name: "Replace" }));
+
+    expect(source().value).toBe(THEIRS);
+    expect(screen.getByText('Opened "counter.pld"')).toBeInTheDocument();
+  });
+
+  it("asks nothing for the file the editor already holds, or over an example", async () => {
+    renderPage();
+    await open(MINE);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(source().value).toBe(MINE);
+
+    fireEvent.change(source(), { target: { value: EXAMPLES[1].code } });
+    await open(THEIRS);
+    await waitFor(() => expect(source().value).toBe(THEIRS));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    // No toast for an open that asked nothing.
+    expect(screen.queryByText(/^Opened/)).toBeNull();
+  });
+});
+
+describe("Page - the compile's status", () => {
+  it("is beside the word Output, not in the tab strip, which scrolls", async () => {
+    renderPage();
+    await act(async () => {
+      jest.advanceTimersByTime(400);
+    });
+
+    const status = document.querySelector("[data-gal-status]")!;
+    expect(status.parentElement).toHaveTextContent(/^Output/);
+    expect(screen.getByRole("tablist").contains(status)).toBe(false);
+    // Announced as a status of its own (the toasts have theirs).
+    expect(status.querySelector("[role='status']")).toHaveTextContent("The source compiled.");
+  });
+});
+
+/*
  * A .pld could be opened and not saved: the only way to keep a design was to
  * copy it out of the editor.
  */

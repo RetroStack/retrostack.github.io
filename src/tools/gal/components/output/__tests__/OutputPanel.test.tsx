@@ -136,43 +136,23 @@ describe("OutputPanel - keyboard navigation", () => {
   });
 });
 
-describe("OutputPanel - the status pill", () => {
-  it("says Compiled for a successful result", () => {
-    render(<OutputPanel result={RESULT} isCompiling={false} />);
-    expect(screen.getByText("Compiled")).toBeInTheDocument();
-  });
+/*
+ * The compile's status was the last thing in this strip, which scrolls: it is
+ * the page's now, beside the word Output (`CompileStatus`, whose tests hold the
+ * states the strip's pill had).
+ */
+describe("OutputPanel - the tab strip and the compile's status", () => {
+  it("holds the tabs and nothing else, whatever the compile is doing", () => {
+    const { rerender } = render(<OutputPanel result={RESULT} isCompiling={false} />);
+    const strip = () => screen.getByRole("tablist");
+    expect(strip().children).toHaveLength(tabs().length);
 
-  it("counts the errors of a failed result", () => {
-    render(<OutputPanel result={FAILURE} isCompiling={false} />);
-    expect(screen.getByText("2 error(s)")).toBeInTheDocument();
-  });
+    rerender(<OutputPanel result={RESULT} isCompiling={true} />);
+    expect(strip().children).toHaveLength(tabs().length);
+    expect(strip()).not.toHaveTextContent("Compiling");
 
-  it("says Compiling while a compile is running", () => {
-    // Scoped to the strip: the content area says the same thing during a
-    // first compile, and this is about the pill.
-    render(<OutputPanel result={null} isCompiling={true} />);
-    expect(within(screen.getByRole("tablist")).getByText("Compiling...")).toBeInTheDocument();
-  });
-
-  it("shows Compiling alone while recompiling an already-good design", () => {
-    // These were three independent conditions, so a recompile rendered
-    // "Compiling..." and "Compiled" side by side - and the extra width wrapped
-    // the tab labels to two lines, making the strip jump on every keystroke.
-    render(<OutputPanel result={RESULT} isCompiling={true} />);
-    expect(screen.getByText("Compiling...")).toBeInTheDocument();
-    expect(screen.queryByText("Compiled")).not.toBeInTheDocument();
-  });
-
-  it("shows Compiling alone while recompiling a failed design", () => {
-    render(<OutputPanel result={FAILURE} isCompiling={true} />);
-    expect(screen.getByText("Compiling...")).toBeInTheDocument();
-    expect(screen.queryByText("2 error(s)")).not.toBeInTheDocument();
-  });
-
-  it("shows no status at all before the first compile", () => {
-    render(<OutputPanel result={null} isCompiling={false} />);
-    expect(screen.queryByText("Compiled")).not.toBeInTheDocument();
-    expect(screen.queryByText("Compiling...")).not.toBeInTheDocument();
+    rerender(<OutputPanel result={FAILURE} isCompiling={false} />);
+    expect(strip()).not.toHaveTextContent("error");
   });
 });
 
@@ -337,15 +317,12 @@ describe("OutputPanel - a .jed file that was opened", () => {
 
     expect(notice()).toHaveTextContent("Showing mine.jed, read back from its fuses. Pins are named by their numbers, and the source is as it was.");
     expect(notice()).toHaveAttribute("role", "status");
-    expect(screen.getByText("From a file")).toBeInTheDocument();
-    expect(screen.queryByText("Compiled")).toBeNull();
   });
 
   it("says nothing of a file while the output is a compile's", () => {
     render(<OutputPanel result={RESULT} isCompiling={false} />);
 
     expect(notice()).toBeNull();
-    expect(screen.getByText("Compiled")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Back to the Source" })).toBeNull();
   });
 

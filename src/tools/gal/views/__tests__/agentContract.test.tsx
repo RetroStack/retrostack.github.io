@@ -173,7 +173,7 @@ runAgentContracts({
         confirm: false,
         assert: (result) => {
           expect(result).toMatchObject({ ok: true, result: { success: false, errors: [{ line: expect.any(Number) }] } });
-          expect(screen.getByText(/error\(s\)/)).toBeInTheDocument();
+          expect(document.querySelector("[data-gal-status]")).toHaveTextContent(/\d+ errors?/);
         },
       },
     ],

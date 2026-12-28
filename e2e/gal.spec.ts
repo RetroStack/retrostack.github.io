@@ -153,6 +153,6 @@ test.describe("GAL source persistence", () => {
     await expect.poll(async () => (await gal.text(page)).includes("OPENED")).toBe(true);
     await gal.waitForCompile(page);
     // A file that opens but does not compile would be a half-working import.
-    await expect(gal.tabStrip(page).getByText("Compiled")).toBeVisible();
+    await expect(gal.status(page)).toHaveText("Compiled");
   });
 });

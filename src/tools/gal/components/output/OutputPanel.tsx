@@ -179,7 +179,7 @@ export function OutputPanel({
     // content area on every keystroke, and `ChipInternalsViewer` gates its
     // fit-to-view on a ref that dies with the component — so its zoom dropped
     // from 169% back to 86% each time a character was typed, and panning around
-    // the chip while editing was impossible. The tab strip already says
+    // the chip while editing was impossible. The pane's head already says
     // "Compiling..." while it runs, so nothing is hidden by leaving the last
     // result up.
     if (isCompiling && !result) {
@@ -323,38 +323,6 @@ export function OutputPanel({
             {tab.label}
           </button>
         ))}
-
-        {/*
-          Compilation status. These were three independent conditions, so a
-          recompile of an already-good design rendered "Compiling..." and
-          "Compiled" side by side - and the extra width wrapped the tab labels to
-          two lines, making the whole strip jump on every keystroke. Compiling now
-          wins outright, because it is the only one of the three that is about
-          right now rather than about the last result.
-        */}
-        <div className="ml-auto shrink-0 whitespace-nowrap px-4 py-2 text-sm text-text-muted flex items-center gap-2">
-          {openedFile ? (
-            <>
-              <span className="w-2 h-2 bg-retro-cyan rounded-full" />
-              <span>From a file</span>
-            </>
-          ) : isCompiling ? (
-            <>
-              <span className="w-2 h-2 bg-status-warn rounded-full animate-pulse" />
-              <span>Compiling...</span>
-            </>
-          ) : result?.success ? (
-            <>
-              <span className="w-2 h-2 bg-status-ok rounded-full" />
-              <span>Compiled</span>
-            </>
-          ) : result ? (
-            <>
-              <span className="w-2 h-2 bg-status-error rounded-full" />
-              <span>{result.errors.length} error(s)</span>
-            </>
-          ) : null}
-        </div>
       </div>
 
       {/*

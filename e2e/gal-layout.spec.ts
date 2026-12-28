@@ -43,10 +43,11 @@ test.describe("GAL output tabs", () => {
 
     // "Compiling..." and "Compiled" used to render side by side during the
     // debounce, and the extra width wrapped the tab labels onto a second line,
-    // so the strip jumped on every keystroke.
-    const strip = gal.tabStrip(page);
-    await expect(strip.getByText("Compiled")).toBeVisible();
-    await expect(strip.getByText("Compiling...")).toBeHidden();
+    // so the strip jumped on every keystroke. The status has left the strip,
+    // which scrolls, for the head of the pane.
+    await expect(gal.status(page)).toHaveText("Compiled");
+    await expect(gal.status(page)).toBeInViewport();
+    await expect(gal.tabStrip(page).getByText("Compiled")).toHaveCount(0);
   });
 });
 

@@ -5922,3 +5922,10 @@ Landed early, as the part needed before Phase 2:
 - The agent's view tool says when the tabs show the last build, and
   zooms it. The tools that hand out the design still answer with the
   errors.
+- The GAL Assembler's compile status is beside the word Output. It was
+  the last thing in the tab strip, which scrolls: cut off at 1280 and
+  past the edge on a phone. A change of outcome is announced, as a
+  sentence, and a recompile that ends as it began is not. It counts
+  "1 error" where it said "1 error(s)".
+- Opening a .pld from this computer asks before it replaces a design of
+  the user's own, as an example does. It replaced it with no question.

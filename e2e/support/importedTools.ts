@@ -122,13 +122,18 @@ export const gal = {
   /**
    * Wait out the 300ms compile debounce.
    *
-   * Scoped to the tab strip's status indicator: "Compiling..." also renders in
+   * Scoped to the status beside the word Output: "Compiling..." also renders in
    * the content area while the panel is loading, and an unscoped match is a
    * strict-mode violation. The literal is three periods, not an ellipsis
    * character — matching the wrong one would silently never wait.
    */
   async waitForCompile(page: Page): Promise<void> {
-    await expect(gal.tabStrip(page).getByText("Compiling...")).toBeHidden({ timeout: 15_000 });
+    await expect(gal.status(page).getByText("Compiling...")).toBeHidden({ timeout: 15_000 });
+  },
+
+  /** The compile's status as it is drawn, in the head of the Output pane. What is announced is a sentence beside it. */
+  status(page: Page): Locator {
+    return page.locator("[data-gal-status] [aria-hidden='true']");
   },
 
   /** The scrollable output tab strip. */

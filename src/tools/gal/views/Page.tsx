@@ -15,6 +15,7 @@ import '@/tools/gal/styles/gal.css';
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { CodeEditor, type CodeEditorHandle } from '@/tools/gal/components/editor/CodeEditor';
 import { OutputPanel } from '@/tools/gal/components/output/OutputPanel';
+import { CompileStatus } from '@/tools/gal/components/output/CompileStatus';
 import { Examples } from '@/tools/gal/components/sidebar/Examples';
 import { useCompiler } from '@/tools/gal/hooks/useCompiler';
 import { GAL_SOURCE_TYPE_ID, GAL_STORAGE_KEY_SECURITY_FUSE, GAL_STORAGE_KEY_SOURCE } from '@/tools/gal/lib/storage/keys';
@@ -174,6 +175,9 @@ export function Page() {
     }
   }, [source, showError]);
 
+  /** What waits for the user's answer before it replaces a design that would be lost: an example, a file in Files, or a .pld from this computer. */
+  const [pending, setPending] = useState<{ kind: 'example'; code: string } | { kind: 'file'; id: string } | { kind: 'pld'; name: string; text: string } | null>(null);
+
   /** Open a `.pld` file. Export existed; there was no way back in. */
   const handleOpenFile = useCallback(() => {
     fileInputRef.current?.click();
@@ -185,14 +189,17 @@ export function Page() {
     event.target.value = '';
     if (!file) return;
     try {
-      loadDocument(await file.text());
+      const text = await file.text();
+      // Asked about first where a design would be lost, as an example is: it replaced one with no question.
+      if (text !== source && designAtRisk) setPending({ kind: 'pld', name: file.name, text });
+      else loadDocument(text);
     } catch (error) {
       // Unreadable file: leave the editor as it was rather than blanking it,
       // and say so. Nothing at all happened, and the user was left to guess.
       const reason = error instanceof Error && error.message ? `: ${error.message}` : '.';
       showError(`"${file.name}" could not be read, so the source is as it was${reason}`);
     }
-  }, [showError, loadDocument]);
+  }, [showError, loadDocument, source, designAtRisk]);
 
   /** Open a `.jed` file to look at. JEDEC files were written and could not be read. */
   const handleOpenJedec = useCallback(() => {
@@ -236,8 +243,6 @@ export function Page() {
    * replaces a design that is nobody's example: that design would be gone.
    */
   const { success: showSuccess } = useToast();
-  /** What waits for the user's answer before it replaces a design that would be lost: an example, or a file in Files. */
-  const [pending, setPending] = useState<{ kind: 'example'; code: string } | { kind: 'file'; id: string } | null>(null);
   const handleSelectExample = useCallback((code: string) => {
     if (code !== source && designAtRisk) setPending({ kind: 'example', code });
     else loadDocument(code);
@@ -273,6 +278,11 @@ export function Page() {
     setPending(null);
     if (pending.kind === 'file') {
       void openFromFiles(pending.id, true);
+      return;
+    }
+    if (pending.kind === 'pld') {
+      loadDocument(pending.text);
+      showSuccess(`Opened "${pending.name}"`);
       return;
     }
     loadDocument(pending.code);
@@ -443,8 +453,13 @@ export function Page() {
 
           {/* Output pane */}
           <div className="h-1/2 lg:h-auto lg:w-1/2 flex flex-col min-h-0">
-            <div className="px-4 py-2 bg-retro-navy/50 border-b border-retro-grid/50 text-sm text-text-muted">
-              Output
+            <div className="px-4 py-2 bg-retro-navy/50 border-b border-retro-grid/50 text-sm text-text-muted flex items-center justify-between gap-3">
+              <span>Output</span>
+              <CompileStatus
+                result={openedJedec ? openedJedec.design : result}
+                isCompiling={openedJedec ? false : isCompiling}
+                fromFile={openedJedec !== null}
+              />
             </div>
             <div className="flex-1 min-h-0">
               <OutputPanel
