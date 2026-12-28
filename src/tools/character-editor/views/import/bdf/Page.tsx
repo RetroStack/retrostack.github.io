@@ -1,5 +1,6 @@
 "use client";
 
+import { NumberField } from "@/core/components/NumberField";
 import { formatCount } from "@/core/lib/utils/formatting";
 import { useMemo, type Dispatch, type SetStateAction, useId } from "react";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
@@ -50,35 +51,23 @@ function BdfOptions({
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label htmlFor={`${fieldId}-width`} className="block text-xs text-gray-400 mb-1">Width</label>
-          <input
+          <NumberField
             id={`${fieldId}-width`}
-            type="number"
             min={1}
             max={16}
             value={options.charWidth}
-            onChange={(e) =>
-              setOptions((prev) => ({
-                ...prev,
-                charWidth: Math.max(1, Math.min(16, parseInt(e.target.value) || 1)),
-              }))
-            }
+            onCommit={(value) => setOptions((prev) => ({ ...prev, charWidth: value }))}
             className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white text-center focus:outline-none focus:border-retro-cyan"
           />
         </div>
         <div>
           <label htmlFor={`${fieldId}-height`} className="block text-xs text-gray-400 mb-1">Height</label>
-          <input
+          <NumberField
             id={`${fieldId}-height`}
-            type="number"
             min={1}
             max={16}
             value={options.charHeight}
-            onChange={(e) =>
-              setOptions((prev) => ({
-                ...prev,
-                charHeight: Math.max(1, Math.min(16, parseInt(e.target.value) || 1)),
-              }))
-            }
+            onCommit={(value) => setOptions((prev) => ({ ...prev, charHeight: value }))}
             className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white text-center focus:outline-none focus:border-retro-cyan"
           />
         </div>
@@ -88,35 +77,23 @@ function BdfOptions({
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label htmlFor={`${fieldId}-start-code`} className="block text-xs text-gray-400 mb-1">Start Code</label>
-          <input
+          <NumberField
             id={`${fieldId}-start-code`}
-            type="number"
             min={0}
             max={options.endCode}
             value={options.startCode}
-            onChange={(e) =>
-              setOptions((prev) => ({
-                ...prev,
-                startCode: Math.max(0, Math.min(prev.endCode, parseInt(e.target.value) || 0)),
-              }))
-            }
+            onCommit={(value) => setOptions((prev) => ({ ...prev, startCode: value }))}
             className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white text-center focus:outline-none focus:border-retro-cyan"
           />
         </div>
         <div>
           <label htmlFor={`${fieldId}-end-code`} className="block text-xs text-gray-400 mb-1">End Code</label>
-          <input
+          <NumberField
             id={`${fieldId}-end-code`}
-            type="number"
             min={options.startCode}
             max={65535}
             value={options.endCode}
-            onChange={(e) =>
-              setOptions((prev) => ({
-                ...prev,
-                endCode: Math.max(prev.startCode, parseInt(e.target.value) || 255),
-              }))
-            }
+            onCommit={(value) => setOptions((prev) => ({ ...prev, endCode: value }))}
             className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white text-center focus:outline-none focus:border-retro-cyan"
           />
         </div>

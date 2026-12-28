@@ -1,5 +1,6 @@
 "use client";
 
+import { NumberField } from "@/core/components/NumberField";
 import { MAX_NEW_DIMENSION } from "@/tools/character-editor/lib/library/newSets";
 import { rangeHint } from "@/tools/character-editor/lib/messages";
 import { couldNot } from "@/core/lib/storage/storageErrors";
@@ -429,16 +430,12 @@ export function Page() {
               <label htmlFor="skip-bytes" className="block text-xs text-gray-400 mb-1">
                 Skip Leading Bytes
               </label>
-              <input
-                type="number"
+              <NumberField
                 id="skip-bytes"
                 min={0}
                 max={file ? file.size : 0}
                 value={skipBytes}
-                onChange={(e) => {
-                  const value = parseInt(e.target.value, 10);
-                  setSkipBytes(Number.isNaN(value) ? 0 : Math.max(0, Math.min(value, file?.size ?? 0)));
-                }}
+                onCommit={setSkipBytes}
                 className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
               />
               <p className="text-[10px] text-gray-400 mt-1">A header before the ROM: 2 for a .64c or .prg, which start with their load address.</p>

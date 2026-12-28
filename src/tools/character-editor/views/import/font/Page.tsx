@@ -1,10 +1,10 @@
 "use client";
 
+import { NumberField } from "@/core/components/NumberField";
 import { formatCount } from "@/core/lib/utils/formatting";
 import { useState, useCallback, useRef, useMemo, useEffect, useId } from "react";
 import { Button } from "@/core/components/Button";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
-import { clampInt } from "@/tools/character-editor/lib/utils";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
 import { FileDropZone } from "@/core/components/FileDropZone";
 import { MetadataStep } from "@/tools/character-editor/components/import/MetadataStep";
@@ -337,37 +337,34 @@ export function Page() {
                   <div className="grid grid-cols-3 gap-3">
                     <div>
                       <label htmlFor={`${fieldId}-width`} className="block text-xs text-gray-400 mb-1">Width</label>
-                      <input
+                      <NumberField
                         id={`${fieldId}-width`}
-                        type="number"
-                        min={4}
+                        min={1}
                         max={32}
                         value={options.charWidth}
-                        onChange={(e) => updateOption("charWidth", clampInt(e.target.value, 1, 32, 8))}
+                        onCommit={(value) => updateOption("charWidth", value)}
                         className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
                       />
                     </div>
                     <div>
                       <label htmlFor={`${fieldId}-height`} className="block text-xs text-gray-400 mb-1">Height</label>
-                      <input
+                      <NumberField
                         id={`${fieldId}-height`}
-                        type="number"
-                        min={4}
+                        min={1}
                         max={32}
                         value={options.charHeight}
-                        onChange={(e) => updateOption("charHeight", clampInt(e.target.value, 1, 32, 8))}
+                        onCommit={(value) => updateOption("charHeight", value)}
                         className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
                       />
                     </div>
                     <div>
                       <label htmlFor={`${fieldId}-font-size`} className="block text-xs text-gray-400 mb-1">Font Size</label>
-                      <input
+                      <NumberField
                         id={`${fieldId}-font-size`}
-                        type="number"
-                        min={4}
+                        min={1}
                         max={48}
                         value={options.fontSize}
-                        onChange={(e) => updateOption("fontSize", clampInt(e.target.value, 1, 48, 8))}
+                        onCommit={(value) => updateOption("fontSize", value)}
                         className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
                       />
                     </div>
@@ -401,25 +398,23 @@ export function Page() {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label htmlFor={`${fieldId}-start-code`} className="block text-xs text-gray-400 mb-1">Start Code</label>
-                      <input
+                      <NumberField
                         id={`${fieldId}-start-code`}
-                        type="number"
                         min={0}
                         max={65535}
                         value={options.startCode}
-                        onChange={(e) => updateOption("startCode", clampInt(e.target.value, 0, 65535, 0))}
+                        onCommit={(value) => updateOption("startCode", value)}
                         className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
                       />
                     </div>
                     <div>
                       <label htmlFor={`${fieldId}-end-code`} className="block text-xs text-gray-400 mb-1">End Code</label>
-                      <input
+                      <NumberField
                         id={`${fieldId}-end-code`}
-                        type="number"
                         min={0}
                         max={65535}
                         value={options.endCode}
-                        onChange={(e) => updateOption("endCode", clampInt(e.target.value, 0, 65535, 255))}
+                        onCommit={(value) => updateOption("endCode", value)}
                         className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
                       />
                     </div>

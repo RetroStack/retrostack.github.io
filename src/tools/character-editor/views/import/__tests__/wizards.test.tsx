@@ -147,6 +147,50 @@ describe("the BDF wizard", () => {
     await waitFor(() => expect(screen.getAllByText(/2/).length).toBeGreaterThan(0));
   });
 
+  /** The wizard at its options, for the two-glyph font (codes 65 and 66). */
+  async function options() {
+    const user = userEvent.setup();
+    renderPage(<BdfImport />);
+    await upload(user, new File([BDF], "test.bdf", { type: "text/plain" }));
+    await screen.findByText("test.bdf");
+    await user.click(screen.getByRole("button", { name: /^next$/i }));
+    return (label: string) => screen.findByLabelText(label) as Promise<HTMLInputElement>;
+  }
+  /** Type over a field one key at a time, as a keyboard does, without leaving it. */
+  const type = (field: HTMLInputElement, text: string) => {
+    fireEvent.focus(field);
+    for (let i = 0; i <= text.length; i++) fireEvent.change(field, { target: { value: text.slice(0, i) } });
+  };
+
+  // Each key was clamped as it came: an emptied Width was 1 at once, and 40 was 16 before the field was left.
+  it("lets a width be cleared and typed, says 40 is out of range, and takes the most when the field is left", async () => {
+    const field = await (await options())("Width");
+
+    type(field, "12");
+    expect(field.value).toBe("12");
+    type(field, "40");
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(field.value).toBe("40");
+
+    fireEvent.blur(field);
+    expect(field.value).toBe("16");
+  });
+
+  it("holds the first code at the last, and the last at the first", async () => {
+    const labelled = await options();
+    const start = await labelled("Start Code");
+    const end = await labelled("End Code");
+    expect([start.value, end.value]).toEqual(["65", "66"]);
+
+    type(start, "90");
+    fireEvent.blur(start);
+    expect(start.value).toBe("66");
+
+    type(end, "3");
+    fireEvent.blur(end);
+    expect(end.value).toBe("66");
+  });
+
   it("reports a file that is not a font", async () => {
     const user = userEvent.setup();
     renderPage(<BdfImport />);
@@ -180,6 +224,30 @@ describe("the PSF wizard", () => {
     await user.click(screen.getByRole("button", { name: /^next$/i }));
     expect(await screen.findByText("Start Glyph")).toBeInTheDocument();
     expect(screen.queryByRole("switch", { name: "Place glyphs by the font's Unicode table" })).toBeNull();
+  });
+
+  it("lets a target width be typed, and holds the range of glyphs inside the font", async () => {
+    const user = userEvent.setup();
+    renderPage(<PsfImport />);
+    await upload(user, new File([new Uint8Array(psf1())], "console.psf", { type: "application/octet-stream" }));
+    await screen.findByText("console.psf");
+    await user.click(screen.getByRole("button", { name: /^next$/i }));
+    const width = (await screen.findByLabelText("Target Width")) as HTMLInputElement;
+    const end = screen.getByLabelText("End Glyph") as HTMLInputElement;
+
+    fireEvent.focus(width);
+    fireEvent.change(width, { target: { value: "" } });
+    fireEvent.change(width, { target: { value: "1" } });
+    fireEvent.change(width, { target: { value: "12" } });
+    expect(width.value).toBe("12");
+    fireEvent.blur(width);
+    expect(width.value).toBe("12");
+
+    // 256 glyphs: the last is 255.
+    fireEvent.change(end, { target: { value: "900" } });
+    expect(end).toHaveAttribute("aria-invalid", "true");
+    fireEvent.blur(end);
+    expect(end.value).toBe("255");
   });
 
   /*
@@ -277,8 +345,19 @@ describe("the binary wizard, of a file with a header before its ROM", () => {
     expect(skip.value).toBe("0");
 
     fireEvent.change(skip, { target: { value: "8" } });
+    fireEvent.blur(skip);
 
     expect(screen.getByText(/8 bytes\/char = 63 characters/)).toBeInTheDocument();
+  });
+
+  it("says a skip past the file's end is out of range, and skips the whole file when the field is left", async () => {
+    const skip = await configuring(new File([new Uint8Array(rom(64))], "901225-01.u5"));
+
+    fireEvent.change(skip, { target: { value: "9999" } });
+    expect(skip).toHaveAttribute("aria-invalid", "true");
+    fireEvent.blur(skip);
+
+    expect(skip.value).toBe("512");
   });
 });
 
@@ -286,6 +365,18 @@ describe("the text wizard", () => {
   it("starts on its first step", () => {
     renderPage(<TextImport />);
     expect(screen.getAllByRole("button").length).toBeGreaterThan(0);
+  });
+
+  // The field said 16 was its most and took 40.
+  it("holds a character's width to its range, which it only declared", async () => {
+    renderPage(<TextImport />);
+    const width = screen.getByLabelText("Width") as HTMLInputElement;
+
+    fireEvent.change(width, { target: { value: "40" } });
+    expect(width).toHaveAttribute("aria-invalid", "true");
+    fireEvent.blur(width);
+
+    expect(width.value).toBe("16");
   });
 
   it("parses pasted hex into characters", async () => {

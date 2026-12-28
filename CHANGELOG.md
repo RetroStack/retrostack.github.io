@@ -5594,3 +5594,9 @@ Landed early, as the part needed before Phase 2:
   more, as the agent's tool holds it. The shared number field takes a
   hint, so each field's tooltip still says what it is for, before its
   range.
+- The font, BDF, PSF, text and binary importers' numbers can be typed
+  the same way: sixteen fields that clamped on every key, so that a
+  width could not be cleared and typed again. The text importer's
+  Width and Height said 16 was their most and took 40; they hold to
+  it now. A binary's Skip Leading Bytes is marked while it is past
+  the file's end.

@@ -1,5 +1,6 @@
 "use client";
 
+import { NumberField } from "@/core/components/NumberField";
 import { formatCount } from "@/core/lib/utils/formatting";
 import { useState, useCallback, useMemo, useId } from "react";
 import { Button } from "@/core/components/Button";
@@ -199,25 +200,23 @@ Examples:
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label htmlFor={`${fieldId}-width`} className="block text-xs text-gray-400 mb-1">Width</label>
-                    <input
+                    <NumberField
                       id={`${fieldId}-width`}
-                      type="number"
                       min={1}
                       max={16}
                       value={options.charWidth}
-                      onChange={(e) => updateOption("charWidth", parseInt(e.target.value) || 8)}
+                      onCommit={(value) => updateOption("charWidth", value)}
                       className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
                     />
                   </div>
                   <div>
                     <label htmlFor={`${fieldId}-height`} className="block text-xs text-gray-400 mb-1">Height</label>
-                    <input
+                    <NumberField
                       id={`${fieldId}-height`}
-                      type="number"
                       min={1}
                       max={16}
                       value={options.charHeight}
-                      onChange={(e) => updateOption("charHeight", parseInt(e.target.value) || 8)}
+                      onCommit={(value) => updateOption("charHeight", value)}
                       className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
                     />
                   </div>

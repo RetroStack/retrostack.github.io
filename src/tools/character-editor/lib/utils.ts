@@ -113,13 +113,3 @@ export function defaultChipForSystem(system: string): string | null {
   const chips = getRomChipsForSystem(system);
   return chips.length > 0 ? `${chips[0].manufacturer} ${chips[0].partNumber}` : null;
 }
-
-/**
- * A whole number typed into a field, held to `min` and `max`; `fallback` when
- * the field holds none. Zero is a number: `parseInt(text) || fallback` took it
- * for none, and let anything else through.
- */
-export function clampInt(text: string, min: number, max: number, fallback: number): number {
-  const value = parseInt(text, 10);
-  return Number.isNaN(value) ? fallback : Math.max(min, Math.min(max, value));
-}

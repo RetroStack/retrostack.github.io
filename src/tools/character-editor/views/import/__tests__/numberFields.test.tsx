@@ -101,6 +101,7 @@ describe("the font importer's number fields", () => {
     const end = fieldLabelled("End Code");
 
     fireEvent.change(end, { target: { value: "0" } });
+    fireEvent.blur(end);
 
     expect(end.value).toBe("0");
   });
@@ -111,8 +112,26 @@ describe("the font importer's number fields", () => {
     const width = fieldLabelled("Width");
 
     fireEvent.change(width, { target: { value: "500" } });
+    fireEvent.blur(width);
     expect(width.value).toBe("32");
     fireEvent.change(width, { target: { value: "0" } });
+    fireEvent.blur(width);
     expect(width.value).toBe("1");
+  });
+
+  // An emptied field was 8 at once, whatever it had held: a size could not be cleared and typed again.
+  it("keep the size they had when a field is emptied and left, and take a size typed after", async () => {
+    open(<FontPage />, new File(["x"], "font.ttf", { type: "font/ttf" }));
+    await screen.findByText("End Code", { selector: "label" }, { timeout: 20_000 });
+    const size = fieldLabelled("Font Size");
+    fireEvent.change(size, { target: { value: "20" } });
+    fireEvent.blur(size);
+
+    fireEvent.change(size, { target: { value: "" } });
+    expect(size.value).toBe("");
+    fireEvent.change(size, { target: { value: "24" } });
+    fireEvent.blur(size);
+
+    expect(size.value).toBe("24");
   });
 });
