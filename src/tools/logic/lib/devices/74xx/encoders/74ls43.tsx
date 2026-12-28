@@ -4,28 +4,18 @@
  * 74LS43 - Excess-3 to Decimal Decoder
  * 16-pin DIP package
  *
- * Pinout:
- * 1: B      16: VCC (not simulated)
- * 2: C      15: f (invalid)
- * 3: LT     14: g (invalid)
- * 4: BI     13: A
- * 5: RBI    12: Y0
- * 6: D      11: Y1
- * 7: A      10: Y2
- * 8: GND     9: Y3
- *
- * Actually the real 74LS43 has different pinout. Let me use the standard:
- * 1: 0      16: VCC
- * 2: 1      15: BI
- * 3: 2      14: 9
- * 4: 3      13: 8
- * 5: 4      12: 7
- * 6: 5      11: 6
- * 7: 6      10: D
- * 8: GND     9: C/B/A inputs
+ * As drawn here, down the left and down the right:
+ *   left:  Y0, Y1, Y2, Y3, Y4, Y5, Y6
+ *   right: BI, Y9, Y8, Y7, D, C, B, A
  *
  * Excess-3 input (A,B,C,D) decodes to decimal 0-9
  * Active-low outputs
+ * BI = blanking input (active-low): all ten outputs HIGH
+ *
+ * Where it differs from the chip. The chip, by the 5443's sheet in the
+ * datasheet corpus, has Y0 to Y6 on pins 1 to 7, Y7 to Y9 on 9 to 11 and D,
+ * C, B, A on 12 to 15, and no blanking input. BI is this device's own, drawn
+ * where the chip has VCC.
  */
 
 import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";

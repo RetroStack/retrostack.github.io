@@ -4,18 +4,16 @@
  * 74LS381 - 4-Bit ALU/Function Generator
  * 20-pin DIP package
  *
- * Pinout:
- * 1: A0     20: VCC (not simulated)
- * 2: B0     19: A3
- * 3: A1     18: B3
- * 4: B1     17: F3
- * 5: A2     16: F2
- * 6: B2     15: P
- * 7: CN     14: G
- * 8: F0     13: CN+4
- * 9: F1     12: S2
- * 10: GND   11: S1
- *           (S0 on pin 7 area - using simplified pinout)
+ * As drawn here, down the left and down the right:
+ *   left:  A0, B0, A1, B1, A2, B2, CN, F0, F1
+ *   right: A3, B3, F3, F2, P, G, CN4, S2, S1, S0
+ *
+ * Where it differs from the chip. The chip, by the 74F381's sheets in the
+ * datasheet corpus, has no carry out: its pins are 1 A1, 2 B1, 3 A0, 4 B0,
+ * 5 S0, 6 S1, 7 S2, 8 F0, 9 F1, 11 F2, 12 F3, 13 G, 14 P, 15 CN, 16 B3,
+ * 17 A3, 18 B2 and 19 A2. CN4 is this device's own, which gives it nineteen
+ * pins where the package has eighteen beside its power pins, and its pins
+ * are not laid out as the chip's.
  *
  * Simplified ALU with 8 functions:
  * S2 S1 S0 | Function

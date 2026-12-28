@@ -3,7 +3,9 @@
 /**
  * 1-to-N Demultiplexer device definition
  * Routes single input to one of N outputs based on select lines
- * Y[SEL] = D, others = LOW (or high-Z when disabled)
+ * Y[SEL] = D. The outputs that are not selected, and all of them while EN is
+ * low, are LOW, or High-Z with "Drive Unselected Outputs LOW" off. The
+ * selected output carries D either way: the setting is no polarity.
  */
 
 import type {
@@ -208,7 +210,7 @@ export const DEMUX_1TON_DEFINITION: DeviceDefinition = {
 
   getInitialConfig: () => ({
     outputCount: 4,
-    activeHighOutputs: true, // When true, selected output goes HIGH, others LOW
+    activeHighOutputs: true, // When true, the outputs that are not selected are LOW; when false, High-Z
   }),
 
   getConfigMetadata: () => ({
@@ -222,8 +224,9 @@ export const DEMUX_1TON_DEFINITION: DeviceDefinition = {
     },
     activeHighOutputs: {
       type: "boolean",
-      label: "Active High Outputs",
-      description: "When enabled, unselected outputs are LOW. When disabled, they are high-Z.",
+      // The key is from when this was taken for a polarity, and stays so that saved circuits open.
+      label: "Drive Unselected Outputs LOW",
+      description: "When on, the outputs that are not selected are LOW. When off, they are High-Z. The selected output carries D either way.",
     },
   }),
 
@@ -338,6 +341,25 @@ export const DEMUX_1TON_DEFINITION: DeviceDefinition = {
       { description: "Select 2 routes D to Y2", inputs: { EN: true, D: true, S0: false, S1: true }, expectedOutputs: { Y0: false, Y1: false, Y2: true, Y3: false } },
       { description: "Select 3 routes D to Y3", inputs: { EN: true, D: true, S0: true, S1: true }, expectedOutputs: { Y0: false, Y1: false, Y2: false, Y3: true } },
       { description: "EN=LOW disables all outputs", inputs: { EN: false, D: true, S0: false, S1: false }, expectedOutputs: { Y0: false, Y1: false, Y2: false, Y3: false } },
+    ],
+    sequences: [
+      {
+        // What the setting is: not a polarity. The selected output follows D, HIGH and LOW, with it off as with it on.
+        description: "Drive Unselected Outputs LOW off: the others are High-Z, and the selected output still carries D",
+        config: { activeHighOutputs: false },
+        steps: [
+          { tick: 0, inputs: { EN: true, D: true, S0: true, S1: false }, expectedOutputs: { Y0: null, Y1: true, Y2: null, Y3: null } },
+          { tick: 1, inputs: { EN: true, D: false, S0: true, S1: false }, expectedOutputs: { Y0: null, Y1: false, Y2: null, Y3: null } },
+          { tick: 2, inputs: { EN: false, D: true, S0: true, S1: false }, expectedOutputs: { Y0: null, Y1: null, Y2: null, Y3: null } },
+        ],
+      },
+      {
+        description: "Drive Unselected Outputs LOW on: the selected output carries a LOW D as a LOW",
+        steps: [
+          { tick: 0, inputs: { EN: true, D: false, S0: true, S1: false }, expectedOutputs: { Y0: false, Y1: false, Y2: false, Y3: false } },
+          { tick: 1, inputs: { EN: true, D: true, S0: true, S1: false }, expectedOutputs: { Y0: false, Y1: true, Y2: false, Y3: false } },
+        ],
+      },
     ],
   },
 };

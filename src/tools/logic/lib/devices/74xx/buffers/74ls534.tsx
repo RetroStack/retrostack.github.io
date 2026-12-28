@@ -4,33 +4,19 @@
  * 74LS534 - Octal D-Type Flip-Flop with Inverted Tri-State Outputs
  * 20-pin DIP package
  *
- * Pinout:
- * 1: OE     20: VCC (not simulated)
- * 2: D1     19: Q8
- * 3: D2     18: Q7
- * 4: D3     17: Q6
- * 5: D4     16: Q5
- * 6: D5     15: D8
- * 7: D6     14: D7
- * 8: D7     13: Q4
- * 9: GND    12: Q3
- * 10: GND   11: CLK
- *
- * Wait - that's wrong. Let me fix the pinout:
- * 1: OE     20: VCC
- * 2: D0     19: Q7
- * 3: D1     18: Q6
- * 4: D2     17: Q5
- * 5: D3     16: Q4
- * 6: D4     15: Q3
- * 7: D5     14: Q2
- * 8: D6     13: Q1
- * 9: D7     12: Q0
- * 10: GND   11: CLK
+ * As drawn here, down the left and down the right:
+ *   left:  OE, D0, D1, D2, D3, D4, D5, D6, D7
+ *   right: Q7, Q6, Q5, Q4, Q3, Q2, Q1, Q0, CLK
  *
  * OE = Output Enable (active-low)
  * CLK = Clock (positive-edge triggered)
  * Inverted outputs (Q = NOT D on clock edge)
+ *
+ * Where it differs from the chip. The chip has an output beside each input
+ * down both of its rows (1 OE, 2 Q0, 3 D0, 4 D1, 5 Q1 and so on to 18 D7 and
+ * 19 Q7, with the clock on 11), as the vendors' sheets in the datasheet
+ * corpus have it. This device has its inputs down one side and its outputs
+ * down the other.
  */
 
 import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";

@@ -204,9 +204,10 @@ export const RS_LATCH_DEFINITION: DeviceDefinition = {
         ],
       },
       {
-        description: "Invalid: S=HIGH, R=HIGH -> undefined outputs",
+        // The step asserted nothing. A pin that is Invalid reads undefined, and one with no value null, so the two are told apart.
+        description: "Invalid: S=HIGH, R=HIGH -> both outputs Invalid",
         steps: [
-          { tick: 0, inputs: { S: true, R: true } },
+          { tick: 0, inputs: { S: true, R: true }, expectedOutputs: { Q: undefined, QB: undefined } },
         ],
       },
     ],

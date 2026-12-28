@@ -4072,6 +4072,18 @@ Landed early, as the part needed before Phase 2:
   devices can be clicked by what each device does, not by its
   category. A DIP Switch was listed as not clickable, and VCC and
   GND as clickable.
+- The Logic Simulator's demultiplexer names its setting for what it
+  does: "Drive Unselected Outputs LOW", where it said "Active High
+  Outputs". It chooses LOW or High-Z for the outputs that are not
+  selected, and the selected output carries D either way. The
+  decoder's description lists 4-to-16, which its settings allow.
+- Five 74xx devices say once how they are drawn and where that
+  differs from the chip, by the vendors' sheets in the datasheet
+  corpus: the 74LS534, 74LS43, 74LS83 and 74LS381 had drafts of two
+  pinouts and notes to self in their headers, and the 74LS241 said
+  one of its groups inverts. An RS latch test for S and R both high
+  now asserts that both outputs are Invalid, where it asserted
+  nothing.
 
 ### Phase 15 - Feature completion: platform, Files, ROM editors and resources
 

@@ -3,8 +3,8 @@
 /**
  * 74LS241 - Octal Buffer with Tri-State Outputs
  * 20-pin DIP package (real IC pinout)
- * Two groups of 4 buffers with complementary enables
- * One group inverts, one group doesn't (for bus driving)
+ * Two groups of 4 buffers, neither of them inverting, with complementary
+ * enables (for bus driving)
  *
  * Pinout:
  * 1: 1G     20: VCC (not simulated)

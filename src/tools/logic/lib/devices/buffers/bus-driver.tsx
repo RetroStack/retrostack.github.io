@@ -39,7 +39,7 @@ function BusDriverComponent({ x, y, mode, context }: DeviceComponentProps) {
   const oeValue = getRawInput(context.input, context.pinConfig, "OE");
   const oeOpts = context.pinConfig.get("OE") ?? {};
 
-  // DIR is below OE if bidirectional
+  // DIR is beside OE, at the top, if bidirectional
   const dirY = bidirectional ? -height / 2 - PIN_LENGTH : undefined;
   const dirValue = bidirectional ? getRawInput(context.input, context.pinConfig, "DIR") : undefined;
   const dirOpts = bidirectional ? context.pinConfig.get("DIR") ?? {} : {};

@@ -144,7 +144,7 @@ function DecoderComponent({ x, y, mode, context }: DeviceComponentProps) {
 
 export const DECODER_DEFINITION: DeviceDefinition = {
   displayName: "Decoder",
-  description: "N-to-2^N decoder (1-to-2, 2-to-4, 3-to-8)",
+  description: "N-to-2^N decoder (1-to-2, 2-to-4, 3-to-8, 4-to-16)",
   isBasic: false,
   category: "encoders",
 

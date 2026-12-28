@@ -2,32 +2,20 @@
 
 /**
  * 74LS83 - 4-Bit Binary Full Adder with Fast Carry
- * 16-pin DIP package (real IC pinout)
+ * 16-pin DIP package
  * Adds two 4-bit numbers with carry
  *
- * Pinout:
- * 1: A4     16: VCC (not simulated)
- * 2: S3     15: B4
- * 3: A3     14: S4
- * 4: B3     13: C4 (carry out)
- * 5: VCC    12: C0 (carry in)
- * 6: S2     11: GND
- * 7: B2     10: A1
- * 8: A2      9: B1
- *            S1 is on pin 10 in some versions
+ * As drawn here, down the left and down the right:
+ *   left:  A4, S3, A3, B3, S2, B2, A2
+ *   right: B4, S4, C4, C0, S1, B1, A1
  *
- * Note: 74LS83 has unusual VCC/GND placement
- * Simplified to standard 16-pin layout for simulation
+ * C0 = carry in, C4 = carry out
  *
- * Standard layout used:
- * 1: A4     16: VCC
- * 2: S3     15: B4
- * 3: A3     14: S4
- * 4: B3     13: C4
- * 5: S2     12: C0
- * 6: B2     11: S1
- * 7: A2     10: B1
- * 8: GND     9: A1
+ * Where it differs from the chip. The chip has its power pins in the middle
+ * of its rows, VCC on pin 5 and GND on pin 12, as the vendors' sheets in the
+ * datasheet corpus have it; no power pin is drawn here. The left column is
+ * the chip's pins 1 to 4 and 6 to 8 in order. The right column is its pins 16
+ * to 13 in order, and then S1, B1 and A1, which are its pins 9, 11 and 10.
  */
 
 import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";

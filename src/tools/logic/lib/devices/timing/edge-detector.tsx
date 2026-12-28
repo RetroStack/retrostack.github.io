@@ -118,7 +118,7 @@ export const EDGE_DETECTOR_DEFINITION: DeviceDefinition = {
       output = true;
     }
 
-    // Handle undefined/null
+    // An Invalid input gives an Invalid output. High-Z is not looked at here: it is no edge.
     if (input === undefined) {
       output = undefined;
     }
