@@ -11,9 +11,9 @@
  * value back.
  *
  * The arrow keys step and commit at once, since each press is a whole value.
- * Ctrl+S and Cmd+S commit what is typed before the page sees the key: an
- * editor's Save shortcut works from inside a field, and must save the number
- * the field shows.
+ * Ctrl+S, Cmd+S and Enter commit what is typed before the page sees the key:
+ * an editor's Save shortcut works from inside a field, and a dialog confirms
+ * on Enter, and each must act on the number the field shows.
  *
  * It renders the input and nothing else, so it can stand wherever an input
  * stood, inside a label included. Its range is its description (the `title`),
@@ -48,6 +48,8 @@ export interface NumberFieldProps
   step?: number;
   /** What the field is for, where its label does not say all of it. It stands in the title before the range. */
   hint?: string;
+  /** Told whether what is typed is outside the range, as it changes and when the edit ends: for a page that says so in words of its own. */
+  onOutOfRange?: (outOfRange: boolean) => void;
   ref?: React.Ref<HTMLInputElement>;
 }
 
@@ -59,6 +61,7 @@ export function NumberField({
   integer = true,
   step = 1,
   hint,
+  onOutOfRange,
   onKeyDown,
   onBlur,
   style,
@@ -68,9 +71,17 @@ export function NumberField({
   /** What is being typed, or null while the field shows the committed value. */
   const [draft, setDraft] = useState<string | null>(null);
 
-  const typed = draft === null || draft.trim() === "" ? Number.NaN : Number(draft);
+  const read = (text: string | null) => (text === null || text.trim() === "" ? Number.NaN : Number(text));
+  const outside = (candidate: number) => Number.isFinite(candidate) && ((min !== undefined && candidate < min) || (max !== undefined && candidate > max));
+  const typed = read(draft);
   const readable = Number.isFinite(typed);
-  const outOfRange = readable && ((min !== undefined && typed < min) || (max !== undefined && typed > max));
+  const outOfRange = outside(typed);
+
+  /** Hold what is typed, or nothing once the edit ends. */
+  const hold = (text: string | null) => {
+    setDraft(text);
+    onOutOfRange?.(outside(read(text)));
+  };
   const range =
     min !== undefined && max !== undefined
       ? `${min} to ${max}`
@@ -87,7 +98,7 @@ export function NumberField({
   };
 
   const commit = (candidate: number) => {
-    setDraft(null);
+    hold(null);
     const next = settle(candidate);
     if (next !== value) onCommit(next);
   };
@@ -100,12 +111,13 @@ export function NumberField({
       // Rendered before the key reaches the page's shortcut, which would otherwise save the value from before the edit.
       if (draft !== null && readable) flushSync(() => commit(typed));
     } else if (event.key === "Enter") {
-      if (draft !== null && readable) commit(typed);
-      else setDraft(null);
+      // Rendered before the key goes on: a dialog above confirms on Enter, and must confirm the number that was typed.
+      if (draft !== null && readable) flushSync(() => commit(typed));
+      else hold(null);
     } else if (event.key === "Escape") {
       // With nothing typed, Escape is the page's: it closes a dialog or stops playback.
       if (draft === null) return;
-      setDraft(null);
+      hold(null);
       event.stopPropagation();
     } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
       event.preventDefault();
@@ -118,7 +130,7 @@ export function NumberField({
     if (draft === null) return;
     // An emptied or unreadable field is no edit: the committed value comes back.
     if (readable) commit(typed);
-    else setDraft(null);
+    else hold(null);
   };
 
   return (
@@ -135,7 +147,7 @@ export function NumberField({
       title={outOfRange ? `Out of range: ${range}` : hint && range ? `${hint}: ${range}` : (hint ?? range)}
       aria-invalid={outOfRange ? true : undefined}
       style={outOfRange ? { ...style, borderColor: "var(--status-error)" } : style}
-      onChange={(event) => setDraft(event.target.value)}
+      onChange={(event) => hold(event.target.value)}
       onKeyDown={handleKeyDown}
       onBlur={handleBlur}
     />

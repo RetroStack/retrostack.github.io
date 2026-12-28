@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Modal, ModalHeader, ModalContent, ModalFooter, ModalActions } from "../Modal";
+import { NumberField } from "../NumberField";
 
 // Mock useFocusTrap to avoid focus management side effects in tests
 jest.mock("@/core/hooks/useFocusTrap", () => ({
@@ -258,6 +260,52 @@ describe("Modal", () => {
 
         expect(onConfirm).not.toHaveBeenCalled();
       });
+    });
+
+    /*
+     * Enter in a number field writes the number and goes on to the dialog.
+     * The dialog answered with the handler of the render before the number
+     * was written: it confirmed the old value, or took the confirmation for
+     * unavailable because nothing had changed yet.
+     */
+    it("confirms with what a number field holds when Enter is pressed in it", () => {
+      const confirmed: number[] = [];
+      function Resize() {
+        const [width, setWidth] = useState(8);
+        return (
+          <Modal {...defaultProps} onConfirm={() => confirmed.push(width)} confirmOnEnter confirmDisabled={width === 8}>
+            <NumberField aria-label="Width" value={width} min={1} max={32} onCommit={setWidth} />
+          </Modal>
+        );
+      }
+      render(<Resize />);
+      const field = screen.getByRole("spinbutton", { name: "Width" });
+
+      fireEvent.focus(field);
+      fireEvent.change(field, { target: { value: "16" } });
+      fireEvent.keyDown(field, { key: "Enter" });
+
+      expect(confirmed).toEqual([16]);
+    });
+
+    it("does not confirm on Enter in a number field that is put back to what makes the confirmation unavailable", () => {
+      const confirmed: number[] = [];
+      function Resize() {
+        const [width, setWidth] = useState(16);
+        return (
+          <Modal {...defaultProps} onConfirm={() => confirmed.push(width)} confirmOnEnter confirmDisabled={width === 8}>
+            <NumberField aria-label="Width" value={width} min={1} max={32} onCommit={setWidth} />
+          </Modal>
+        );
+      }
+      render(<Resize />);
+      const field = screen.getByRole("spinbutton", { name: "Width" });
+
+      fireEvent.focus(field);
+      fireEvent.change(field, { target: { value: "8" } });
+      fireEvent.keyDown(field, { key: "Enter" });
+
+      expect(confirmed).toEqual([]);
     });
 
     it("does not call handlers for other keys", () => {

@@ -5600,3 +5600,12 @@ Landed early, as the part needed before Phase 2:
   Width and Height said 16 was their most and took 40; they hold to
   it now. A binary's Skip Leading Bytes is marked while it is past
   the file's end.
+- Enter in a number field confirms a dialog with the number that was
+  typed. The field wrote its number and the key went on to the
+  dialog, which answered with what it held before: it would have
+  confirmed the old value, or taken the confirmation for unavailable
+  because nothing had changed yet. The field has written by the time
+  the key goes on, and the dialog confirms as it is then. No dialog
+  that confirms on Enter held such a field until now. The field can
+  also tell a page when what is typed is out of range, for a page
+  that says so in words of its own.

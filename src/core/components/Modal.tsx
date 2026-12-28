@@ -15,8 +15,9 @@
  */
 "use client";
 
-import { useCallback, type ReactNode, type KeyboardEvent, type RefObject } from "react";
+import { type ReactNode, type KeyboardEvent, type RefObject } from "react";
 import { useFocusTrap } from "@/core/hooks/useFocusTrap";
+import { useLatest } from "@/core/hooks/useLatest";
 import { isImeComposing } from "@/core/lib/utils/composition";
 import { CloseIcon } from "@/core/components/icons/ActionIcons";
 
@@ -219,27 +220,33 @@ export function Modal({
     initialFocusRef,
   });
 
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent<HTMLDivElement>) => {
-      if (e.key === "Escape") {
-        if (ownsEscape) e.stopPropagation();
-        onClose();
-      } else if (e.key === "Enter" && confirmOnEnter && onConfirm && !confirmDisabled) {
-        /*
-         * Enter confirms from a field, not from whatever has the focus. On a
-         * button it is that button's own key: on Cancel it used to confirm
-         * and then cancel, and on the confirm button it confirmed twice. In a
-         * text area it starts a line, on a link it follows it, and in a list
-         * or a menu it chooses. And it is not ours while text is being
-         * composed, or once what had the focus has dealt with it.
-         */
-        if (e.defaultPrevented || isImeComposing(e)) return;
-        if ((e.target as Element).closest?.(KEEPS_ENTER)) return;
-        onConfirm();
-      }
-    },
-    [onClose, ownsEscape, confirmOnEnter, onConfirm, confirmDisabled],
-  );
+  /*
+   * The confirmation as it is when Enter arrives. A field inside may have
+   * written its value on that same key, and the dialog has rendered since:
+   * the handler React is running is the one from before, and would confirm
+   * the old value, or refuse because nothing had changed yet.
+   */
+  const confirmation = useLatest({ onConfirm, confirmDisabled });
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const { onConfirm, confirmDisabled } = confirmation.current;
+    if (e.key === "Escape") {
+      if (ownsEscape) e.stopPropagation();
+      onClose();
+    } else if (e.key === "Enter" && confirmOnEnter && onConfirm && !confirmDisabled) {
+      /*
+       * Enter confirms from a field, not from whatever has the focus. On a
+       * button it is that button's own key: on Cancel it used to confirm
+       * and then cancel, and on the confirm button it confirmed twice. In a
+       * text area it starts a line, on a link it follows it, and in a list
+       * or a menu it chooses. And it is not ours while text is being
+       * composed, or once what had the focus has dealt with it.
+       */
+      if (e.defaultPrevented || isImeComposing(e)) return;
+      if ((e.target as Element).closest?.(KEEPS_ENTER)) return;
+      onConfirm();
+    }
+  };
 
   if (!isOpen) return null;
 

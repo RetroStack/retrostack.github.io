@@ -6,6 +6,7 @@
  * "90" is clamped to 40 before the 0 arrives, and a "-" on its way to "-5" is
  * read as zero. Each keystroke was also its own undo step.
  */
+import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { NumberField } from "../NumberField";
 
@@ -56,6 +57,55 @@ describe("NumberField", () => {
     // A blur afterwards has nothing left to commit.
     fireEvent.blur(field);
     expect(onCommit).toHaveBeenCalledTimes(1);
+  });
+
+  // Enter goes on to whatever is above the field: a dialog confirms on it. The number has to be there by then.
+  it("has committed by the time Enter reaches what is above the field", () => {
+    const seen: number[] = [];
+    function Above() {
+      const [tempo, setTempo] = useState(120);
+      return (
+        // The handler of the render Enter was pressed in, as a dialog's is: it reads what the page holds now.
+        <div onKeyDown={(event) => event.key === "Enter" && seen.push(Number(document.querySelector("output")!.textContent))}>
+          <NumberField aria-label="Tempo" value={tempo} min={40} max={300} onCommit={setTempo} />
+          <output>{tempo}</output>
+        </div>
+      );
+    }
+    render(<Above />);
+    const field = screen.getByRole("spinbutton", { name: "Tempo" }) as HTMLInputElement;
+
+    type(field, "140");
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    expect(seen).toEqual([140]);
+  });
+
+  // A page that says in words of its own that a number is out of range is told when it is, and when it no longer is.
+  it("tells a page when what is typed goes out of range, comes back, and when the edit ends", () => {
+    const onOutOfRange = jest.fn();
+    const { field } = mount({ onOutOfRange });
+
+    type(field, "500");
+    expect(onOutOfRange).toHaveBeenLastCalledWith(true);
+    fireEvent.change(field, { target: { value: "50" } });
+    expect(onOutOfRange).toHaveBeenLastCalledWith(false);
+    fireEvent.change(field, { target: { value: "5" } });
+    expect(onOutOfRange).toHaveBeenLastCalledWith(true);
+
+    // Left out of range, it takes the nearest it can: there is nothing to say any more.
+    fireEvent.blur(field);
+    expect(onOutOfRange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("says nothing is out of range once Escape puts the old value back", () => {
+    const onOutOfRange = jest.fn();
+    const { field } = mount({ onOutOfRange });
+
+    type(field, "500");
+    fireEvent.keyDown(field, { key: "Escape" });
+
+    expect(onOutOfRange).toHaveBeenLastCalledWith(false);
   });
 
   it("puts the old value back on Escape and commits nothing", () => {
