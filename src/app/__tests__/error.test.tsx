@@ -1,6 +1,8 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import RouteError from "../error";
 
+jest.mock("@/layout/views/Header", () => ({ Header: () => <header data-testid="site-header" /> }));
+
 describe("RouteError", () => {
   beforeEach(() => {
     jest.spyOn(console, "error").mockImplementation(() => undefined);
@@ -51,6 +53,15 @@ describe("RouteError, as the only thing on the page", () => {
     expect(screen.getByRole("button", { name: "Reload Page" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
     expect(screen.getByRole("link", { name: "Report a Bug" })).toBeInTheDocument();
+  });
+
+  // The page that failed took the header with it, and the way to every other page of the site.
+  it("keeps the site's header over the failure", () => {
+    render(<RouteError error={new Error("boom")} retry={jest.fn()} />);
+
+    expect(screen.getByTestId("site-header")).toBeInTheDocument();
+    // The failure is still the page's main content, under it.
+    expect(screen.getByRole("main")).toContainElement(screen.getByRole("heading", { level: 1 }));
   });
 
   it("says an update arrived when the page asked for code a deploy removed", () => {

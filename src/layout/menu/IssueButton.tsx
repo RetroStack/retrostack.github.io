@@ -15,35 +15,19 @@
  */
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { usePathname } from "next/navigation";
 import { Tooltip } from "@/core/components/Tooltip";
-import { BUILD_ID, bugReportUrl, reportToolFor } from "@/core/lib/support/issueUrl";
-
-/** Neither changes while the page is open. */
-const subscribeNever = () => () => {};
-const readOrigin = () => window.location.origin;
-const readBrowser = () => navigator.userAgent;
-/** The static export is rendered where there is no browser and no address. */
-const nothingYet = () => "";
+import { useBugReportHref } from "@/layout/menu/hooks/useBugReportHref";
 
 /**
  * Issue button component
  */
 export function IssueButton() {
-  const pathname = usePathname() ?? "";
-  const origin = useSyncExternalStore(subscribeNever, readOrigin, nothingYet);
-  const browser = useSyncExternalStore(subscribeNever, readBrowser, nothingYet);
+  const href = useBugReportHref();
 
   return (
     <Tooltip content="Report a bug" position="bottom">
       <a
-        href={bugReportUrl({
-          tool: reportToolFor(pathname),
-          url: origin && `${origin}${pathname}`,
-          browser,
-          build: BUILD_ID,
-        })}
+        href={href}
         target="_blank"
         rel="noopener noreferrer"
         className="touch-target flex items-center justify-center p-2 rounded-lg transition-colors hover:bg-retro-grid/20"

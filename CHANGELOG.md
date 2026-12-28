@@ -5776,3 +5776,10 @@ Landed early, as the part needed before Phase 2:
 - A machine that is switched off reads "Stopped" in the IDE's status
   bar, where it read "Ready", and the emulator panel says under the
   black screen that the machine is off and what starts it.
+- An address the site has no page at shows a page of the site: its
+  header and footer, what happened, links to home, the three hubs
+  and the files, and a report of the broken link with the address
+  filled in. It showed the framework's own "404", with no navigation
+  and no link.
+- A page that fails keeps the site's header over its error, so the
+  rest of the site is still a click away.
