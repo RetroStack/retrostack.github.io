@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import { Page } from "../Page";
 
 jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/resources/components"));
@@ -11,6 +11,81 @@ jest.mock("@/layout/PageLayout", () => ({
     </div>
   ),
 }));
+
+const ADDRESS = "/resources/components";
+const at = (search = "") => window.history.replaceState(null, "", `${ADDRESS}${search}`);
+const searchBox = () => screen.getByRole("searchbox", { name: "Search components" }) as HTMLInputElement;
+
+beforeEach(() => at());
+
+/*
+ * The filters lived in the page and nowhere else. Opening a part and coming
+ * Back brought the whole catalogue, unfiltered, and a filtered list could not
+ * be linked to.
+ */
+describe("the catalogue's filters and its address", () => {
+  afterEach(() => jest.useRealTimers());
+
+  it("opens with the filters its address names", () => {
+    at("?q=74LS138");
+    render(<Page />);
+
+    expect(screen.getByText(/1 of 423 components/)).toBeInTheDocument();
+    expect(searchBox().value).toBe("74LS138");
+  });
+
+  it("writes a chosen filter into the address, and comes back to it as it was left", () => {
+    const { unmount } = render(<Page />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Filter by kind" }));
+    fireEvent.click(screen.getByRole("option", { name: "Families only" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Show only unconfirmed entries" }));
+
+    expect(window.location.search).toBe("?kind=family&unverified=1");
+    const shown = screen.getByText(/of 423 components/).textContent;
+    expect(shown).not.toBe("423 of 423 components");
+
+    // Away to a part's page and Back: the page is drawn anew, from the address.
+    unmount();
+    render(<Page />);
+    expect(screen.getByText(/of 423 components/).textContent).toBe(shown);
+    expect(screen.getByRole("button", { name: "Filter by kind" })).toHaveTextContent("Families only");
+    expect(screen.getByRole("switch", { name: "Show only unconfirmed entries" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("filters as it is typed, and writes what was typed into the address after a pause", () => {
+    jest.useFakeTimers();
+    render(<Page />);
+
+    fireEvent.change(searchBox(), { target: { value: "74LS138" } });
+
+    // At once on the page; not yet in the address, which a browser lets a page change only so often.
+    expect(screen.getByText(/1 of 423 components/)).toBeInTheDocument();
+    expect(window.location.search).toBe("");
+
+    act(() => jest.advanceTimersByTime(400));
+    expect(window.location.search).toBe("?q=74LS138");
+  });
+
+  it("shows the whole catalogue for a filter in the address that it does not know", () => {
+    at("?category=nonsense");
+    render(<Page />);
+
+    expect(screen.getByText("423 of 423 components")).toBeInTheDocument();
+  });
+
+  it("offers to clear the filters where nothing matches, and then shows everything at the plain address", () => {
+    at("?q=zzzz-no-such-part&kind=family");
+    render(<Page />);
+    expect(screen.getByText("No components match the current filters.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear Filters" }));
+
+    expect(screen.getByText("423 of 423 components")).toBeInTheDocument();
+    expect(searchBox().value).toBe("");
+    expect(window.location.search).toBe("");
+  });
+});
 
 describe("Component Catalog list view", () => {
   it("renders every catalog entry grouped by category", () => {

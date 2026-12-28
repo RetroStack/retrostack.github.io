@@ -6,18 +6,25 @@
  * switch driven by the provenance model; DIP thumbnails and commonality
  * badges on every card.
  *
+ * The filters are kept in the address (`lib/filterParams`), so Back from a
+ * part's page brings the list as it was left and a filtered list has a link.
+ *
  * @module resources/catalog/views/Page
  */
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { PageLayout } from "@/layout/PageLayout";
+import { Button } from "@/core/components/Button";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { DipPackageView, dipPinTableFromNames } from "@/core/components/dip/DipPackageView";
 import { CATALOG_INDEX } from "@/resources/catalog/lib/data/index-entries";
 import { CATEGORY_LABELS } from "@/resources/catalog/lib/categories";
+import { useAddressSearch } from "@/core/hooks/useAddressSearch";
+import { useLatest } from "@/core/hooks/useLatest";
+import { type CatalogFilterValues, filtersFromSearch, searchFromFilters } from "@/resources/catalog/lib/filterParams";
 import { filterComponents, listTechnologies } from "@/resources/catalog/lib/search";
 import type { CatalogIndexEntry, ComponentCategory, ComponentKind } from "@/resources/catalog/lib/types";
 import { componentHref } from "@/resources/catalog/lib/routes";
@@ -83,26 +90,40 @@ function CatalogCard({ entry }: { entry: CatalogIndexEntry }) {
   );
 }
 
-export function Page() {
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<ComponentCategory | typeof ALL>(ALL);
-  const [technology, setTechnology] = useState<string>(ALL);
-  const [kind, setKind] = useState<ComponentKind | typeof ALL>(ALL);
-  const [unverifiedOnly, setUnverifiedOnly] = useState(false);
+/** How long the search box is left alone before what is in it goes into the address: a browser lets a page change its address only so often. */
+const QUERY_WRITE_DELAY_MS = 300;
 
+const CATEGORIES = CATEGORY_LABELS.map(({ category }) => category);
+
+export function Page() {
   const technologies = useMemo(() => listTechnologies(CATALOG_INDEX), []);
 
-  const filtered = useMemo(
-    () =>
-      filterComponents(CATALOG_INDEX, {
-        query,
-        category: category === ALL ? null : category,
-        technology: technology === ALL ? null : technology,
-        kind: kind === ALL ? null : kind,
-        unverifiedOnly,
-      }),
-    [query, category, technology, kind, unverifiedOnly],
-  );
+  // The filters are the address's: read from it, and written to it.
+  const [search, replaceSearch] = useAddressSearch();
+  const filters = useMemo(() => filtersFromSearch(search, { categories: CATEGORIES, technologies }), [search, technologies]);
+  const setFilters = (patch: Partial<CatalogFilterValues>) => replaceSearch(searchFromFilters({ ...filters, query, ...patch }));
+
+  // What is typed filters at once, and follows into the address after a pause. It is taken from
+  // the address when that changes under the page: as it comes to life, and when it is cleared.
+  const [query, setQuery] = useState(filters.query);
+  const [queryInAddress, setQueryInAddress] = useState(filters.query);
+  if (filters.query !== queryInAddress) {
+    setQueryInAddress(filters.query);
+    setQuery(filters.query);
+  }
+  const latest = useLatest({ filters, replaceSearch });
+  useEffect(() => {
+    const timer = setTimeout(() => latest.current.replaceSearch(searchFromFilters({ ...latest.current.filters, query })), QUERY_WRITE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [query, latest]);
+
+  const { category, technology, kind, unverifiedOnly } = filters;
+  const clearFilters = () => {
+    setQuery("");
+    replaceSearch("");
+  };
+
+  const filtered = useMemo(() => filterComponents(CATALOG_INDEX, { query, category, technology, kind, unverifiedOnly }), [query, category, technology, kind, unverifiedOnly]);
 
   const grouped = useMemo(() => {
     return CATEGORY_LABELS.map(({ category: cat, label }) => ({
@@ -136,14 +157,14 @@ export function Page() {
               { value: ALL, label: "All categories" },
               ...CATEGORY_LABELS.map(({ category: c, label }) => ({ value: c, label })),
             ]}
-            value={category}
-            onChange={(value) => setCategory(value as ComponentCategory | typeof ALL)}
+            value={category ?? ALL}
+            onChange={(value) => setFilters({ category: value === ALL ? null : (value as ComponentCategory) })}
             ariaLabel="Filter by category"
           />
           <SingleSelectDropdown
             options={[{ value: ALL, label: "All technologies" }, ...technologies.map((t) => ({ value: t, label: t }))]}
-            value={technology}
-            onChange={setTechnology}
+            value={technology ?? ALL}
+            onChange={(value) => setFilters({ technology: value === ALL ? null : value })}
             ariaLabel="Filter by technology"
           />
           <SingleSelectDropdown
@@ -152,14 +173,14 @@ export function Page() {
               { value: "part", label: "Parts only" },
               { value: "family", label: "Families only" },
             ]}
-            value={kind}
-            onChange={(value) => setKind(value as ComponentKind | typeof ALL)}
+            value={kind ?? ALL}
+            onChange={(value) => setFilters({ kind: value === ALL ? null : (value as ComponentKind) })}
             ariaLabel="Filter by kind"
           />
           <label className="flex items-center gap-2 text-sm text-gray-300">
             <ToggleSwitch
               checked={unverifiedOnly}
-              onChange={setUnverifiedOnly}
+              onChange={(on) => setFilters({ unverifiedOnly: on })}
               aria-label="Show only unconfirmed entries"
             />
             Unconfirmed only
@@ -174,7 +195,12 @@ export function Page() {
 
       {/* Grouped results */}
       {grouped.length === 0 ? (
-        <div className="py-16 text-center text-gray-400">No components match the current filters.</div>
+        <div className="py-16 text-center text-gray-400">
+          <p>No components match the current filters.</p>
+          <Button variant="ghost" size="sm" className="mt-4" onClick={clearFilters}>
+            Clear Filters
+          </Button>
+        </div>
       ) : (
         grouped.map((group) => (
           <section key={group.category} className="mb-8">

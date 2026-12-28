@@ -5794,3 +5794,7 @@ Landed early, as the part needed before Phase 2:
   address is exported as what it shows while it loads, and these
   showed nothing: a skip link over an empty document until the script
   ran. They show the site's header and say they are loading.
+- The Component Catalog keeps its filters in its address. Back from a
+  part's page brings the list as it was left, where it brought the
+  whole catalogue again, and a filtered list has a link. Where
+  nothing matches, Clear Filters shows everything.
