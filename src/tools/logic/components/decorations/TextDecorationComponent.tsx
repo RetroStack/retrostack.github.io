@@ -4,6 +4,11 @@
  * TextDecorationComponent
  *
  * Renders a text decoration with double-click to edit.
+ *
+ * A text of several lines is drawn a line to each. It was drawn as one line
+ * of SVG, which shows a line break as a space, though the properties panel
+ * takes Enter; its background and border were one line high; and the field
+ * that opens here held one line, so the breaks went at the next key.
  */
 
 import { memo, useState, useRef, useEffect } from "react";
@@ -11,6 +16,7 @@ import type { TextDecoration, DecorationId, ResizeHandle } from "@/tools/logic/l
 import { getStrokeDasharray } from "@/tools/logic/components/decorations/FillPatternDefs";
 import { isImeComposing } from "@/core/lib/utils/composition";
 import { decorationTransform } from "@/tools/logic/components/decorations/decorationTransform";
+import { TEXT_LINE_HEIGHT, textDepth, textLines } from "@/tools/logic/lib/decoration-geometry";
 
 export interface TextDecorationComponentProps {
   decoration: TextDecoration;
@@ -37,9 +43,13 @@ function TextDecorationComponentImpl({
   // Calculate border dasharray
   const borderDasharray = borderStyle ? getStrokeDasharray(borderStyle) : undefined;
   const effectivePadding = padding ?? 4;
+  // The lines, and how far the last is below the first: nothing for one line.
+  const lines = textLines(text);
+  const depth = textDepth(text, fontSize);
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState(text);
-  const inputRef = useRef<HTMLInputElement>(null);
+  // The field is an input or a textarea, by the text's lines: it is found in its box.
+  const fieldBoxRef = useRef<SVGForeignObjectElement>(null);
   const textRef = useRef<SVGTextElement>(null);
 
   // Get text bounding box for selection highlight
@@ -54,10 +64,9 @@ function TextDecorationComponentImpl({
 
   // Focus input when entering edit mode
   useEffect(() => {
-    if (isEditing && inputRef.current) {
-      inputRef.current.focus();
-      inputRef.current.select();
-    }
+    const field = isEditing ? fieldBoxRef.current?.querySelector<HTMLInputElement | HTMLTextAreaElement>("input, textarea") : null;
+    field?.focus();
+    field?.select();
   }, [isEditing]);
 
   // While the field is open the mouse is the field's: it puts the caret and
@@ -82,7 +91,7 @@ function TextDecorationComponentImpl({
     setIsEditing(true);
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setEditText(e.target.value);
   };
 
@@ -96,7 +105,8 @@ function TextDecorationComponentImpl({
   const handleInputKeyDown = (e: React.KeyboardEvent) => {
     // The Enter that chooses a candidate while a label is being composed does not end the editing.
     if (isImeComposing(e)) return;
-    if (e.key === "Enter") {
+    // Shift+Enter is a line break in the field of a text of several lines.
+    if (e.key === "Enter" && !e.shiftKey) {
       handleInputBlur();
     } else if (e.key === "Escape") {
       setEditText(text);
@@ -118,9 +128,25 @@ function TextDecorationComponentImpl({
 
   // Calculate transform (rotation + flip) around text center
   const centerX = position.x + getAnchorOffset() + textBounds.width / 2;
-  const centerY = position.y - fontSize / 2;
+  const centerY = position.y - fontSize / 2 + depth / 2;
 
   const groupTransform = decorationTransform({ x: centerX, y: centerY }, rotation, flipH, flipV);
+
+  const fieldStyle: React.CSSProperties = {
+    width: "100%",
+    height: "100%",
+    fontSize: `${fontSize}px`,
+    fontFamily,
+    fontWeight: fontWeight ?? "normal",
+    fontStyle: fontStyle ?? "normal",
+    textDecoration: textDecoration ?? "none",
+    color: textColor ?? style.strokeColor,
+    backgroundColor: backgroundColor ?? "var(--surface-secondary)",
+    border: "2px solid var(--retro-cyan)",
+    borderRadius: 4,
+    padding: "2px 4px",
+    outline: "none",
+  };
 
   return (
     <g
@@ -153,7 +179,7 @@ function TextDecorationComponentImpl({
           x={position.x + getAnchorOffset() - effectivePadding}
           y={position.y - fontSize - effectivePadding / 2}
           width={textBounds.width + effectivePadding * 2}
-          height={fontSize + effectivePadding}
+          height={fontSize + depth + effectivePadding}
           fill={backgroundColor}
           opacity={style.opacity}
           rx={2}
@@ -167,7 +193,7 @@ function TextDecorationComponentImpl({
           x={position.x + getAnchorOffset() - effectivePadding}
           y={position.y - fontSize - effectivePadding / 2}
           width={textBounds.width + effectivePadding * 2}
-          height={fontSize + effectivePadding}
+          height={fontSize + depth + effectivePadding}
           fill="none"
           stroke={borderColor}
           strokeWidth={borderWidth}
@@ -192,41 +218,38 @@ function TextDecorationComponentImpl({
           fill={textColor ?? style.strokeColor}
           opacity={style.opacity}
         >
-          {text}
+          {/* One line is the text itself, as it was. Each of several has its own place: an empty one would not move the next down. */}
+          {lines.length === 1
+            ? text
+            : lines.map((line, index) => (
+                <tspan key={index} x={position.x} y={position.y + index * fontSize * TEXT_LINE_HEIGHT}>
+                  {line}
+                </tspan>
+              ))}
         </text>
       )}
 
       {/* Editing input */}
       {isEditing && (
         <foreignObject
+          ref={fieldBoxRef}
           x={position.x - 4}
           y={position.y - fontSize - 4}
           width={Math.max(textBounds.width + 20, 100)}
-          height={fontSize + 12}
+          height={fontSize + 12 + depth}
         >
-          <input
-            ref={inputRef}
-            type="text"
-            value={editText}
-            onChange={handleInputChange}
-            onBlur={handleInputBlur}
-            onKeyDown={handleInputKeyDown}
-            style={{
-              width: "100%",
-              height: "100%",
-              fontSize: `${fontSize}px`,
-              fontFamily,
-              fontWeight: fontWeight ?? "normal",
-              fontStyle: fontStyle ?? "normal",
-              textDecoration: textDecoration ?? "none",
-              color: textColor ?? style.strokeColor,
-              backgroundColor: backgroundColor ?? "var(--surface-secondary)",
-              border: "2px solid var(--retro-cyan)",
-              borderRadius: 4,
-              padding: "2px 4px",
-              outline: "none",
-            }}
-          />
+          {/* A text of one line keeps the field it had. One of several lines has a field that holds lines. */}
+          {lines.length === 1 ? (
+            <input type="text" value={editText} onChange={handleInputChange} onBlur={handleInputBlur} onKeyDown={handleInputKeyDown} style={fieldStyle} />
+          ) : (
+            <textarea
+              value={editText}
+              onChange={handleInputChange}
+              onBlur={handleInputBlur}
+              onKeyDown={handleInputKeyDown}
+              style={{ ...fieldStyle, lineHeight: TEXT_LINE_HEIGHT, resize: "none", overflow: "hidden", display: "block" }}
+            />
+          )}
         </foreignObject>
       )}
     </g>

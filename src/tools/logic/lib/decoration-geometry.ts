@@ -274,13 +274,42 @@ const ellipse: DecorationGeometry<EllipseDecoration> = {
   },
 };
 
+/** A text's line height, in font sizes: each line is drawn this far below the one before. */
+export const TEXT_LINE_HEIGHT = 1.2;
+
+/** The most lines of a text that are drawn as lines. A text comes from a file as it is, and each line drawn is an element. */
+export const MAX_TEXT_LINES = 100;
+
+/**
+ * A text's lines, as the canvas draws them: what stands between its line
+ * breaks. Past the last line drawn, the rest follows on it with spaces for
+ * its breaks, which is how the whole of a text was drawn.
+ */
+export function textLines(text: string): string[] {
+  const lines = text.split(/\r\n|\r|\n/);
+  if (lines.length <= MAX_TEXT_LINES) return lines;
+  return [...lines.slice(0, MAX_TEXT_LINES - 1), lines.slice(MAX_TEXT_LINES - 1).join(" ")];
+}
+
+/** How far a text's last line is below its first. */
+export function textDepth(text: string, fontSize: number): number {
+  return (textLines(text).length - 1) * fontSize * TEXT_LINE_HEIGHT;
+}
+
 const text: DecorationGeometry<TextDecoration> = {
   type: "text",
   label: "Text",
   icon: "T",
   fillable: false,
-  // Text is not measured; this is the estimate the alignment tools have always used.
-  bounds: (d) => ({ x: d.position.x, y: d.position.y - d.fontSize, width: d.text.length * d.fontSize * 0.6, height: d.fontSize }),
+  // Text is not measured; this is the estimate the alignment tools have always
+  // used, of its longest line and of all its lines. It was of one line as long
+  // as the whole text, line breaks counted in.
+  bounds: (d) => ({
+    x: d.position.x,
+    y: d.position.y - d.fontSize,
+    width: Math.max(...textLines(d.text).map((line) => line.length)) * d.fontSize * 0.6,
+    height: d.fontSize + textDepth(d.text, d.fontSize),
+  }),
   translate: (d, dx, dy) => ({ position: shift(d.position, dx, dy) }),
   createFromDraw: (start, _end, style) => ({
     type: "text",

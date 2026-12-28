@@ -5391,3 +5391,10 @@ Landed early, as the part needed before Phase 2:
   could not be removed in the panel. An image's Stroke Width goes
   down to 0 now, which is no border; the other shapes keep at
   least 1.
+- In the Logic Simulator, a text of several lines is drawn as
+  several lines. The properties panel takes Enter in a text, and
+  the canvas drew the line break as a space, with a background and
+  border one line high; double-clicking the text opened a field of
+  one line, where the next key lost every break. Each line is drawn
+  below the one before, the box is as high as the lines, and the
+  field holds them: Enter is done, Shift+Enter is a new line.
