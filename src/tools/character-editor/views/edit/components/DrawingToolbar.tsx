@@ -220,8 +220,9 @@ export function DrawingToolbar({
             }
             ${disabled || !showDrawModeToggle ? "cursor-not-allowed" : "cursor-pointer"}
           `}
+          // One name, and its state says whether it is on: a name that changed with the state said it twice.
           aria-pressed={!drawValue}
-          aria-label={drawValue ? "Drawing mode" : "Erase mode"}
+          aria-label="Erase"
         >
           <EraserIcon className={`w-6 h-6 ${showDrawModeToggle && drawValue ? "opacity-50" : ""}`} />
         </button>

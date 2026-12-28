@@ -172,11 +172,13 @@ export function EditorSidebar({
         {/* Character grid - collapsible, improved density */}
         <div className="border-b border-retro-grid/30">
           <div className="flex items-center justify-between p-2">
-            <span className="font-medium text-sm text-gray-300">Characters</span>
+            {/* Not "Characters": that is the sidebar's own title, a few lines up. */}
+            <span className="font-medium text-sm text-gray-300">Grid</span>
             <button
               onClick={() => setGridCollapsed(!gridCollapsed)}
               className="p-1 text-gray-400 hover:text-retro-cyan transition-colors"
-              aria-label={gridCollapsed ? "Expand characters" : "Collapse characters"}
+              aria-label="Grid"
+              aria-expanded={!gridCollapsed}
             >
               <ChevronDownIcon className={`w-4 h-4 transition-transform ${gridCollapsed ? "" : "rotate-180"}`} />
             </button>

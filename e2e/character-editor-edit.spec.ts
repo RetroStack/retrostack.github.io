@@ -149,12 +149,12 @@ test.describe("Character Editor - Character Navigation", () => {
   });
 
   test("navigation updates character index display", async ({ page }) => {
-    // The header names the character being edited: "Char 0/64".
-    await expect(page.getByText(/^Char 0\/\d+$/)).toBeVisible();
+    // The header names the character being edited: "#0 · 0x00 of 64".
+    await expect(page.getByText(/^#0 · 0x00 of \d+$/)).toBeVisible();
 
     await page.locator('[data-grid-index="1"]').click();
 
-    await expect(page.getByText(/^Char 1\/\d+$/)).toBeVisible();
+    await expect(page.getByText(/^#1 · 0x01 of \d+$/)).toBeVisible();
   });
 });
 

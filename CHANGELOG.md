@@ -5641,3 +5641,13 @@ Landed early, as the part needed before Phase 2:
 - A pinned set's ring and pin are drawn. Their color was
   `retro-yellow`, which the site does not have, so they were drawn in
   nothing; they are amber, as the list view's pin was.
+- The Character ROM Editor's header names a character by where it is
+  in the set: "#65 · 0x41 of 128". What that place is in ASCII stands
+  beside it as a reading of it ("ASCII 'A'", "ASCII NUL"), with a
+  tooltip that says the set may put another character there. It read
+  "NUL (Null)" for index 0 of every set, an Apple I ROM's included.
+- A closed group of the transform toolbar keeps its buttons out of the
+  tab order; they were reached, unseen. The sidebar's second
+  "Characters" heading is "Grid", and its toggle says whether the grid
+  is open. The erase toggle has one name, "Erase", and its state says
+  whether it is on.

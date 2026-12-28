@@ -79,6 +79,23 @@ describe("the arrow keys in the character list", () => {
  * bar offered All and None and nothing to do with what was selected: the
  * transforms and Delete are in a toolbar a phone keeps in another sheet.
  */
+// The sidebar had two things called Characters: its own title, and the grid under the overview.
+describe("the grid's heading", () => {
+  it("is Grid, under a sidebar titled Characters, and its toggle says whether the grid is open", () => {
+    mount(0);
+    const toggle = screen.getByRole("button", { name: "Grid" });
+
+    expect(screen.getAllByText("Characters")).toHaveLength(1);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(document.querySelectorAll("[data-grid-index]").length).toBe(32);
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(document.querySelectorAll("[data-grid-index]").length).toBe(0);
+    expect(screen.getByRole("button", { name: "Grid" })).toBe(toggle);
+  });
+});
+
 describe("the bar under the list in selection mode", () => {
   function mountWithActions() {
     const handlers = { onSelect: jest.fn(), onDeleteSelected: jest.fn(), onInvertSelected: jest.fn(), onDuplicateSelected: jest.fn() };

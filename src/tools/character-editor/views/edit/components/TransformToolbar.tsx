@@ -84,6 +84,8 @@ function CollapsibleSection({ id, label, isExpanded, onToggle, children }: Colla
       </button>
       <div
         id={`toolbar-section-${id}`}
+        // Closed, it is drawn at no height and its buttons were still in the tab order.
+        inert={!isExpanded}
         className={`overflow-hidden transition-all duration-200 ease-in-out ${
           isExpanded ? "max-h-40 opacity-100" : "max-h-0 opacity-0"
         }`}
@@ -166,7 +168,7 @@ export function TransformToolbar({
   const isSmallScreen = useIsSmallScreen();
   // Auto-switch to horizontal on mobile, or use explicit orientation prop
   const isHorizontal = orientation === "horizontal" || (orientation === "vertical" && isSmallScreen);
-  // Track which sections are expanded (default: Shift, Rotate, Flip expanded; Modify, Char collapsed)
+  // Track which sections are expanded: all four to begin with
   const [expandedSections, setExpandedSections] = useState<Set<ToolbarSectionId>>(
     new Set(["shift", "transform", "modify", "char"]),
   );
