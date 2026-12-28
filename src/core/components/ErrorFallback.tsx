@@ -4,8 +4,9 @@
  * What stands in for a page, or a part of one, that failed to render. The
  * site's header and navigation are drawn by each page, so when a whole page
  * fails this is all there is on screen: besides trying again it offers a
- * reload, the way to Home and to the tools, and the bug report form with the
- * page, the browser and the build filled in.
+ * reload, the way to Home and to the tools, the bug report form with the
+ * page, the browser and the build filled in, and the details of the failure
+ * to copy into it.
  *
  * A failure that is the site having been updated under an open page says so,
  * and offers the reload alone: see `isStaleBuildError`.
@@ -20,6 +21,7 @@ import { ErrorIcon } from "@/core/components/icons/StatusIcons";
 import { BUILD_ID, bugReportUrl, reportToolFor } from "@/core/lib/support/issueUrl";
 import { isStaleBuildError } from "@/core/lib/support/staleBuild";
 import { NewTabLink } from "@/core/components/NewTabLink";
+import { CopyDetailsButton } from "@/core/components/support/CopyDetailsButton";
 
 export interface ErrorFallbackProps {
   /** What was thrown */
@@ -96,6 +98,8 @@ export function ErrorFallback({ error, onRetry, title, message, hint, headingLev
           Report a Bug
         </NewTabLink>
       </nav>
+      {/* What the report needs: the stack is not shown in production, and nothing here said which build this is. */}
+      <CopyDetailsButton error={error} className="mt-4" />
       {process.env.NODE_ENV === "development" && (
         <details className="mt-6 text-left max-w-lg">
           <summary className="text-gray-400 cursor-pointer hover:text-gray-400">Error details</summary>

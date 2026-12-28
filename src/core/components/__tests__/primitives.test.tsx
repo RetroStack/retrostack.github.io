@@ -662,7 +662,7 @@ describe("ToolPageWrapper", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Download Everything in Files" }));
     await waitFor(() => expect(downloadEverything).toHaveBeenCalledTimes(1));
-    expect(await screen.findByRole("status")).toHaveTextContent('Downloaded 3 files as "retrostack-files.zip".');
+    expect(await screen.findByText('Downloaded 3 files as "retrostack-files.zip".')).toHaveAttribute("role", "status");
     fromFiles.unmount();
 
     render(

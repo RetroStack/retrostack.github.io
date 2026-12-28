@@ -5,8 +5,9 @@
  * to tell anybody. And when the failure was a deploy having removed the code
  * the open page needed, "Try Again" could only fail again.
  */
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ErrorFallback } from "../ErrorFallback";
+import { BUILD_ID } from "@/core/lib/support/issueUrl";
 
 const boom = new Error("IndexedDB is not available");
 
@@ -66,6 +67,19 @@ describe("ErrorFallback", () => {
     expect(report).toHaveAttribute("target", "_blank");
     expect(report).toHaveAttribute("rel", "noopener noreferrer");
     window.history.replaceState(null, "", "/");
+  });
+
+  // In production the fallback shows no stack and said nothing of the build: a report had to be written from memory.
+  it("offers the details a report needs, the failure with them, to copy", async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(<ErrorFallback error={boom} onRetry={() => {}} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Copy Details" }));
+
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(writeText.mock.calls[0][0]).toContain(`Build: ${BUILD_ID}`);
+    expect(writeText.mock.calls[0][0]).toContain("Error: Error: IndexedDB is not available");
   });
 
   describe("when the site was updated under an open page", () => {

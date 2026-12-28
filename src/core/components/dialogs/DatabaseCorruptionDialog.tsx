@@ -17,6 +17,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/core/components/Button";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
+import { CopyDetailsButton } from "@/core/components/support/CopyDetailsButton";
 import { errorMessage as reasonOf } from "@/core/lib/errors";
 import { formatCount } from "@/core/lib/utils/formatting";
 import { EVERYTHING_ARCHIVE_NAME } from "@/core/vfs/lib/archive";
@@ -137,6 +138,8 @@ export function DatabaseCorruptionDialog({
               The reset did not finish: {resetError}
             </p>
           )}
+          {/* For a report: the build, the browser and how the storage stands, with what it said. */}
+          <CopyDetailsButton error={resetError ?? errorMessage} />
         </div>
       }
       confirmLabel={isResetting ? "Resetting..." : resetError ? "Try Again" : "Reset Database"}

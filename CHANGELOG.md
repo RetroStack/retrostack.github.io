@@ -6026,3 +6026,11 @@ Landed early, as the part needed before Phase 2:
   and End move over the modes that can be chosen, Enter chooses,
   Escape closes, and the focus goes back to the button. What each mode
   does, said only to a mouse that hovered, is its description.
+
+### Phase 18 - Support, onboarding and contributor tooling
+
+- A page that failed, and the dialog for a damaged database, offer Copy
+  Details: the build, the page without its query, the browser, how the
+  storage stands and the failure, as text to paste into a report. In
+  production a failed page shows no stack, and nothing said which
+  build it was.

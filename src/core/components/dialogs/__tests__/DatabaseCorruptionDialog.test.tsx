@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DatabaseCorruptionDialog } from "../DatabaseCorruptionDialog";
+import { BUILD_ID } from "@/core/lib/support/issueUrl";
 
 const EFFECTS = ["Delete the snapshots of your character sets", "Delete the copy of unsaved changes kept for recovery"];
 
@@ -53,7 +54,7 @@ describe("DatabaseCorruptionDialog", () => {
       await userEvent.click(screen.getByRole("button", { name: "Download Everything in Files" }));
 
       expect(onDownloadFiles).toHaveBeenCalledTimes(1);
-      expect(await screen.findByRole("status")).toHaveTextContent('Downloaded 12 files as "retrostack-files.zip".');
+      expect(await screen.findByText('Downloaded 12 files as "retrostack-files.zip".')).toHaveAttribute("role", "status");
       // Saving them is not resetting: that is still the user's to choose.
       expect(onReset).not.toHaveBeenCalled();
       expect(screen.getByRole("button", { name: "Reset Database" })).toBeEnabled();
@@ -78,7 +79,7 @@ describe("DatabaseCorruptionDialog", () => {
 
       expect(screen.getByRole("button", { name: "Downloading..." })).toBeDisabled();
       finish(1);
-      expect(await screen.findByRole("status")).toHaveTextContent('Downloaded 1 file as "retrostack-files.zip".');
+      expect(await screen.findByText('Downloaded 1 file as "retrostack-files.zip".')).toHaveAttribute("role", "status");
       expect(onDownloadFiles).toHaveBeenCalledTimes(1);
     });
 
@@ -134,5 +135,25 @@ describe("DatabaseCorruptionDialog", () => {
     fireEvent.click(retry);
     await waitFor(() => expect(onReset).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  });
+});
+
+/*
+ * The dialog said the database failed and gave its message. A report of it
+ * had nothing of the build, the browser or how the storage stands.
+ */
+describe("the details for a report", () => {
+  it("are copied from the dialog, with what the storage said", async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(<DatabaseCorruptionDialog isOpen errorMessage="The object store is missing" onReset={jest.fn()} resetEffects={["Delete every file"]} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Copy Details" }));
+
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    const copied = writeText.mock.calls[0][0] as string;
+    expect(copied).toContain(`Build: ${BUILD_ID}`);
+    expect(copied).toContain("Database: retrostack-web, version");
+    expect(copied).toContain("Error: Error: The object store is missing");
   });
 });
