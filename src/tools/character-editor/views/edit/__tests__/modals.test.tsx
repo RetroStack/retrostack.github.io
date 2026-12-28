@@ -291,6 +291,38 @@ describe("Reorder, resize and scale", () => {
     const user = await open();
     await openModal(user, "Scale Character", "Scale Characters");
   });
+
+  // Resize and Scale changed the set and closed without a word, where Reorder and Copy From say what they did.
+  it("says what size the set is once Resize is applied", async () => {
+    const user = await open();
+    await openModal(user, "Resize Set", "Resize Characters");
+    const dialog = screen.getByRole("dialog", { name: "Resize Characters" });
+    const width = within(dialog).getByLabelText("Width");
+
+    await user.clear(width);
+    await user.type(width, "12");
+    await user.click(within(dialog).getByRole("button", { name: "Apply" }));
+
+    await waitFor(() => expect(toasts).toContainEqual({ kind: "success", message: "Resized to 12×8" }));
+  });
+
+  it("says nothing when Resize is cancelled", async () => {
+    const user = await open();
+    await openModal(user, "Resize Set", "Resize Characters");
+
+    await user.click(within(screen.getByRole("dialog", { name: "Resize Characters" })).getByRole("button", { name: "Cancel" }));
+
+    expect(toasts.filter((toast) => /Resized/.test(toast.message))).toEqual([]);
+  });
+
+  it("says how many characters were scaled once Scale is applied", async () => {
+    const user = await open();
+    await openModal(user, "Scale Character", "Scale Characters");
+
+    await user.click(within(screen.getByRole("dialog", { name: "Scale Characters" })).getByRole("button", { name: "Apply" }));
+
+    await waitFor(() => expect(toasts).toContainEqual({ kind: "success", message: "Scaled 1 character" }));
+  });
 });
 
 describe("the destructive confirmations", () => {

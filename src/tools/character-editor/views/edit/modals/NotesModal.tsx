@@ -8,6 +8,9 @@ import { formatRelativeTime, formatCount } from "@/core/lib/utils/formatting";
 import { DeleteIcon } from "@/core/components/icons/ActionIcons";
 import { MetadataIcon } from "@/core/components/icons/EditorIcons";
 import { ErrorIcon } from "@/core/components/icons/StatusIcons";
+import { useToast } from "@/core/components/toast/useToast";
+import { formatShortcutHint, useIsMac } from "@/core/hooks/useKeyboardShortcuts";
+import { NOTE_DELETED } from "@/tools/character-editor/lib/messages";
 
 export interface NotesModalProps {
   isOpen: boolean;
@@ -49,6 +52,8 @@ export function NotesModal({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingText, setEditingText] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const toast = useToast();
+  const isMac = useIsMac();
 
   // Reset state when modal opens/closes
   useEffect(() => {
@@ -98,10 +103,12 @@ export function NotesModal({
   // Handle delete
   const handleDelete = useCallback(
     async (noteId: string) => {
-      await onDelete(noteId);
+      const deleted = await onDelete(noteId);
       setConfirmDeleteId(null);
+      // The question was asked in the note's row, and this is its answer. A failure has its own line.
+      if (deleted) toast.success(NOTE_DELETED);
     },
-    [onDelete],
+    [onDelete, toast],
   );
 
   return (
@@ -127,13 +134,13 @@ export function NotesModal({
             className="w-full px-2 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan resize-none"
             rows={3}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && e.ctrlKey && newNoteText.trim()) {
+              if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && newNoteText.trim()) {
                 handleAdd();
               }
             }}
           />
           <div className="flex justify-between items-center mt-2">
-            <span className="text-xs text-gray-400">Ctrl+Enter to save</span>
+            <span className="text-xs text-gray-400">{formatShortcutHint("Ctrl+Enter", isMac)} to save</span>
             <Button onClick={handleAdd} disabled={!newNoteText.trim() || saving || !!loadError} variant="cyan" size="sm">
               {saving ? "Adding..." : "Add Note"}
             </Button>
@@ -187,7 +194,7 @@ export function NotesModal({
                       rows={3}
                       autoFocus
                       onKeyDown={(e) => {
-                        if (e.key === "Enter" && e.ctrlKey) {
+                        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
                           handleFinishEdit();
                         } else if (e.key === "Escape") {
                           // The note's own Escape: it must not go on to close the dialog around it.

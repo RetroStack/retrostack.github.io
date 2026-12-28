@@ -92,6 +92,7 @@ interface EditModalsProps {
   addPastedCharacters: ComponentProps<typeof HexPasteModal>["onImport"];
   addImportedCharacters: ComponentProps<typeof ImportCharactersModal>["onImport"];
   reorderCharacters: ComponentProps<typeof ReorderModal>["onReorder"];
+  scaleSelection: ComponentProps<typeof ScaleModal>["onScale"];
   saveSetAsTo: ComponentProps<typeof SaveFileDialog>["onSave"];
   openSetFile: ComponentProps<typeof OpenFileDialog>["onOpen"];
   handleDuplicate: () => void | Promise<void>;
@@ -140,6 +141,7 @@ export function EditModals({
   addPastedCharacters,
   addImportedCharacters,
   reorderCharacters,
+  scaleSelection,
   saveSetAsTo,
   openSetFile,
   handleDuplicate,
@@ -241,7 +243,7 @@ export function EditModals({
           isOpen
           onClose={() => modals.close("scale")}
           onScale={(scale, anchor, algorithm) => {
-            editor.scaleSelected(scale, anchor, algorithm);
+            scaleSelection(scale, anchor, algorithm);
             modals.close("scale");
           }}
           characters={editor.characters}

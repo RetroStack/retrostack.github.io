@@ -73,6 +73,15 @@ export const copiedInto = (targets: number) => `Copied into ${formatCount(target
 /** Reorder was confirmed. */
 export const REORDERED = "Characters reordered";
 
+/** Resize was confirmed: the size every character of the set now has. */
+export const resized = (width: number, height: number) => `Resized to ${width}×${height}`;
+
+/** Scale was confirmed, on the selected characters. */
+export const scaled = (count: number) => `Scaled ${formatCount(count, "character")}`;
+
+/** A note's deletion was confirmed, and it is gone. */
+export const NOTE_DELETED = "Note deleted";
+
 /** A save that worked, by the name of what was saved. */
 export const saved = (name: string) => `Saved "${name}"`;
 

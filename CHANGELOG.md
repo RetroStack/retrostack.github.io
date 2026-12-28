@@ -5629,3 +5629,9 @@ Landed early, as the part needed before Phase 2:
   field was 16 at once.
   A new binary's File Size field takes its name from the heading over
   it; it had none.
+- Resize, Scale and a note's deletion say what they did once they are
+  confirmed ("Resized to 12×8", "Scaled 3 characters", "Note
+  deleted"), as Reorder, Copy From and Import do. They changed the
+  set and closed without a word.
+- A note is saved with Command+Enter on a Mac, where only Ctrl+Enter
+  did it, and the dialog names the key as the keyboard has it.

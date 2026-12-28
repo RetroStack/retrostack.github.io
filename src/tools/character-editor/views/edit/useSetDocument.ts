@@ -12,7 +12,7 @@
 import { formatCount, pluralOf } from "@/core/lib/utils/formatting";
 import { createLogger } from "@/core/lib/log";
 import { couldNot } from "@/core/lib/storage/storageErrors";
-import { BUILT_IN_READ_ONLY, SET_FILE_GONE, SET_FILE_LOCKED, SET_NOT_DELETED, SNAPSHOT, saved, METADATA_SAVED, REORDERED, copiedInto, imported } from "@/tools/character-editor/lib/messages";
+import { BUILT_IN_READ_ONLY, SET_FILE_GONE, SET_FILE_LOCKED, SET_NOT_DELETED, SNAPSHOT, saved, METADATA_SAVED, REORDERED, copiedInto, imported, resized, scaled } from "@/tools/character-editor/lib/messages";
 import type { UseVfsDocumentResult } from "@/core/vfs/hooks/useVfsDocument";
 import { writeLastFolder } from "@/core/vfs/lib/folderMemory";
 import { CHARACTER_SET_TOOL_ID, setNameOf } from "@/tools/character-editor/lib/storage/vfsMapping";
@@ -33,6 +33,7 @@ import { useCharacterEditor } from "@/tools/character-editor/hooks/useCharacterE
 import type { UseModalManagerResult } from "@/core/hooks/useModalManager";
 import type { CharacterEditorModal } from "@/tools/character-editor/lib/modals";
 import { CharacterSet, AnchorPoint, Character } from "@/tools/character-editor/lib/types";
+import type { ScaleAlgorithm } from "@/tools/character-editor/lib/transforms";
 import { CHARACTER_EDITOR_PATH, copiedSet, copyName, editHref } from "@/tools/character-editor/lib/library/setActions";
 import { base64ToBinary, parseCharacterRom } from "@/core/lib/rom/codec";
 import { useToast } from "@/core/components/toast/useToast";
@@ -352,8 +353,9 @@ export function useSetDocument({
   const handleResize = useCallback(
     (newWidth: number, newHeight: number, anchor: AnchorPoint) => {
       editor.resizeCharacters(newWidth, newHeight, anchor);
+      toast.success(resized(newWidth, newHeight));
     },
-    [editor],
+    [editor, toast],
   );
 
   // Handle recovery
@@ -587,6 +589,16 @@ export function useSetDocument({
     [editor, toast],
   );
 
+  // Scale: the selected characters, each redrawn at the factor within the set's size
+  const scaleSelection = useCallback(
+    (scale: number, anchor: AnchorPoint, algorithm: ScaleAlgorithm) => {
+      const count = editor.selectedIndices.size;
+      editor.scaleSelected(scale, anchor, algorithm);
+      toast.success(scaled(count));
+    },
+    [editor, toast],
+  );
+
   // Paste Hex: the parsed characters are added at the end
   const addPastedCharacters = useCallback(
     (chars: Character[]) => {
@@ -613,6 +625,7 @@ export function useSetDocument({
     handleClearHistory,
     confirmClearHistory,
     handleResize,
+    scaleSelection,
     handleRecover,
     saveSetAs,
     saveSetAsTo,

@@ -1,11 +1,17 @@
 /**
  * Enter and Escape in the editor's dialogs: what each key reaches.
  */
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { toasts } from "@/core/lib/__tests__/moduleMocks";
 import { NotesModal } from "../NotesModal";
 import { ResizeModal } from "../ResizeModal";
 
 jest.mock("@/core/hooks/useFocusTrap", () => ({ useFocusTrap: () => ({ current: null }) }));
+jest.mock("@/core/components/toast/useToast", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").toastModule());
+
+beforeEach(() => {
+  toasts.length = 0;
+});
 
 /*
  * Enter confirmed a dialog whatever had the focus and whether or not its
@@ -96,6 +102,125 @@ describe("the Notes dialog when something fails", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Try Again" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+});
+
+/*
+ * A note was saved by Ctrl+Enter and by nothing else, and the dialog said
+ * "Ctrl+Enter to save" on every machine. A Mac's key for it is Command.
+ */
+describe("the Notes dialog's key for saving", () => {
+  function open(onAdd = jest.fn(async () => true), onUpdate = jest.fn(async () => true)) {
+    render(
+      <NotesModal
+        isOpen
+        onClose={jest.fn()}
+        notes={[{ id: "n1", text: "Check the descenders", createdAt: 0, updatedAt: 0 }]}
+        loading={false}
+        loadError={null}
+        actionError={null}
+        onRetry={jest.fn()}
+        characterSetName="Set"
+        onAdd={onAdd}
+        onUpdate={onUpdate}
+        onDelete={jest.fn(async () => true)}
+      />,
+    );
+    return { onAdd, onUpdate };
+  }
+
+  it.each([
+    ["Ctrl", { ctrlKey: true }],
+    ["Command", { metaKey: true }],
+  ])("adds a note on %s+Enter", (_key, chord) => {
+    const { onAdd } = open();
+    const box = screen.getByPlaceholderText("Type your note here...");
+    fireEvent.change(box, { target: { value: "Another" } });
+
+    fireEvent.keyDown(box, { key: "Enter", ...chord });
+
+    expect(onAdd).toHaveBeenCalledWith("Another");
+  });
+
+  it("saves a note being edited on Command+Enter as on Ctrl+Enter", () => {
+    const { onUpdate } = open();
+    fireEvent.click(screen.getByTitle("Edit"));
+    const editor = screen.getByDisplayValue("Check the descenders");
+    fireEvent.change(editor, { target: { value: "Check the ascenders" } });
+
+    fireEvent.keyDown(editor, { key: "Enter", metaKey: true });
+
+    expect(onUpdate).toHaveBeenCalledWith("n1", "Check the ascenders");
+  });
+
+  it("does not add a note on Enter alone, which starts a line", () => {
+    const { onAdd } = open();
+    const box = screen.getByPlaceholderText("Type your note here...");
+    fireEvent.change(box, { target: { value: "Another" } });
+
+    fireEvent.keyDown(box, { key: "Enter" });
+
+    expect(onAdd).not.toHaveBeenCalled();
+  });
+
+  it("names the key as this machine's keyboard has it", () => {
+    const platform = jest.spyOn(window.navigator, "platform", "get");
+    platform.mockReturnValue("MacIntel");
+    open();
+    expect(screen.getByText("Cmd+Enter to save")).toBeInTheDocument();
+    platform.mockRestore();
+  });
+});
+
+// A note's deletion is asked about in its row, and was answered without a word.
+describe("a note's deletion", () => {
+  function open(onDelete: (id: string) => Promise<boolean>) {
+    render(
+      <NotesModal
+        isOpen
+        onClose={jest.fn()}
+        notes={[{ id: "n1", text: "Check the descenders", createdAt: 0, updatedAt: 0 }]}
+        loading={false}
+        loadError={null}
+        actionError={null}
+        onRetry={jest.fn()}
+        characterSetName="Set"
+        onAdd={jest.fn(async () => true)}
+        onUpdate={jest.fn(async () => true)}
+        onDelete={onDelete}
+      />,
+    );
+    fireEvent.click(screen.getByTitle("Delete"));
+  }
+
+  it("is said once it is confirmed and done", async () => {
+    const onDelete = jest.fn(async () => true);
+    open(onDelete);
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(toasts).toContainEqual({ kind: "success", message: "Note deleted" }));
+    expect(onDelete).toHaveBeenCalledWith("n1");
+  });
+
+  it("is not said when the question is cancelled", () => {
+    const onDelete = jest.fn(async () => true);
+    open(onDelete);
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(toasts).toEqual([]);
+  });
+
+  it("is not said when the note could not be deleted", async () => {
+    const onDelete = jest.fn(async () => false);
+    open(onDelete);
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(onDelete).toHaveBeenCalled());
+    expect(toasts).toEqual([]);
   });
 });
 

@@ -336,6 +336,7 @@ export function Page() {
     addPastedCharacters,
     addImportedCharacters,
     reorderCharacters,
+    scaleSelection,
     pendingLeave,
   } = useSetDocument({
     router,
@@ -1027,6 +1028,7 @@ export function Page() {
         addPastedCharacters={addPastedCharacters}
         addImportedCharacters={addImportedCharacters}
         reorderCharacters={reorderCharacters}
+        scaleSelection={scaleSelection}
         saveSetAsTo={saveSetAsTo}
         openSetFile={openSetFile}
         handleDuplicate={handleDuplicate}
