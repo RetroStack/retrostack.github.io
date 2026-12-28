@@ -10,6 +10,7 @@
 
 import { CheckmarkIcon, PinIcon, PinOutlineIcon } from "@/core/components/icons/StatusIcons";
 import { DeleteIcon } from "@/core/components/icons/ActionIcons";
+import { OverflowMenu } from "@/core/components/OverflowMenu";
 import type { LibraryItemBase, LibraryCardCompactBaseProps } from "@/core/library/lib/types";
 
 /**
@@ -39,6 +40,8 @@ export function LibraryCardCompactBase<T extends LibraryItemBase>({
   renderIcon,
   renderMetadataLine,
   renderTitleExtra,
+  menuItems,
+  menuLabel,
 }: LibraryCardCompactBaseProps<T>) {
   const handleClick = () => {
     if (selectionMode && onSelect) {
@@ -61,32 +64,52 @@ export function LibraryCardCompactBase<T extends LibraryItemBase>({
       `}
     >
       <div className="flex items-center gap-3">
-        {/* Selection checkbox or icon/preview */}
-        {selectionMode ? (
-          <div
-            className={`flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
-              isSelected ? "bg-retro-cyan border-retro-cyan" : "border-retro-grid/50 bg-retro-dark/50"
-            }`}
-          >
-            {isSelected && <CheckmarkIcon className="w-3 h-3 text-retro-dark" />}
-          </div>
-        ) : item.isPinned ? (
-          <PinIcon className="w-4 h-4 text-retro-amber flex-shrink-0" />
-        ) : (
-          renderIcon(item)
-        )}
+        {/*
+          The row's own button: what Tab reaches, and what Enter or Space opens
+          or chooses. The row is not a button itself, because it holds its
+          actions, and a button holds no other. A click beside it is the row's
+          as before, so this one stops here and is not counted twice.
+        */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            handleClick();
+          }}
+          aria-pressed={selectionMode ? isSelected : undefined}
+          className="flex flex-1 min-w-0 items-center gap-3 text-left rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-retro-cyan focus-visible:outline-offset-2"
+        >
+          {/* Selection checkbox or icon/preview */}
+          {selectionMode ? (
+            <div
+              className={`flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
+                isSelected ? "bg-retro-cyan border-retro-cyan" : "border-retro-grid/50 bg-retro-dark/50"
+              }`}
+            >
+              {isSelected && <CheckmarkIcon className="w-3 h-3 text-retro-dark" />}
+            </div>
+          ) : item.isPinned ? (
+            <PinIcon className="w-4 h-4 text-retro-amber flex-shrink-0" />
+          ) : (
+            renderIcon(item)
+          )}
 
-        <div className="flex-1 min-w-0">
-          <div className="text-sm font-medium text-gray-200 truncate flex items-center gap-2">
-            {item.name}
-            {renderTitleExtra && renderTitleExtra(item)}
+          <div className="flex-1 min-w-0">
+            <div className="text-sm font-medium text-gray-200 truncate flex items-center gap-2">
+              {item.name}
+              {renderTitleExtra && renderTitleExtra(item)}
+            </div>
+            <div className="text-[10px] text-gray-400">{renderMetadataLine(item)}</div>
           </div>
-          <div className="text-[10px] text-gray-400">{renderMetadataLine(item)}</div>
-        </div>
+        </button>
 
-        {/* Action buttons - only show when not in selection mode */}
+        {/*
+          Action buttons - only show when not in selection mode. Drawn while a
+          pointer is over the row, while the row holds the focus, and always
+          where nothing hovers: they were for a pointer's hover alone.
+        */}
         {!selectionMode && (
-          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
             {onTogglePinned && (
               <button
                 onClick={(e) => {
@@ -112,6 +135,17 @@ export function LibraryCardCompactBase<T extends LibraryItemBase>({
               >
                 <DeleteIcon className="w-4 h-4" strokeWidth={1.5} />
               </button>
+            )}
+            {menuItems && menuItems.length > 0 && (
+              // The menu's clicks are its own: none of them opens the row.
+              <div onClick={(e) => e.stopPropagation()}>
+                <OverflowMenu
+                  items={menuItems}
+                  align="right"
+                  label={menuLabel}
+                  triggerClassName="flex items-center justify-center p-1.5 text-gray-400 hover:text-white rounded transition-colors"
+                />
+              </div>
             )}
           </div>
         )}

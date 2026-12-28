@@ -5499,3 +5499,14 @@ Landed early, as the part needed before Phase 2:
   its fields by name. `${PROJECTNAME}` is the project's name, on a
   sheet, on the board and in a net's name, and `${CURRENT_DATE}` is
   the day the page is drawn on.
+
+### Phase 17 - UI, accessibility and design tokens
+
+- A row of a library's list view is reached with Tab and opened with
+  Enter or Space, in all four tools that have one. It was a clickable
+  box that the keyboard went past. Its Pin and Delete, drawn only
+  while a pointer hovered over the row, are also drawn while the row
+  holds the focus and always on a touch screen.
+- A character set's row in the list has a menu with Rename, Edit
+  Metadata, Export and Duplicate, which only its card in the grid
+  offered.

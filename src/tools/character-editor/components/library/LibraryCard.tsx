@@ -238,6 +238,11 @@ export interface LibraryCardCompactProps {
   onDelete?: () => void;
   /** Callback when pin is toggled */
   onTogglePinned?: () => void;
+  /** What the row's menu offers, each where its handler is given. A row given none, as in a dialog that picks a set, has no menu. */
+  onRename?: () => void;
+  onEditMetadata?: () => void;
+  onExport?: () => void;
+  onDuplicate?: () => void;
 }
 
 /**
@@ -251,10 +256,26 @@ export function LibraryCardCompact({
   onClick,
   onDelete,
   onTogglePinned,
+  onRename,
+  onEditMetadata,
+  onExport,
+  onDuplicate,
 }: LibraryCardCompactProps) {
   const { metadata, config } = characterSet;
 
   const characters = useMemo(() => safeDeserializeCharacters(characterSet), [characterSet]);
+
+  // What the set's card in the grid offers and the row's own buttons do not: they open, pin and delete.
+  const menuItems: LibraryCardMenuItem[] = useMemo(
+    () =>
+      buildLibraryCardMenu({
+        isPinned: metadata.isPinned,
+        canEditDetails: !metadata.isBuiltIn,
+        handlers: { onRename, onEditMetadata, onExport, onDuplicate },
+        renameAndDelete: metadata.isLocked ? { disabled: true, title: LOCKED_ITEM_HINT } : undefined,
+      }),
+    [onRename, onEditMetadata, onExport, onDuplicate, metadata.isBuiltIn, metadata.isLocked, metadata.isPinned],
+  );
 
   // Convert to library item format
   const item = useMemo(() => toLibraryItem(characterSet), [characterSet]);
@@ -269,6 +290,8 @@ export function LibraryCardCompact({
       onDelete={onDelete}
       onTogglePinned={onTogglePinned}
       disableDelete={metadata.isBuiltIn || metadata.isLocked}
+      menuItems={menuItems}
+      menuLabel={`${metadata.name} actions`}
       renderIcon={() => (
         <div className="flex-shrink-0 bg-black/30 p-1 rounded">
           <CharacterPreview characters={characters} config={config} maxCharacters={8} maxWidth={48} maxHeight={24} />

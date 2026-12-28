@@ -123,6 +123,10 @@ export function LibraryGrid({
               onClick={onEdit ? () => onEdit(characterSet.metadata.id) : undefined}
               onDelete={onDelete ? () => onDelete(characterSet.metadata.id) : undefined}
               onTogglePinned={onTogglePinned ? () => onTogglePinned(characterSet.metadata.id) : undefined}
+              onRename={onRename ? () => onRename(characterSet.metadata.id) : undefined}
+              onEditMetadata={onEditMetadata ? () => onEditMetadata(characterSet.metadata.id) : undefined}
+              onExport={onExport ? () => onExport(characterSet.metadata.id) : undefined}
+              onDuplicate={onDuplicate ? () => onDuplicate(characterSet.metadata.id) : undefined}
             />
           );
         })}

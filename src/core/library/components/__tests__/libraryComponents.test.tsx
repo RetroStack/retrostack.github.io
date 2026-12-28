@@ -8,6 +8,7 @@
  * or only page. All cheap, and all of them reach a user.
  */
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { DeleteConfirmModal, DeleteMultipleConfirmModal } from "../DeleteConfirmModal";
 import { LibraryCardBase } from "../LibraryCardBase";
 import { LibraryCardCompactBase } from "../LibraryCardCompactBase";
@@ -279,7 +280,7 @@ describe("LibraryCardBase", () => {
 describe("LibraryCardCompactBase", () => {
   function mount(overrides: Partial<React.ComponentProps<typeof LibraryCardCompactBase<LibraryItemBase>>> = {}) {
     const handlers = { onClick: jest.fn(), onDelete: jest.fn(), onTogglePinned: jest.fn(), onSelect: jest.fn() };
-    render(
+    const view = render(
       <LibraryCardCompactBase
         item={item()}
         renderIcon={() => <span>icon</span>}
@@ -288,7 +289,7 @@ describe("LibraryCardCompactBase", () => {
         {...overrides}
       />,
     );
-    return handlers;
+    return { ...handlers, row: view.container.firstElementChild as HTMLElement };
   }
 
   it("shows the item on one line", () => {
@@ -341,6 +342,110 @@ describe("LibraryCardCompactBase", () => {
     mount({ selectionMode: true });
 
     expect(screen.queryByRole("button", { name: /delete/i })).toBeNull();
+  });
+
+  /*
+   * The row was a div with a click handler. Tab went past it, so a list of
+   * items could be opened with a pointer and no other way; and its Pin and
+   * Delete were drawn only while a pointer hovered over the row, which a
+   * keyboard and a touch screen never do.
+   */
+  describe("without a pointer", () => {
+    const main = () => screen.getByRole("button", { name: /Commodore 64/ });
+
+    it("is reached with Tab and opened with Enter", async () => {
+      const user = userEvent.setup();
+      const { onClick } = mount();
+
+      await user.tab();
+      expect(main()).toHaveFocus();
+      await user.keyboard("{Enter}");
+
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    it("opens once for a click, on its name and on the space around it", () => {
+      const { onClick, row } = mount();
+
+      fireEvent.click(main());
+      expect(onClick).toHaveBeenCalledTimes(1);
+      fireEvent.click(row);
+      expect(onClick).toHaveBeenCalledTimes(2);
+    });
+
+    it("is chosen with Space in selection mode, and says whether it is chosen", async () => {
+      const user = userEvent.setup();
+      const { onSelect, onClick } = mount({ selectionMode: true, isSelected: true });
+
+      expect(main()).toHaveAttribute("aria-pressed", "true");
+      main().focus();
+      await user.keyboard(" ");
+
+      expect(onSelect).toHaveBeenCalledWith(false);
+      expect(onClick).not.toHaveBeenCalled();
+    });
+
+    it("is no toggle outside selection mode", () => {
+      mount();
+
+      expect(main()).not.toHaveAttribute("aria-pressed");
+    });
+
+    it("goes on from the row to its Pin and its Delete with Tab", async () => {
+      const user = userEvent.setup();
+      const { onDelete } = mount();
+
+      await user.tab();
+      await user.tab();
+      expect(screen.getByRole("button", { name: /pin/i })).toHaveFocus();
+      await user.tab();
+      expect(screen.getByRole("button", { name: /delete/i })).toHaveFocus();
+      await user.keyboard("{Enter}");
+
+      expect(onDelete).toHaveBeenCalledTimes(1);
+    });
+
+    it("draws its actions while the row holds the focus, and always where nothing hovers", () => {
+      mount();
+
+      const actions = screen.getByRole("button", { name: /delete/i }).parentElement!;
+      expect(actions.className).toContain("group-hover:opacity-100");
+      expect(actions.className).toContain("group-focus-within:opacity-100");
+      expect(actions.className).toContain("[@media(hover:none)]:opacity-100");
+    });
+  });
+
+  // A list row could be opened, pinned and deleted. What else its card in the grid offers was not there.
+  describe("with a menu", () => {
+    const menu = (onRename = jest.fn()) => [
+      { id: "rename", label: "Rename", onClick: onRename },
+      { id: "export", label: "Export", onClick: jest.fn() },
+    ];
+
+    it("offers what else the item can do, and a choice does not open the row", () => {
+      const onRename = jest.fn();
+      const { onClick } = mount({ menuItems: menu(onRename), menuLabel: "Commodore 64 actions" });
+
+      fireEvent.click(screen.getByRole("button", { name: "Commodore 64 actions" }));
+      expect(screen.getAllByRole("menuitem").map((entry) => entry.textContent)).toEqual(["Rename", "Export"]);
+      fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
+
+      expect(onRename).toHaveBeenCalledTimes(1);
+      expect(onClick).not.toHaveBeenCalled();
+    });
+
+    it("has none where it is given none, as the rows of the other libraries are", () => {
+      mount();
+
+      expect(screen.queryByRole("button", { name: /actions/i })).toBeNull();
+      expect(screen.getAllByRole("button")).toHaveLength(3);
+    });
+
+    it("has none in selection mode", () => {
+      mount({ selectionMode: true, menuItems: menu(), menuLabel: "Commodore 64 actions" });
+
+      expect(screen.queryByRole("button", { name: "Commodore 64 actions" })).toBeNull();
+    });
   });
 });
 

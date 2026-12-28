@@ -106,8 +106,12 @@ export interface LibraryCardCompactBaseProps<T extends LibraryItemBase> extends 
   renderIcon: (item: T) => ReactNode;
   /** Render the metadata line below the title */
   renderMetadataLine: (item: T) => ReactNode;
-  /** Render additional info next to title (e.g., link icon) */
+  /** Render additional info next to title (e.g., link icon). Not a control: it is drawn inside the row's button. */
   renderTitleExtra?: (item: T) => ReactNode;
+  /** What else the item can do, behind a menu at the end of the row. None, and the row has no menu. */
+  menuItems?: LibraryCardMenuItem[];
+  /** Label for that menu (for accessibility) */
+  menuLabel?: string;
 }
 
 /**
