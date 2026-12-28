@@ -1,6 +1,6 @@
 import { isCopperLayer } from "@/tools/schematics/lib/kicad/board/boardLayers";
 import type { BoardShape, BoardText, Dimension } from "@/tools/schematics/lib/kicad/board/boardTypes";
-import { bezierPoints, circlePoints, rotatePoint } from "@/tools/schematics/lib/kicad/common/geometry";
+import { bezierPoints, circlePoints, pointsBounds, rotatePoint, type Bounds } from "@/tools/schematics/lib/kicad/common/geometry";
 import { expandTextVariables, type VariableResolver } from "@/tools/schematics/lib/kicad/common/kicadText";
 import type { StrokeType, Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { tessellateArc } from "@/tools/schematics/lib/kicad/common/parseCommon";
@@ -79,40 +79,69 @@ export function textDrawAngle(text: BoardText): number {
 }
 
 /**
+ * How far a knockout text's box reaches past the text: the thicker of half
+ * the pen and a ninth of the text's height (`GetKnockoutTextMargin`, from
+ * recollection of KiCad's source and held against no drawing of its).
+ */
+const knockoutMargin = (height: number, pen: number) => Math.max(pen / 2, height / 9);
+
+/** The corners of `bounds` grown by `margin`, turned by `angle` about `origin`. */
+function turnedBox(bounds: Bounds, margin: number, origin: Vec2, angle: number): Vec2[] {
+  const [x0, y0, x1, y1] = [bounds.minX - margin, bounds.minY - margin, bounds.maxX + margin, bounds.maxY + margin];
+  const corners: Vec2[] = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  return corners.map((corner) => rotatePoint(corner, origin, angle));
+}
+
+/**
  * `PCB_PAINTER::draw(PCB_TEXT)` for board and footprint texts at an absolute position.
  * On the back view, texts on layers that are not side specific are re-mirrored and
  * shifted by their width so they stay readable in place.
+ *
+ * Knockout text is a box about the text, filled on the text's layer, with the
+ * letters drawn on it in the board's background colour. KiCad cuts the
+ * letters out of the box, so what lies under them shows; here the board's
+ * colour does, which the import notes say. The flag was read and never
+ * looked at: the text was plain letters.
  */
 export function paintBoardText(ctx: BoardPaintContext, text: BoardText, position: Vec2, resolve: VariableResolver): void {
   if (text.hidden) return;
   const shown = expandTextVariables(text.text, resolve);
   if (!shown) return;
   const style = { layer: text.layer, role: text.layer, net: -1 };
+  const ink = text.knockout ? { ...style, role: "background" } : style;
+  const e = text.effects;
+  const margin = knockoutMargin(e.height, effectiveTextPenWidth(e));
+  const angle = textDrawAngle(text);
   if (text.renderCache) {
-    ctx.builder.fill(textStyle(style, text.effects.height), { kind: "polygon", rings: text.renderCache });
+    // The glyphs are where they are drawn, turned already: their box is measured with them stood upright again.
+    const upright = text.knockout ? pointsBounds(text.renderCache.flat().map((p) => rotatePoint(p, position, -angle))) : undefined;
+    if (upright) ctx.builder.fill(style, { kind: "polygon", rings: [turnedBox(upright, margin, position, angle)] });
+    ctx.builder.fill(textStyle(ink, e.height), { kind: "polygon", rings: text.renderCache });
     return;
   }
-  const e = text.effects;
   const attrs: StrokeTextAttributes = {
     width: e.width,
     height: e.height,
     strokeWidth: effectiveTextPenWidth(e),
-    angle: textDrawAngle(text),
+    angle,
     hJustify: e.hJustify,
     vJustify: e.vJustify,
     italic: e.italic,
     mirror: e.mirror,
     lineSpacing: e.lineSpacing,
   };
+  let at = position;
+  let drawn = attrs;
   if (ctx.side === "back" && !isSideSpecific(text.layer)) {
     const box = textBox(shown, position, attrs);
     const width = e.hJustify === "center" ? 0 : (e.hJustify === "right" ? -1 : 1) * (box.maxX - box.minX);
     const [dx, dy] = rotatePoint([width, 0], [0, 0], attrs.angle);
     const sign = attrs.mirror ? -1 : 1;
-    strokeBoardText(ctx, style, shown, [position[0] + sign * dx, position[1] + sign * dy], { ...attrs, mirror: !attrs.mirror });
-    return;
+    at = [position[0] + sign * dx, position[1] + sign * dy];
+    drawn = { ...attrs, mirror: !attrs.mirror };
   }
-  strokeBoardText(ctx, style, shown, position, attrs);
+  if (text.knockout) ctx.builder.fill(style, { kind: "polygon", rings: [turnedBox(textBox(shown, at, drawn), margin, at, drawn.angle)] });
+  strokeBoardText(ctx, ink, shown, at, drawn);
 }
 
 function unit([x, y]: Vec2): Vec2 {

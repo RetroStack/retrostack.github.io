@@ -4,6 +4,7 @@ import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { createBoardPaintContext } from "@/tools/schematics/lib/render/board/boardPaintContext";
 import { dimensionLines, paintBoardShape, paintBoardText, textDrawAngle } from "@/tools/schematics/lib/render/board/paintGraphics";
 import { emptyBoard } from "@/tools/schematics/lib/render/board/__tests__/emptyBoard";
+import { textBox } from "@/tools/schematics/lib/render/text/strokeText";
 
 const text = (angle: number, keepUpright?: boolean): BoardText => ({
   kind: "reference",
@@ -97,5 +98,106 @@ describe("a dashed line a file gives no width", () => {
     paintBoardShape(ctx, { kind: "line", start: [0, 0], end: [10, 0], width: 0, strokeType: "dash", layer: "F.SilkS", fill: false });
 
     expect(ctx.builder.build().layers.get("F.SilkS")![0]!.shapes).toHaveLength(1);
+  });
+});
+
+/*
+ * Knockout text: KiCad fills a box about the text on the text's layer and
+ * cuts the letters out of it. The flag was read and kept, and the painter
+ * never looked at it: the text was drawn as plain letters.
+ */
+describe("knockout text", () => {
+  const AT: Vec2 = [50, 50];
+  const knockout = (more: Partial<BoardText> = {}): BoardText => ({
+    kind: "text",
+    text: "KO",
+    at: AT,
+    angle: 0,
+    layer: "F.SilkS",
+    effects: { width: 1.5, height: 1.5, thickness: 0.3, hJustify: "center", vJustify: "center" },
+    knockout: true,
+    ...more,
+  });
+  const drawn = (painted: BoardText, side: "front" | "back" = "front") => {
+    const ctx = createBoardPaintContext(emptyBoard(), ["F.Cu", "B.Cu"], side);
+    paintBoardText(ctx, painted, painted.at, () => undefined);
+    return ctx.builder.build().layers.get("F.SilkS") ?? [];
+  };
+  const boundsOf = (points: Vec2[]) => ({ minX: Math.min(...points.map((p) => p[0])), minY: Math.min(...points.map((p) => p[1])), maxX: Math.max(...points.map((p) => p[0])), maxY: Math.max(...points.map((p) => p[1])) });
+  const box = (batches: ReturnType<typeof drawn>) => batches.filter((b) => b.mode === "fill" && b.role === "F.SilkS").flatMap((b) => b.shapes.flatMap((s) => (s.kind === "polygon" ? s.rings : [])));
+  const letters = (batches: ReturnType<typeof drawn>) => batches.filter((b) => b.role === "background").flatMap((b) => b.shapes.flatMap((s) => (s.kind === "polyline" ? s.points : s.kind === "polygon" ? s.rings.flat() : [])));
+
+  it("is a filled box on the text's layer, in the layer's colour", () => {
+    const rings = box(drawn(knockout()));
+
+    expect(rings).toHaveLength(1);
+    expect(rings[0]).toHaveLength(4);
+  });
+
+  it("has its letters inside the box, in the colour of the board behind it", () => {
+    const batches = drawn(knockout());
+    const [frame, ink] = [boundsOf(box(batches).flat()), boundsOf(letters(batches))];
+
+    expect(letters(batches).length).toBeGreaterThan(0);
+    expect([ink.minX > frame.minX, ink.maxX < frame.maxX, ink.minY > frame.minY, ink.maxY < frame.maxY]).toEqual([true, true, true, true]);
+    // About the text, which is centred on its place: so is the box.
+    expect((frame.minX + frame.maxX) / 2).toBeCloseTo(AT[0], 1);
+  });
+
+  it("draws the letters after the box, so that they show on it", () => {
+    const batches = drawn(knockout());
+
+    expect(batches.findIndex((b) => b.role === "background")).toBeGreaterThan(batches.findIndex((b) => b.mode === "fill" && b.role === "F.SilkS"));
+  });
+
+  it("has no letters in the layer's own colour", () => {
+    expect(drawn(knockout()).filter((b) => b.mode === "stroke" && b.role === "F.SilkS")).toEqual([]);
+  });
+
+  it("is wider than the text by a margin all round: the thicker of half the pen and a ninth of the height", () => {
+    /** How far the box reaches past the text's own, at this pen. */
+    const past = (thickness: number) => {
+      const effects = { ...knockout().effects, thickness };
+      const frame = boundsOf(box(drawn(knockout({ effects }))).flat());
+      const own = textBox("KO", AT, { width: 1.5, height: 1.5, strokeWidth: thickness, angle: 0, hJustify: "center", vJustify: "center" });
+      return [own.minX - frame.minX, own.minY - frame.minY, frame.maxX - own.maxX, frame.maxY - own.maxY];
+    };
+
+    // A ninth of 1.5 is 0.167 and half a pen of 0.3 is 0.15: the height decides. Half a pen of 0.36 is 0.18.
+    for (const side of past(0.3)) expect(side).toBeCloseTo(1.5 / 9, 6);
+    for (const side of past(0.36)) expect(side).toBeCloseTo(0.18, 6);
+  });
+
+  it("turns with the text", () => {
+    const [flat, upright] = [boundsOf(box(drawn(knockout())).flat()), boundsOf(box(drawn(knockout({ angle: 90 }))).flat())];
+
+    expect(flat.maxX - flat.minX).toBeGreaterThan(flat.maxY - flat.minY);
+    expect(upright.maxX - upright.minX).toBeCloseTo(flat.maxY - flat.minY, 6);
+    expect(upright.maxY - upright.minY).toBeCloseTo(flat.maxX - flat.minX, 6);
+  });
+
+  it("is a box and letters where the file has the letters as outlines too", () => {
+    // A triangle for a glyph, as KiCad caches an outline font's.
+    const batches = drawn(knockout({ renderCache: [[[49, 49.5], [51, 49.5], [50, 50.5]]] }));
+    const [frame, ink] = [boundsOf(box(batches).flat()), boundsOf(letters(batches))];
+
+    expect(batches.filter((b) => b.role === "background").map((b) => b.mode)).toEqual(["fill"]);
+    expect([ink.minX, ink.minY, ink.maxX, ink.maxY]).toEqual([49, 49.5, 51, 50.5]);
+    expect(frame.minX).toBeCloseTo(49 - 1.5 / 9, 6);
+    expect(frame.maxY).toBeCloseTo(50.5 + 1.5 / 9, 6);
+    expect(batches.filter((b) => b.mode === "fill" && b.role === "F.SilkS" && b.shapes.some((s) => s.kind === "polygon" && s.rings[0]!.length === 3))).toEqual([]);
+  });
+
+  it("is nothing where it is hidden, or has no text", () => {
+    expect(drawn(knockout({ hidden: true }))).toEqual([]);
+    expect(drawn(knockout({ text: "" }))).toEqual([]);
+  });
+
+  it("leaves a text that is not knockout as it was: letters in the layer's colour and no box", () => {
+    const batches = drawn(knockout({ knockout: undefined }));
+
+    expect(box(batches)).toEqual([]);
+    expect(letters(batches)).toEqual([]);
+    expect(batches.every((b) => b.mode === "stroke" && b.role === "F.SilkS")).toBe(true);
   });
 });

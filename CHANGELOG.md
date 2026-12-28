@@ -5411,3 +5411,9 @@ Landed early, as the part needed before Phase 2:
   lost the box's frame, its fill and its text, and no import note
   said so. It is drawn with the symbol now, turned and dimmed as
   the symbol is, its text wrapped to the box and upright.
+- The KiCad Viewer draws knockout text on a board as a box with
+  the letters on it. The flag was read and never looked at, so the
+  text was plain letters. The box is filled on the text's layer,
+  turned with the text, and the letters are in the board's
+  background colour; KiCad cuts them out of the box, which the
+  import notes now say, with how many texts there are.

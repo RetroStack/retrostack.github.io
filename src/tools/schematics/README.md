@@ -71,6 +71,10 @@ below. Below the `lg` breakpoint they stack.
   the symbol's colours, and its text wrapped to the box, upright however the
   symbol is turned or mirrored. The lines of a text that wraps are centred on
   each other there.
+- Knockout text on the board is a box filled on the text's layer with the
+  letters on it in the board's background colour. KiCad cuts the letters out
+  of the box, so whatever lies under them shows through; the import notes
+  count the texts drawn this way.
 - Beside a global label, the pages its name is on: KiCad's intersheet
   references, where the project shows them, with its own-page, short-form,
   prefix and suffix settings. A page is written as the sheet's own page number.

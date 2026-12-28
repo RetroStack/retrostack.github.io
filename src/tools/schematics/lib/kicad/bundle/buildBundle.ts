@@ -33,6 +33,7 @@ import { SexprError } from "@/tools/schematics/lib/kicad/sexpr/parseSexpr";
 import { dirOf, resolvePath } from "@/tools/schematics/lib/kicad/common/paths";
 import { sheetTextResolver } from "@/tools/schematics/lib/kicad/common/sheetTextVariables";
 import { errorMessage } from "@/core/lib/errors";
+import { formatCount } from "@/core/lib/utils/formatting";
 
 /** How many net class patterns that matched nothing are named one by one. */
 const MAX_PATTERN_WARNINGS = 5;
@@ -137,6 +138,9 @@ export async function buildBundle(input: BundleInput): Promise<ProjectBundle> {
   const board = boardText === undefined ? undefined : parsedAt(boardPath, boardText, () => parseBoard(boardText, boardPath));
   if (boardText !== undefined && board) await record(boardPath, boardText, "board", board);
   else warnings.push(`${boardPath} not found; the project has no board view`);
+  // Knockout text is drawn near enough, and not as KiCad draws it: the notes say how.
+  const knockouts = board ? [...board.texts, ...board.footprints.flatMap((footprint) => footprint.texts), ...board.dimensions.flatMap((dimension) => (dimension.text ? [dimension.text] : []))].filter((text) => text.knockout && !text.hidden).length : 0;
+  if (knockouts > 0) warnings.push(`${formatCount(knockouts, "knockout text")} on the board ${knockouts === 1 ? "is" : "are"} drawn as a filled box with the letters in the board's colour; KiCad cuts the letters out of the box.`);
 
   const legacyInstances = legacyInstanceMap(root);
   const naming = { separator: settings.subpartIdSeparator, firstId: settings.subpartFirstId };

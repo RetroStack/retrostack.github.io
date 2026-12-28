@@ -47,6 +47,36 @@ describe("buildBundle", () => {
   });
 
   /*
+   * Knockout text is drawn as a box with the letters in the board's colour,
+   * where KiCad cuts them out. The import says so, since it shows on a board
+   * with something under the text.
+   */
+  describe("a board with knockout text", () => {
+    const board = (texts: string) => `(kicad_pcb (version 20240108) (generator "pcbnew")
+  (layers (0 "F.Cu" signal) (37 "F.SilkS" user))
+  (net 0 "")
+  (footprint "Lib:X" (layer "F.Cu") (uuid "fp1") (at 10 10)
+    (fp_text user "IN" (at 0 0) (layer "F.SilkS" knockout) (uuid "t0") (effects (font (size 1 1) (thickness 0.15)))))
+  ${texts})`;
+    const grText = (flag: string) => `(gr_text "A" (at 1 1) (layer "F.SilkS"${flag}) (effects (font (size 1 1) (thickness 0.15))))`;
+    const warningsFor = async (text: string) => (await buildBundle({ ...input, read: (file: string) => (file === "mini.kicad_pcb" ? text : read(file)) })).report.warnings.filter((warning) => warning.includes("knockout"));
+
+    it("is told how many there are, on the board and in its footprints", async () => {
+      expect(await warningsFor(board(grText(" knockout") + grText(" knockout")))).toEqual([
+        "3 knockout texts on the board are drawn as a filled box with the letters in the board's colour; KiCad cuts the letters out of the box.",
+      ]);
+    });
+
+    it("is told of one as of one", async () => {
+      expect(await warningsFor(board(""))).toEqual(["1 knockout text on the board is drawn as a filled box with the letters in the board's colour; KiCad cuts the letters out of the box."]);
+    });
+
+    it("is told nothing where the board has none", async () => {
+      expect(await warningsFor(board(grText("")).replace(" knockout", ""))).toEqual([]);
+    });
+  });
+
+  /*
    * "Unbalanced '('" was the whole of it: in a project of forty sheets, not
    * which file, and not where in it.
    */
