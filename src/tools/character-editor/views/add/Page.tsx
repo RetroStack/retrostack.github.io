@@ -6,7 +6,7 @@ import { useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { PageLayout } from "@/layout/PageLayout";
 import { Button } from "@/core/components/Button";
-import { ImportStepIndicator } from "@/core/components/wizard/ImportStepIndicator";
+import { StepIndicator } from "@/layout/StepIndicator";
 import { MetadataStep } from "@/tools/character-editor/components/import/MetadataStep";
 import { LibraryCardCompact } from "@/tools/character-editor/components/library/LibraryCard";
 import { DimensionPresetSelector } from "@/tools/character-editor/components/selectors/DimensionPresetSelector";
@@ -181,7 +181,7 @@ export function Page() {
   return (
     <PageLayout title="Create Character Set" titleColor="amber" backUrl={backUrl} backText={backLabel}>
       {/* Step indicator */}
-      <ImportStepIndicator currentStep={step} totalSteps={totalSteps} labels={stepLabels} />
+      <StepIndicator currentStep={step} totalSteps={totalSteps} labels={stepLabels} />
 
       {/* Step content */}
       <div className="max-w-2xl mx-auto">

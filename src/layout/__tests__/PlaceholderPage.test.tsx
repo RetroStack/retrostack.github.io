@@ -133,3 +133,24 @@ describe("PlaceholderPage flat sub-pages", () => {
     expect(screen.getByText(/Coming Soon/i)).toBeInTheDocument();
   });
 });
+
+/*
+ * The hub page drew every title in pink, the color of the three root pages,
+ * whichever page it was: Computers, a page under Systems, looked like a root.
+ */
+describe("the hub's title", () => {
+  const title = () => main().getByRole("heading", { level: 1 });
+
+  it("is pink, a root page's color, unless the page says otherwise", () => {
+    render(<PlaceholderPage {...BASE} />);
+
+    expect(title()).toHaveClass("neon-pink");
+  });
+
+  it("takes the color a page under a root gives it", () => {
+    render(<PlaceholderPage {...BASE} title="Computers" titleColor="amber" />);
+
+    expect(title()).toHaveClass("neon-amber");
+    expect(title()).not.toHaveClass("neon-pink");
+  });
+});

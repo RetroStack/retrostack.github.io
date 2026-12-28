@@ -16,6 +16,7 @@ export default function SDKsPage() {
       description="Software development kits designed for vintage computing platforms. Build software for classic systems using modern development tools and workflows."
       backLink="/systems"
       backLabel="Back to Systems"
+      titleColor="amber"
       icon={
         <TerminalIcon className="w-16 h-16" />
       }

@@ -8,6 +8,11 @@
  * - Future steps grayed out
  * - Optional clickable steps for navigation
  *
+ * It is a list named "Progress": each step is named ("Step 2: Configure,
+ * done"), which a checkmark alone is not, and the step the wizard is on is
+ * marked. Where the labels have no room, a line under the row says which
+ * step of how many this is.
+ *
  * @module layout/StepIndicator
  */
 "use client";
@@ -106,58 +111,80 @@ export function StepIndicator({
   };
 
   return (
-    <div className="flex items-center justify-center gap-2 mb-8">
-      {Array.from({ length: totalSteps }, (_, i) => {
-        const step = i + 1;
-        const isActive = step === currentStep;
-        const isComplete = step < currentStep;
-        const isFuture = step > currentStep;
-        const isClickable = clickable && (isComplete || isActive || (isFuture && allowFutureSteps));
+    <div className="mb-8">
+      <ol aria-label="Progress" className="flex items-center justify-center gap-2">
+        {Array.from({ length: totalSteps }, (_, i) => {
+          const step = i + 1;
+          const isActive = step === currentStep;
+          const isComplete = step < currentStep;
+          const isFuture = step > currentStep;
+          const isClickable = clickable && (isComplete || isActive || (isFuture && allowFutureSteps));
+          const name = `Step ${step}: ${labels[i]}${isComplete ? ", done" : ""}`;
+          const circle = `
+            flex items-center justify-center w-8 h-8 rounded-full text-sm font-medium
+            transition-colors
+            ${isActive ? colors.active : isComplete ? colors.complete : "bg-retro-grid/30 text-gray-400"}
+          `;
+          const mark = isComplete ? <CheckmarkIcon className="w-4 h-4" /> : step;
 
-        return (
-          <div key={step} className="flex items-center">
-            {/* Step circle */}
-            <button
-              type="button"
-              onClick={() => handleStepClick(step)}
-              disabled={!isClickable}
-              className={`
-                flex items-center justify-center w-8 h-8 rounded-full text-sm font-medium
-                transition-colors
-                ${isActive ? colors.active : isComplete ? colors.complete : "bg-retro-grid/30 text-gray-400"}
-                ${isClickable ? "cursor-pointer" : "cursor-default"}
-                ${isClickable && isComplete ? colors.hoverComplete : ""}
-                ${isClickable && isActive ? colors.hoverActive : ""}
-                disabled:cursor-default
-              `}
-            >
-              {isComplete ? <CheckmarkIcon className="w-4 h-4" /> : step}
-            </button>
+          return (
+            <li key={step} className="flex items-center" aria-current={isActive ? "step" : undefined}>
+              {/* Step circle: a button where steps can be clicked, and not a button that can never be pressed where they cannot */}
+              {clickable ? (
+                <button
+                  type="button"
+                  aria-label={name}
+                  onClick={() => handleStepClick(step)}
+                  disabled={!isClickable}
+                  className={`
+                    ${circle}
+                    ${isClickable ? "cursor-pointer" : "cursor-default"}
+                    ${isClickable && isComplete ? colors.hoverComplete : ""}
+                    ${isClickable && isActive ? colors.hoverActive : ""}
+                    disabled:cursor-default
+                  `}
+                >
+                  {mark}
+                </button>
+              ) : (
+                <>
+                  <span aria-hidden="true" className={circle}>
+                    {mark}
+                  </span>
+                  <span className="sr-only">{name}</span>
+                </>
+              )}
 
-            {/* Label */}
-            <span
-              className={`
-                ml-2 text-sm hidden sm:inline
-                ${isActive ? colors.activeText : isComplete ? "text-gray-400" : "text-gray-400"}
-                ${isClickable ? "cursor-pointer" : ""}
-              `}
-              onClick={() => isClickable && handleStepClick(step)}
-            >
-              {labels[i]}
-            </span>
-
-            {/* Connector line */}
-            {step < totalSteps && (
-              <div
+              {/* Label: the step's name is told above, so this one is for the eye */}
+              <span
+                aria-hidden="true"
                 className={`
-                  w-8 sm:w-12 h-0.5 mx-2 sm:mx-4
-                  ${isComplete ? colors.completeLine : "bg-retro-grid/30"}
+                  ml-2 text-sm hidden sm:inline
+                  ${isActive ? colors.activeText : isComplete ? "text-gray-400" : "text-gray-400"}
+                  ${isClickable ? "cursor-pointer" : ""}
                 `}
-              />
-            )}
-          </div>
-        );
-      })}
+                onClick={() => isClickable && handleStepClick(step)}
+              >
+                {labels[i]}
+              </span>
+
+              {/* Connector line */}
+              {step < totalSteps && (
+                <div
+                  className={`
+                    w-8 sm:w-12 h-0.5 mx-2 sm:mx-4
+                    ${isComplete ? colors.completeLine : "bg-retro-grid/30"}
+                  `}
+                />
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {/* Below `sm` the labels are hidden, and the row is numbers and checkmarks. */}
+      <p aria-hidden="true" className="sm:hidden mt-2 text-center text-xs text-gray-400">
+        Step {currentStep} of {totalSteps}
+      </p>
     </div>
   );
 }

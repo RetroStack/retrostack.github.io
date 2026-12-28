@@ -195,6 +195,21 @@ describe("the route tree", () => {
   });
 
   /*
+   * Root pages are pink and the pages under them amber (CLAUDE.md, "Page Title
+   * Colors"). The hub pages were all pink, so Computers looked like a root.
+   */
+  it("titles a hub page by its depth: pink at the root, amber below it", () => {
+    const hubs = ROUTE_FILES.filter((file) => source(file).includes("<PlaceholderPage"));
+    const colored = hubs.map((file) => {
+      const depth = file.split("/").length - 3; // src/app/<a>/page.tsx is 1
+      return [file, /titleColor="(\w+)"/.exec(source(file))?.[1] ?? "pink", depth === 1 ? "pink" : "amber"];
+    });
+
+    expect(hubs.length).toBeGreaterThanOrEqual(9);
+    expect(colored.filter(([, has, wants]) => has !== wants).map(([file, has]) => `${file}: ${has}`)).toEqual([]);
+  });
+
+  /*
    * Every route wrote " - RetroStack" at the end of its own title, 55 times,
    * in more than one pattern. The root layout's template adds it now, so a
    * route that still writes it would show it twice.

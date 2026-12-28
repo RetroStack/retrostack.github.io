@@ -16,6 +16,7 @@ export default function TrainerBoardsPage() {
       description="Educational trainer boards for learning digital electronics and computer architecture: the KIM-1, AIM-65, MicroProfessor, and more."
       backLink="/systems"
       backLabel="Back to Systems"
+      titleColor="amber"
       icon={
         <OpenBookIcon className="w-16 h-16" />
       }

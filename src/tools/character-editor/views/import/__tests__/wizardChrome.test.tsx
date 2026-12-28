@@ -44,12 +44,11 @@ function renderPage(node: React.ReactElement) {
   return render(<ToolProvider config={characterEditorConfig}>{node}</ToolProvider>);
 }
 
-/** The step indicator's labels, and which of them is the current one. */
+/** The step indicator's steps as it names them, and the one it marks as the current one. */
 function steps(main: HTMLElement) {
-  const indicator = main.querySelector(".mb-8") as HTMLElement;
-  const labels = [...indicator.querySelectorAll("span")].map((label) => label.textContent);
-  const current = [...indicator.querySelectorAll("span")].filter((label) => label.className.includes("text-retro-cyan")).map((label) => label.textContent);
-  return { labels, current };
+  const items = within(within(main).getByRole("list", { name: "Progress" })).getAllByRole("listitem");
+  const label = (item: HTMLElement) => within(item).getByText(/^Step \d+: /).textContent!.replace(/^Step \d+: |, done$/g, "");
+  return { labels: items.map(label), current: items.filter((item) => item.getAttribute("aria-current") === "step").map(label) };
 }
 
 beforeEach(() => {

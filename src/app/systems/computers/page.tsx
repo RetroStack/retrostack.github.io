@@ -15,6 +15,7 @@ export default function ComputersPage() {
       description="Vintage computers from the golden age of personal computing, and our replicas of them. The TRS-80 Model I is the one documented so far."
       backLink="/systems"
       backLabel="Back to Systems"
+      titleColor="amber"
       subPages={COMPUTER_PAGES}
       icon={
         <MonitorIcon className="w-16 h-16" />

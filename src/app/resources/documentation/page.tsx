@@ -16,6 +16,7 @@ export default function DocumentationPage() {
       description="Detailed guides, user manuals, programming references, and tutorials for building and working with vintage computer systems and our open-source projects."
       backLink="/resources"
       backLabel="Back to Resources"
+      titleColor="amber"
       icon={
         <DocumentStackIcon className="w-16 h-16" />
       }

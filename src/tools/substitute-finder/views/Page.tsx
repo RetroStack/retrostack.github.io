@@ -269,7 +269,7 @@ export function Page() {
   return (
     <PageLayout
       title="Substitution Finder"
-      titleColor="amber"
+      titleColor="cyan"
       description="What else fits this socket, and what has to change"
       backUrl="/tools"
       backText="Back to Tools"

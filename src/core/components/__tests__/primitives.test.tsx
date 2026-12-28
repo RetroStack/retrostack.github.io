@@ -276,6 +276,56 @@ describe("PullUpDrawer", () => {
     expect(handle).toHaveAttribute("aria-expanded", "false");
   });
 
+  /*
+   * Collapsed, the drawer is slid below the screen with everything in it still
+   * there: Tab went through controls nobody could see. And opened from the
+   * keyboard, the focus stayed on the handle, with the content after it.
+   */
+  describe("what is inside it", () => {
+    const mount = () => {
+      render(
+        <PullUpDrawer label="Preview">
+          <button>Zoom In</button>
+        </PullUpDrawer>,
+      );
+      const handle = screen.getByRole("button", { name: /Preview/ });
+      const content = document.getElementById(handle.getAttribute("aria-controls")!)!;
+      return { handle, content };
+    };
+
+    it("is out of reach while the drawer is collapsed, and within reach once it is open", () => {
+      const { handle, content } = mount();
+      expect(content).toHaveAttribute("inert");
+      expect(content).toHaveAttribute("aria-hidden", "true");
+
+      fireEvent.click(handle);
+
+      expect(content).not.toHaveAttribute("inert");
+      expect(content).not.toHaveAttribute("aria-hidden");
+    });
+
+    it("takes the focus when the drawer opens", () => {
+      const { handle, content } = mount();
+      handle.focus();
+
+      fireEvent.click(handle);
+
+      expect(content).toHaveFocus();
+    });
+
+    it("gives the focus back to the handle when Escape collapses the drawer from inside it", () => {
+      const { handle } = mount();
+      fireEvent.click(handle);
+      const zoom = screen.getByRole("button", { name: "Zoom In" });
+      zoom.focus();
+
+      fireEvent.keyDown(zoom, { key: "Escape" });
+
+      expect(handle).toHaveAttribute("aria-expanded", "false");
+      expect(handle).toHaveFocus();
+    });
+  });
+
   it("opens on a decisive upward drag and closes on a downward one", () => {
     render(<PullUpDrawer>the preview</PullUpDrawer>);
     const handle = screen.getByRole("button");

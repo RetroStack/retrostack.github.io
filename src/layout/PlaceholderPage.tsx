@@ -47,6 +47,8 @@ interface PlaceholderPageProps {
   description: string;
   backLink: string;
   backLabel: string;
+  /** The title's color: pink for a root page (the default), amber for a page under one. */
+  titleColor?: "pink" | "cyan" | "amber" | "violet";
   icon?: React.ReactNode;
   subPages?: SubPageLink[];
   /**
@@ -66,6 +68,7 @@ export function PlaceholderPage({
   description,
   backLink,
   backLabel,
+  titleColor = "pink",
   icon,
   subPages,
   groupOrder,
@@ -99,7 +102,7 @@ export function PlaceholderPage({
           {icon && <div className="text-retro-violet mb-8">{icon}</div>}
 
           {/* Title */}
-          <NeonText as="h1" color="pink" className="font-display text-xl sm:text-2xl md:text-3xl mb-4">
+          <NeonText as="h1" color={titleColor} className="font-display text-xl sm:text-2xl md:text-3xl mb-4">
             {title}
           </NeonText>
 

@@ -11,7 +11,7 @@ import { SearchIcon } from "@/core/components/icons/ViewIcons";
 import { CopyIcon, PlusIcon } from "@/core/components/icons/ActionIcons";
 import { ManufacturerSystemSelect } from "@/core/components/selectors/ManufacturerSystemSelect";
 import { GeneralRomChipSelect } from "@/tools/binary-editor/components/selectors/GeneralRomChipSelect";
-import { ImportStepIndicator } from "@/core/components/wizard/ImportStepIndicator";
+import { StepIndicator } from "@/layout/StepIndicator";
 import { LibraryCardCompact } from "@/tools/binary-editor/components/library/LibraryCard";
 import { useBinaryLibrary } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import { copySources, createdDocument, fileSizeProblem, filledBytes, MAX_NEW_FILE_SIZE, type FillPattern } from "@/tools/binary-editor/lib/library/newDocuments";
@@ -212,7 +212,7 @@ export function Page() {
       backText={BACK_TO_LIBRARY}
     >
       {/* Step indicator */}
-      <ImportStepIndicator currentStep={step} totalSteps={totalSteps} labels={stepLabels} />
+      <StepIndicator currentStep={step} totalSteps={totalSteps} labels={stepLabels} />
 
       {/* Step content */}
       <div className="max-w-2xl mx-auto">

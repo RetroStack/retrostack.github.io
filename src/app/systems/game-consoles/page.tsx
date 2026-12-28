@@ -16,6 +16,7 @@ export default function GameConsolesPage() {
       description="Discover our collection of classic gaming console projects, from early home systems to arcade hardware. Each project includes complete schematics and build documentation."
       backLink="/systems"
       backLabel="Back to Systems"
+      titleColor="amber"
       icon={
         <PlayCircleIcon className="w-16 h-16" />
       }

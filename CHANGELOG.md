@@ -5708,3 +5708,16 @@ Landed early, as the part needed before Phase 2:
   the More Actions menu and a character's context menu. A menu that
   stands in a row of the More Actions menu keeps its own keys, and
   the outer menu's arrows pass over its items.
+- A wizard's steps are a list named "Progress". Each step is named
+  ("Step 2: Configure, done"), which a checkmark alone was not, the
+  step the wizard is on is marked, and where a phone has no room for
+  the labels a line says "Step 2 of 4". The import wizards drew the
+  same row from a second copy, which is gone; their steps are no
+  longer a row of buttons that could never be pressed.
+- A wizard's pull-up drawer keeps what is in it out of the keyboard's
+  and a screen reader's reach while it is collapsed below the screen.
+  When it opens the focus goes into it, and Escape collapses it from
+  anything inside it with the focus back on its handle.
+- A hub page under a root page (Computers, Documentation) titles
+  itself in amber; every hub was pink, a root page's color. The
+  Substitution Finder's title is cyan, as a tool's own page is.

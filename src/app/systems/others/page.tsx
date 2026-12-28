@@ -16,6 +16,7 @@ export default function OthersPage() {
       description="Explore mechanical calculators, vintage peripheral devices, and other computing artifacts that shaped the history of technology."
       backLink="/systems"
       backLabel="Back to Systems"
+      titleColor="amber"
       icon={
         <FlaskIcon className="w-16 h-16" />
       }

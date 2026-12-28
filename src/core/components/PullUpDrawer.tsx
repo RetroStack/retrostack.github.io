@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef, useId, type ReactNode } from "react";
+import { useState, useCallback, useRef, useId, type ReactNode, useEffect } from "react";
 import { ChevronUpIcon } from "@/core/components/icons/NavigationIcons";
 
 export interface PullUpDrawerProps {
@@ -39,7 +39,14 @@ export function PullUpDrawer({
   const [dragOffset, setDragOffset] = useState(0);
   const startY = useRef(0);
   const drawerRef = useRef<HTMLDivElement>(null);
+  const handleRef = useRef<HTMLButtonElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const contentId = useId();
+
+  // The focus goes into the content when the drawer opens: until then it was below the screen.
+  useEffect(() => {
+    if (isExpanded) contentRef.current?.focus();
+  }, [isExpanded]);
 
   const handleToggle = useCallback(() => {
     if (!isDragging) {
@@ -86,22 +93,25 @@ export function PullUpDrawer({
           : `translateY(calc(100% - 48px))`,
         maxHeight,
       }}
+      // Escape collapses it from the handle and from anything inside it, and the focus goes back to the handle.
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && isExpanded) {
+          e.preventDefault();
+          setIsExpanded(false);
+          handleRef.current?.focus();
+        }
+      }}
     >
       {/* Handle bar - a real button: below the desktop breakpoint this is the
           only way to reach the drawer's content, so it must open from the
-          keyboard too. Escape collapses it. */}
+          keyboard too. */}
       <button
+        ref={handleRef}
         type="button"
         className="w-full flex flex-col items-center py-3 cursor-pointer touch-none focus:outline-none focus-visible:ring-2 focus-visible:ring-retro-cyan rounded-t-2xl"
         aria-expanded={isExpanded}
         aria-controls={contentId}
         onClick={handleToggle}
-        onKeyDown={(e) => {
-          if (e.key === "Escape" && isExpanded) {
-            e.preventDefault();
-            setIsExpanded(false);
-          }
-        }}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
@@ -113,10 +123,14 @@ export function PullUpDrawer({
         </div>
       </button>
 
-      {/* Content */}
+      {/* Content. Collapsed, it is slid below the screen and still there: out of the keyboard's and a screen reader's reach until it is open. */}
       <div
+        ref={contentRef}
         id={contentId}
-        className="overflow-y-auto px-4 pb-6"
+        tabIndex={-1}
+        inert={!isExpanded}
+        aria-hidden={!isExpanded || undefined}
+        className="overflow-y-auto px-4 pb-6 focus:outline-none"
         style={{ maxHeight: `calc(${maxHeight} - 60px)` }}
       >
         {children}

@@ -34,6 +34,17 @@ function open(query = "", rows: FootprintRow[] | Error = CORPUS) {
   return render(<Page />);
 }
 
+// A tool's own page is cyan, as Files and the Datasheets are; the Finder wore amber, the color of a page under a tool.
+describe("the page's title", () => {
+  it("is in the color of a tool's own page", () => {
+    open();
+
+    const title = within(screen.getByRole("heading", { level: 1 })).getByText("Substitution Finder");
+    expect(title).toHaveClass("neon-cyan");
+    expect(title).not.toHaveClass("neon-amber");
+  });
+});
+
 /*
  * Every part on the Datasheets page links here as "What else fits this
  * socket", with the part in the address. Nothing here read the address: each

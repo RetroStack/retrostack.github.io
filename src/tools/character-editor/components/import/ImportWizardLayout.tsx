@@ -13,7 +13,7 @@ import { Header } from "@/layout/views/Header";
 import { Footer } from "@/layout/views/Footer";
 import { Container } from "@/core/components/Container";
 import { NeonText } from "@/core/components/NeonText";
-import { ImportStepIndicator } from "@/core/components/wizard/ImportStepIndicator";
+import { StepIndicator } from "@/layout/StepIndicator";
 import { ChevronLeftIcon } from "@/core/components/icons/NavigationIcons";
 
 export interface ImportWizardLayoutProps {
@@ -95,7 +95,7 @@ export function ImportWizardLayout({
           </div>
 
           {/* Step indicator */}
-          <ImportStepIndicator currentStep={currentStep} totalSteps={effectiveTotalSteps} labels={stepLabels} />
+          <StepIndicator currentStep={currentStep} totalSteps={effectiveTotalSteps} labels={stepLabels} />
 
           {/* Step content */}
           <div className={`${maxContentWidth} mx-auto`}>{children}</div>
