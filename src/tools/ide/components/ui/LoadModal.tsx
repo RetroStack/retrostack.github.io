@@ -38,27 +38,23 @@ export default function LoadModal({ onLoad, onClose }: LoadModalProps) {
       ) : (
         <div className="flex flex-col gap-1">
           {sources.map((name) => (
+            // Two buttons side by side. A delete button inside the row's own button is not told to a screen reader.
             <div
               key={name}
-              role="button"
-              tabIndex={0}
-              aria-label={`Load "${name}"`}
-              onClick={() => onLoad(name)}
-              onKeyDown={(e) => {
-                // The row's own key only: its delete button has Enter and Space for itself.
-                if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
-                e.preventDefault();
-                onLoad(name);
-              }}
-              className="flex items-center justify-between px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded-md cursor-pointer text-sm hover:bg-retro-grid/30"
+              className="flex items-center bg-retro-dark border border-retro-grid/50 rounded-md text-sm hover:bg-retro-grid/30"
             >
-              <span>{name}</span>
               <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setPendingDelete(name);
-                }}
-                className="text-text-muted hover:text-status-error text-[13px] px-1.5 py-0.5"
+                type="button"
+                aria-label={`Load "${name}"`}
+                onClick={() => onLoad(name)}
+                className="flex-1 min-w-0 px-3 py-2 text-left cursor-pointer"
+              >
+                {name}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPendingDelete(name)}
+                className="text-text-muted hover:text-status-error text-[13px] px-1.5 py-0.5 mr-3"
                 title={`Delete "${name}"`}
                 aria-label={`Delete "${name}"`}
               >

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect, useId, useMemo } from "react";
 import type { MachineManifestEntry } from "@/tools/ide/lib/machine-manifest";
 import { getMachineManifest } from "@/tools/ide/lib/machine-manifest";
 import { useDropdown } from "@/core/hooks/useDropdown";
@@ -29,6 +29,10 @@ export default function MachineDropdown({ value, onChange }: MachineDropdownProp
   const [machines, setMachines] = useState<MachineManifestEntry[]>([]);
   const [search, setSearch] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listId = useId();
+  /** The machine the keyboard is on. A search that takes it away leaves the first machine that is left. */
+  const [activeMachineId, setActiveMachineId] = useState(value);
 
   useEffect(() => {
     let cancelled = false;
@@ -50,7 +54,11 @@ export default function MachineDropdown({ value, onChange }: MachineDropdownProp
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (open) setSearch("");
+    if (open) {
+      setSearch("");
+      // The keyboard starts on the machine that is chosen.
+      setActiveMachineId(value);
+    }
   }
 
   // ...and focus the field once it is in the DOM.
@@ -78,9 +86,49 @@ export default function MachineDropdown({ value, onChange }: MachineDropdownProp
     return groups;
   }, [filtered]);
 
+  // The machines in the order they are drawn, family by family: the order the arrows go in.
+  const ordered = useMemo(() => [...grouped.values()].flat(), [grouped]);
+  const active = ordered.find((m) => m.id === activeMachineId) ?? ordered[0] ?? null;
+  const optionId = (m: MachineManifestEntry) => `${listId}-${m.id}`;
+
+  // What the keyboard is on is kept in sight.
+  useEffect(() => {
+    if (open && active) document.getElementById(`${listId}-${active.id}`)?.scrollIntoView?.({ block: "nearest" });
+  }, [open, active, listId]);
+
+  /** Choose a machine. The focus goes back to the button first: it is in a list that is about to be gone. */
+  const choose = (machine: MachineManifestEntry) => {
+    triggerRef.current?.focus();
+    onChange(machine);
+    close();
+  };
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    const at = active ? ordered.indexOf(active) : -1;
+    const moveTo = (index: number) => {
+      const next = ordered[Math.max(0, Math.min(ordered.length - 1, index))];
+      if (next) setActiveMachineId(next.id);
+    };
+    if (e.key === "ArrowDown") moveTo(at + 1);
+    else if (e.key === "ArrowUp") moveTo(at - 1);
+    else if (e.key === "Enter") {
+      if (active) choose(active);
+    } else if (e.key === "Escape") {
+      triggerRef.current?.focus();
+      close();
+    } else return;
+    // The key was the list's: the toolbar's More Actions menu, where this picker goes when there is no room, has the same keys.
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
   return (
     <div ref={ref} style={{ position: "relative", display: "inline-block" }}>
       <button
+        ref={triggerRef}
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
         onClick={() => toggle()}
         className="bg-retro-grid/30 text-text-primary border border-retro-grid/50 rounded px-2 py-0.5 text-sm hover:bg-retro-grid/50 cursor-pointer"
         style={{ minWidth: 140, textAlign: "left", display: "flex", alignItems: "center", gap: 6 }}
@@ -115,6 +163,9 @@ export default function MachineDropdown({ value, onChange }: MachineDropdownProp
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search machines..."
+              aria-label="Search machines"
+              aria-controls={listId}
+              aria-activedescendant={active ? optionId(active) : undefined}
               style={{
                 width: "100%",
                 background: "var(--retro-dark)",
@@ -125,27 +176,28 @@ export default function MachineDropdown({ value, onChange }: MachineDropdownProp
                 color: "var(--text-primary)",
                 outline: "none",
               }}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") close();
-                if (e.key === "Enter" && filtered.length === 1) {
-                  onChange(filtered[0]);
-                  close();
-                }
-              }}
+              onKeyDown={handleSearchKeyDown}
             />
           </div>
 
-          {/* Grouped machine list */}
-          {[...grouped.entries()].map(([family, items]) => (
-            <div key={family}>
-              <div style={{ padding: "4px 12px", fontSize: 10, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+          {/* Grouped machine list. The search box stands over it: a listbox holds options. */}
+          <div id={listId} role="listbox" aria-label="Machines">
+          {[...grouped.entries()].map(([family, items], groupIndex) => (
+            <div key={family} role="group" aria-labelledby={`${listId}-g${groupIndex}`}>
+              <div id={`${listId}-g${groupIndex}`} style={{ padding: "4px 12px", fontSize: 10, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
                 {family}
               </div>
               {items.map((m) => (
                 <div
                   key={m.id}
-                  onClick={() => { onChange(m); close(); }}
+                  id={optionId(m)}
+                  role="option"
+                  aria-selected={m.id === value}
+                  onClick={() => choose(m)}
                   style={{
+                    // Where the keyboard is.
+                    outline: m === active ? "1px solid var(--retro-cyan)" : "none",
+                    outlineOffset: -1,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
@@ -168,6 +220,7 @@ export default function MachineDropdown({ value, onChange }: MachineDropdownProp
               ))}
             </div>
           ))}
+          </div>
 
           {filtered.length === 0 && (
             <div style={{ padding: "12px", fontSize: 12, color: "var(--text-muted)", textAlign: "center" }}>

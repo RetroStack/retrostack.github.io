@@ -9,6 +9,7 @@
  */
 import "@/tools/ide/testing/dom-setup";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { Model } from "flexlayout-react";
 import { useLayoutStore } from "@/tools/ide/store/layout-store";
 import { defaultLayoutJson, PANEL_IDS, PANEL_LABELS } from "@/tools/ide/lib/default-layout";
@@ -220,6 +221,58 @@ describe("ProjectTree, without a pointer over a row", () => {
       expect(button.className).toContain("focus-visible:opacity-100");
       expect(button.className).toContain("[@media(hover:none)]:opacity-100");
     }
+  });
+});
+
+/*
+ * A project and a file were rows that answered a click and nothing else: no
+ * role, no place in the Tab order, no key. A project could not be opened, nor
+ * a file loaded into the editor, without a mouse.
+ */
+describe("ProjectTree, from the keyboard", () => {
+  const seed = () => {
+    const id = useProjectStore.getState().createProject("Demo", "trs80-model1");
+    useProjectStore.getState().addFile(id, "utils.asm", "; UTILS");
+    useProjectStore.getState().createProject("Other", "kim1");
+    return id;
+  };
+
+  it("offers a project as a button that says whether it is open, beside its delete button", () => {
+    const id = seed();
+    useProjectStore.getState().setActiveProject(id);
+    render(<ProjectTree />);
+
+    const demo = screen.getByRole("button", { name: /^Demo/ });
+    expect(demo).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: /^Other/ })).toHaveAttribute("aria-expanded", "false");
+    expect(within(demo).queryByRole("button")).toBeNull();
+    expect(screen.getByRole("button", { name: 'Delete project "Demo"' })).toBeInTheDocument();
+  });
+
+  it("opens a project on Enter", async () => {
+    const user = userEvent.setup();
+    const id = seed();
+    useProjectStore.getState().setActiveProject(id);
+    render(<ProjectTree />);
+
+    screen.getByRole("button", { name: /^Other/ }).focus();
+    await user.keyboard("{Enter}");
+
+    expect(useProjectStore.getState().activeProjectId).not.toBe(id);
+    expect(screen.getByRole("button", { name: /^Other/ })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("loads a file into the editor on Enter, from a button named as the file is", async () => {
+    const user = userEvent.setup();
+    const id = seed();
+    useProjectStore.getState().setActiveProject(id);
+    render(<ProjectTree />);
+
+    screen.getByRole("button", { name: "utils.asm" }).focus();
+    await user.keyboard("{Enter}");
+
+    expect(useEditorStore.getState()).toMatchObject({ source: "; UTILS", projectFile: { projectId: id, name: "utils.asm" } });
+    expect(screen.getByRole("button", { name: "utils.asm" })).toHaveAttribute("aria-current", "true");
   });
 });
 

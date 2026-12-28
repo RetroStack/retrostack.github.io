@@ -9,7 +9,8 @@
  */
 import "@/tools/ide/testing/dom-setup";
 import { useState } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import ExampleModal from "@/tools/ide/components/ui/ExampleModal";
 import LoadModal from "@/tools/ide/components/ui/LoadModal";
 import Modal from "@/tools/ide/components/ui/Modal";
@@ -210,25 +211,46 @@ describe("Load Saved Program", () => {
     saveNamedSource("counter", "; COUNT", "trs80-model1");
   });
 
-  it("offers each saved source as something the keyboard can reach and choose", () => {
+  it("offers each saved source as something the keyboard can reach and choose", async () => {
+    const user = userEvent.setup();
     const onLoad = jest.fn();
     render(<LoadModal onLoad={onLoad} onClose={jest.fn()} />);
     const row = screen.getByRole("button", { name: 'Load "counter"' });
 
-    expect(row).toHaveAttribute("tabindex", "0");
-    fireEvent.keyDown(row, { key: "Enter" });
-    fireEvent.keyDown(row, { key: " " });
+    row.focus();
+    await user.keyboard("{Enter}");
+    await user.keyboard(" ");
 
     expect(onLoad.mock.calls).toEqual([["counter"], ["counter"]]);
   });
 
-  it("does not load a source when its delete button is the one that has the key", () => {
+  /*
+   * The row was a button with the delete button inside it. What is inside a
+   * button is its picture, not a control: a screen reader is not told of a
+   * button in a button, so a saved program could be loaded by it and never
+   * deleted.
+   */
+  it("has a source's delete button beside its load button, and not inside it", () => {
+    render(<LoadModal onLoad={jest.fn()} onClose={jest.fn()} />);
+    const row = screen.getByRole("button", { name: 'Load "counter"' });
+
+    expect(row.tagName).toBe("BUTTON");
+    expect(within(row).queryByRole("button")).toBeNull();
+    expect(screen.getByRole("button", { name: 'Delete "counter"' })).toBeInTheDocument();
+    expect(document.querySelector('[role="button"] button, button button')).toBeNull();
+  });
+
+  it("does not load a source when its delete button is the one that has the key", async () => {
+    const user = userEvent.setup();
     const onLoad = jest.fn();
     render(<LoadModal onLoad={onLoad} onClose={jest.fn()} />);
 
-    fireEvent.keyDown(screen.getByRole("button", { name: 'Delete "counter"' }), { key: "Enter" });
+    screen.getByRole("button", { name: 'Delete "counter"' }).focus();
+    await user.keyboard("{Enter}");
 
     expect(onLoad).not.toHaveBeenCalled();
+    // The key was the delete button's: it asks before it deletes.
+    expect(screen.getByRole("alertdialog", { name: /Delete/ })).toBeInTheDocument();
   });
 
   it("still loads on a click of the row", () => {

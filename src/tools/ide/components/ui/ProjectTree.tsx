@@ -125,21 +125,25 @@ export default function ProjectTree() {
 
         {projects.map((project) => (
           <div key={project.id}>
-            {/* Project header */}
+            {/* Project header: the project's own button, and its delete button beside it */}
             <div
-              onClick={() => selectProject(project.id)}
-              className={`group flex items-center gap-1 px-2 py-1 cursor-pointer ${
-                activeProjectId === project.id ? "bg-retro-grid/30 text-white" : "text-text-muted hover:bg-retro-grid/30/50"
+              className={`group flex items-center gap-1 px-2 py-1 ${
+                activeProjectId === project.id ? "bg-retro-grid/30 text-white" : "text-text-muted hover:bg-retro-grid/30"
               }`}
             >
-              <span className="text-[10px]">{activeProjectId === project.id ? "▼" : "▶"}</span>
-              <span className="flex-1 truncate font-medium">{project.name}</span>
-              <span className="text-[9px] text-text-muted">{project.machineId}</span>
               <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setPendingDelete({ projectId: project.id, project: project.name });
-                }}
+                type="button"
+                onClick={() => selectProject(project.id)}
+                aria-expanded={activeProjectId === project.id}
+                className="flex-1 min-w-0 flex items-center gap-1 text-left cursor-pointer"
+              >
+                <span aria-hidden="true" className="text-[10px]">{activeProjectId === project.id ? "▼" : "▶"}</span>
+                <span className="flex-1 truncate font-medium">{project.name}</span>
+                <span className="text-[9px] text-text-muted">{project.machineId}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPendingDelete({ projectId: project.id, project: project.name })}
                 className="text-text-muted hover:text-status-error opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
                 title={`Delete project "${project.name}"`}
                 aria-label={`Delete project "${project.name}"`}
@@ -156,23 +160,26 @@ export default function ProjectTree() {
                   return (
                   <div
                     key={file.name}
-                    onClick={() => handleOpenFile(file.name)}
-                    aria-current={isOpen}
-                    className={`flex items-center gap-1 px-2 py-0.5 cursor-pointer group ${
-                      isOpen ? "bg-status-info/15 text-status-info" : "text-text-muted hover:bg-retro-grid/30/50"
+                    className={`flex items-center gap-1 px-2 py-0.5 group ${
+                      isOpen ? "bg-status-info/15 text-status-info" : "text-text-muted hover:bg-retro-grid/30"
                     }`}
                   >
-                    <span className="text-text-muted text-[10px]">📄</span>
-                    <span className="flex-1 truncate">{file.name}</span>
-                    {file.name === project.mainFile && (
-                      <span className="text-[8px] text-text-muted">main</span>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleOpenFile(file.name)}
+                      aria-current={isOpen}
+                      className="flex-1 min-w-0 flex items-center gap-1 text-left cursor-pointer"
+                    >
+                      <span aria-hidden="true" className="text-text-muted text-[10px]">📄</span>
+                      <span className="flex-1 truncate">{file.name}</span>
+                      {file.name === project.mainFile && (
+                        <span className="text-[8px] text-text-muted">main</span>
+                      )}
+                    </button>
                     {file.name !== project.mainFile && (
                       <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setPendingDelete({ projectId: project.id, project: project.name, file: file.name });
-                        }}
+                        type="button"
+                        onClick={() => setPendingDelete({ projectId: project.id, project: project.name, file: file.name })}
                         className="text-text-muted hover:text-status-error opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
                         title={`Delete file "${file.name}"`}
                         aria-label={`Delete file "${file.name}"`}

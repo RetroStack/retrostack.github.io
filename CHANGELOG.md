@@ -5721,3 +5721,14 @@ Landed early, as the part needed before Phase 2:
 - A hub page under a root page (Computers, Documentation) titles
   itself in amber; every hub was pink, a root page's color. The
   Substitution Finder's title is cyan, as a tool's own page is.
+- The Assembly IDE's projects and files are buttons. They were rows
+  that answered a click and nothing else, so a project could not be
+  opened nor a file loaded without a mouse; a project's button says
+  whether it is open. A saved program's delete button stands beside
+  its load button and not inside it, where a screen reader was never
+  told of it.
+- The IDE's machine picker is a list of options in their families.
+  The arrows move through the machines from the search box, Enter
+  chooses the one the keyboard is on (it chose only when a search had
+  left exactly one), Escape closes the list, and the focus goes back
+  to the picker's button.
