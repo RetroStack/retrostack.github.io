@@ -259,6 +259,21 @@ describe("CodeEditor - on mount", () => {
     expect(args.monaco.editor.setTheme).toHaveBeenCalled();
   });
 
+  /*
+   * On a phone the focus raises the keyboard over half the page before
+   * anything was touched, and the source is the half it covers.
+   */
+  it("leaves the focus where it is on a touch screen, which it would cover with a keyboard", () => {
+    const matchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ ...matchMedia(query), matches: query === "(pointer: coarse)" })) as typeof window.matchMedia;
+    try {
+      const { args } = mountEditor();
+      expect(args.editor.focus).not.toHaveBeenCalled();
+    } finally {
+      window.matchMedia = matchMedia;
+    }
+  });
+
   it("focuses the editor so the user can start typing", () => {
     const { args } = mountEditor();
     expect(args.editor.focus).toHaveBeenCalled();

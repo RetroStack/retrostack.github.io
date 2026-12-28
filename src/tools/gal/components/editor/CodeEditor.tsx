@@ -113,8 +113,11 @@ export function CodeEditor({
       monaco.editor.setModelMarkers(model, 'gal-compiler', errorsToMarkers(errorsRef.current));
     }
 
-    // Focus editor
-    editor.focus();
+    // Focus the editor, where there is a keyboard to type on. On a touch
+    // screen the focus raises the on-screen keyboard over half the page
+    // before anything was touched. Read here, once: this runs when Monaco
+    // arrives, and is no place for a hook.
+    if (!window.matchMedia?.('(pointer: coarse)').matches) editor.focus();
   }, [applyTheme]);
 
   /**

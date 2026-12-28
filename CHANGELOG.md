@@ -5929,3 +5929,6 @@ Landed early, as the part needed before Phase 2:
   "1 error" where it said "1 error(s)".
 - Opening a .pld from this computer asks before it replaces a design of
   the user's own, as an example does. It replaced it with no question.
+- On a touch screen the GAL Assembler's editor no longer takes the
+  focus as the page opens, which raised the keyboard over the source
+  before anything was touched.
