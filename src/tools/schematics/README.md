@@ -71,6 +71,9 @@ below. Below the `lg` breakpoint they stack.
   the symbol's colours, and its text wrapped to the box, upright however the
   symbol is turned or mirrored. The lines of a text that wraps are centred on
   each other there.
+- A pin whose symbol chose one of its alternates is drawn as that alternate:
+  its name, and its graphic style and type, so an inverted alternate has its
+  bubble and one that is not connected has its cross.
 - Knockout text on the board is a box filled on the text's layer with the
   letters on it in the board's background colour. KiCad cuts the letters out
   of the box, so whatever lies under them shows through; the import notes

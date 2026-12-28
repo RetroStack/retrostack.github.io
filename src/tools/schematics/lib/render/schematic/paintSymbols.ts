@@ -73,6 +73,14 @@ function pinText(ctx: SchPaintContext, placed: PlacedPin, style: BatchStyle, tex
 function paintPin(ctx: SchPaintContext, placed: PlacedPin, lib: LibSymbol, symbol: PlacedSymbol, dnp: boolean): Bounds | undefined {
   const { pin, at: pos, root: p0 } = placed;
   if (pin.hidden) return undefined;
+  // The alternate the placed symbol chose for the pin, where the library has
+  // it: its type and graphic style are the pin's, as its name is (`SCH_PIN`'s
+  // GetType and GetShape) and as the connectivity already reads the type. The
+  // pin was drawn as the library's first definition whatever was chosen.
+  const chosen = symbol.pins.find((p) => p.number === pin.number)?.alternate;
+  const alternate = chosen ? pin.alternates?.find((alt) => alt.name === chosen) : undefined;
+  const type = alternate?.type ?? pin.type;
+  const shape = alternate?.shape ?? pin.shape;
   const key = pinKey(symbol.uuid, pin.number);
   const net = ctx.netOf(key);
   const role = (name: "pin" | "pin_name" | "pin_number") => (dnp ? dimmedRole(name) : name);
@@ -88,15 +96,15 @@ function paintPin(ctx: SchPaintContext, placed: PlacedPin, lib: LibSymbol, symbo
   const lowTriangle = () =>
     dir[1] === 0 ? stroke(at(diam, [dir[0], 0]), at(diam, [dir[0], -1]), p0) : stroke(at(diam, [0, dir[1]]), at(diam, [-1, dir[1]]), p0);
 
-  if (pin.type === "no_connect") {
+  if (type === "no_connect") {
     stroke(p0, pos);
     stroke([pos[0] - NC_PIN_CROSS, pos[1] - NC_PIN_CROSS], [pos[0] + NC_PIN_CROSS, pos[1] + NC_PIN_CROSS]);
     stroke([pos[0] + NC_PIN_CROSS, pos[1] - NC_PIN_CROSS], [pos[0] - NC_PIN_CROSS, pos[1] + NC_PIN_CROSS]);
   } else {
-    switch (pin.shape) {
+    switch (shape) {
       case "inverted":
       case "inverted_clock":
-        if (pin.shape === "inverted_clock") clockTriangle();
+        if (shape === "inverted_clock") clockTriangle();
         ctx.builder.stroke(line, width, { kind: "circle", center: at(radius), radius });
         stroke(at(diam), pos);
         break;
@@ -135,7 +143,7 @@ function paintPin(ctx: SchPaintContext, placed: PlacedPin, lib: LibSymbol, symbo
 
   // Texts, positioned in the canonical right-pointing frame (x = 0 at the connection point).
   const textOffset = Math.round(24 * ctx.style.textOffsetRatio) * MIL;
-  const name = unescapeKicadString(symbol.pins.find((p) => p.number === pin.number)?.alternate ?? pin.name);
+  const name = unescapeKicadString(chosen ?? pin.name);
   const showName = name !== "" && !lib.hidePinNames;
   let bounds = pointsBounds([p0, pos]);
   if (!lib.hidePinNumbers && pin.number !== "") {

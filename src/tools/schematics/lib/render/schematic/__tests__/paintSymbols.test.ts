@@ -225,3 +225,62 @@ describe("a text box inside a library symbol", () => {
     expect(batches(dnp, "device").filter((b) => b.role === "component_outline")).toEqual([]);
   });
 });
+
+/*
+ * A pin's alternates. A library pin may list other definitions of itself,
+ * each a name, an electrical type and a graphic style; a placed symbol
+ * chooses one by name. The name was drawn and the connectivity went by the
+ * type, but the pin itself was drawn as the library's first definition: one
+ * whose chosen alternate is inverted had no bubble.
+ */
+describe("a pin with an alternate chosen", () => {
+  /** A pin at the left of the symbol, a plain input, with two alternates; the placed symbol chooses `chosen`, or none. */
+  const sheetWith = (chosen?: string) =>
+    parseSchematic(
+      `(kicad_sch (version 20231120) (generator "eeschema") (uuid "root") (paper "A4")
+      (lib_symbols
+        (symbol "T:A" (in_bom yes) (on_board yes)
+          (property "Reference" "U" (at 0 20 0) ${font})
+          (symbol "A_1_1" (pin input line (at -5.08 0 0) (length 2.54) (name "IO" ${font}) (number "1" ${font})
+            (alternate "~{CS}" output inverted) (alternate "SPARE" no_connect line)))))
+      (symbol (lib_id "T:A") (at 100 50 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "a1")
+        (property "Reference" "U1" (at 100 20 0) (effects (font (size 1.27 1.27)) (hide yes)))
+        (pin "1" (uuid "p1")${chosen ? ` (alternate "${chosen}")` : ""})
+        (instances (project "p" (path "/root" (reference "U1") (unit 1))))))`,
+      "t.kicad_sch",
+    );
+  const device = (chosen?: string) => (paintSchematicPage(sheetWith(chosen), { style: schematicStyle(), sheetPath: "/root", netOf: () => -1 }).list.layers.get("device") ?? []).flatMap((b) => b.shapes);
+  const bubbles = (chosen?: string) => device(chosen).filter((shape) => shape.kind === "circle");
+  /** Strokes of two points that run on a slant: the arms of a no-connect cross. */
+  const slants = (chosen?: string) => device(chosen).filter((shape) => shape.kind === "polyline" && shape.points.length === 2 && shape.points[0]![0] !== shape.points[1]![0] && shape.points[0]![1] !== shape.points[1]![1]);
+
+  it("is drawn as the library's own definition where the symbol chose none", () => {
+    expect(bubbles()).toEqual([]);
+    expect(slants()).toEqual([]);
+  });
+
+  it("has the bubble of an inverted alternate, at the root of the pin", () => {
+    const [bubble, ...more] = bubbles("~{CS}");
+
+    expect(more).toEqual([]);
+    // The pin runs from (94.92, 50) to its root at (97.46, 50); the bubble is the size of the pin's number text halved.
+    expect(bubble).toMatchObject({ kind: "circle", radius: 0.635 });
+    expect(bubble!.kind === "circle" && bubble!.center[0]).toBeCloseTo(97.46 - 0.635, 9);
+  });
+
+  it("has the cross of an alternate that is not connected, at the end of the pin", () => {
+    const arms = slants("SPARE");
+
+    expect(arms).toHaveLength(2);
+    expect(bubbles("SPARE")).toEqual([]);
+    for (const arm of arms) {
+      const [[x0, y0], [x1, y1]] = arm.kind === "polyline" ? (arm.points as [Vec2, Vec2]) : [[0, 0], [0, 0]];
+      expect([(x0 + x1) / 2, (y0 + y1) / 2]).toEqual([expect.closeTo(94.92, 6), expect.closeTo(50, 6)]);
+    }
+  });
+
+  it("is drawn as the library's own definition where the alternate chosen is one the library does not have", () => {
+    expect(bubbles("GONE")).toEqual([]);
+    expect(slants("GONE")).toEqual([]);
+  });
+});

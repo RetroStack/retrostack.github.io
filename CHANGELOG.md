@@ -5417,3 +5417,8 @@ Landed early, as the part needed before Phase 2:
   turned with the text, and the letters are in the board's
   background colour; KiCad cuts them out of the box, which the
   import notes now say, with how many texts there are.
+- The KiCad Viewer draws a pin as the alternate its symbol chose.
+  The alternate's name was drawn and its type decided the
+  connectivity, but the pin itself was drawn as the library's first
+  definition: an inverted alternate had no bubble and one that is
+  not connected had no cross.
