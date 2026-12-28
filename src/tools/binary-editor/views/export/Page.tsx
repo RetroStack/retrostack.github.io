@@ -107,6 +107,8 @@ function getFormatColorClasses(color: "cyan" | "pink" | "amber" | "violet", isSe
  * Allows exporting binary data in various formats
  */
 export function Page() {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const searchParams = useSearchParams();
   const router = useRouter();
   const { showToast } = useToast();
@@ -396,8 +398,9 @@ export function Page() {
 
             {/* Filename */}
             <div>
-              <label className="block text-xs text-gray-400 mb-1">File Name</label>
+              <label htmlFor={`${fieldId}-file-name`} className="block text-xs text-gray-400 mb-1">File Name</label>
               <TextInput
+                id={`${fieldId}-file-name`}
                 type="text"
                 value={filename}
                 onChange={(e) => setFilename(e.target.value)}
@@ -553,6 +556,8 @@ interface CArrayOptionsPanelProps {
 }
 
 function CArrayOptionsPanel({ options, onChange }: CArrayOptionsPanelProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const dataTypeOptions = [
     { value: "uint8_t", label: "uint8_t" },
     { value: "unsigned char", label: "unsigned char" },
@@ -564,16 +569,18 @@ function CArrayOptionsPanel({ options, onChange }: CArrayOptionsPanelProps) {
   return (
     <div className="space-y-3">
       <div>
-        <label className="block text-xs text-gray-400 mb-1">Array Name</label>
+        <label htmlFor={`${fieldId}-array-name`} className="block text-xs text-gray-400 mb-1">Array Name</label>
         <TextInput
+          id={`${fieldId}-array-name`}
           type="text"
           value={options.arrayName || ""}
           onChange={(e) => onChange({ ...options, arrayName: e.target.value })}
         />
       </div>
 
-      <div>
-        <label className="block text-xs text-gray-400 mb-1">Data Type</label>
+      {/* A list's button is named by what is chosen, so its heading names the two as a group. */}
+      <div role="group" aria-labelledby={`${fieldId}-data-type`}>
+        <span id={`${fieldId}-data-type`} className="block text-xs text-gray-400 mb-1">Data Type</span>
         <SingleSelectDropdown
           options={dataTypeOptions}
           value={options.dataType || "uint8_t"}
@@ -583,8 +590,8 @@ function CArrayOptionsPanel({ options, onChange }: CArrayOptionsPanelProps) {
       </div>
 
       {(options.dataType === "uint16_t" || options.dataType === "uint32_t") && (
-        <div>
-          <label className="block text-xs text-gray-400 mb-1">Element Byte Order</label>
+        <div role="group" aria-labelledby={`${fieldId}-element-byte-order`}>
+          <span id={`${fieldId}-element-byte-order`} className="block text-xs text-gray-400 mb-1">Element Byte Order</span>
           <SingleSelectDropdown
             options={[
               { value: "little", label: "Little-endian (low byte first)" },
@@ -598,8 +605,9 @@ function CArrayOptionsPanel({ options, onChange }: CArrayOptionsPanelProps) {
       )}
 
       <div>
-        <label className="block text-xs text-gray-400 mb-1">Bytes Per Line</label>
+        <label htmlFor={`${fieldId}-bytes-per-line`} className="block text-xs text-gray-400 mb-1">Bytes Per Line</label>
         <TextInput
+          id={`${fieldId}-bytes-per-line`}
           type="number"
           min={1}
           max={32}
@@ -650,6 +658,8 @@ interface AssemblyOptionsPanelProps {
 }
 
 function AssemblyOptionsPanel({ options, onChange, startAddress }: AssemblyOptionsPanelProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const syntaxOptions = [
     { value: "generic", label: "Generic (.byte)" },
     { value: "intel", label: "Intel (db)" },
@@ -667,16 +677,17 @@ function AssemblyOptionsPanel({ options, onChange, startAddress }: AssemblyOptio
   return (
     <div className="space-y-3">
       <div>
-        <label className="block text-xs text-gray-400 mb-1">Label Name</label>
+        <label htmlFor={`${fieldId}-label-name`} className="block text-xs text-gray-400 mb-1">Label Name</label>
         <TextInput
+          id={`${fieldId}-label-name`}
           type="text"
           value={options.label || ""}
           onChange={(e) => onChange({ ...options, label: e.target.value })}
         />
       </div>
 
-      <div>
-        <label className="block text-xs text-gray-400 mb-1">Assembly Syntax</label>
+      <div role="group" aria-labelledby={`${fieldId}-assembly-syntax`}>
+        <span id={`${fieldId}-assembly-syntax`} className="block text-xs text-gray-400 mb-1">Assembly Syntax</span>
         <SingleSelectDropdown
           options={syntaxOptions}
           value={options.syntax || "generic"}
@@ -685,8 +696,8 @@ function AssemblyOptionsPanel({ options, onChange, startAddress }: AssemblyOptio
         />
       </div>
 
-      <div>
-        <label className="block text-xs text-gray-400 mb-1">Number Format</label>
+      <div role="group" aria-labelledby={`${fieldId}-number-format`}>
+        <span id={`${fieldId}-number-format`} className="block text-xs text-gray-400 mb-1">Number Format</span>
         <SingleSelectDropdown
           options={numberFormatOptions}
           value={options.numberFormat || "hex"}
@@ -696,8 +707,9 @@ function AssemblyOptionsPanel({ options, onChange, startAddress }: AssemblyOptio
       </div>
 
       <div>
-        <label className="block text-xs text-gray-400 mb-1">Bytes Per Line</label>
+        <label htmlFor={`${fieldId}-bytes-per-line`} className="block text-xs text-gray-400 mb-1">Bytes Per Line</label>
         <TextInput
+          id={`${fieldId}-bytes-per-line`}
           type="number"
           min={1}
           max={32}
@@ -742,13 +754,16 @@ interface IntelHexOptionsPanelProps {
 }
 
 function IntelHexOptionsPanel({ options, onChange, startAddress }: IntelHexOptionsPanelProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   return (
     <div className="space-y-3">
       <StartAddressField {...startAddress} />
 
       <div>
-        <label className="block text-xs text-gray-400 mb-1">Bytes Per Line</label>
+        <label htmlFor={`${fieldId}-bytes-per-line`} className="block text-xs text-gray-400 mb-1">Bytes Per Line</label>
         <TextInput
+          id={`${fieldId}-bytes-per-line`}
           type="number"
           min={1}
           max={32}
@@ -776,6 +791,8 @@ interface SRecordOptionsPanelProps {
 }
 
 function SRecordOptionsPanel({ options, onChange, dataLength, problem, startAddress }: SRecordOptionsPanelProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const formatOptions = [
     { value: "S19", label: "S19 (16-bit address)" },
     { value: "S28", label: "S28 (24-bit address)" },
@@ -784,8 +801,8 @@ function SRecordOptionsPanel({ options, onChange, dataLength, problem, startAddr
 
   return (
     <div className="space-y-3">
-      <div>
-        <label className="block text-xs text-gray-400 mb-1">S-Record Format</label>
+      <div role="group" aria-labelledby={`${fieldId}-s-record-format`}>
+        <span id={`${fieldId}-s-record-format`} className="block text-xs text-gray-400 mb-1">S-Record Format</span>
         <SingleSelectDropdown
           options={formatOptions}
           value={sRecordFormatOf(options, dataLength)}
@@ -802,8 +819,9 @@ function SRecordOptionsPanel({ options, onChange, dataLength, problem, startAddr
       <StartAddressField {...startAddress} />
 
       <div>
-        <label className="block text-xs text-gray-400 mb-1">Bytes Per Line</label>
+        <label htmlFor={`${fieldId}-bytes-per-line`} className="block text-xs text-gray-400 mb-1">Bytes Per Line</label>
         <TextInput
+          id={`${fieldId}-bytes-per-line`}
           type="number"
           min={1}
           max={32}

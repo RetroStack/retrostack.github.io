@@ -78,6 +78,16 @@ describe("the Add Bookmark dialog", () => {
     expect(within(dialog).getByPlaceholderText("Enter bookmark name")).toHaveFocus();
   });
 
+  // The form's names were written over its fields and tied to nothing.
+  it("ties Name and Note to their fields, and names the colors as a group", async () => {
+    render(<Host />);
+    const { dialog } = await open("Add bookmark at cursor");
+
+    expect(within(dialog).getByLabelText("Name")).toBe(within(dialog).getByPlaceholderText("Enter bookmark name"));
+    expect(within(dialog).getByLabelText("Note (optional)").tagName).toBe("TEXTAREA");
+    expect(within(within(dialog).getByRole("group", { name: "Color" })).getAllByRole("button").length).toBeGreaterThan(2);
+  });
+
   it("keeps Tab inside it, in both directions", async () => {
     render(<Host />);
     const { user, dialog } = await open("Add bookmark at cursor");

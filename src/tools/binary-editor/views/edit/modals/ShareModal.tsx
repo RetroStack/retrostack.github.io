@@ -13,7 +13,7 @@
 "use client";
 
 import { URL_LENGTH_MESSAGES } from "@/core/lib/storage/sharingUtils";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useId } from "react";
 import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components/Modal";
 import { Button } from "@/core/components/Button";
 import { formatFileSize } from "@/core/lib/utils/formatting";
@@ -40,6 +40,8 @@ export interface ShareModalProps {
  * Share modal for creating shareable URLs
  */
 export function ShareModal({ isOpen, onClose, name, data, description }: ShareModalProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const { showToast } = useToast();
 
   // Generate share URL using useMemo (computed on each render when modal is open).
@@ -104,9 +106,10 @@ export function ShareModal({ isOpen, onClose, name, data, description }: ShareMo
 
               {/* URL display */}
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Share URL</label>
+                <label htmlFor={`${fieldId}-share-url`} className="block text-sm text-gray-400 mb-1">Share URL</label>
                 <div className="relative">
                   <input
+                    id={`${fieldId}-share-url`}
                     type="text"
                     value={shareUrl}
                     readOnly

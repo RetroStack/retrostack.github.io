@@ -2,7 +2,7 @@
 
 import { BACK_TO_LIBRARY } from "@/tools/binary-editor/lib/messages";
 import { couldNot } from "@/core/lib/storage/storageErrors";
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useId } from "react";
 import { useRouter } from "next/navigation";
 import { PageLayout } from "@/layout/PageLayout";
 import { Button } from "@/core/components/Button";
@@ -47,6 +47,8 @@ const SIZE_PRESETS = [
  * Add view for the Binary ROM Editor - Multi-step wizard to create new binary document
  */
 export function Page() {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const router = useRouter();
   const library = useBinaryLibrary({ includeCharacterRoms: true });
   useAddAgentTools({ library, push: router.push });
@@ -254,8 +256,8 @@ export function Page() {
               </div>
 
               {/* Manufacturer and System */}
-              <div>
-                <label className="block text-sm text-gray-300 mb-1">Manufacturer & System</label>
+              <div role="group" aria-labelledby={`${fieldId}-manufacturer-system`}>
+                <span id={`${fieldId}-manufacturer-system`} className="block text-sm text-gray-300 mb-1">Manufacturer & System</span>
                 <ManufacturerSystemSelect
                   manufacturer={manufacturer}
                   system={system}
@@ -265,8 +267,8 @@ export function Page() {
               </div>
 
               {/* ROM Chip */}
-              <div>
-                <label className="block text-sm text-gray-300 mb-1">ROM Chip</label>
+              <div role="group" aria-labelledby={`${fieldId}-rom-chip`}>
+                <span id={`${fieldId}-rom-chip`} className="block text-sm text-gray-300 mb-1">ROM Chip</span>
                 <GeneralRomChipSelect chip={chip} onChipChange={setChip} />
               </div>
 

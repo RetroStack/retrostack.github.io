@@ -14,7 +14,7 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useState, useId } from "react";
 import { useMetadataFormState } from "@/core/hooks/useMetadataFormState";
 import { Modal, ModalHeader, ModalContent, ModalActions } from "@/core/components/Modal";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
@@ -47,6 +47,8 @@ function MetadataEditForm({
   onClose: () => void;
   isSaving: boolean;
 }) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   // Initialize form state from metadata (key-based reset handles re-initialization)
   const form = useMetadataFormState({
     name: metadata.name || "",
@@ -110,10 +112,10 @@ function MetadataEditForm({
         {/* Pinned toggle */}
         <div className="flex items-center justify-between mt-4">
           <div>
-            <label className="block text-sm text-gray-300">Pin to top</label>
+            <label htmlFor={`${fieldId}-pin-to-top`} className="block text-sm text-gray-300">Pin to top</label>
             <p className="text-xs text-gray-400">Pinned items appear first in the library</p>
           </div>
-          <ToggleSwitch checked={isPinned} onChange={setIsPinned} />
+          <ToggleSwitch id={`${fieldId}-pin-to-top`} checked={isPinned} onChange={setIsPinned} />
         </div>
       </ModalContent>
 

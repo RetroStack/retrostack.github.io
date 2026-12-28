@@ -189,6 +189,8 @@ function EditBookmarkDialog({
   onSave,
   onCancel,
 }: EditBookmarkDialogProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const [name, setName] = useState(
     bookmark?.name || `Bookmark at ${formatOffset(cursorOffset, displaySettings.offsetBase, dataLength)}`,
   );
@@ -215,8 +217,9 @@ function EditBookmarkDialog({
 
         {/* Name input */}
         <div>
-          <label className="block text-xs text-gray-400 mb-1">Name</label>
+          <label htmlFor={`${fieldId}-name`} className="block text-xs text-gray-400 mb-1">Name</label>
           <input
+            id={`${fieldId}-name`}
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -230,7 +233,7 @@ function EditBookmarkDialog({
         {/* Offset display (for add mode) */}
         {mode === "add" && (
           <div>
-            <label className="block text-xs text-gray-400 mb-1">Offset</label>
+            <span className="block text-xs text-gray-400 mb-1">Offset</span>
             <div className="text-sm font-mono text-retro-cyan">
               {formatOffset(cursorOffset, displaySettings.offsetBase, dataLength)}
             </div>
@@ -238,8 +241,8 @@ function EditBookmarkDialog({
         )}
 
         {/* Color picker */}
-        <div>
-          <label className="block text-xs text-gray-400 mb-1">Color</label>
+        <div role="group" aria-labelledby={`${fieldId}-color`}>
+          <span id={`${fieldId}-color`} className="block text-xs text-gray-400 mb-1">Color</span>
           <div className="flex gap-2">
             {BOOKMARK_COLORS.map((c) => (
               <button
@@ -259,8 +262,9 @@ function EditBookmarkDialog({
 
         {/* Note input */}
         <div>
-          <label className="block text-xs text-gray-400 mb-1">Note (optional)</label>
+          <label htmlFor={`${fieldId}-note-optional`} className="block text-xs text-gray-400 mb-1">Note (optional)</label>
           <textarea
+            id={`${fieldId}-note-optional`}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             className="w-full px-2 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white

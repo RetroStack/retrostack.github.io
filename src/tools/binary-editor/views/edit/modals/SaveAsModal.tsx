@@ -11,7 +11,7 @@
  */
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useId } from "react";
 import { Modal, ModalHeader, ModalContent, ModalActions } from "@/core/components/Modal";
 import { saveFailureMessage } from "@/tools/binary-editor/lib/library/documentActions";
 import { createLogger } from "@/core/lib/log";
@@ -35,6 +35,8 @@ export interface SaveAsModalProps {
  * Save As modal for creating a copy with a new name
  */
 export function SaveAsModal({ isOpen, onClose, currentName = "", onCheckNameExists, onSave }: SaveAsModalProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [nameExists, setNameExists] = useState(false);
@@ -106,8 +108,9 @@ export function SaveAsModal({ isOpen, onClose, currentName = "", onCheckNameExis
       <ModalContent>
         {/* Name input */}
         <div className="mb-4">
-          <label className="block text-sm text-gray-400 mb-1">Name</label>
+          <label htmlFor={`${fieldId}-name`} className="block text-sm text-gray-400 mb-1">Name</label>
           <input
+            id={`${fieldId}-name`}
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -125,8 +128,9 @@ export function SaveAsModal({ isOpen, onClose, currentName = "", onCheckNameExis
 
         {/* Description input */}
         <div className="mb-4">
-          <label className="block text-sm text-gray-400 mb-1">Description (optional)</label>
+          <label htmlFor={`${fieldId}-description-optional`} className="block text-sm text-gray-400 mb-1">Description (optional)</label>
           <textarea
+            id={`${fieldId}-description-optional`}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Add a description"

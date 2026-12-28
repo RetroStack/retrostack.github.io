@@ -280,6 +280,14 @@ describe("SearchModal", () => {
     onSearch.mockClear();
   });
 
+  // "Search Type" and "Pattern" were written over what they name and tied to nothing.
+  it("ties Pattern to its field, and names the kinds of search as a group", () => {
+    open();
+
+    expect(screen.getByLabelText("Pattern").tagName).toBe("INPUT");
+    expect(within(screen.getByRole("group", { name: "Search Type" })).getAllByRole("button").length).toBeGreaterThan(1);
+  });
+
   describe("the searches made before", () => {
     const made: SearchQuery[] = [
       { ...query, type: "text", pattern: "BASIC", caseSensitive: true },

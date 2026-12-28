@@ -8,7 +8,7 @@
  */
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useId } from "react";
 import { Modal, ModalHeader, ModalContent, ModalActions } from "@/core/components/Modal";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import type { SearchQuery, SearchQueryType, SearchResults } from "@/tools/binary-editor/lib/types";
@@ -72,6 +72,8 @@ export function SearchModal({
   history = [],
   onClearHistory,
 }: SearchModalProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Focus input when modal opens
@@ -173,8 +175,8 @@ export function SearchModal({
       <>
         <ModalContent>
           {/* Search Type Selection */}
-          <div className="mb-4">
-            <label className="block text-sm text-gray-400 mb-2">Search Type</label>
+          <div role="group" aria-labelledby={`${fieldId}-search-type`} className="mb-4">
+            <span id={`${fieldId}-search-type`} className="block text-sm text-gray-400 mb-2">Search Type</span>
             <div className="flex gap-2">
               {searchTypes.map((type) => (
                 <button
@@ -200,8 +202,9 @@ export function SearchModal({
 
           {/* Search Pattern Input */}
           <div className="mb-4">
-            <label className="block text-sm text-gray-400 mb-2">Pattern</label>
+            <label htmlFor={`${fieldId}-pattern`} className="block text-sm text-gray-400 mb-2">Pattern</label>
             <input
+              id={`${fieldId}-pattern`}
               ref={inputRef}
               type="text"
               value={query.pattern}

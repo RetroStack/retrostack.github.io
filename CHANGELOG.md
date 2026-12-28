@@ -5548,3 +5548,10 @@ Landed early, as the part needed before Phase 2:
   on the font importer change when their text is clicked. The label
   was tied to its switch and toggled the option itself as well, so
   one click made two changes.
+- Every label in the Binary ROM Editor names a field: the export
+  page's file name and options, the bookmark form, and the fields of
+  Save As, Go to Offset, Search, Share and the import page. 27 were
+  tied to none. The export page's lists (Data Type, Assembly Syntax,
+  Number Format, S-Record Format, Element Byte Order) had no name but
+  the value chosen; each is in a group named by its heading now, so
+  both are heard.

@@ -236,6 +236,16 @@ describe("the C array options", () => {
     return user;
   }
 
+  // The names were written over the fields and tied to nothing; a list's button says what is chosen and not what for.
+  it("ties each field to the label over it, and names each list by its heading", async () => {
+    await openCArray();
+
+    expect(screen.getByLabelText("File Name")).toBe(fieldFor("File Name"));
+    expect(screen.getByLabelText("Array Name")).toBe(fieldFor("Array Name"));
+    expect(screen.getByLabelText("Bytes Per Line")).toBe(fieldFor("Bytes Per Line"));
+    expect(within(screen.getByRole("group", { name: "Data Type" })).getByRole("button", { name: /uint8_t/ })).toBeInTheDocument();
+  });
+
   it("renames the array as the user types", async () => {
     const user = await openCArray();
 

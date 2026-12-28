@@ -8,7 +8,7 @@
  */
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useRef, useId } from "react";
 import { Modal, ModalHeader, ModalContent, ModalActions } from "@/core/components/Modal";
 import { formatFileSize } from "@/core/lib/utils/formatting";
 import { formatOffsetHex, formatOffsetDecimal, offsetProblem, parseOffset } from "@/tools/binary-editor/lib/utils/conversion";
@@ -70,6 +70,8 @@ function GoToOffsetForm({
   defaultBase = "hex",
   autoFocus,
 }: Omit<GoToOffsetModalProps, "isOpen"> & { autoFocus: boolean }) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const [inputValue, setInputValue] = useState("");
   const [inputBase, setInputBase] = useState<"hex" | "decimal">(defaultBase);
   const [error, setError] = useState<string | null>(null);
@@ -138,8 +140,8 @@ function GoToOffsetForm({
       <>
         <ModalContent>
           {/* Base selector */}
-          <div className="mb-4">
-            <label className="block text-sm text-gray-400 mb-2">Input Format</label>
+          <div role="group" aria-labelledby={`${fieldId}-input-format`} className="mb-4">
+            <span id={`${fieldId}-input-format`} className="block text-sm text-gray-400 mb-2">Input Format</span>
             <div className="flex gap-2">
               <button
                 type="button"
@@ -174,8 +176,9 @@ function GoToOffsetForm({
 
           {/* Offset input */}
           <div className="mb-4">
-            <label className="block text-sm text-gray-400 mb-2">Offset</label>
+            <label htmlFor={`${fieldId}-offset`} className="block text-sm text-gray-400 mb-2">Offset</label>
             <input
+              id={`${fieldId}-offset`}
               ref={inputRef}
               type="text"
               value={inputValue}

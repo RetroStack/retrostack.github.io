@@ -9,7 +9,7 @@
  */
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useId } from "react";
 import { useRouter } from "next/navigation";
 import { PageLayout } from "@/layout/PageLayout";
 import { Button } from "@/core/components/Button";
@@ -88,6 +88,8 @@ const colorClasses = {
  * Import Hub - Selection page for choosing import format
  */
 export function Page() {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const router = useRouter();
   const { showToast } = useToast();
   const { backUrl, backLabel } = useToolEditorReturn();
@@ -221,8 +223,9 @@ export function Page() {
 
                 {/* Editable name field */}
                 <div className="mb-4">
-                  <label className="block text-xs text-gray-400 mb-1">Document Name</label>
+                  <label htmlFor={`${fieldId}-document-name`} className="block text-xs text-gray-400 mb-1">Document Name</label>
                   <TextInput
+                    id={`${fieldId}-document-name`}
                     type="text"
                     value={editableName}
                     onChange={(e) => setEditableName(e.target.value)}
