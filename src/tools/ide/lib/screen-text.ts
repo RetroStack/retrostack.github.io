@@ -175,3 +175,17 @@ export function screenText(input: {
       return { kind: "none", reason: `This machine's display (${display?.type ?? "none"}) has no text form.` };
   }
 }
+
+/**
+ * A screen as it is read to a screen reader: its lines, without the blank
+ * that pads each to the screen's width, and without the empty lines under
+ * the last one. Null for a display that is not a screen of text: a trainer's
+ * digits and a front panel's lamps are on the page as they are.
+ */
+export function screenReaderText(screen: ScreenText): string | null {
+  if (screen.kind !== "text") return null;
+  return screen.lines
+    .map((line) => line.trimEnd())
+    .join("\n")
+    .trimEnd();
+}

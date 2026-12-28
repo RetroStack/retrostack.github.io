@@ -1,7 +1,7 @@
 /**
  * A machine's display as text, decoded as each screen draws it.
  */
-import { c64Glyph, screenText, sevenSegmentChar, sextant, terminalLines, trs80Char, trs80CharRomIndex } from "@/tools/ide/lib/screen-text";
+import { c64Glyph, screenReaderText, screenText, sevenSegmentChar, sextant, terminalLines, trs80Char, trs80CharRomIndex } from "@/tools/ide/lib/screen-text";
 
 const bytes = (text: string, size: number) => {
   const buffer = new Uint8Array(size).fill(0x20);
@@ -79,5 +79,37 @@ describe("screenText", () => {
 
   it("says when a machine has no display", () => {
     expect(screenText({ display: undefined, buffer: null, cpuState: {} })).toMatchObject({ kind: "none" });
+  });
+});
+
+/*
+ * What a screen reader is read of a screen: its lines, without the blank
+ * that pads each to the screen's width and without the empty lines under the
+ * last one. A TRS-80 screen is 1024 cells, and "READY" is five of them.
+ */
+describe("screenReaderText", () => {
+  const trs80 = (buffer: Uint8Array) => screenText({ display: { type: "video-ram", componentId: "video-ram" }, buffer, cpuState: {} });
+
+  it("is the screen's lines with the padding taken off", () => {
+    const buffer = bytes("READY", 1024);
+    buffer.set(Array.from(">LIST", (char) => char.charCodeAt(0)), 64);
+
+    expect(screenReaderText(trs80(buffer))).toBe("READY\n>LIST");
+  });
+
+  it("keeps an empty line between two that are not", () => {
+    const buffer = bytes("ONE", 1024);
+    buffer.set(Array.from("THREE", (char) => char.charCodeAt(0)), 128);
+
+    expect(screenReaderText(trs80(buffer))).toBe("ONE\n\nTHREE");
+  });
+
+  it("is empty for an empty screen", () => {
+    expect(screenReaderText(trs80(new Uint8Array(1024).fill(0x20)))).toBe("");
+  });
+
+  it("is nothing for a display that is not a screen of text: those are on the page already", () => {
+    expect(screenReaderText(screenText({ display: { type: "seven-segment", componentId: "display" }, buffer: null, cpuState: { displayDigits: [0x3f] } }))).toBeNull();
+    expect(screenReaderText(screenText({ display: undefined, buffer: null, cpuState: {} }))).toBeNull();
   });
 });

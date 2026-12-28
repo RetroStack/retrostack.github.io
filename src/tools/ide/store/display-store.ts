@@ -26,11 +26,14 @@ interface DisplayState {
   fullSpeed: boolean;
   phosphorType: PhosphorType;
   fontSize: number;
+  /** Whether an emulated screen's text is read to a screen reader. Off unless asked for: it is a whole screen, again whenever it changes. */
+  screenReaderText: boolean;
   setCrtEffects: (v: boolean) => void;
   setScreenScale: (v: number) => void;
   setFullSpeed: (v: boolean) => void;
   setPhosphorType: (v: PhosphorType) => void;
   setFontSize: (v: number) => void;
+  setScreenReaderText: (v: boolean) => void;
   applyPreset: (preset: DisplayPreset) => void;
 }
 
@@ -68,11 +71,13 @@ export const useDisplayStore = create<DisplayState>()(
       fullSpeed: false,
       phosphorType: "green",
       fontSize: 14,
+      screenReaderText: false,
       setCrtEffects: (crtEffects) => set({ crtEffects }),
       setScreenScale: (screenScale) => set({ screenScale }),
       setFullSpeed: (fullSpeed) => set({ fullSpeed }),
       setPhosphorType: (phosphorType) => set({ phosphorType }),
       setFontSize: (fontSize) => set({ fontSize }),
+      setScreenReaderText: (screenReaderText) => set({ screenReaderText }),
       applyPreset: (preset) => set({
         crtEffects: preset.crtEffects,
         screenScale: preset.screenScale,
@@ -94,6 +99,7 @@ export const useDisplayStore = create<DisplayState>()(
         screenScale: state.screenScale,
         phosphorType: state.phosphorType,
         fontSize: state.fontSize,
+        screenReaderText: state.screenReaderText,
       }),
     },
   ),

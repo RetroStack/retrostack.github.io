@@ -1,9 +1,11 @@
 "use client";
 
-import React, { createElement } from "react";
+import React, { createElement, useEffect, useState } from "react";
+import { useLatest } from "@/core/hooks/useLatest";
+import { screenReaderText, screenText } from "@/tools/ide/lib/screen-text";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import type { DisplayConfig } from "@/tools/ide/lib/types/machine-config";
-import type { PhosphorType } from "@/tools/ide/store/display-store";
+import { useDisplayStore, type PhosphorType } from "@/tools/ide/store/display-store";
 import { displayRegistry } from "./display-registry";
 import { registerAllUiPlugins } from "./register-ui-plugins";
 import { PHOSPHOR_COLORS } from "./phosphor-colors";
@@ -25,10 +27,33 @@ interface EmulatorDisplayProps {
   phosphorType?: PhosphorType;
 }
 
+/**
+ * What the screen shows, for a screen reader: the text an agent is given of
+ * it, in a region that is read and not seen. It follows the screen about
+ * once a second. The machine draws many frames in that time, and a region
+ * that changed with each of them would never be read to its end.
+ */
+function ScreenReaderText(props: { display: DisplayConfig | undefined; buffer: Uint8Array | null; cpuState: Record<string, unknown>; lowercaseMod?: boolean }) {
+  const latest = useLatest(props);
+  const [text, setText] = useState(() => screenReaderText(screenText(props)));
+  useEffect(() => {
+    const timer = setInterval(() => setText(screenReaderText(screenText(latest.current))), 1000);
+    return () => clearInterval(timer);
+  }, [latest]);
+
+  if (text === null) return null;
+  return (
+    <pre className="sr-only" aria-live="polite">
+      {text}
+    </pre>
+  );
+}
+
 export default function EmulatorDisplay({ machineId, displayConfig, characterRomOverride, lowercaseMod, crtEffects = true, screenScale = 2, phosphorType = "green" }: EmulatorDisplayProps) {
   const displayBuffer = useEmulatorStore((s) => s.displayBuffer);
   const cpuState = useEmulatorStore((s) => s.cpuState);
   const runState = useEmulatorStore((s) => s.runState);
+  const readAloud = useDisplayStore((s) => s.screenReaderText);
 
   const running = runState === "running";
   const phosphor = PHOSPHOR_COLORS[phosphorType];
@@ -65,10 +90,13 @@ export default function EmulatorDisplay({ machineId, displayConfig, characterRom
     lowercaseMod,
   });
 
+  const spoken = readAloud ? <ScreenReaderText display={displayConfig} buffer={displayBuffer} cpuState={cpuState} lowercaseMod={lowercaseMod} /> : null;
+
   if (!crtEffects) {
     return (
       <div className="crt-display" style={{ position: "relative", maxWidth: "100%", maxHeight: "100%" }}>
         {content}
+        {spoken}
       </div>
     );
   }
@@ -98,6 +126,7 @@ export default function EmulatorDisplay({ machineId, displayConfig, characterRom
       <div style={{ filter: bloomFilter }}>
         {content}
       </div>
+      {spoken}
       <div
         style={{
           position: "absolute",

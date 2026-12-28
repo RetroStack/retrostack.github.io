@@ -5751,3 +5751,9 @@ Landed early, as the part needed before Phase 2:
   its range to a screen reader, and a legend under it says in words
   what each color stands for. A check holds the site to classes that
   exist: no color with two opacities, and none the theme lacks.
+- The IDE's TRS-80, Apple I and Commodore 64 screens are named for a
+  screen reader, which was given a nameless picture. With "Screen
+  Reader Text" switched on in Settings, what is on the screen is read
+  to it as well, about once a second: the same text an agent is given
+  of a screen. It is off unless asked for. An agent sets it with
+  `ide_set_settings`.

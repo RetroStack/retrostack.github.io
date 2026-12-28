@@ -190,6 +190,7 @@ type IdeFeature =
   | "screen-scale"
   | "phosphor"
   | "crt-effects"
+  | "screen-reader-text"
   | "display-preset"
   | "track-pc"
   | "execution-logging"
@@ -298,6 +299,7 @@ const FEATURES: AgentCoverageMap<IdeFeature, ToolName> = {
   "screen-scale": { tool: "ide_set_settings", op: "screenScale" },
   phosphor: { tool: "ide_set_settings", op: "phosphor" },
   "crt-effects": { tool: "ide_set_settings", op: "crtEffects" },
+  "screen-reader-text": { tool: "ide_set_settings", op: "screenReaderText" },
   "display-preset": { tool: "ide_set_settings", op: "preset" },
   "track-pc": { tool: "ide_set_settings", op: "trackPC" },
   "execution-logging": { tool: "ide_set_settings", op: "executionLog" },

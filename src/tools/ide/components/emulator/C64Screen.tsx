@@ -97,6 +97,8 @@ export default function C64Screen({
     >
       <canvas
         ref={canvasRef}
+        role="img"
+        aria-label="Commodore 64 screen"
         data-emulator-display=""
         width={CANVAS_W + BORDER * 2}
         height={CANVAS_H + BORDER * 2}

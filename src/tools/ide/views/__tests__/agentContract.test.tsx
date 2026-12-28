@@ -2535,6 +2535,14 @@ runAgentContracts({
           expect(useDebuggerStore.getState().executionLogEnabled).toBe(true);
         },
       },
+      {
+        name: "has the screen read to a screen reader, and says that it is",
+        input: { screenReaderText: true },
+        assert: (outcome) => {
+          expect(result(outcome)).toMatchObject({ screenReaderText: true });
+          expect(useDisplayStore.getState().screenReaderText).toBe(true);
+        },
+      },
     ],
 
     ide_set_view: [

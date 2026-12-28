@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import Modal from "./Modal";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
+import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { useDisplayStore, BUILT_IN_PRESETS } from "@/tools/ide/store/display-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
@@ -24,7 +25,7 @@ const SCREEN_SCALE_OPTIONS = [
 ];
 
 export default function SettingsModal({ onClose }: SettingsModalProps) {
-  const { crtEffects, setCrtEffects, screenScale, setScreenScale, phosphorType, setPhosphorType, fontSize, setFontSize, applyPreset } = useDisplayStore();
+  const { crtEffects, setCrtEffects, screenScale, setScreenScale, phosphorType, setPhosphorType, fontSize, setFontSize, screenReaderText, setScreenReaderText, applyPreset } = useDisplayStore();
   const { cpu, syntaxVariant, setSyntaxVariant, autoAssemble, setAutoAssemble } = useEditorStore();
   const { trackPC, setTrackPC, executionLogEnabled, setExecutionLogEnabled } = useDebuggerStore();
 
@@ -120,6 +121,12 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
         <div className={rowClass}>
           <span className={labelClass}>CRT Effects</span>
           <input type="checkbox" checked={crtEffects} onChange={(e) => setCrtEffects(e.target.checked)} className={toggleClass} />
+        </div>
+        <div className={rowClass}>
+          <span className={labelClass} title="Reads the emulated screen's text to a screen reader, about once a second">
+            Screen Reader Text
+          </span>
+          <ToggleSwitch checked={screenReaderText} onChange={setScreenReaderText} aria-label="Screen Reader Text" />
         </div>
         <div className={rowClass}>
           <span className={labelClass}>Display Preset</span>

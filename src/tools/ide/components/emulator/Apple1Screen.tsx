@@ -232,6 +232,8 @@ export default function Apple1Screen({
     >
       <canvas
         ref={canvasRef}
+        role="img"
+        aria-label="Apple I screen"
         data-emulator-display=""
         width={CANVAS_W}
         height={CANVAS_H}

@@ -645,6 +645,7 @@ export const ideSetSettings = defineAgentTool({
     screenScale: s.integer({ minimum: 1, maximum: 3 }),
     phosphor: s.enumOf(["green", "amber", "white"]),
     crtEffects: s.boolean(),
+    screenReaderText: s.boolean({ description: "Read the emulated screen's text to a screen reader" }),
     preset: s.enumOf(["Authentic", "Amber CRT", "Modern"]),
     turbo: s.boolean({ description: "Run as fast as the browser can" }),
     trackPC: s.boolean({ description: "Follow the PC in the debugger while running" }),

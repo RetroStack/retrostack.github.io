@@ -233,6 +233,8 @@ export default function Trs80Screen({ displayBuffer, lowercaseMod = false, chara
     >
       <canvas
         ref={canvasRef}
+        role="img"
+        aria-label="TRS-80 screen"
         data-emulator-display=""
         width={CANVAS_W}
         height={CANVAS_H}

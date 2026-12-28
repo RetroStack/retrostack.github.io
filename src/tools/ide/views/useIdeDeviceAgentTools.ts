@@ -435,13 +435,14 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
         needsConfirm: ({ component, restoreDefault }) => restoreDefault === true || !latest.current.romsAsked.includes(component),
       },
 
-      ide_set_settings: ({ fontSize, screenScale, phosphor, crtEffects, preset, turbo, trackPC, executionLog }) => {
+      ide_set_settings: ({ fontSize, screenScale, phosphor, crtEffects, screenReaderText, preset, turbo, trackPC, executionLog }) => {
         const display = useDisplayStore.getState();
         if (preset !== undefined) display.applyPreset(BUILT_IN_PRESETS.find((p) => p.name === preset)!);
         if (fontSize !== undefined) display.setFontSize(fontSize);
         if (screenScale !== undefined) display.setScreenScale(screenScale);
         if (phosphor !== undefined) display.setPhosphorType(phosphor);
         if (crtEffects !== undefined) display.setCrtEffects(crtEffects);
+        if (screenReaderText !== undefined) display.setScreenReaderText(screenReaderText);
         if (turbo !== undefined) display.setFullSpeed(turbo);
         const debug = useDebuggerStore.getState();
         if (trackPC !== undefined) debug.setTrackPC(trackPC);
@@ -453,6 +454,7 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
           screenScale: now.screenScale,
           phosphor: now.phosphorType,
           crtEffects: now.crtEffects,
+          screenReaderText: now.screenReaderText,
           turbo: now.fullSpeed,
           trackPC: debugNow.trackPC,
           executionLog: debugNow.executionLogEnabled,

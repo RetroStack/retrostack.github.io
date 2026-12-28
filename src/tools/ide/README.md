@@ -325,6 +325,7 @@ The Emulator panel's Screenshot and Record buttons take a picture, and a video, 
 - **SWTPC Terminal** — Serial terminal for the SWTPC 6800 system.
 - **Terminal panel** — A VT52 on the machine's serial line. On a TRS-80 with the expansion interface it shows what the RS-232 board sends, and what is typed in it comes in at the board's receiver. On the SBC-85 and the SWTPC 6800, whose terminal is their screen, what is typed in it is typed on that terminal; their output is on the screen.
 - **Clear** — The terminal's Clear button empties its screen and homes the cursor, as the printer's paper and the BASIC output can be cleared. The machine is told nothing. A machine switch empties it too.
+- **Screen reader text** — The TRS-80, Apple I and Commodore 64 screens are pictures, each named for its machine. With **Screen Reader Text** switched on in Settings, what is on the screen is also read to a screen reader, about once a second. It is off unless switched on: it is a whole screen, read again whenever it changes.
 
 ### Visual Effects
 
