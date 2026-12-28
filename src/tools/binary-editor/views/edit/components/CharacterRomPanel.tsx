@@ -262,6 +262,23 @@ function RegionCard({ region, index, isHighlighted, onSelect, onOpenInCharEditor
         </div>
       </div>
 
+      {/* The card's own click, for the keyboard: a div takes no Tab and no Enter. */}
+      <button
+        type="button"
+        aria-pressed={isHighlighted}
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelect();
+        }}
+        className="
+          mt-3 w-full py-1.5 px-2 text-xs font-medium
+          bg-retro-cyan/10 text-retro-cyan border border-retro-cyan/30
+          rounded hover:bg-retro-cyan/20 transition-colors
+        "
+      >
+        Show in Grid
+      </button>
+
       {/* Open in Character Editor button */}
       <button
         onClick={(e) => {
@@ -269,7 +286,7 @@ function RegionCard({ region, index, isHighlighted, onSelect, onOpenInCharEditor
           onOpenInCharEditor();
         }}
         className="
-          mt-3 w-full py-1.5 px-2 text-xs font-medium
+          mt-2 w-full py-1.5 px-2 text-xs font-medium
           bg-retro-pink/20 text-retro-pink border border-retro-pink/30
           rounded hover:bg-retro-pink/30 transition-colors
           flex items-center justify-center gap-1

@@ -123,7 +123,11 @@ describe("the dates in File Info", () => {
     const document = createEmptyDocument("kernal");
     render(<FileInfoPanel document={{ ...document, metadata: { ...document.metadata, createdAt: created, updatedAt: modified }, data: ramp(8) }} />);
 
-    expect(screen.getByText("Created").parentElement).toHaveTextContent(new Date(created).toLocaleString());
-    expect(screen.getByText("Modified").parentElement).toHaveTextContent(new Date(modified).toLocaleString());
+    // The row named Created, not the Origin row, whose value for a new document is the same word.
+    const row = (label: string) => screen.getAllByText(label).find((found) => found.nextElementSibling?.tagName === "DIV")!.parentElement!;
+    expect(row("Created")).toHaveTextContent(new Date(created).toLocaleString());
+    expect(row("Modified")).toHaveTextContent(new Date(modified).toLocaleString());
+    // Where it came from, in the library's words: it showed the stored value, "created".
+    expect(row("Origin")).toHaveTextContent("OriginCreated");
   });
 });

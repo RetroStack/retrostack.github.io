@@ -33,6 +33,7 @@ import {
 } from "@/tools/binary-editor/lib/library/filters";
 import type { ViewMode } from "@/core/lib/filters/types";
 import { BaseMetadataFilterDropdowns } from "@/core/library/components/BaseMetadataFilterDropdowns";
+import { ORIGIN_LABELS } from "@/tools/binary-editor/lib/origins";
 
 /** The filters this library leaves out while there is nothing to choose from: all that can be empty. */
 const HIDDEN_WHILE_EMPTY = ["manufacturer", "system", "chip", "locale", "tags", "source"] as const;
@@ -57,12 +58,7 @@ export const FILE_SIZE_RANGE_OPTIONS: { value: FileSizeRange; label: string }[] 
   { value: "1mb+", label: "1 MB+" },
 ];
 
-export const ORIGIN_OPTIONS: { value: DocumentOrigin; label: string }[] = [
-  { value: "uploaded", label: "Uploaded" },
-  { value: "created", label: "Created" },
-  { value: "character-editor", label: "Character ROM" },
-  { value: "shared", label: "Shared Link" },
-];
+export const ORIGIN_OPTIONS: { value: DocumentOrigin; label: string }[] = (Object.keys(ORIGIN_LABELS) as DocumentOrigin[]).map((value) => ({ value, label: ORIGIN_LABELS[value] }));
 
 export const DATE_RANGE_OPTIONS: { value: DateRangeFilter; label: string }[] = [
   { value: "today", label: "Today" },

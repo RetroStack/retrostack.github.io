@@ -5883,3 +5883,10 @@ Landed early, as the part needed before Phase 2:
   the library opened was greyed out in the editor's own picker.
 - The import preview writes addresses in capitals (0x00C0), as the rest
   of the tool does.
+- A character ROM region the Binary ROM Editor detects is shown in the
+  grid from a button, Show in Grid, that says which region the grid is
+  showing. It took a click on the region's card, which the keyboard
+  does not reach.
+- Where a binary document came from reads the same everywhere:
+  Uploaded, Created, Character ROM, Shared Link. A card said "Char ROM"
+  and "Shared", and File Info showed the stored value, "character-editor".

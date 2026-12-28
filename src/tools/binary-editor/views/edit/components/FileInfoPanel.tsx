@@ -18,6 +18,7 @@ import { ChevronDownIcon } from "@/core/components/icons/NavigationIcons";
 import { CopyIcon } from "@/core/components/icons/ActionIcons";
 import { CheckmarkStrokeIcon, WarningIcon } from "@/core/components/icons/StatusIcons";
 import { formatTimestamp, formatFileSize } from "@/core/lib/utils/formatting";
+import { originLabel } from "@/tools/binary-editor/lib/origins";
 
 /**
  * Props for FileInfoPanel
@@ -150,7 +151,7 @@ export function FileInfoPanel({
                 <InfoRow label="Original File" value={metadata.fileName || "-"} />
                 <InfoRow label="Size" value={formatFileSize(data.length)} />
                 <InfoRow label="Bytes" value={data.length.toLocaleString()} mono />
-                <InfoRow label="Origin" value={metadata.origin} />
+                <InfoRow label="Origin" value={originLabel(metadata.origin)} />
               </div>
             </div>
 

@@ -32,6 +32,7 @@ import { LinkIcon } from "@/core/components/icons/TechIcons";
 import { buildLibraryCardMenu } from "@/core/library/lib/cardMenu";
 import { base64ToBytes } from "@/core/lib/encoding/base64";
 import { hexDumpLines } from "@/tools/binary-editor/lib/library/newDocuments";
+import { originLabel } from "@/tools/binary-editor/lib/origins";
 
 /**
  * Adapter type that extends LibraryItemBase with binary document specific fields
@@ -57,24 +58,6 @@ function toLibraryItem(document: SerializedBinaryDocument): BinaryDocumentItem {
     metadata: document.metadata,
     binaryData: document.binaryData,
   };
-}
-
-/**
- * Get origin label for display
- */
-function getOriginLabel(origin: string): string {
-  switch (origin) {
-    case "uploaded":
-      return "Uploaded";
-    case "created":
-      return "Created";
-    case "character-editor":
-      return "Char ROM";
-    case "shared":
-      return "Shared";
-    default:
-      return origin;
-  }
 }
 
 interface HexPreviewLine {
@@ -264,11 +247,11 @@ export function LibraryCard({
                   className={`px-1.5 py-0.5 rounded ${getOriginColorClass(itemMeta.origin)} hover:opacity-80 transition-opacity cursor-pointer`}
                   title="Open in Character ROM Editor"
                 >
-                  {getOriginLabel(itemMeta.origin)}
+                  {originLabel(itemMeta.origin)}
                 </button>
               ) : (
                 <span className={`px-1.5 py-0.5 rounded ${getOriginColorClass(itemMeta.origin)}`}>
-                  {getOriginLabel(itemMeta.origin)}
+                  {originLabel(itemMeta.origin)}
                 </span>
               ))}
 
@@ -359,7 +342,7 @@ export function LibraryCardCompact({
               <>
                 <span>·</span>
                 <span className={getOriginColorClass(itemMeta.origin).replace("bg-", "text-").split(" ")[1]}>
-                  {getOriginLabel(itemMeta.origin)}
+                  {originLabel(itemMeta.origin)}
                 </span>
               </>
             )}
