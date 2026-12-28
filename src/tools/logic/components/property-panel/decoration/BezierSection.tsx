@@ -2,6 +2,7 @@
 
 import { NumberField } from "@/core/components/NumberField";
 import { panelStyles, type DecorationPropertyChange } from "@/tools/logic/components/property-panel/decoration/panelParts";
+import { PanelSection } from "@/tools/logic/components/property-panel/decoration/PanelSection";
 import type { BezierDecoration } from "@/tools/logic/lib/types";
 
 /** Bezier properties section */
@@ -14,9 +15,8 @@ export function BezierSection({
 }) {
   return (
     <>
-      <div style={panelStyles.section}>
-        <div style={panelStyles.sectionTitle}>Start Point</div>
-        <div style={panelStyles.row}>
+      <PanelSection title="Start Point">
+        <label style={panelStyles.row}>
           <span style={panelStyles.label}>X</span>
           <NumberField
             integer={false}
@@ -26,8 +26,8 @@ export function BezierSection({
             }
             style={panelStyles.input}
           />
-        </div>
-        <div style={panelStyles.row}>
+        </label>
+        <label style={panelStyles.row}>
           <span style={panelStyles.label}>Y</span>
           <NumberField
             integer={false}
@@ -37,12 +37,11 @@ export function BezierSection({
             }
             style={panelStyles.input}
           />
-        </div>
-      </div>
+        </label>
+      </PanelSection>
 
-      <div style={panelStyles.section}>
-        <div style={panelStyles.sectionTitle}>End Point</div>
-        <div style={panelStyles.row}>
+      <PanelSection title="End Point">
+        <label style={panelStyles.row}>
           <span style={panelStyles.label}>X</span>
           <NumberField
             integer={false}
@@ -52,8 +51,8 @@ export function BezierSection({
             }
             style={panelStyles.input}
           />
-        </div>
-        <div style={panelStyles.row}>
+        </label>
+        <label style={panelStyles.row}>
           <span style={panelStyles.label}>Y</span>
           <NumberField
             integer={false}
@@ -63,12 +62,11 @@ export function BezierSection({
             }
             style={panelStyles.input}
           />
-        </div>
-      </div>
+        </label>
+      </PanelSection>
 
-      <div style={panelStyles.section}>
-        <div style={panelStyles.sectionTitle}>Control Point 1</div>
-        <div style={panelStyles.row}>
+      <PanelSection title="Control Point 1">
+        <label style={panelStyles.row}>
           <span style={panelStyles.label}>X</span>
           <NumberField
             integer={false}
@@ -78,8 +76,8 @@ export function BezierSection({
             }
             style={panelStyles.input}
           />
-        </div>
-        <div style={panelStyles.row}>
+        </label>
+        <label style={panelStyles.row}>
           <span style={panelStyles.label}>Y</span>
           <NumberField
             integer={false}
@@ -89,12 +87,11 @@ export function BezierSection({
             }
             style={panelStyles.input}
           />
-        </div>
-      </div>
+        </label>
+      </PanelSection>
 
-      <div style={panelStyles.section}>
-        <div style={panelStyles.sectionTitle}>Control Point 2</div>
-        <div style={panelStyles.row}>
+      <PanelSection title="Control Point 2">
+        <label style={panelStyles.row}>
           <span style={panelStyles.label}>X</span>
           <NumberField
             integer={false}
@@ -104,8 +101,8 @@ export function BezierSection({
             }
             style={panelStyles.input}
           />
-        </div>
-        <div style={panelStyles.row}>
+        </label>
+        <label style={panelStyles.row}>
           <span style={panelStyles.label}>Y</span>
           <NumberField
             integer={false}
@@ -115,8 +112,8 @@ export function BezierSection({
             }
             style={panelStyles.input}
           />
-        </div>
-      </div>
+        </label>
+      </PanelSection>
     </>
   );
 }

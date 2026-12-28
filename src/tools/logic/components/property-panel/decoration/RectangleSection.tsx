@@ -2,6 +2,7 @@
 
 import { NumberField } from "@/core/components/NumberField";
 import { panelStyles, type DecorationPropertyChange } from "@/tools/logic/components/property-panel/decoration/panelParts";
+import { PanelSection } from "@/tools/logic/components/property-panel/decoration/PanelSection";
 import type { RectangleDecoration } from "@/tools/logic/lib/types";
 
 /** Rectangle position section */
@@ -13,9 +14,8 @@ export function RectangleSection({
   onPropertyChange: DecorationPropertyChange;
 }) {
   return (
-    <div style={panelStyles.section}>
-      <div style={panelStyles.sectionTitle}>Position & Size</div>
-      <div style={panelStyles.row}>
+    <PanelSection title="Position & Size">
+      <label style={panelStyles.row}>
         <span style={panelStyles.label}>X</span>
         <NumberField
           integer={false}
@@ -28,8 +28,8 @@ export function RectangleSection({
           }
           style={panelStyles.input}
         />
-      </div>
-      <div style={panelStyles.row}>
+      </label>
+      <label style={panelStyles.row}>
         <span style={panelStyles.label}>Y</span>
         <NumberField
           integer={false}
@@ -42,8 +42,8 @@ export function RectangleSection({
           }
           style={panelStyles.input}
         />
-      </div>
-      <div style={panelStyles.row}>
+      </label>
+      <label style={panelStyles.row}>
         <span style={panelStyles.label}>Width</span>
         <NumberField
           integer={false}
@@ -52,8 +52,8 @@ export function RectangleSection({
           min={10}
           style={panelStyles.input}
         />
-      </div>
-      <div style={panelStyles.row}>
+      </label>
+      <label style={panelStyles.row}>
         <span style={panelStyles.label}>Height</span>
         <NumberField
           integer={false}
@@ -62,8 +62,8 @@ export function RectangleSection({
           min={10}
           style={panelStyles.input}
         />
-      </div>
-      <div style={panelStyles.row}>
+      </label>
+      <label style={panelStyles.row}>
         <span style={panelStyles.label}>Corner Radius</span>
         <NumberField
           integer={false}
@@ -72,7 +72,7 @@ export function RectangleSection({
           min={0}
           style={panelStyles.input}
         />
-      </div>
-    </div>
+      </label>
+    </PanelSection>
   );
 }

@@ -2,6 +2,7 @@
 
 import { NumberField } from "@/core/components/NumberField";
 import { panelStyles, type DecorationPropertyChange } from "@/tools/logic/components/property-panel/decoration/panelParts";
+import { PanelSection } from "@/tools/logic/components/property-panel/decoration/PanelSection";
 import { arcEndFor, arcSpanPercent } from "@/tools/logic/lib/decoration-geometry";
 import type { CircleDecoration } from "@/tools/logic/lib/types";
 
@@ -18,9 +19,8 @@ export function CircleSection({
 
   return (
     <>
-      <div style={panelStyles.section}>
-        <div style={panelStyles.sectionTitle}>Position & Size</div>
-        <div style={panelStyles.row}>
+      <PanelSection title="Position & Size">
+        <label style={panelStyles.row}>
           <span style={panelStyles.label}>Center X</span>
           <NumberField
             integer={false}
@@ -30,8 +30,8 @@ export function CircleSection({
             }
             style={panelStyles.input}
           />
-        </div>
-        <div style={panelStyles.row}>
+        </label>
+        <label style={panelStyles.row}>
           <span style={panelStyles.label}>Center Y</span>
           <NumberField
             integer={false}
@@ -41,8 +41,8 @@ export function CircleSection({
             }
             style={panelStyles.input}
           />
-        </div>
-        <div style={panelStyles.row}>
+        </label>
+        <label style={panelStyles.row}>
           <span style={panelStyles.label}>Radius</span>
           <NumberField
             integer={false}
@@ -51,15 +51,16 @@ export function CircleSection({
             min={10}
             style={panelStyles.input}
           />
-        </div>
-      </div>
+        </label>
+      </PanelSection>
 
-      <div style={panelStyles.section}>
-        <div style={panelStyles.sectionTitle}>Arc</div>
-        <div style={panelStyles.row}>
+      <PanelSection title="Arc">
+        <label style={panelStyles.row}>
           <span style={panelStyles.label}>Fill %</span>
           <input
             type="range"
+            // Named apart from its row, whose text ends in the figure the slider already says.
+            aria-label="Fill %"
             value={arcPercentage}
             onChange={(e) => {
               const pct = parseInt(e.target.value);
@@ -78,10 +79,10 @@ export function CircleSection({
             style={{ width: 80 }}
           />
           <span style={panelStyles.value}>{arcPercentage}%</span>
-        </div>
+        </label>
         {isArc && (
           <>
-            <div style={panelStyles.row}>
+            <label style={panelStyles.row}>
               <span style={panelStyles.label}>Start Angle</span>
               <NumberField
                 integer={false}
@@ -91,8 +92,8 @@ export function CircleSection({
                 max={360}
                 style={panelStyles.input}
               />
-            </div>
-            <div style={panelStyles.row}>
+            </label>
+            <label style={panelStyles.row}>
               <span style={panelStyles.label}>End Angle</span>
               <NumberField
                 integer={false}
@@ -102,10 +103,10 @@ export function CircleSection({
                 max={360}
                 style={panelStyles.input}
               />
-            </div>
+            </label>
           </>
         )}
-      </div>
+      </PanelSection>
     </>
   );
 }

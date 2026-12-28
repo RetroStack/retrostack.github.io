@@ -2,6 +2,7 @@
 
 import { NumberField } from "@/core/components/NumberField";
 import { panelStyles, type DecorationPropertyChange } from "@/tools/logic/components/property-panel/decoration/panelParts";
+import { PanelSection } from "@/tools/logic/components/property-panel/decoration/PanelSection";
 import type { LineDecoration } from "@/tools/logic/lib/types";
 
 /** Line position section */
@@ -13,9 +14,8 @@ export function LineSection({
   onPropertyChange: DecorationPropertyChange;
 }) {
   return (
-    <div style={panelStyles.section}>
-      <div style={panelStyles.sectionTitle}>Position</div>
-      <div style={panelStyles.row}>
+    <PanelSection title="Position">
+      <label style={panelStyles.row}>
         <span style={panelStyles.label}>Start X</span>
         <NumberField
           integer={false}
@@ -25,8 +25,8 @@ export function LineSection({
           }
           style={panelStyles.input}
         />
-      </div>
-      <div style={panelStyles.row}>
+      </label>
+      <label style={panelStyles.row}>
         <span style={panelStyles.label}>Start Y</span>
         <NumberField
           integer={false}
@@ -36,8 +36,8 @@ export function LineSection({
           }
           style={panelStyles.input}
         />
-      </div>
-      <div style={panelStyles.row}>
+      </label>
+      <label style={panelStyles.row}>
         <span style={panelStyles.label}>End X</span>
         <NumberField
           integer={false}
@@ -47,8 +47,8 @@ export function LineSection({
           }
           style={panelStyles.input}
         />
-      </div>
-      <div style={panelStyles.row}>
+      </label>
+      <label style={panelStyles.row}>
         <span style={panelStyles.label}>End Y</span>
         <NumberField
           integer={false}
@@ -58,7 +58,7 @@ export function LineSection({
           }
           style={panelStyles.input}
         />
-      </div>
-    </div>
+      </label>
+    </PanelSection>
   );
 }

@@ -5566,3 +5566,10 @@ Landed early, as the part needed before Phase 2:
   that stay when there is text in them, where a placeholder was all
   they had; and the headings beside the disk format, track count, ROM
   and source encoding lists, which are named already, are headings.
+- A shape's properties in the Logic Simulator are named. About fifty
+  fields had their names written beside them and tied to nothing, and a
+  curve's panel has four called X and four called Y. Each row is its
+  field's label, and each section (Position & Size, Start Point,
+  Control Point 1, Style, Transform) is a group named by its title. A
+  text's box, an arc's and the rotation's sliders, and a color that
+  can be taken away with its None button have names of their own.

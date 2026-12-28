@@ -3,6 +3,7 @@
 import { MAX_FILE_INPUT_BYTES } from "@/core/agent/lib/files";
 import { NumberField } from "@/core/components/NumberField";
 import { panelStyles, type DecorationPropertyChange } from "@/tools/logic/components/property-panel/decoration/panelParts";
+import { PanelSection } from "@/tools/logic/components/property-panel/decoration/PanelSection";
 import { ToggleSwitch } from "@/tools/logic/components/property-panel/ToggleSwitch";
 import { notAnImageNotice, pictureTooLargeNotice } from "@/tools/logic/lib/notices";
 import { useSchematicFile } from "@/tools/logic/lib/SchematicContext";
@@ -50,9 +51,8 @@ export function ImageSection({
 
   return (
     <>
-      <div style={panelStyles.section}>
-        <div style={panelStyles.sectionTitle}>Image</div>
-        <div style={panelStyles.row}>
+      <PanelSection title="Image">
+        <label style={panelStyles.row}>
           <span style={panelStyles.label}>Upload</span>
           <input
             type="file"
@@ -60,7 +60,7 @@ export function ImageSection({
             onChange={handleImageUpload}
             style={{ width: 100, fontSize: 11 }}
           />
-        </div>
+        </label>
         {decoration.filename && (
           <div style={panelStyles.row}>
             <span style={panelStyles.label}>File</span>
@@ -74,11 +74,10 @@ export function ImageSection({
             No image selected. Please upload an image.
           </div>
         )}
-      </div>
+      </PanelSection>
 
-      <div style={panelStyles.section}>
-        <div style={panelStyles.sectionTitle}>Position & Size</div>
-        <div style={panelStyles.row}>
+      <PanelSection title="Position & Size">
+        <label style={panelStyles.row}>
           <span style={panelStyles.label}>X</span>
           <NumberField
             integer={false}
@@ -88,8 +87,8 @@ export function ImageSection({
             }
             style={panelStyles.input}
           />
-        </div>
-        <div style={panelStyles.row}>
+        </label>
+        <label style={panelStyles.row}>
           <span style={panelStyles.label}>Y</span>
           <NumberField
             integer={false}
@@ -99,8 +98,8 @@ export function ImageSection({
             }
             style={panelStyles.input}
           />
-        </div>
-        <div style={panelStyles.row}>
+        </label>
+        <label style={panelStyles.row}>
           <span style={panelStyles.label}>Width</span>
           <NumberField
             integer={false}
@@ -109,8 +108,8 @@ export function ImageSection({
             min={20}
             style={panelStyles.input}
           />
-        </div>
-        <div style={panelStyles.row}>
+        </label>
+        <label style={panelStyles.row}>
           <span style={panelStyles.label}>Height</span>
           <NumberField
             integer={false}
@@ -119,11 +118,10 @@ export function ImageSection({
             min={20}
             style={panelStyles.input}
           />
-        </div>
-      </div>
+        </label>
+      </PanelSection>
 
-      <div style={panelStyles.section}>
-        <div style={panelStyles.sectionTitle}>Options</div>
+      <PanelSection title="Options">
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Keep Aspect</span>
           <ToggleSwitch
@@ -132,7 +130,7 @@ export function ImageSection({
             onChange={(checked) => onPropertyChange("preserveAspectRatio", checked)}
           />
         </div>
-        <div style={panelStyles.row}>
+        <label style={panelStyles.row}>
           <span style={panelStyles.label}>Border Radius</span>
           <NumberField
             integer={false}
@@ -141,8 +139,8 @@ export function ImageSection({
             min={0}
             style={panelStyles.input}
           />
-        </div>
-      </div>
+        </label>
+      </PanelSection>
     </>
   );
 }

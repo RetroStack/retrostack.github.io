@@ -3,6 +3,7 @@
 import { NumberField } from "@/core/components/NumberField";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { BORDER_STYLE_OPTIONS, panelStyles, type DecorationPropertyChange } from "@/tools/logic/components/property-panel/decoration/panelParts";
+import { PanelSection } from "@/tools/logic/components/property-panel/decoration/PanelSection";
 import { ON_FILL_COLOR } from "@/tools/logic/lib/constants";
 import { FONT_FAMILY_OPTIONS } from "@/tools/logic/lib/decoration-fonts";
 import type { StrokeStyle, TextDecoration } from "@/tools/logic/lib/types";
@@ -151,9 +152,8 @@ export function TextSection({
 
   return (
     <>
-      <div style={panelStyles.section}>
-        <div style={panelStyles.sectionTitle}>Position</div>
-        <div style={panelStyles.row}>
+      <PanelSection title="Position">
+        <label style={panelStyles.row}>
           <span style={panelStyles.label}>X</span>
           <NumberField
             integer={false}
@@ -166,8 +166,8 @@ export function TextSection({
             }
             style={panelStyles.input}
           />
-        </div>
-        <div style={panelStyles.row}>
+        </label>
+        <label style={panelStyles.row}>
           <span style={panelStyles.label}>Y</span>
           <NumberField
             integer={false}
@@ -180,17 +180,17 @@ export function TextSection({
             }
             style={panelStyles.input}
           />
-        </div>
-      </div>
+        </label>
+      </PanelSection>
 
-      <div style={panelStyles.section}>
-        <div style={panelStyles.sectionTitle}>Text</div>
+      <PanelSection title="Text">
         <textarea
+          aria-label="Text"
           value={decoration.text}
           onChange={(e) => onPropertyChange("text", e.target.value)}
           style={panelStyles.textArea}
         />
-        <div style={{ ...panelStyles.row, marginTop: 8 }}>
+        <label style={{ ...panelStyles.row, marginTop: 8 }}>
           <span style={panelStyles.label}>Font Size</span>
           <NumberField
             integer={false}
@@ -200,7 +200,7 @@ export function TextSection({
             max={72}
             style={panelStyles.input}
           />
-        </div>
+        </label>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Font</span>
           <SingleSelectDropdown
@@ -268,11 +268,10 @@ export function TextSection({
             />
           </div>
         </div>
-      </div>
+      </PanelSection>
 
-      <div style={panelStyles.section}>
-        <div style={panelStyles.sectionTitle}>Colors</div>
-        <div style={panelStyles.row}>
+      <PanelSection title="Colors">
+        <label style={panelStyles.row}>
           <span style={panelStyles.label}>Text Color</span>
           <input
             type="color"
@@ -280,39 +279,42 @@ export function TextSection({
             onChange={(e) => onPropertyChange("textColor", e.target.value)}
             style={panelStyles.colorInput}
           />
-        </div>
+        </label>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Background</span>
           <div style={{ display: "flex", gap: 8 }}>
             <input
               type="color"
+              aria-label="Background"
               value={decoration.backgroundColor ?? "#000000"}
               onChange={(e) => onPropertyChange("backgroundColor", e.target.value)}
               style={panelStyles.colorInput}
             />
             <button
               style={panelStyles.button}
+              aria-label="No background"
               onClick={() => onPropertyChange("backgroundColor", undefined)}
             >
               None
             </button>
           </div>
         </div>
-      </div>
+      </PanelSection>
 
-      <div style={panelStyles.section}>
-        <div style={panelStyles.sectionTitle}>Border</div>
+      <PanelSection title="Border">
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Border Color</span>
           <div style={{ display: "flex", gap: 8 }}>
             <input
               type="color"
+              aria-label="Border Color"
               value={decoration.borderColor ?? "#000000"}
               onChange={(e) => onPropertyChange("borderColor", e.target.value)}
               style={panelStyles.colorInput}
             />
             <button
               style={panelStyles.button}
+              aria-label="No border"
               onClick={() => {
                 onPropertyChange("borderColor", undefined);
                 onPropertyChange("borderWidth", undefined);
@@ -324,7 +326,7 @@ export function TextSection({
         </div>
         {decoration.borderColor && (
           <>
-            <div style={panelStyles.row}>
+            <label style={panelStyles.row}>
               <span style={panelStyles.label}>Border Width</span>
               <NumberField
                 integer={false}
@@ -334,7 +336,7 @@ export function TextSection({
                 max={10}
                 style={panelStyles.input}
               />
-            </div>
+            </label>
             <div style={panelStyles.row}>
               <span style={panelStyles.label}>Border Style</span>
               <SingleSelectDropdown
@@ -346,7 +348,7 @@ export function TextSection({
                 className="w-[120px]"
               />
             </div>
-            <div style={panelStyles.row}>
+            <label style={panelStyles.row}>
               <span style={panelStyles.label}>Padding</span>
               <NumberField
                 integer={false}
@@ -356,10 +358,10 @@ export function TextSection({
                 max={50}
                 style={panelStyles.input}
               />
-            </div>
+            </label>
           </>
         )}
-      </div>
+      </PanelSection>
     </>
   );
 }

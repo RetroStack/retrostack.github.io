@@ -31,6 +31,7 @@ import {
   type DecorationPropertiesSectionProps,
   type DecorationPropertyChange,
 } from "@/tools/logic/components/property-panel/decoration/panelParts";
+import { PanelSection } from "@/tools/logic/components/property-panel/decoration/PanelSection";
 import { RectangleSection } from "@/tools/logic/components/property-panel/decoration/RectangleSection";
 import { TextSection } from "@/tools/logic/components/property-panel/decoration/TextSection";
 
@@ -83,8 +84,7 @@ function DecorationPropertiesImpl({ decorationId }: DecorationPropertiesProps) {
   return (
     <div>
       {/* Info section */}
-      <div style={panelStyles.section}>
-        <div style={panelStyles.sectionTitle}>Decoration</div>
+      <PanelSection title="Decoration">
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Type</span>
           <span style={panelStyles.value}>{geometry.label}</span>
@@ -93,16 +93,15 @@ function DecorationPropertiesImpl({ decorationId }: DecorationPropertiesProps) {
           <span style={panelStyles.label}>ID</span>
           <span style={panelStyles.value}>{decorationId}</span>
         </div>
-      </div>
+      </PanelSection>
 
       {/* Position / content section (type-specific) */}
       <PropertiesSection decoration={decoration} onPropertyChange={handlePropertyChange} />
 
       {/* Style section - only for non-text decorations */}
       {decoration.type !== "text" && (
-        <div style={panelStyles.section}>
-          <div style={panelStyles.sectionTitle}>Style</div>
-          <div style={panelStyles.row}>
+        <PanelSection title="Style">
+          <label style={panelStyles.row}>
             <span style={panelStyles.label}>Stroke Color</span>
             <input
               type="color"
@@ -110,8 +109,8 @@ function DecorationPropertiesImpl({ decorationId }: DecorationPropertiesProps) {
               onChange={(e) => handleStyleChange("strokeColor", e.target.value)}
               style={panelStyles.colorInput}
             />
-          </div>
-          <div style={panelStyles.row}>
+          </label>
+          <label style={panelStyles.row}>
             <span style={panelStyles.label}>Stroke Width</span>
             <NumberField
               integer={false}
@@ -124,7 +123,7 @@ function DecorationPropertiesImpl({ decorationId }: DecorationPropertiesProps) {
               step={0.5}
               style={panelStyles.input}
             />
-          </div>
+          </label>
           <div style={panelStyles.row}>
             <span style={panelStyles.label}>Line Style</span>
             <SingleSelectDropdown
@@ -148,12 +147,14 @@ function DecorationPropertiesImpl({ decorationId }: DecorationPropertiesProps) {
                 <div style={{ display: "flex", gap: 8 }}>
                   <input
                     type="color"
+                    aria-label="Fill Color"
                     value={decoration.style.fillColor || "#000000"}
                     onChange={(e) => handleStyleChange("fillColor", e.target.value)}
                     style={panelStyles.colorInput}
                   />
                   <button
                     style={panelStyles.button}
+                    aria-label="No fill color"
                     onClick={() => handleStyleChange("fillColor", undefined)}
                   >
                     None
@@ -175,7 +176,7 @@ function DecorationPropertiesImpl({ decorationId }: DecorationPropertiesProps) {
               )}
             </>
           )}
-          <div style={panelStyles.row}>
+          <label style={panelStyles.row}>
             <span style={panelStyles.label}>Opacity</span>
             <input
               type="range"
@@ -185,15 +186,14 @@ function DecorationPropertiesImpl({ decorationId }: DecorationPropertiesProps) {
               max={100}
               style={{ width: 80 }}
             />
-          </div>
-        </div>
+          </label>
+        </PanelSection>
       )}
 
       {/* Opacity for text decorations (separate from Style section) */}
       {decoration.type === "text" && (
-        <div style={panelStyles.section}>
-          <div style={panelStyles.sectionTitle}>Appearance</div>
-          <div style={panelStyles.row}>
+        <PanelSection title="Appearance">
+          <label style={panelStyles.row}>
             <span style={panelStyles.label}>Opacity</span>
             <input
               type="range"
@@ -203,13 +203,12 @@ function DecorationPropertiesImpl({ decorationId }: DecorationPropertiesProps) {
               max={100}
               style={{ width: 80 }}
             />
-          </div>
-        </div>
+          </label>
+        </PanelSection>
       )}
 
       {/* Transform section - rotation for all decorations */}
-      <div style={panelStyles.section}>
-        <div style={panelStyles.sectionTitle}>Transform</div>
+      <PanelSection title="Transform">
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Rotation</span>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -222,6 +221,7 @@ function DecorationPropertiesImpl({ decorationId }: DecorationPropertiesProps) {
                 handlePropertyChange("rotation", normalized === 0 ? undefined : normalized);
               }}
               step={1}
+              aria-label="Rotation"
               style={{ ...panelStyles.input, width: 60 }}
             />
             <span style={{ color: "var(--text-muted)", fontSize: 12 }}>°</span>
@@ -231,6 +231,7 @@ function DecorationPropertiesImpl({ decorationId }: DecorationPropertiesProps) {
           <span style={panelStyles.label}></span>
           <input
             type="range"
+            aria-label="Rotation"
             value={decoration.rotation ?? 0}
             onChange={(e) => {
               const value = parseFloat(e.target.value);
@@ -242,7 +243,7 @@ function DecorationPropertiesImpl({ decorationId }: DecorationPropertiesProps) {
             style={{ width: 120 }}
           />
         </div>
-      </div>
+      </PanelSection>
 
     </div>
   );
