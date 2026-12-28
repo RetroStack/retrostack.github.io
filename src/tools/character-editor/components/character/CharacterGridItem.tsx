@@ -101,9 +101,15 @@ export function CharacterGridItem({
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         onSelect?.(index, e.shiftKey, e.metaKey || e.ctrlKey);
+      } else if (onContextMenu && (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey))) {
+        // The keyboard's right click. Not every browser sends one for these keys, and none says where: under the tile.
+        e.preventDefault();
+        if (selectedIndex !== index && !batchSelection?.has(index)) onSelect?.(index, false, false);
+        const { left, bottom } = e.currentTarget.getBoundingClientRect();
+        onContextMenu(left, bottom, index);
       }
     },
-    [index, onSelect],
+    [index, selectedIndex, batchSelection, onSelect, onContextMenu],
   );
 
   // Merge context menu handlers - our custom handler should take precedence

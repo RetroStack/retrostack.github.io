@@ -8,6 +8,10 @@
  * - Danger variant for destructive actions
  * - Divider support for grouping
  * - Close on Escape or click outside
+ * - A menu to a screen reader and a keyboard: the focus goes to its first
+ *   item when it opens, the arrows, Home and End move through the items
+ *   that can be done, Tab closes it, and the focus goes back to where it
+ *   came from
  *
  * Also exports useContextMenu hook for state management.
  *
@@ -15,7 +19,7 @@
  */
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useOutsideClick } from "@/core/hooks/useOutsideClick";
 
 export interface ContextMenuItem {
@@ -69,19 +73,58 @@ export function CharacterContextMenu({
     }
   }, [x, y, menuRef]);
 
+  // The focus comes into the menu when it opens, and goes back to where it was when it closes.
+  const cameFrom = useRef<Element | null>(null);
+  const giveFocusBack = useCallback(() => {
+    const from = cameFrom.current;
+    cameFrom.current = null;
+    if (from instanceof HTMLElement && from.isConnected) from.focus();
+  }, []);
+  useEffect(() => {
+    cameFrom.current = document.activeElement;
+    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus();
+    return giveFocusBack;
+  }, [menuRef, giveFocusBack]);
+
   const handleItemClick = useCallback(
     (item: ContextMenuItem) => {
       if (!item.disabled) {
+        // Before the item acts: it may open a dialog, which notes what has the focus so as to give it back.
+        giveFocusBack();
         item.onClick();
         onClose();
       }
     },
-    [onClose]
+    [onClose, giveFocusBack]
   );
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Tab") {
+      // A menu is one stop: Tab leaves it, and it does not stay open behind the focus.
+      event.preventDefault();
+      onClose();
+      return;
+    }
+    const doable = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')];
+    if (doable.length === 0) return;
+    const at = doable.indexOf(document.activeElement as HTMLElement);
+    const to =
+      event.key === "ArrowDown" ? (at + 1) % doable.length
+      : event.key === "ArrowUp" ? (at - 1 + doable.length) % doable.length
+      : event.key === "Home" ? 0
+      : event.key === "End" ? doable.length - 1
+      : -1;
+    if (to === -1) return;
+    event.preventDefault();
+    doable[to].focus();
+  };
 
   return (
     <div
       ref={menuRef}
+      role="menu"
+      aria-label="Character actions"
+      onKeyDown={handleKeyDown}
       className="fixed z-[100] min-w-[160px] py-1 bg-retro-navy/95 backdrop-blur-sm border border-retro-grid/50 rounded-lg shadow-xl"
       style={{ left: x, top: y }}
     >
@@ -90,6 +133,7 @@ export function CharacterContextMenu({
           return (
             <div
               key={index}
+              role="separator"
               className="h-px bg-retro-grid/30 my-1"
             />
           );
@@ -98,6 +142,7 @@ export function CharacterContextMenu({
         return (
           <button
             key={index}
+            role="menuitem"
             onClick={() => handleItemClick(item)}
             disabled={item.disabled}
             className={`

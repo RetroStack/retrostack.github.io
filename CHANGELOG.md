@@ -5651,3 +5651,9 @@ Landed early, as the part needed before Phase 2:
   "Characters" heading is "Grid", and its toggle says whether the grid
   is open. The erase toggle has one name, "Erase", and its state says
   whether it is on.
+- A character's context menu opens from the keyboard, with Shift+F10
+  or the menu key on its tile, and is a menu: the focus goes to its
+  first item, the arrows, Home and End move through the items that
+  can be done, Escape and Tab close it, and the focus goes back to
+  the tile. It opened under a right click alone, as a box of buttons
+  that nothing called a menu, with the focus left on the grid behind.
