@@ -1145,14 +1145,47 @@ describe("the document's place in the library", () => {
     expect(mockPush).toHaveBeenCalledWith("/tools/binary-rom-editor/add");
   }, PAGE_RENDER_TIMEOUT_MS);
 
-  it("opens the exporter for the document from Export As", async () => {
+  /*
+   * Export meant two things: in the library it opened the page of formats,
+   * and here it downloaded the bytes at once, with the formats under another
+   * button called Export As. Export opens the formats here too, and the
+   * bytes as they are come from Download.
+   */
+  it("opens the exporter for the document from Export, as the library's Export does", async () => {
     await openFromLibrary();
+    downloads.length = 0;
 
-    await click("Export As");
+    await click("Export");
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/tools/binary-rom-editor/export?id=doc-1"));
-    // Nothing had changed: nothing was written on the way.
+    // Nothing had changed: nothing was written on the way. And nothing was downloaded.
     expect(mockDocumentStorage.saveDocument).not.toHaveBeenCalled();
+    expect(downloads).toEqual([]);
+    expect(screen.queryByRole("button", { name: "Export As" })).toBeNull();
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("opens the exporter for Ctrl+Shift+E, the key on the Export button", async () => {
+    await openFromLibrary();
+    downloads.length = 0;
+
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyE", ctrlKey: true, shiftKey: true });
+    });
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/tools/binary-rom-editor/export?id=doc-1"));
+    expect(downloads).toEqual([]);
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("downloads the bytes as they are from Download, and stays on the page", async () => {
+    await openFromLibrary();
+    downloads.length = 0;
+
+    await click("Download");
+
+    // Under the name the file came with, not one made for it.
+    expect(downloads.map((saved) => saved.name)).toEqual(["boot.rom"]);
+    expect(mockShowToast).toHaveBeenCalledWith("File downloaded", "success");
+    expect(mockPush).not.toHaveBeenCalled();
   }, PAGE_RENDER_TIMEOUT_MS);
 
   // The exporter reads the library's copy, so what is not in it yet goes there first.
@@ -1164,11 +1197,11 @@ describe("the document's place in the library", () => {
     await waitFor(() => expect(dirtyBadge()).not.toBeNull());
 
     mockDocumentStorage.saveDocument.mockRejectedValueOnce(new Error("The storage is full."));
-    await click("Export As");
+    await click("Export");
     await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(expect.stringMatching(/save the document.*The storage is full\./i), "error"));
     expect(mockPush).not.toHaveBeenCalled();
 
-    await click("Export As");
+    await click("Export");
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/tools/binary-rom-editor/export?id=doc-1"));
     expect(mockDocumentStorage.saveDocument.mock.calls.at(-1)![0].data[0]).toBe(0xff);
   }, PAGE_RENDER_TIMEOUT_MS);
@@ -1212,11 +1245,17 @@ describe("the document's place in the library", () => {
     await waitFor(() => expect(hexCell(0)?.className).not.toMatch(/text-retro-amber/));
   }, PAGE_RENDER_TIMEOUT_MS);
 
-  it("has no exporter to open for a file that is not in the library yet", async () => {
+  it("has no exporter to open for a file that is not in the library yet, and still downloads it", async () => {
     await openFromDisk();
+    downloads.length = 0;
 
-    expect(toolbarButton("Export As")).toBeDisabled();
+    expect(toolbarButton("Export")).toBeDisabled();
     expect(toolbarButton("ROM Export")).toBeDisabled();
+
+    // The bytes are here whether the library holds them or not.
+    expect(toolbarButton("Download")).toBeEnabled();
+    await click("Download");
+    expect(downloads).toHaveLength(1);
   }, PAGE_RENDER_TIMEOUT_MS);
 });
 

@@ -5863,3 +5863,8 @@ Landed early, as the part needed before Phase 2:
   Simulator already used Ctrl+Shift+S and Ctrl+Shift+E for their save
   to a file and their export. The shortcut sheet and the toolbar show
   the new keys.
+- **Export in the Binary ROM Editor opens the page of formats**, as
+  Export in its library does, and so does Ctrl+Shift+E. It downloaded
+  the bytes at once, with the formats under a second button, Export
+  As. The bytes as they are come from Download, which works for a file
+  the library does not hold too.

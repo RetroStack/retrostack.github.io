@@ -652,7 +652,12 @@ export function Page() {
     return exportHref(doc.id);
   }, [editor.document, editor.isDirty, inLibrary, handleSave]);
 
-  const handleExportAs = useCallback(async () => {
+  /**
+   * Export: to the page of formats, as the library's Export goes. It used to
+   * download the bytes at once here, with the formats under Export As, so one
+   * word meant two things on two pages.
+   */
+  const handleExport = useCallback(async () => {
     const href = await exporterHref();
     if (href) router.push(href);
   }, [exporterHref, router]);
@@ -704,10 +709,10 @@ export function Page() {
     editor.exportSelection(selectionFileName(doc, Math.min(selection.start, selection.end), Math.max(selection.start, selection.end)));
   }, [editor]);
 
-  // Handle export
-  const handleExport = useCallback(() => {
+  /** Download: the bytes as they are, as a file. What Export used to do. */
+  const handleDownload = useCallback(() => {
     editor.exportFile();
-    showToast("File exported", "success");
+    showToast("File downloaded", "success");
   }, [editor, showToast]);
 
   // Handle clear history
@@ -815,7 +820,7 @@ export function Page() {
       remove: deleteOpenDocument,
       reset: handleReset,
       clearHistory: handleClearHistoryConfirm,
-      exportFile: handleExport,
+      exportFile: handleDownload,
       exporterHref,
       romExportTarget,
       compareHref,
@@ -857,7 +862,7 @@ export function Page() {
       open: handleOpenFile,
       save: handleSave,
       saveAs: handleSaveAs,
-      export: handleExport,
+      export: () => void handleExport(),
       undo: editor.undo,
       redo: editor.redo,
       cut: editor.cut,
@@ -925,17 +930,22 @@ export function Page() {
       reset: () => modals.open("resetConfirm"),
       snapshots: () => modals.open("snapshots"),
       import: handleImport,
-      export: handleExport,
+      export: () => void handleExport(),
       share: () => modals.open("share"),
       tips: tipsOverlay.open,
       keyboardShortcuts: () => modals.open("keyboardShortcuts"),
     },
     // The binary editor has no per-document notes.
     hidden: ["notes"],
+    // Export goes to the page of formats, which reads the library's copy.
+    tooltipOverrides: {
+      export: inLibrary
+        ? "Export as Intel HEX, S-record, a C array or assembly"
+        : "Save the document to the library first: the other formats are exported from there",
+    },
     // Hints derived from the tool's own bound shortcuts, so the tooltips can
     // never drift from the keys again; actions without a binding suppress the
-    // catalogue default (snapshots/share defaults collide with the real
-    // Save As / Export keys here).
+    // catalogue default (this editor has no key for Snapshots or Share).
     shortcutOverrides: {
       save: shortcutHint("save"),
       saveAs: shortcutHint("saveAs"),
@@ -1047,14 +1057,12 @@ export function Page() {
           disabled: !editor.selection,
         },
         {
-          id: "exportAs",
-          label: "Export As",
-          tooltip: inLibrary
-            ? "Export as Intel HEX, S-record, a C array or assembly"
-            : "Save the document to the library first: the other formats are exported from there",
+          id: "download",
+          label: "Download",
+          tooltip: "Download the bytes as they are, under the file's own name",
           icon: <ExportDocIcon className="w-4 h-4" />,
-          onClick: () => void handleExportAs(),
-          disabled: !inLibrary,
+          onClick: handleDownload,
+          disabled: editor.data.length === 0,
         },
         {
           id: "romExport",
@@ -1068,10 +1076,10 @@ export function Page() {
         },
       ],
     },
-    // An empty document has nothing to duplicate or export. One the library does not hold can be saved as it is.
+    // An empty document has nothing to duplicate or export, and the exporter reads the library's copy. One the library does not hold can be saved as it is.
     disabledOverrides: {
       duplicate: editor.data.length === 0,
-      export: editor.data.length === 0,
+      export: editor.data.length === 0 || !inLibrary,
       ...(notInLibrary && { save: false }),
     },
   });

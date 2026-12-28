@@ -404,7 +404,7 @@ export const binromShareDocument = defineAgentTool({
 export const binromDownloadDocument = defineAgentTool({
   name: "binrom_download_document",
   title: "Download the bytes",
-  description: "Return the document's bytes as a file, or only the selected ones. As Export and Export Selection do: inline up to 64 KB, or saved with download.",
+  description: "Return the document's bytes as a file, or only the selected ones. As Download and Export Selection do: inline up to 64 KB, or saved with download.",
   inputSchema: s.object({ selection: s.boolean({ description: "Only the selected bytes, in a file named for where they are from" }), download: downloadArgument }),
   effect: "export",
   untrustedOutput: true,
@@ -414,7 +414,7 @@ export const binromOpenExport = defineAgentTool({
   name: "binrom_open_export",
   title: "Open the document's exporter",
   description:
-    "Open the open document's export page: Intel HEX, S-record, a C array or assembly. As Export As does: unsaved changes are saved first, and a file not in the library yet is refused until it is saved.",
+    "Open the open document's export page: Intel HEX, S-record, a C array or assembly. As Export does: unsaved changes are saved first, and a file not in the library yet is refused until it is saved.",
   inputSchema: s.object({}),
   effect: "navigate",
   untrustedOutput: false,

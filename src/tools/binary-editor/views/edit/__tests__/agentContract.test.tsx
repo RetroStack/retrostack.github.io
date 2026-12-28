@@ -1013,7 +1013,7 @@ runAgentContracts({
     binrom_open_export: [
       {
         // Only a card's menu in the library led to the exporter; the editor had no way to it.
-        name: "opens the exporter for the open document, as Export As does",
+        name: "opens the exporter for the open document, as Export does",
         input: {},
         assert: async (outcome) => {
           expect(outcome).toEqual({ ok: true, result: { navigatingTo: "/tools/binary-rom-editor/export?id=doc-1" } });
