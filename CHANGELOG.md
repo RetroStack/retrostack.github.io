@@ -4037,6 +4037,19 @@ Landed early, as the part needed before Phase 2:
   function that enforces them; and the write journal is described
   as a net that can lose an entry, to its budget or to a full
   localStorage, not as a promise of a replay.
+- The assembler says when it reads an instruction as a label. Where
+  a label needs no colon (the 6502's standard, DASM and Merlin
+  syntaxes, the 6800's, and EDTASM and TDL on the Z80), a name that
+  starts in column 1 is a label, an instruction included: `RTS` at
+  the left edge assembled no byte and the routine ran on, without a
+  word. There is a warning now; what is assembled is what it was.
+- Comments in the IDE's CPU cores and machine parts say what the
+  code does: an 8080 interrupt is always taken as RST 7 and nothing
+  is read from the bus, the 6800 core counts time by the instruction
+  over the 198 opcodes of its table, a TRS-80 cassette bit is one
+  cycle at 500 Hz or two at 1000 Hz, the C64's RAM-only banking
+  needs LORAM and HIRAM low, the 8155 has three ports, and no shipped
+  machine uses the 6821.
 
 ### Phase 15 - Feature completion: platform, Files, ROM editors and resources
 

@@ -23,7 +23,7 @@ const TIMER_TC_PULSE = 0x80;
 /**
  * Intel 8155 RAM + I/O + Timer.
  * Used by: SDK-85
- * Contains: 256 bytes RAM, 2 I/O ports + timer
+ * Contains: 256 bytes RAM, three I/O ports (A and B of eight bits, C of six) + timer
  *
  * The RAM is in memory, from `start`. The six registers are I/O ports, from
  * `ioPortBase` (20H on the SDK-85): they used to sit in memory on top of the

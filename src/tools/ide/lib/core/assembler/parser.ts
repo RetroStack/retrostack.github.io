@@ -32,10 +32,17 @@ export class Parser {
   private pos = 0;
   private profile: SyntaxProfile;
   private registerNameSet: Set<string>;
+  private isInstruction?: (name: string) => boolean;
 
-  constructor(tokens: Token[], profile: SyntaxProfile) {
+  /**
+   * `isInstruction` says whether a name is one of the CPU's instructions. With
+   * it, the parser says so when it reads one as a label; it reads the source
+   * the same with or without.
+   */
+  constructor(tokens: Token[], profile: SyntaxProfile, isInstruction?: (name: string) => boolean) {
     this.tokens = tokens;
     this.profile = profile;
+    this.isInstruction = isInstruction;
     this.registerNameSet = new Set(profile.registerNames.map((n) => n.toUpperCase()));
   }
 
@@ -165,6 +172,15 @@ export class Parser {
         const next = this.peek();
         if (next && (next.type === "identifier" || next.type === "directive" || next.type === "newline" || next.type === "eof" || next.type === "comment")) {
           const label = token.value;
+          // RTS at the left edge is a label called RTS: no byte is assembled
+          // for it, and the routine runs on into what follows. It was not said.
+          if (this.isInstruction?.(label)) {
+            this.warnings.push({
+              message: `"${label}" starts in column 1, so it is read as a label and not as the instruction. Indent it to assemble it.`,
+              line: token.line,
+              severity: "warning",
+            });
+          }
           this.pos++;
           if (this.current()?.type === "identifier") {
             const inner = this.parseMnemonicOrDirective();

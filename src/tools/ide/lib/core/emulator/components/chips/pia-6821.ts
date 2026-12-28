@@ -3,7 +3,9 @@ import { parseComponentRange } from "@/tools/ide/lib/core/emulator/components/co
 
 /**
  * MOS/Motorola 6821 Peripheral Interface Adapter.
- * Used by: Apple I (keyboard + display), KIM-1, ET-3400
+ * A machine file names it as `pia-6821`. None of the shipped machines does:
+ * the Apple I's keyboard and display are `apple1-io`, the KIM-1 has two 6530
+ * RIOTs, and the ET-3400 an address-decoded keypad and display.
  * Two 8-bit bidirectional ports (A and B), each with control register.
  */
 export class PIA6821 implements BusComponent {

@@ -750,12 +750,10 @@ export class I8080 implements CpuComponent {
       this.eiPending = false;
       this.halted = false;
 
-      // 8080 reads an instruction from the data bus during interrupt acknowledge.
-      // Typically RST instruction. We simulate by reading from ioRead(0xFF)
-      // which conventionally provides the interrupt vector instruction.
-      // Default behavior: execute RST 7 (0xFF) if bus just signals interrupt.
-      // For a more accurate emulation, the bus would place the instruction byte.
-      // Here we use a simple model: push PC and jump to vector 0x38 (RST 7).
+      // Every interrupt is acknowledged as RST 7: PC is pushed and execution
+      // goes on at 0038H. An 8080 executes whatever instruction the
+      // interrupting device puts on the data bus; the bus here only says that
+      // there is an interrupt, and nothing is read from it.
       this.pushWord(this.regs.pc);
       this.regs.pc = 0x38;
 

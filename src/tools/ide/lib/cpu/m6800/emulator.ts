@@ -1,11 +1,13 @@
 /**
  * Motorola 6800 CPU Emulator
  *
- * Cycle-accurate emulation of the Motorola 6800 processor with its distinctive
- * dual-accumulator (ACCA/ACCB) architecture and memory-mapped I/O.
+ * Emulation of the Motorola 6800 processor with its distinctive
+ * dual-accumulator (ACCA/ACCB) architecture and memory-mapped I/O. Time is
+ * counted by the instruction: `step()` runs one whole instruction and returns
+ * the cycles it takes, from the opcode table. Nothing happens between them.
  *
  * Features:
- * - All 72 base instructions (197 opcodes) with correct cycle timing
+ * - Every opcode of spec.ts (198), each with its instruction's cycle count
  * - Big-endian interrupt vectors (high byte first at $FFF8-$FFFF)
  * - WAI (Wait for Interrupt) with pre-pushed register optimization
  * - SWI (Software Interrupt) for debugger/monitor integration

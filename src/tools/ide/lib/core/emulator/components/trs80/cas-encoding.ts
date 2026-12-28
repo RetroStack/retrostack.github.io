@@ -1,9 +1,10 @@
 /**
  * CAS ↔ FSK transition conversion for TRS-80 cassette interface.
  *
- * FSK timing at 1.78 MHz, 500 baud:
- *   "0" bit = 1 cycle of ~735 Hz → period ≈ 2422 T-states (2 transitions ~1211 apart)
- *   "1" bit = 1 cycle of ~1470 Hz → period ≈ 1211 T-states (2 transitions ~605 apart)
+ * FSK timing, as `halfPeriods` works it out. Every bit lasts one bit period,
+ * which at 1.78 MHz and 500 baud is 3560 T-states:
+ *   "0" bit = 1 cycle at the baud rate (500 Hz): 2 transitions, 1780 T-states apart
+ *   "1" bit = 2 cycles at twice the baud rate (1000 Hz): 4 transitions, 890 apart
  *
  * Tape format: 0x00 leader → 0xA5 sync byte → data bytes (MSB first)
  *

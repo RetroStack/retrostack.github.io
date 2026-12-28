@@ -85,6 +85,58 @@ describe("a line, or the rest of one, that is left out", () => {
   });
 });
 
+/*
+ * Where a label needs no colon, a name that starts in column 1 is a label. So
+ * is an instruction typed there: RTS at the left edge was a label called RTS,
+ * no byte was assembled for it, the routine ran on into whatever followed,
+ * and nothing said so.
+ */
+describe("an instruction in column 1 where a label needs no colon", () => {
+  const SAID = (name: string) => `"${name}" starts in column 1, so it is read as a label and not as the instruction. Indent it to assemble it.`;
+
+  it("is said of an instruction alone on its line, which assembles what it did", () => {
+    expect(build("START LDA #1\nRTS\n  NOP\n", "m6502-standard")).toEqual({ ok: true, bytes: [0xa9, 0x01, 0xea], errors: [], warnings: [`2: ${SAID("RTS")}`] });
+  });
+
+  it("names it as the source wrote it, with a comment after it or at the end of the source", () => {
+    expect(build("  NOP\nrts ; back\n", "m6502-standard").warnings).toEqual([`2: ${SAID("rts")}`]);
+    expect(build("  NOP\nRTS", "m6502-standard").warnings).toEqual([`2: ${SAID("RTS")}`]);
+  });
+
+  it("is said where a name follows, beside the error that the name is no instruction", () => {
+    // JMP is the label here, and START the instruction that is not known.
+    const { ok, warnings, errors } = build("START NOP\nJMP START\n", "m6502-standard");
+
+    expect(warnings).toEqual([`2: ${SAID("JMP")}`]);
+    expect(ok).toBe(false);
+    expect(errors).toHaveLength(1);
+  });
+
+  it("is said in every syntax whose labels need no colon", () => {
+    expect(build("  NOP\nRET\n", "z80-edtasm").warnings).toEqual([`2: ${SAID("RET")}`]);
+    expect(build("  NOP\nRET\n", "z80-tdl").warnings).toEqual([`2: ${SAID("RET")}`]);
+    expect(build("  NOP\nRTS\n", "m6800-motorola").warnings).toEqual([`2: ${SAID("RTS")}`]);
+    expect(build("  NOP\nRTS\n", "m6502-merlin").warnings).toEqual([`2: ${SAID("RTS")}`]);
+  });
+
+  it("is not said of an instruction that is indented, or that has its operand in column 1 too", () => {
+    expect(build("  LDA #1\n  RTS\n", "m6502-standard")).toMatchObject({ bytes: [0xa9, 0x01, 0x60], warnings: [] });
+    // What follows is no name, so this was an instruction before as well.
+    expect(build("LDA #1\n", "m6502-standard")).toMatchObject({ bytes: [0xa9, 0x01], warnings: [] });
+  });
+
+  it("is not said of a label that is no instruction, of one with its colon, or of a name given a value", () => {
+    expect(build("LOOP\nDONE NOP\n  JMP LOOP\n", "m6502-standard").warnings).toEqual([]);
+    expect(build("RTS:\n  NOP\n", "m6502-standard").warnings).toEqual([]);
+    expect(build("INC EQU 5\n  LDA #INC\n", "m6502-standard")).toMatchObject({ bytes: [0xa9, 0x05], warnings: [] });
+  });
+
+  it("is not said where a label needs its colon: the instruction is assembled there", () => {
+    expect(build("RET\n", "z80-zilog")).toMatchObject({ bytes: [0xc9], warnings: [] });
+    expect(build("RTS\n", "m6502-ca65")).toMatchObject({ bytes: [0x60], warnings: [] });
+  });
+});
+
 describe("a string that is not closed, and a character that is no part of the language", () => {
   it("is said of the string, which runs to the end of its line as before", () => {
     expect(build('  DB "abc\n  NOP\n')).toEqual({ ok: true, bytes: [0x61, 0x62, 0x63, 0x00], errors: [], warnings: ['1: This string is not closed: "abc'] });

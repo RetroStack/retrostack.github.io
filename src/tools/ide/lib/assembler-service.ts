@@ -111,11 +111,11 @@ export function assemble(
 
   const lexer = new Lexer(ppResult.source, profile);
   const tokens = lexer.tokenize();
-  const parser = new Parser(tokens, profile);
-  const nodes = parser.parse();
-
   const cpuDef = getCpu(profile.cpu);
   const opcodeTable = cpuDef.createOpcodeTable();
+  const parser = new Parser(tokens, profile, (name) => opcodeTable.knowsMnemonic(name));
+  const nodes = parser.parse();
+
   const codegen = new CodeGenerator(nodes, opcodeTable, profile);
   const result = codegen.generate();
   // What the lexer and the parser read otherwise than it was written, ahead of what the code generator found.

@@ -20,7 +20,7 @@ import type { Bus, BusComponent } from "@/tools/ide/lib/types/emulator";
  *   LORAM  (P0)  $A000-$BFFF reads BASIC ROM when LORAM and HIRAM are both high
  *   HIRAM  (P1)  $E000-$FFFF reads KERNAL ROM when HIRAM is high
  *   CHAREN (P2)  $D000-$DFFF reads I/O when high, character ROM when low —
- *                and plain RAM when both LORAM and LORAM are low
+ *                and plain RAM when both LORAM and HIRAM are low
  *
  * Cartridge lines (GAME/EXROM) are not modelled; this machine has no expansion port.
  */
