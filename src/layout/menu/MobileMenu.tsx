@@ -22,6 +22,7 @@ import { NAV_ITEMS, SOCIAL_LINKS, TOOL_GROUP_LABELS, TOOL_GROUP_ORDER } from "@/
 import { groupNavChildren } from "@/core/lib/navGroups";
 import { CloseIcon } from "@/core/components/icons/ActionIcons";
 import { RootButtons } from "@/layout/menu/RootButtons";
+import { currentPage, useCurrentPage } from "@/layout/menu/hooks/useCurrentPage";
 import { ListViewIcon } from "@/core/components/icons/ViewIcons";
 
 interface MobileMenuProps {
@@ -31,6 +32,7 @@ interface MobileMenuProps {
 
 export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
   const [expandedItem, setExpandedItem] = useState<string | null>(null);
+  const isCurrent = useCurrentPage();
 
   // A modal dialog keeps keyboard focus inside itself and gives it back to
   // the opener on close; without this, Tab walked into the page behind the
@@ -127,6 +129,15 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
 
                     {expandedItem === item.label && (
                       <div className="pb-3 pl-4 space-y-3">
+                        {/* The section's own page: the button above opens the section and leads nowhere. */}
+                        <Link
+                          href={item.href}
+                          onClick={onClose}
+                          {...currentPage(isCurrent(item.href))}
+                          className={`block touch-target flex items-center text-sm hover:text-retro-cyan transition-colors ${isCurrent(item.href) ? "text-retro-cyan" : "text-gray-300"}`}
+                        >
+                          All {item.label}
+                        </Link>
                         {(groups ?? [{ group: null, items: enabledChildren }]).map((section) => (
                           <div key={section.group ?? "all"}>
                             {/* A <p>, not a heading or a button: the menu's only
@@ -143,7 +154,8 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
                                   key={child.href}
                                   href={child.href}
                                   onClick={onClose}
-                                  className="block touch-target flex items-center text-sm text-gray-400 hover:text-retro-cyan transition-colors"
+                                  {...currentPage(isCurrent(child.href))}
+                                  className={`block touch-target flex items-center text-sm hover:text-retro-cyan transition-colors ${isCurrent(child.href) ? "text-retro-cyan" : "text-gray-400"}`}
                                 >
                                   {child.label}
                                 </Link>
@@ -158,7 +170,8 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
                   <Link
                     href={item.href}
                     onClick={onClose}
-                    className="block touch-target flex items-center font-ui text-sm uppercase tracking-wider text-gray-300 hover:text-retro-cyan transition-colors"
+                    {...currentPage(isCurrent(item.href))}
+                    className={`block touch-target flex items-center font-ui text-sm uppercase tracking-wider hover:text-retro-cyan transition-colors ${isCurrent(item.href) ? "text-retro-cyan" : "text-gray-300"}`}
                   >
                     {item.label}
                   </Link>

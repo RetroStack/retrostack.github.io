@@ -7,7 +7,12 @@ import { Opening, Page } from "@/tools/schematics/views/harness/Page";
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 const replace = jest.fn();
 let mockSearch = new URLSearchParams();
-jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn(), replace, prefetch: jest.fn() }), useSearchParams: () => mockSearch }));
+// The path as well: the page's footer marks the link to the page that is open.
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push: jest.fn(), replace, prefetch: jest.fn() }),
+  useSearchParams: () => mockSearch,
+  usePathname: () => "/tools/schematics/harness/",
+}));
 
 beforeEach(() => {
   replace.mockClear();

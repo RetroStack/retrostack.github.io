@@ -14,9 +14,11 @@ import { useState, type FocusEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { NAV_ITEMS, TOOL_GROUP_LABELS, TOOL_GROUP_ORDER } from "@/core/lib/constants";
 import { groupNavChildren } from "@/core/lib/navGroups";
+import { currentPage, useCurrentPage } from "@/layout/menu/hooks/useCurrentPage";
 
 export function Navigation() {
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const isCurrent = useCurrentPage();
 
   // Keyboard users cannot hover: the dropdown also opens from its chevron
   // button, closes on Escape, and closes when focus leaves the group.
@@ -63,7 +65,8 @@ export function Navigation() {
           >
             <Link
               href={item.href}
-              className="px-3 xl:px-4 py-2 font-ui text-xs xl:text-sm uppercase tracking-wider text-gray-300 hover:text-retro-cyan transition-colors duration-200 whitespace-nowrap"
+              {...currentPage(isCurrent(item.href))}
+              className={`px-3 xl:px-4 py-2 font-ui text-xs xl:text-sm uppercase tracking-wider hover:text-retro-cyan transition-colors duration-200 whitespace-nowrap ${isCurrent(item.href) ? "text-retro-cyan" : "text-gray-300"}`}
             >
               {item.label}
             </Link>
@@ -114,7 +117,8 @@ export function Navigation() {
                           <Link
                             key={child.href}
                             href={child.href}
-                            className="block px-4 py-3 rounded-sm hover:bg-retro-violet/20 transition-colors duration-200 touch-target"
+                            {...currentPage(isCurrent(child.href))}
+                            className={`block px-4 py-3 rounded-sm hover:bg-retro-violet/20 transition-colors duration-200 touch-target ${isCurrent(child.href) ? "bg-retro-violet/20" : ""}`}
                           >
                             <span className="block font-ui text-sm text-retro-cyan">{child.label}</span>
                             <span className="block text-xs text-gray-400 mt-1">{child.description}</span>

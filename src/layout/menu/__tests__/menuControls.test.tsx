@@ -9,7 +9,7 @@
  * installed" (already standalone, iOS, prompt captured, nothing) decides whether
  * a button appears at all.
  */
-import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { InstallAppButton } from "@/layout/menu/InstallAppButton";
 import { IOSInstallModal } from "@/layout/menu/IOSInstallModal";
 import { IssueButton } from "@/layout/menu/IssueButton";
@@ -580,6 +580,37 @@ describe("MobileMenu", () => {
 
     expect(screen.getByRole("menu", { name: "Theme" })).toHaveClass("left-0");
     expect(screen.getByRole("menu", { name: "Theme" })).not.toHaveClass("right-0");
+  });
+
+  /*
+   * A section of the menu opens its pages and does nothing else, so the hub
+   * pages themselves (Tools, Systems, Resources) had no link on a phone.
+   */
+  it("leads to a section's own page from the top of the section", () => {
+    const onClose = jest.fn();
+    render(<MobileMenu isOpen onClose={onClose} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Tools/ }));
+
+    const hub = screen.getByRole("link", { name: "All Tools" });
+    expect(hub).toHaveAttribute("href", "/tools");
+    // First in the section, before the tools it lists.
+    const links = within(screen.getByRole("navigation", { name: "Main navigation" })).getAllByRole("link");
+    expect(links.indexOf(hub)).toBeLessThan(links.findIndex((link) => link.textContent === "Files"));
+
+    fireEvent.click(hub);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("marks the page that is open", () => {
+    mockPathname = "/tools/files/";
+    render(<MobileMenu isOpen onClose={jest.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Tools/ }));
+
+    const marked = within(screen.getByRole("navigation", { name: "Main navigation" }))
+      .getAllByRole("link")
+      .filter((link) => link.getAttribute("aria-current") === "page");
+    expect(marked.map((link) => link.textContent)).toEqual(["Files"]);
+    mockPathname = null;
   });
 
   it("lists only the enabled navigation entries", () => {

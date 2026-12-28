@@ -5783,3 +5783,10 @@ Landed early, as the part needed before Phase 2:
   and no link.
 - A page that fails keeps the site's header over its error, so the
   rest of the site is still a click away.
+- The navigation marks the page that is open, in the header's menus,
+  the phone menu and the footer: for a screen reader, and in color.
+  Every link looked and read the same on the page it led to.
+- On a phone the hub pages have links: each section of the menu opens
+  with "All Tools", "All Systems" or "All Resources", where the
+  section's button only opened the section. The footer's column
+  headings lead to the hubs they name.

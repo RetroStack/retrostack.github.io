@@ -24,6 +24,7 @@ import { useOwnerMode } from "@/core/hooks/useOwnerMode";
 import { useScreensaver } from "@/core/screensaver/hooks/useScreensaver";
 import { useScreensaverSettings } from "@/core/screensaver/hooks/useScreensaverSettings";
 import { useToast } from "@/core/components/toast/useToast";
+import { currentPage, useCurrentPage } from "@/layout/menu/hooks/useCurrentPage";
 
 const never = () => () => {};
 
@@ -55,6 +56,7 @@ export function Footer() {
   const { start: startScreensaver } = useScreensaver();
   const { turnedOff: screensaverTurnedOff, update: updateScreensaver } = useScreensaverSettings();
   const { showToast } = useToast();
+  const isCurrent = useCurrentPage();
 
   const handleCopyrightClick = () => {
     toggleOwnerMode();
@@ -90,7 +92,10 @@ export function Footer() {
                 // column tower over the single-link Resources column beside it.
                 <div key={section.label} className={groups ? "lg:col-span-2" : undefined}>
                   <h3 className="font-ui text-xs sm:text-sm uppercase tracking-wider text-retro-cyan mb-3 sm:mb-4">
-                    {section.label}
+                    {/* The heading names a hub, and leads to it. */}
+                    <Link href={section.href} {...currentPage(isCurrent(section.href))} className="hover:text-retro-pink transition-colors">
+                      {section.label}
+                    </Link>
                   </h3>
                   <div className={groups ? "lg:columns-2 lg:gap-8" : undefined}>
                     {(groups ?? [{ group: null, items: enabledChildren }]).map((group) => (
@@ -105,7 +110,8 @@ export function Footer() {
                             <li key={item.href}>
                               <Link
                                 href={item.href}
-                                className="inline-flex items-center min-h-[36px] sm:min-h-[32px] text-sm text-text-secondary hover:text-retro-pink transition-colors duration-200"
+                                {...currentPage(isCurrent(item.href))}
+                                className={`inline-flex items-center min-h-[36px] sm:min-h-[32px] text-sm hover:text-retro-pink transition-colors duration-200 ${isCurrent(item.href) ? "text-retro-pink" : "text-text-secondary"}`}
                               >
                                 {item.label}
                               </Link>

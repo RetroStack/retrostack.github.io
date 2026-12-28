@@ -18,6 +18,13 @@ jest.mock("@/core/lib/constants", () => {
   return { ...actual, NAV_ITEMS: [...actual.NAV_ITEMS, unreleased] };
 });
 
+/** What the router says the path is; null where there is no router. */
+let mockPathname: string | null = null;
+jest.mock("next/navigation", () => ({ ...jest.requireActual("next/navigation"), usePathname: () => mockPathname }));
+afterEach(() => {
+  mockPathname = null;
+});
+
 jest.mock("next/link", () => {
   const Link = ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
     <a href={href} {...rest}>
@@ -140,5 +147,37 @@ describe("the enabled flag", () => {
 
       fireEvent.click(toggle);
     }
+  });
+});
+
+/*
+ * Nothing in the navigation said which page was open: every link looked and
+ * read the same, on the page it led to as on any other.
+ */
+describe("the page that is open", () => {
+  it("is marked on its hub's link, and on no other", () => {
+    mockPathname = "/tools/";
+    render(<Navigation />);
+
+    const marked = screen.getAllByRole("link").filter((link) => link.getAttribute("aria-current") === "page");
+    expect(marked.map((link) => link.textContent)).toEqual(["Tools"]);
+  });
+
+  it("is marked on a tool's link in the open menu, with or without the address's last slash", () => {
+    mockPathname = "/tools/files";
+    render(<Navigation />);
+    fireEvent.click(screen.getByRole("button", { name: /open tools menu/i }));
+
+    expect(screen.getByRole("link", { name: /^Files/ })).toHaveAttribute("aria-current", "page");
+    // The hub is not the page that is open: it holds it.
+    expect(screen.getByRole("link", { name: "Tools" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("marks nothing on a page the navigation has no link to", () => {
+    mockPathname = "/tools/files/some/where/";
+    render(<Navigation />);
+    fireEvent.click(screen.getByRole("button", { name: /open tools menu/i }));
+
+    expect(screen.getAllByRole("link").filter((link) => link.hasAttribute("aria-current"))).toEqual([]);
   });
 });
