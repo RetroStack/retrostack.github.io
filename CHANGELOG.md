@@ -5682,3 +5682,15 @@ Landed early, as the part needed before Phase 2:
   list of eight or fewer opens with the focus on the list and not in
   a search box. The multi-select dropdown follows the same rule for
   its search box and for Escape.
+- The "More actions" menu is worked from the keyboard, as its header
+  said it was. The focus goes to its first item when it opens, the
+  arrows, Home and End move over the items that can be done, and
+  Escape closes it and leaves a dialog around it open. The focus goes
+  back to the button, and has gone back before an item acts. A row
+  that brings its own control keeps that control's keys.
+- A toolbar toggle says whether it is on: the Character ROM Editor's
+  Overlay button is a pressed or unpressed button, and a checkbox
+  item with a mark once the toolbar has put it in the menu. Only its
+  color said so. Save, Notes and Snapshots are highlighted while
+  there is something behind them, which is not a state, and say
+  nothing.

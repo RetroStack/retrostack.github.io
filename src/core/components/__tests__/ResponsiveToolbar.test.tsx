@@ -104,6 +104,41 @@ describe("ResponsiveToolbar", () => {
     });
   });
 
+  /*
+   * `active` is a highlight: Save has it while there are unsaved changes, Notes
+   * while the document has some. A toggle says so with `pressed`, and only
+   * then is its state told to a screen reader.
+   */
+  describe("toggles", () => {
+    // Save outranks the two toggles, so a toolbar with room for one button keeps Save and puts them in the menu.
+    const actions: ToolbarItem[] = [
+      { id: "save", label: "Save", icon, active: true, priority: 3 },
+      { id: "overlay", label: "Overlay", icon, active: true, pressed: true, priority: 1 },
+      { id: "grid", label: "Grid", icon, pressed: false, priority: 1 },
+    ];
+
+    it("say whether they are pressed, and an action that is only highlighted says nothing", () => {
+      setWidth(1200);
+      render(<ResponsiveToolbar actions={actions} />);
+
+      expect(screen.getByRole("button", { name: "Overlay" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("button", { name: "Grid" })).toHaveAttribute("aria-pressed", "false");
+      expect(screen.getByRole("button", { name: "Save" })).not.toHaveAttribute("aria-pressed");
+    });
+
+    it("are checkbox items once the toolbar has put them in the overflow menu", () => {
+      setWidth(60);
+      render(<ResponsiveToolbar actions={actions} minVisibleItems={1} />);
+
+      fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+
+      expect(screen.getByRole("menuitemcheckbox", { name: "Overlay" })).toHaveAttribute("aria-checked", "true");
+      expect(screen.getByRole("menuitemcheckbox", { name: "Grid" })).toHaveAttribute("aria-checked", "false");
+      // Save stayed on the toolbar, and its highlight is not a state.
+      expect(screen.getByRole("button", { name: "Save" })).not.toHaveAttribute("aria-pressed");
+    });
+  });
+
   describe("actions", () => {
     it("keeps rendering plain icon actions", () => {
       setWidth(1200);

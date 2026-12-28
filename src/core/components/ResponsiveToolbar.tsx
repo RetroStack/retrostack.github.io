@@ -28,7 +28,10 @@ export interface ToolbarAction {
   label: string;
   icon: React.ReactNode;
   onClick?: () => void;
+  /** Highlighted: there is something behind it (unsaved changes, notes, snapshots). Not a state a toggle is in. */
   active?: boolean;
+  /** For a toggle: whether it is on. Told to a screen reader, on the button and in the overflow menu. */
+  pressed?: boolean;
   disabled?: boolean;
   /** Priority level (higher = stays visible longer). Default is 1.
    * Suggested values: 3 = essential, 2 = important, 1 = normal, 0 = low priority */
@@ -247,6 +250,7 @@ export function ResponsiveToolbar({
       icon: item.icon,
       onClick: item.onClick,
       disabled: item.disabled,
+      checked: item.pressed,
     };
   });
 
@@ -287,6 +291,7 @@ export function ResponsiveToolbar({
                 onClick={item.onClick}
                 disabled={item.disabled}
                 aria-label={item.label}
+                aria-pressed={item.pressed}
                 className={`
                   touch-target flex items-center justify-center p-2 rounded-md
                   text-sm font-ui transition-colors flex-shrink-0

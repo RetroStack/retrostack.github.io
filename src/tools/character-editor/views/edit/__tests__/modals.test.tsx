@@ -143,6 +143,22 @@ describe("the viewers", () => {
   });
 });
 
+/*
+ * The Overlay button is a toggle: with a set overlaid, a click takes the
+ * overlay off. Only its color said which it was. That it says "pressed" once
+ * a set is overlaid is the toolbar's own test: this page's stand-in library
+ * hands the chooser sets it cannot read, so none can be picked here.
+ */
+describe("the Overlay button", () => {
+  it("is a toggle that says it is off while no set is overlaid", async () => {
+    await open();
+
+    expect(screen.getAllByRole("button", { name: "Overlay" })[0]).toHaveAttribute("aria-pressed", "false");
+    // Notes is highlighted while the set has some, which is not a state the button is in.
+    expect(screen.getAllByRole("button", { name: "Notes" })[0]).not.toHaveAttribute("aria-pressed");
+  });
+});
+
 describe("the ASCII map's own key", () => {
   it("closes on M, as its footer says: \"Press M to toggle\"", async () => {
     // M opened the map and the footer promised it would close it again, but

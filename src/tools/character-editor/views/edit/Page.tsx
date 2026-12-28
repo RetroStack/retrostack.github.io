@@ -520,6 +520,7 @@ export function Page() {
             }
           },
           active: !!overlayCharacterSet,
+          pressed: !!overlayCharacterSet,
           activeVariant: "amber" as const,
           priority: 0,
         },

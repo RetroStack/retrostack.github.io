@@ -7,22 +7,32 @@
  * - Support for links and buttons
  * - Danger variant for destructive actions
  * - Left or right alignment
- * - Keyboard navigation support
+ * - A keyboard's way through it: the focus goes to the first item when it
+ *   opens, the arrows, Home and End move over the items that can be done,
+ *   Enter and Space act, Escape closes, and the focus goes back to the button
+ * - A toggle (`checked`) is a checkbox item that says whether it is on
  * - Click-outside to close
  *
  * @module components/ui/OverflowMenu
  */
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useDropdown } from "@/core/hooks/useDropdown";
+import { CheckmarkIcon } from "@/core/components/icons/StatusIcons";
 import type { MenuItemWithAction } from "@/core/components/types";
 
 /**
  * Menu item for overflow menus
- * Extends MenuItemWithAction with no additional fields.
  */
-export type OverflowMenuItem = MenuItemWithAction;
+export interface OverflowMenuItem extends MenuItemWithAction {
+  /** For a toggle: whether it is on. The item is then a checkbox item, and says so. */
+  checked?: boolean;
+}
+
+/** The items a keyboard can be on: a custom row's own controls are not among them. */
+const DOABLE_ITEMS = '[role^="menuitem"]:not(:disabled)';
 
 /**
  * Separator item for overflow menus
@@ -80,11 +90,50 @@ export function OverflowMenu({
   triggerClassName = "touch-target flex items-center justify-center p-2 text-gray-400 hover:text-white bg-retro-dark/50 hover:bg-retro-dark rounded-md transition-colors",
 }: OverflowMenuProps) {
   const { ref: dropdownRef, isOpen, toggle, close } = useDropdown<HTMLDivElement>();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // The focus comes into the menu when it opens.
+  useEffect(() => {
+    if (isOpen) menuRef.current?.querySelector<HTMLElement>(DOABLE_ITEMS)?.focus();
+  }, [isOpen]);
+
+  /** Close, and give the focus back to the button: it was on an item that is now gone. */
+  const closeToTrigger = () => {
+    triggerRef.current?.focus();
+    close();
+  };
 
   const handleItemClick = (item: OverflowMenuItem) => {
     if (item.disabled) return;
+    // The focus goes back before the item acts: it may open a dialog, which notes what has the focus so as to return it.
+    triggerRef.current?.focus();
     item.onClick?.();
     close();
+  };
+
+  const handleMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!isOpen) return;
+    if (event.key === "Escape") {
+      // The menu's own: a dialog around it must not take the key for itself.
+      event.preventDefault();
+      event.stopPropagation();
+      closeToTrigger();
+      return;
+    }
+    // A row that brings its own control (a slider, a select) keeps that control's keys.
+    if (!(event.target instanceof HTMLElement) || !event.target.matches(DOABLE_ITEMS)) return;
+    const doable = [...(menuRef.current?.querySelectorAll<HTMLElement>(DOABLE_ITEMS) ?? [])];
+    const at = doable.indexOf(event.target);
+    const to =
+      event.key === "ArrowDown" ? (at + 1) % doable.length
+      : event.key === "ArrowUp" ? (at - 1 + doable.length) % doable.length
+      : event.key === "Home" ? 0
+      : event.key === "End" ? doable.length - 1
+      : -1;
+    if (to === -1) return;
+    event.preventDefault();
+    doable[to].focus();
   };
 
   const handleKeyDown = (event: React.KeyboardEvent, item: OverflowMenuItem) => {
@@ -129,7 +178,7 @@ export function OverflowMenu({
 
     if (item.href && !item.disabled) {
       return (
-        <Link key={item.id} href={item.href} className={itemClasses} role="menuitem" onClick={close}>
+        <Link key={item.id} href={item.href} className={itemClasses} role="menuitem" onClick={closeToTrigger}>
           {item.icon && <span className="w-5 h-5 flex-shrink-0">{item.icon}</span>}
           <span>{item.label}</span>
         </Link>
@@ -140,7 +189,8 @@ export function OverflowMenu({
       <button
         key={item.id}
         className={itemClasses}
-        role="menuitem"
+        role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"}
+        aria-checked={item.checked}
         disabled={item.disabled}
         title={item.title}
         onClick={() => handleItemClick(item)}
@@ -148,14 +198,16 @@ export function OverflowMenu({
       >
         {item.icon && <span className="w-5 h-5 flex-shrink-0">{item.icon}</span>}
         <span>{item.label}</span>
+        {item.checked && <CheckmarkIcon className="w-4 h-4 ml-auto flex-shrink-0" />}
       </button>
     );
   };
 
   return (
-    <div ref={dropdownRef} className={`relative ${className}`}>
+    <div ref={dropdownRef} className={`relative ${className}`} onKeyDown={handleMenuKeyDown}>
       {/* Trigger Button */}
       <button
+        ref={triggerRef}
         onClick={toggle}
         className={triggerClassName}
         aria-label={label}
@@ -175,6 +227,7 @@ export function OverflowMenu({
           className={`absolute top-full mt-2 z-50 min-w-[180px] bg-retro-navy/95 backdrop-blur-md border border-retro-grid/50 rounded-lg py-1 shadow-xl shadow-black/50 ${
             align === "right" ? "right-0" : "left-0"
           }`}
+          ref={menuRef}
           role="menu"
           aria-orientation="vertical"
         >
