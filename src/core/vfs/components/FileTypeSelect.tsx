@@ -1,7 +1,7 @@
 /**
  * Choosing what a file *is*
  *
- * Three types claim `.rom` and two claim `.json`, so an extension cannot decide
+ * Three types claim `.rom`, and the same three `.bin`, so an extension cannot decide
  * a file's identity. The stored `typeId` does, and this is where the user sets
  * it: on save, on import, and as a filter in the browser.
  *

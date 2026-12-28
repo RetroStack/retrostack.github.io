@@ -17,10 +17,13 @@ import { createStorageKey } from "@/core/lib/storage/keyGenerator";
 /**
  * The synchronous write journal.
  *
- * Every write that fits (see `VFS_JOURNAL_MAX_ENTRY_BYTES`) lands here before
- * it reaches IndexedDB, so a tab killed inside the commit window still has the
- * data on next start, and so does a write whose commit failed. `initialize()`
- * replays and clears it.
+ * Every write that fits (see `VFS_JOURNAL_MAX_ENTRY_BYTES`) is recorded here
+ * before it reaches IndexedDB, so a tab killed inside the commit window still
+ * has the data on next start, and so does a write whose commit failed.
+ * `initialize()` replays and clears it. It is a net and not a promise: the
+ * oldest entries are dropped to keep it in its budget
+ * (`VFS_JOURNAL_MAX_TOTAL_BYTES`), and a full localStorage can refuse an
+ * entry, in which case the commit goes on without one.
  */
 export const VFS_STORAGE_KEY_JOURNAL = createStorageKey("vfs", "journal");
 

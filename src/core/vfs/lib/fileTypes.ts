@@ -11,7 +11,7 @@
  * under a static export each route is its own bundle, so opening /tools/files
  * cold would load no tool code and no descriptor would ever have registered.
  *
- * Three types claim `.rom` and two claim `.json`. An extension is therefore a
+ * Three types claim `.rom`, and the same three `.bin`. An extension is therefore a
  * *hint*: the node's stored `typeId` is authoritative, and `proposeTypeId` only
  * ever pre-fills a control the user can change.
  *

@@ -4031,6 +4031,12 @@ Landed early, as the part needed before Phase 2:
   said "16MB"; the character importers said "5MB", "10MB" and "1MB",
   and now say "5 MB", "10 MB" and "1 MB" as sizes are written
   everywhere else.
+- Four comments in the Files layer say what the code does. Three
+  file types claim `.rom` and `.bin`, and none shares `.json`; the
+  note on where read-only and locked are enforced is on the
+  function that enforces them; and the write journal is described
+  as a net that can lose an entry, to its budget or to a full
+  localStorage, not as a promise of a replay.
 
 ### Phase 15 - Feature completion: platform, Files, ROM editors and resources
 

@@ -2,8 +2,8 @@
  * Save as
  *
  * A filename, a folder and a type. The type is a field rather than something
- * inferred from what the user typed, because three types claim `.rom` and two
- * claim `.json` - a `.rom` saved by the binary editor and one saved as machine
+ * inferred from what the user typed, because three types claim `.rom` and the
+ * same three `.bin` - a `.rom` saved by the binary editor and one saved as machine
  * firmware are different files, and only the user knows which was meant.
  *
  * The dialog refuses rather than warns in two cases: a name that is not a legal

@@ -11,8 +11,8 @@
  *    library page filters and sorts on live on the node and stay in memory;
  *    anything bulky (regions, bookmarks, notes, glyph config) lives in a
  *    separate store that is only read when a file is actually opened.
- * 3. **`typeId` is authoritative.** Three types claim `.rom` and two claim
- *    `.json`, so the extension is a hint and the stored type is the truth.
+ * 3. **`typeId` is authoritative.** Three types claim `.rom`, and the same
+ *    three `.bin`, so the extension is a hint and the stored type is the truth.
  *
  * @module core/vfs/lib/types
  */
@@ -266,8 +266,11 @@ export type VfsChangeEvent =
   | { type: "created" | "updated" | "removed"; id: string; path: string; kind: VfsNodeKind }
   | { type: "moved"; id: string; path: string; fromPath: string; kind: VfsNodeKind }
   /**
-   * A change that was announced did not reach storage. `journaled` says whether
-   * the next start will replay it; when false, it lasts only as long as the tab.
+   * A change that was announced did not reach storage. `journaled` says that
+   * it was recorded in the write journal, which the next start replays; when
+   * false, it lasts only as long as the tab. A recorded change can still be
+   * lost before that start: the journal drops its oldest entries to stay in
+   * its budget, and a full localStorage can refuse to keep it at all.
    */
   | { type: "commit-failed"; code: VfsErrorCode; path: string; journaled: boolean };
 

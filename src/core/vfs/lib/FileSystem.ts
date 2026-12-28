@@ -1313,18 +1313,19 @@ export class FileSystem {
     return record;
   }
 
-  /**
-   * The one place read-only and locked are enforced.
-   *
-   * Read-only comes first: it can never be cleared, so offering to unlock a
-   * built-in would be a dead end.
-   */
+  /** The root is not renamed, moved, removed, locked or tagged. */
   private assertNotRoot(record: VfsNodeRecord, path: string, verb: string): void {
     if (record.id === ROOT_ID) {
       throw new VfsError("READ_ONLY", `The root cannot be ${verb}.`, path);
     }
   }
 
+  /**
+   * The one place read-only and locked are enforced.
+   *
+   * Read-only comes first: it can never be cleared, so offering to unlock a
+   * built-in would be a dead end.
+   */
   private assertWritable(record: VfsNodeRecord, path: string): void {
     if (record.readOnly) {
       throw new VfsError("READ_ONLY", `"${path}" is built-in. Save a copy to make changes.`, path);
