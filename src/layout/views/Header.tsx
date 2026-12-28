@@ -3,16 +3,15 @@
  *
  * Fixed header with glassmorphism effect on scroll. Contains:
  * - RetroStack logo with neon flicker effect
- * - Desktop navigation (hidden on mobile/tablet)
- * - Tablet navigation (compact pills, hidden on mobile)
+ * - Desktop navigation (hidden below `lg`)
  * - The on-device assistant's launcher, where it is offered
  * - Theme toggle and bug report link
- * - Hamburger menu trigger for mobile
+ * - Hamburger menu trigger (hidden from `lg` up)
  *
- * Responsive breakpoints:
- * - Mobile (<768px): Logo + hamburger only
- * - Tablet (768-1024px): Logo + TabletNavigation + hamburger
- * - Desktop (>1024px): Logo + full Navigation + actions
+ * The navigation and the menu button are both always drawn, and the
+ * stylesheet shows one of them. Choosing in script left the page as built,
+ * which has no screen to measure, with the desktop navigation alone: a phone
+ * had no menu button until the script ran.
  *
  * @module components/layout/Header
  */
@@ -109,21 +108,22 @@ export function Header({ toolName, toolNameShort }: HeaderProps = {}) {
               )}
             </div>
 
-            {/* Desktop Navigation */}
-            {!isSmallScreen && <Navigation />}
+            {/* Desktop Navigation: its own `hidden lg:flex` keeps it off a small screen */}
+            <Navigation />
 
             {/* Assistant, Theme toggle, Install App, Bug Report, and Mobile Menu Button */}
             <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
               <AssistantLauncher />
               <RootButtons />
 
-              {isSmallScreen && <HamburgerButton onClick={() => setMobileMenuOpen(true)} />}
+              {/* Its own `lg:hidden` keeps it off a wide screen */}
+              <HamburgerButton onClick={() => setMobileMenuOpen(true)} />
             </div>
           </div>
         </Container>
       </header>
 
-      {/* Mobile Menu */}
+      {/* Mobile Menu. Not on a wide screen at all: open, it locks the page's scrolling. */}
       {isSmallScreen && <MobileMenu isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />}
     </>
   );

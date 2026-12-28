@@ -542,6 +542,73 @@ describe("useTheme", () => {
     });
   });
 
+  /*
+   * A page printed from the dark theme came out with the dark theme's ink:
+   * near-white text on white paper. The page takes the light theme's colors
+   * for as long as it is being printed, and the theme that was chosen stays
+   * chosen.
+   */
+  describe("printing", () => {
+    const lastClass = () => mockClassList.add.mock.calls.at(-1)?.[0];
+
+    it("puts the page in the light theme's colors while it prints, and back in its own after", async () => {
+      const { result } = renderHook(() => useTheme());
+      await waitFor(() => expect(result.current.mounted).toBe(true));
+      expect(lastClass()).toBe("dark");
+
+      act(() => {
+        window.dispatchEvent(new Event("beforeprint"));
+      });
+      expect(lastClass()).toBe("light");
+
+      act(() => {
+        window.dispatchEvent(new Event("afterprint"));
+      });
+      expect(lastClass()).toBe("dark");
+    });
+
+    it("does not choose the light theme by printing: nothing is saved, and the theme reads as it did", async () => {
+      const { result } = renderHook(() => useTheme());
+      await waitFor(() => expect(result.current.mounted).toBe(true));
+      mockLocalStorage.setItem.mockClear();
+      mockMetaThemeColor.setAttribute.mockClear();
+
+      act(() => {
+        window.dispatchEvent(new Event("beforeprint"));
+      });
+
+      expect(result.current.theme).toBe("dark");
+      expect(result.current.resolvedTheme).toBe("dark");
+      expect(mockLocalStorage.setItem).not.toHaveBeenCalled();
+      // The browser's own chrome keeps the page's color: only what goes on paper changes.
+      expect(mockMetaThemeColor.setAttribute).not.toHaveBeenCalled();
+    });
+
+    it("goes back to the theme that is chosen when the print ends, a light one too", async () => {
+      mockLocalStorage.setItem(THEME_STORAGE_KEY, "light");
+      const { result } = renderHook(() => useTheme());
+      await waitFor(() => expect(result.current.theme).toBe("light"));
+
+      act(() => {
+        window.dispatchEvent(new Event("beforeprint"));
+        window.dispatchEvent(new Event("afterprint"));
+      });
+
+      expect(lastClass()).toBe("light");
+    });
+
+    it("stops listening when the hook is gone", async () => {
+      const { result, unmount } = renderHook(() => useTheme());
+      await waitFor(() => expect(result.current.mounted).toBe(true));
+      unmount();
+      mockClassList.add.mockClear();
+
+      window.dispatchEvent(new Event("beforeprint"));
+
+      expect(mockClassList.add).not.toHaveBeenCalled();
+    });
+  });
+
   describe("cleanup", () => {
     it("removes listener on unmount when in system mode", async () => {
       mockLocalStorage.setItem(THEME_STORAGE_KEY, "system");

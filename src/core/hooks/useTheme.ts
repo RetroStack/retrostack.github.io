@@ -52,12 +52,8 @@ function resolveTheme(theme: Theme): "dark" | "light" {
   return theme;
 }
 
-/**
- * Apply the theme to the document
- */
-function applyTheme(theme: "dark" | "light") {
-  if (typeof document === "undefined") return;
-
+/** Give the document a theme's colors, and no more: what the page looks like, not what the browser around it does. */
+function applyColors(theme: "dark" | "light") {
   const html = document.documentElement;
 
   // Remove both classes first
@@ -65,6 +61,15 @@ function applyTheme(theme: "dark" | "light") {
 
   // Add the appropriate class
   html.classList.add(theme);
+}
+
+/**
+ * Apply the theme to the document
+ */
+function applyTheme(theme: "dark" | "light") {
+  if (typeof document === "undefined") return;
+
+  applyColors(theme);
 
   // Update meta theme-color for mobile browsers
   const metaThemeColor = document.querySelector('meta[name="theme-color"]');
@@ -138,6 +143,23 @@ export function useTheme(options?: UseThemeOptions): UseThemeResult {
 
     mediaQuery.addEventListener("change", handleChange);
     return () => mediaQuery.removeEventListener("change", handleChange);
+  }, [theme]);
+
+  /*
+   * On paper, the light theme's colors. A page printed from the dark theme
+   * came out with near-white text on white. The page takes the light colors
+   * for as long as it prints and its own again after; nothing is chosen by
+   * it, and nothing saved.
+   */
+  useEffect(() => {
+    const toPaper = () => applyColors("light");
+    const backToScreen = () => applyColors(resolveTheme(theme));
+    window.addEventListener("beforeprint", toPaper);
+    window.addEventListener("afterprint", backToScreen);
+    return () => {
+      window.removeEventListener("beforeprint", toPaper);
+      window.removeEventListener("afterprint", backToScreen);
+    };
   }, [theme]);
 
   // Set theme and persist to storage

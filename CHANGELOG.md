@@ -5798,3 +5798,13 @@ Landed early, as the part needed before Phase 2:
   part's page brings the list as it was left, where it brought the
   whole catalogue again, and a filtered list has a link. Where
   nothing matches, Clear Filters shows everything.
+- A content page prints as a page of content: without the site's
+  header and footer, and in the light theme's colors whatever theme
+  is chosen. A catalogue or datasheet page printed from the dark
+  theme came out with the fixed header across it and near-white text
+  on white. Printing chooses no theme and saves nothing.
+- A phone has its menu button before the page's script runs. The
+  header chose between the navigation and the button in script, so
+  the page as built had the desktop navigation alone, which a
+  phone's stylesheet hides. Both are in the page, and the stylesheet
+  shows one.

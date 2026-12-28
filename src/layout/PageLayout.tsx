@@ -77,7 +77,10 @@ export function PageLayout({
 }: PageLayoutProps) {
   return (
     <div className="min-h-screen flex flex-col safe-top">
-      <Header />
+      {/* Off the printed page, and no box of its own on the screen. */}
+      <div className="contents print:hidden">
+        <Header />
+      </div>
 
       <main id="main-content" className={`flex-1 bg-retro-dark pt-24 pb-12 ${className}`}>
         <Container size={containerSize}>
@@ -105,7 +108,11 @@ export function PageLayout({
         </Container>
       </main>
 
-      {showFooter && <Footer />}
+      {showFooter && (
+        <div className="contents print:hidden">
+          <Footer />
+        </div>
+      )}
     </div>
   );
 }
