@@ -52,6 +52,13 @@ export function wheelZoomFactor(deltaY: number, deltaMode: number, ctrlKey: bool
   return Math.min(2, Math.max(0.5, Math.exp(-pixels * (ctrlKey ? 0.01 : 0.002))));
 }
 
+/** How much of the view an arrow key pans by. */
+const PAN_STEP = 0.1;
+/** The arrows, as [right, down]. A drag and the wheel were the only ways to move the view. */
+const PAN_KEYS: Record<string, readonly [number, number] | undefined> = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
+/** The zoom keys, as button clicks. "=" is "+" without Shift. */
+const ZOOM_KEYS: Record<string, number | undefined> = { "+": 1, "=": 1, "-": -1 };
+
 /** Zooms `steps` button clicks in (out when negative), keeping the view centre in place. */
 export function zoomStep(camera: Camera, steps: number): Camera {
   return zoomAt(camera, [camera.width / 2, camera.height / 2], ZOOM_STEP ** steps);
@@ -474,6 +481,26 @@ export class ViewController<T> {
       this.fit();
     } else if (event.key === "Escape") {
       this.events.onEscape?.();
+    } else if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+      // The browser keeps its own chords: Ctrl and Cmd with + and - zoom the page, Alt with an arrow goes back.
+      const pan = PAN_KEYS[event.key];
+      const zoom = ZOOM_KEYS[event.key];
+      if (pan) {
+        event.preventDefault();
+        this.pan(pan[0], pan[1]);
+      } else if (zoom) {
+        event.preventDefault();
+        this.zoom(zoom);
+      }
     }
+  }
+
+  /**
+   * Pans by a share of the view: an arrow key's step. The arrow names what
+   * comes into view, so the picture moves the other way.
+   */
+  private pan(right: number, down: number): void {
+    this.events.onHover?.(undefined, [0, 0]);
+    this.move((camera) => panBy(camera, -right * camera.width * PAN_STEP, -down * camera.height * PAN_STEP));
   }
 }

@@ -36,7 +36,22 @@ export function NetTable({ loaded, report, onLocate, marked }: { loaded: LoadedP
             >
               {showNet && <td className={cell}>{row.net === undefined ? <span className="opacity-60">board only</span> : <NetName name={netDisplayName(loaded, row.net)} />}</td>}
               <td className={`${cell} font-mono`}>
-                {row.ref}
+                {onLocate ? (
+                  // The row's click, for the keyboard: a table row takes no Tab and no Enter.
+                  <button
+                    type="button"
+                    aria-label={`Show pin ${row.pin} of ${row.ref}`}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onLocate(row);
+                    }}
+                    className="rounded text-left hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-retro-cyan"
+                  >
+                    {row.ref}
+                  </button>
+                ) : (
+                  row.ref
+                )}
                 {row.unit && <span className="opacity-60">{row.unit}</span>}
               </td>
               <td className={`${cell} font-mono`}>{row.pin}</td>

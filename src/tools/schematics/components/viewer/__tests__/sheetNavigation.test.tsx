@@ -27,10 +27,12 @@ describe("HierarchyTree", () => {
     const loaded = await loadMiniProject();
     const store = storeFor(loaded);
     renderInView(<HierarchyTree instances={loaded.project.instances} netlist={loaded.netlist} />, store);
-    expect(screen.queryAllByLabelText("has the selected net")).toHaveLength(0);
+    expect(screen.queryAllByText(", has the selected net")).toHaveLength(0);
     const net = loaded.netlist.nets.find((candidate) => candidate.name && candidate.sheets.length > 1)!;
     act(() => store.getState().pickNet("schematic", net.id, "replace", "external"));
-    expect(screen.getAllByLabelText("has the selected net")).toHaveLength(net.sheets.length);
+    expect(screen.getAllByText(", has the selected net")).toHaveLength(net.sheets.length);
+    // Read with the sheet's name, as part of its button.
+    expect(screen.getAllByRole("button", { name: /, has the selected net$/ })).toHaveLength(net.sheets.length);
   });
 });
 

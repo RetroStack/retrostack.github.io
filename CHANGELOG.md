@@ -5975,3 +5975,8 @@ Landed early, as the part needed before Phase 2:
   badges come back by themselves once an entry is confirmed, which is
   when they begin to tell cards apart. The switch and the count are as
   they were.
+- The KiCad Viewer's views take the keyboard: the arrows pan by a tenth
+  of the view, and + and - zoom as the buttons do. Home fitted the view
+  and nothing else moved it. In a net's table each row's reference is a
+  button that shows its pin, which was a click on the row. A sheet that
+  holds the selected net says so in words with its name.

@@ -83,6 +83,36 @@ describe("DeviceSummary, of a part its symbol flags", () => {
   });
 });
 
+/*
+ * "Show this pin" was a click on a row: a table row takes no Tab and no
+ * Enter, so the pin could not be shown from the keyboard.
+ */
+describe("a net table's rows, from the keyboard", () => {
+  it("makes each row's reference a button that shows its pin, once", async () => {
+    const loaded = await loadMiniProject();
+    const report = buildNetReport(loaded, { sch: [netOf(loaded, "/D0").id], pcb: [] });
+    const onLocate = jest.fn();
+    render(<NetTable loaded={loaded} report={report} onLocate={onLocate} />);
+
+    const refs = screen.getAllByRole("button", { name: /^Show pin / });
+    expect(refs.map((button) => button.textContent)).toEqual(["J2", "R11", "R21"]);
+    expect(refs[1]).toHaveAccessibleName(`Show pin ${report.rows[1]!.pin} of R11`);
+
+    // The row takes a click too; a press on the button is not taken twice.
+    fireEvent.click(refs[1]!);
+    expect(onLocate.mock.calls).toEqual([[report.rows[1]]]);
+  });
+
+  it("writes the reference as words where there is no pin to show, as on a printed page", async () => {
+    const loaded = await loadMiniProject();
+    const report = buildNetReport(loaded, { sch: [netOf(loaded, "/D0").id], pcb: [] });
+    render(<NetTable loaded={loaded} report={report} />);
+
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByText("R11")).toBeInTheDocument();
+  });
+});
+
 describe("PrintReport", () => {
   it("prints what to do until something is selected, then the selection under the project's title and source", async () => {
     const loaded = await loadMiniProject();

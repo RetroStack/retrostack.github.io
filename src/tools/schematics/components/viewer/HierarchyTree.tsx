@@ -28,7 +28,13 @@ export function HierarchyTree({ instances, netlist }: { instances: SheetInstance
               className="flex w-full items-center gap-1.5 py-0.5 pr-2 text-left text-text-secondary hover:bg-retro-grid/30 aria-[current=page]:bg-retro-cyan/20 aria-[current=page]:text-text-primary"
             >
               <span className="min-w-0 flex-1 truncate">{instance.depth === 0 ? "Root" : instance.name}</span>
-              {marked.has(instance.path) && <span aria-label="has the selected net" className="size-1.5 shrink-0 rounded-full bg-retro-pink" />}
+              {/* Words for the dot, read as part of the sheet's name. A label on a plain span is not something every screen reader reads. */}
+              {marked.has(instance.path) && (
+                <>
+                  <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-retro-pink" />
+                  <span className="sr-only">, has the selected net</span>
+                </>
+              )}
             </button>
           </li>
         ))}

@@ -107,6 +107,8 @@ type ViewerFeature =
   | "wheel-zoom"
   | "zoom-buttons"
   | "home-key"
+  | "arrow-keys-pan"
+  | "zoom-keys"
   | "escape-key"
   | "leave-sheet-key"
   | "sheet-tree"
@@ -151,6 +153,8 @@ const VIEWER_FEATURES: AgentCoverageMap<ViewerFeature, ToolName> = {
   "wheel-zoom": { tool: "kicad_set_view", op: "zoom" },
   "zoom-buttons": { tool: "kicad_set_view", op: "zoom" },
   "home-key": { tool: "kicad_set_view", op: "zoom fit" },
+  "arrow-keys-pan": { excluded: "The arrows move the camera by hand, as a drag does; kicad_set_view brings a pin into view or fits the sheet instead." },
+  "zoom-keys": { tool: "kicad_set_view", op: "zoom" },
   "escape-key": { tool: "kicad_select_items", op: "clear" },
   "leave-sheet-key": { tool: "kicad_set_view", op: "sheet up" },
   "sheet-tree": { tool: "kicad_set_view", op: "sheet" },

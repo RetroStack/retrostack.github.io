@@ -234,3 +234,68 @@ describe("pinchCamera", () => {
     expect(pinched.scale).toBe(4);
   });
 });
+
+/*
+ * The view from the keyboard. Home fitted it and nothing else moved it: a
+ * drag and the wheel were the only ways to pan and to zoom.
+ */
+describe("the keys", () => {
+  const press = (canvas: FakeCanvas, key: string, more: Record<string, unknown> = {}) => {
+    const event = Object.assign(new Event("keydown", { cancelable: true }), { key, ctrlKey: false, metaKey: false, altKey: false, ...more });
+    canvas.dispatchEvent(event);
+    return event;
+  };
+
+  it("pan with the arrows, a tenth of the view at a press: the picture moves with the arrow's name", () => {
+    const { canvas, camera } = mount();
+    const before = camera();
+    const middle = screenToWorld(before, [before.width / 2, before.height / 2]);
+
+    // Right shows what is to the right: the point in the middle goes left.
+    const right = press(canvas as unknown as FakeCanvas, "ArrowRight");
+    let after = camera();
+    expect(after.scale).toBe(before.scale);
+    expect(worldToScreen(after, middle)).toEqual([expect.closeTo(before.width / 2 - before.width / 10, 6), expect.closeTo(before.height / 2, 6)]);
+    expect(right.defaultPrevented).toBe(true);
+
+    press(canvas as unknown as FakeCanvas, "ArrowLeft");
+    press(canvas as unknown as FakeCanvas, "ArrowDown");
+    after = camera();
+    expect(worldToScreen(after, middle)).toEqual([expect.closeTo(before.width / 2, 6), expect.closeTo(before.height / 2 - before.height / 10, 6)]);
+
+    press(canvas as unknown as FakeCanvas, "ArrowUp");
+    expect(worldToScreen(camera(), middle)).toEqual([expect.closeTo(before.width / 2, 6), expect.closeTo(before.height / 2, 6)]);
+  });
+
+  it("zoom in with + or = and out with -, about the middle, a button's step at a press", () => {
+    const { canvas, camera, controller } = mount();
+    const before = camera();
+    const middle = screenToWorld(before, [before.width / 2, before.height / 2]);
+
+    press(canvas as unknown as FakeCanvas, "+");
+    const zoomedIn = camera();
+    expect(zoomedIn.scale).toBeGreaterThan(before.scale);
+    expect(worldToScreen(zoomedIn, middle)).toEqual([expect.closeTo(before.width / 2, 6), expect.closeTo(before.height / 2, 6)]);
+
+    // As the Zoom In button's step.
+    press(canvas as unknown as FakeCanvas, "-");
+    expect(camera().scale).toBeCloseTo(before.scale, 9);
+    controller.zoom(1);
+    const byButton = camera().scale;
+    press(canvas as unknown as FakeCanvas, "-");
+    press(canvas as unknown as FakeCanvas, "=");
+    expect(camera().scale).toBeCloseTo(byButton, 9);
+  });
+
+  it("leave the browser its own chords: Ctrl and Cmd with + and -, and Alt with an arrow", () => {
+    const { canvas, camera } = mount();
+    const before = camera();
+
+    const zoomPage = press(canvas as unknown as FakeCanvas, "+", { ctrlKey: true });
+    const back = press(canvas as unknown as FakeCanvas, "ArrowLeft", { altKey: true });
+    const macZoom = press(canvas as unknown as FakeCanvas, "-", { metaKey: true });
+
+    expect(camera()).toEqual(before);
+    expect([zoomPage, back, macZoom].map((event) => event.defaultPrevented)).toEqual([false, false, false]);
+  });
+});
