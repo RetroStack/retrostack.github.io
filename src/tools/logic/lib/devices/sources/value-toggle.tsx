@@ -3,6 +3,13 @@
 /**
  * Value Toggle device definition
  * An initiator device that outputs configurable LogicValue values, cycling through them on click
+ *
+ * The values are set as letters, in the order a click goes through them:
+ * H (HIGH), L (LOW), Z (High-Z) and X (Invalid), "HL" on a toggle placed
+ * now. They were a list the panel showed and could not change, so every
+ * toggle was HIGH and LOW; and a list cannot keep an Invalid in a file,
+ * where its `undefined` becomes null, which is High-Z. A circuit saved with
+ * a list goes by it for as long as its letters are not set.
  */
 
 import type { DeviceContext, PinConfiguration, ParsedJSONDevice, ComputeResults, LogicValue } from "@/tools/logic/lib/types";
@@ -34,8 +41,45 @@ const VALUE_COLORS: Record<string, string> = {
   undefined: "#ef4444", // Red for Invalid
 };
 
-// Default enabled values (cycles through HIGH and LOW)
-const DEFAULT_ENABLED_VALUES: LogicValue[] = [true, false];
+/** What each letter of `values` stands for. */
+const VALUE_OF_LETTER: Record<string, LogicValue> = { H: true, L: false, Z: null, X: undefined };
+
+/** The letters of a toggle placed now: HIGH, then LOW. */
+const DEFAULT_VALUES = "HL";
+
+/** The most values a click goes through. */
+const MAX_VALUES = 8;
+
+/** As much of a text as is read for letters. It may come from a file, of any length. */
+const MAX_TEXT = 64;
+
+/** A text as the letters the device keeps: H, L, Z and X in upper case, eight at most, and HL where none is left. */
+function lettersOf(text: unknown): string {
+  if (typeof text !== "string") return DEFAULT_VALUES;
+  const letters = [...text.slice(0, MAX_TEXT).toUpperCase()].filter((letter) => Object.hasOwn(VALUE_OF_LETTER, letter));
+  return letters.slice(0, MAX_VALUES).join("") || DEFAULT_VALUES;
+}
+
+/**
+ * The values a click goes through. A circuit saved before the toggle had
+ * letters has a list (`enabledValues`), and goes by it until its letters
+ * are set, which empties the list.
+ */
+function valuesOf(config: ReadonlyMap<string, unknown>): LogicValue[] {
+  const list = config.get("enabledValues");
+  if (Array.isArray(list) && list.length > 0) return list as LogicValue[];
+  return [...lettersOf(config.get("values"))].map((letter) => VALUE_OF_LETTER[letter]);
+}
+
+/**
+ * The toggle's place in its values. A place past the end goes round, and
+ * anything that is no place is the first: the body and the output read it
+ * here, where the body went round and the output did not.
+ */
+function placeIn(values: readonly LogicValue[], state: ReadonlyMap<string, unknown>): number {
+  const index = state.get("currentIndex");
+  return typeof index === "number" && Number.isInteger(index) && index >= 0 ? index % values.length : 0;
+}
 
 function getValueKey(value: LogicValue): string {
   if (value === true) return "true";
@@ -45,9 +89,8 @@ function getValueKey(value: LogicValue): string {
 }
 
 function ValueToggleComponent({ x, y, mode, context, onClick }: DeviceComponentProps) {
-  const enabledValues = (context.config.get("enabledValues") as LogicValue[] | undefined) ?? DEFAULT_ENABLED_VALUES;
-  const currentIndex = (context.state.get("currentIndex") as number | undefined) ?? 0;
-  const currentValue = enabledValues[currentIndex % enabledValues.length];
+  const values = valuesOf(context.config);
+  const currentValue = values[placeIn(values, context.state)];
 
   const outputOpts = context.pinConfig.get("OUT") ?? {};
 
@@ -124,27 +167,32 @@ export const VALUE_TOGGLE_DEFINITION: DeviceDefinition = {
     pins: PIN_CONFIG,
   }),
 
-  getInitialConfig: () => ({ enabledValues: DEFAULT_ENABLED_VALUES }),
+  getInitialConfig: () => ({ values: DEFAULT_VALUES }),
 
   getConfigMetadata: (): ConfigMetadata => ({
+    values: { type: "string", label: "Values", description: "What a click goes through, in order: H (HIGH), L (LOW), Z (High-Z), X (Invalid). Up to eight." },
+    // Only on a toggle from a circuit saved with a list.
     enabledValues: { type: "readonly", label: "Enabled Values" },
   }),
+
+  // The letters are kept as letters, and take over from a saved list.
+  onConfigChange: (key, value) => (key === "values" ? { values: lettersOf(value), enabledValues: [] } : undefined),
 
   getInitialState: () => ({ currentIndex: 0 }),
 
   verifyJSONConfig: (_version: number, _device: ParsedJSONDevice) => ({ success: true }),
 
   compute: (context: DeviceContext): ComputeResults => {
-    const enabledValues = (context.config.get("enabledValues") as LogicValue[] | undefined) ?? DEFAULT_ENABLED_VALUES;
-    let currentIndex = (context.state.get("currentIndex") as number | undefined) ?? 0;
+    const values = valuesOf(context.config);
+    let currentIndex = placeIn(values, context.state);
 
     // Handle virtual click input - cycle to next value
     const clicked = context.input.get("<CLICK>");
     if (clicked) {
-      currentIndex = (currentIndex + 1) % enabledValues.length;
+      currentIndex = (currentIndex + 1) % values.length;
     }
 
-    const currentValue = enabledValues[currentIndex];
+    const currentValue = values[currentIndex];
 
     return [
       {
@@ -159,6 +207,24 @@ export const VALUE_TOGGLE_DEFINITION: DeviceDefinition = {
 
   testCases: {
     sequences: [
+      {
+        description: "Values HLZ: a third click reaches High-Z, a fourth is HIGH again",
+        config: { values: "HLZ" },
+        steps: [
+          { tick: 0, inputs: {}, expectedOutputs: { OUT: true } },
+          { tick: 1, inputs: { "<CLICK>": true }, expectedOutputs: { OUT: false } },
+          { tick: 2, inputs: { "<CLICK>": true }, expectedOutputs: { OUT: null } },
+          { tick: 3, inputs: { "<CLICK>": true }, expectedOutputs: { OUT: true } },
+        ],
+      },
+      {
+        // The body showed LOW for this, and the output was Invalid.
+        description: "A place past the end goes round: 5 of two values is the second",
+        initialState: { currentIndex: 5 },
+        steps: [
+          { tick: 0, inputs: {}, expectedOutputs: { OUT: false } },
+        ],
+      },
       {
         description: "Initial state outputs first enabled value (HIGH)",
         steps: [

@@ -560,6 +560,25 @@ runAgentContracts({
         },
       },
       {
+        // A Value Toggle was HIGH and LOW and nothing else: its list of values took no edit.
+        name: "sets the values a Value Toggle goes through, kept as their letters, and its clicks reach High-Z and Invalid",
+        input: { device: "D0", config: [{ key: "values", value: "h l z x" }] },
+        arrange: async (ctx) => {
+          await place(ctx, "VALUE_TOGGLE", 40, 40);
+        },
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: true, result: { device: "D0", config: { values: "HLZX" } } });
+          await callOk(ctx, "logic_set_mode", { mode: "debug" });
+          const seen: string[] = [];
+          for (let click = 0; click < 4; click++) {
+            await callOk(ctx, "logic_click_device", { device: "D0" });
+            await callOk(ctx, "logic_control_runtime", { op: "step", steps: 2 });
+            seen.push((await signals(ctx, "D0")).OUT);
+          }
+          expect(seen).toEqual(["0", "Z", "X", "1"]);
+        },
+      },
+      {
         // The panel's list offers the two modes; a call is told them.
         name: "refuses a value a setting does not take, and names the ones it does",
         input: { device: "D0", config: [{ key: "edgeMode", value: "sometimes" }] },

@@ -5398,3 +5398,11 @@ Landed early, as the part needed before Phase 2:
   one line, where the next key lost every break. Each line is drawn
   below the one before, the box is as high as the lines, and the
   field holds them: Enter is done, Shift+Enter is a new line.
+- The Logic Simulator's Value Toggle can be set to go through
+  High-Z and Invalid. It has a label and a colour for each, but the
+  list of its values took no edit, so every toggle was HIGH and
+  LOW. Its values are letters now, in the order a click goes
+  through them: H, L, Z and X, up to eight, in the panel and for an
+  agent. A toggle from a circuit saved before goes by the list it
+  has until its letters are set. A place past the end of the values
+  goes round for the output as it did for the body.
