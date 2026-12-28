@@ -78,6 +78,7 @@ export const PUSH_BUTTON_DEFINITION: DeviceDefinition = {
   description: "Momentary switch",
   isBasic: true,
   category: "switches",
+  clickable: true,
 
   getLayout: () => ({
     width: WIDTH,

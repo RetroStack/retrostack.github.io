@@ -4068,6 +4068,10 @@ Landed early, as the part needed before Phase 2:
   in `logic_get_trace`; a line that a click or the tick started has
   `<CLICK>` or `<TICK>` among its inputs, and a clock is listed at
   its edges and not on every tick between them.
+- The Logic Simulator's device catalogue for agents says which
+  devices can be clicked by what each device does, not by its
+  category. A DIP Switch was listed as not clickable, and VCC and
+  GND as clickable.
 
 ### Phase 15 - Feature completion: platform, Files, ROM editors and resources
 

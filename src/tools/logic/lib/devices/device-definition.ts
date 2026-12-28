@@ -242,4 +242,12 @@ export type DeviceDefinition = {
 
   /** Runtime role (net label, sheet port, weak driver). Omit for ordinary devices. */
   role?: DeviceRole;
+
+  /**
+   * True for a device a click does something to in run mode: its compute
+   * reads `<CLICK>`. What the agent's catalogue says can be clicked. It was
+   * told from the category, which is wrong both ways (a DIP Switch is an
+   * input; VCC and GND are sources).
+   */
+  clickable?: boolean;
 };

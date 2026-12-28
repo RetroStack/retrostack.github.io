@@ -160,6 +160,7 @@ export const VALUE_TOGGLE_DEFINITION: DeviceDefinition = {
   description: "Click to cycle through values",
   isBasic: true,
   category: "sources",
+  clickable: true,
 
   getLayout: () => ({
     width: WIDTH,

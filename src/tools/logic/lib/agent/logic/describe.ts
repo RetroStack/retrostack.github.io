@@ -192,7 +192,7 @@ export function describeType(type: string, definition: DeviceDefinition, detail:
     pins: Object.entries(layout.pins).map(([name, pin]) => ({ name, direction: pin.direction, ...(pin.width && pin.width !== 1 ? { width: pin.width } : {}) })),
     config: Object.fromEntries(config) as Record<string, unknown>,
     configFields: definition.getConfigMetadata?.() ?? {},
-    clickable: definition.category === "switches" || definition.category === "sources",
+    clickable: definition.clickable === true,
   };
 }
 

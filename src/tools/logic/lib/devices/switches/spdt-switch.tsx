@@ -80,6 +80,7 @@ export const SPDT_SWITCH_DEFINITION: DeviceDefinition = {
   displayName: "SPDT Switch",
   description: "Single-pole double-throw toggle",
   category: "switches",
+  clickable: true,
 
   getLayout: () => ({
     width: WIDTH,

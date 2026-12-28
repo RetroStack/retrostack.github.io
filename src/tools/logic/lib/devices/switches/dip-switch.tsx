@@ -121,6 +121,7 @@ export const DIP_SWITCH_DEFINITION: DeviceDefinition = {
   description: "Array of toggle switches",
   isBasic: true,
   category: "inputs",
+  clickable: true,
 
   getLayout: (config) => {
     const switchCount = (config.get("switchCount") as number | undefined) ?? 4;

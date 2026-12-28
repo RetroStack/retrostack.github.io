@@ -533,6 +533,11 @@ an edge detector's one-tick pulse — is tick-driven too, and
 
 ### Interactive Devices (Click Handling)
 
+A device whose compute reads a click sets `clickable: true` in its definition.
+That is what the agent's catalogue (`logic_list_devices`) says can be clicked;
+`clickable.test.ts` clicks every device and fails for one that reacts without
+the flag, or has the flag and does not react.
+
 #### Basic Click
 For devices with a single clickable action:
 

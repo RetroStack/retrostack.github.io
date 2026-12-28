@@ -65,6 +65,7 @@ export const SPST_SWITCH_DEFINITION: DeviceDefinition = {
   description: "Single-pole single-throw toggle",
   isBasic: true,
   category: "switches",
+  clickable: true,
 
   getLayout: () => ({
     width: WIDTH,
