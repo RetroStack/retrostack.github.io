@@ -438,6 +438,7 @@ export default function MemoryPanel() {
           <>
             <button
               onClick={() => setShowDiff(!showDiff)}
+              aria-pressed={showDiff}
               className={`px-1 py-0.5 rounded text-[10px] ${showDiff ? "bg-status-warn/25 text-status-warn" : "bg-retro-grid/30 text-text-muted hover:bg-retro-grid/50"}`}
               title="Toggle diff view"
             >
@@ -456,6 +457,8 @@ export default function MemoryPanel() {
         {/* Inspector toggle */}
         <button
           onClick={() => setShowInspector((s) => !s)}
+          aria-label="Value inspector"
+          aria-pressed={showInspector}
           className={`w-5 h-5 flex items-center justify-center rounded ${showInspector ? "bg-retro-cyan/30 text-white" : "bg-retro-grid/30 text-text-muted hover:bg-retro-grid/50"}`}
           title="Toggle value inspector"
         >

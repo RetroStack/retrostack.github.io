@@ -173,6 +173,7 @@ export function Footer() {
                 onClick={handleCopyrightClick}
                 className={`hover:text-retro-cyan transition-colors cursor-pointer ${isOwnerMode ? "text-retro-amber" : ""}`}
                 aria-label="Toggle owner mode"
+                aria-pressed={isOwnerMode}
               >
                 ©
               </button>{" "}

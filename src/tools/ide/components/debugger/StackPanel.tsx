@@ -19,12 +19,14 @@ export default function StackPanel() {
       <div className="flex items-center gap-1 px-2 py-1 border-b border-retro-grid/50 shrink-0">
         <button
           onClick={() => setWordView(false)}
+          aria-pressed={!wordView}
           className={`px-1.5 py-0.5 text-[10px] rounded ${!wordView ? "bg-retro-grid/50 text-white" : "text-text-muted hover:text-text-secondary"}`}
         >
           Bytes
         </button>
         <button
           onClick={() => setWordView(true)}
+          aria-pressed={wordView}
           className={`px-1.5 py-0.5 text-[10px] rounded ${wordView ? "bg-retro-grid/50 text-white" : "text-text-muted hover:text-text-secondary"}`}
         >
           Words

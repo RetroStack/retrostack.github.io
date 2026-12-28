@@ -325,10 +325,13 @@ describe("the value inspector", () => {
     const { container } = open();
     selectViaAscii(container, 0);
     expect(screen.getByText("8-bit")).toBeInTheDocument();
+    // Its button says the inspector is shown, where it only colored itself.
+    expect(screen.getByRole("button", { name: "Value inspector" })).toHaveAttribute("aria-pressed", "true");
 
     fireEvent.click(screen.getByTitle("Toggle value inspector"));
 
     expect(screen.queryByText("8-bit")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Value inspector" })).toHaveAttribute("aria-pressed", "false");
   });
 });
 

@@ -269,6 +269,29 @@ describe("ToolContent", () => {
       expect(open[0]).toHaveAttribute("aria-label", "Tools");
     });
 
+    // The bar's buttons open sheets, and showed which was open by a color.
+    it("says which of the bar's sheets is open", () => {
+      render(
+        <ToolContent
+          leftSidebar={<div>tools</div>}
+          rightSidebar={<div>layers</div>}
+          leftSidebarTitle="Tools"
+          rightSidebarTitle="Layers"
+          additionalSmallScreenPanels={[{ id: "history", title: "History", icon: <span>h</span>, content: <div>the history</div>, activeColor: "amber" }]}
+        >
+          the canvas
+        </ToolContent>,
+      );
+      const open = () => ["Tools", "History", "Layers"].map((title) => screen.getByRole("button", { name: `Open ${title}` }).getAttribute("aria-expanded"));
+      expect(open()).toEqual(["false", "false", "false"]);
+
+      fireEvent.click(screen.getByRole("button", { name: "Open History" }));
+      expect(open()).toEqual(["false", "true", "false"]);
+
+      fireEvent.click(screen.getByRole("button", { name: "Open Layers" }));
+      expect(open()).toEqual(["false", "false", "true"]);
+    });
+
     it("carries the tool's own extra panels into the same bar", () => {
       render(
         <ToolContent

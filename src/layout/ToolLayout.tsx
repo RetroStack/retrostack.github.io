@@ -240,6 +240,7 @@ export function ToolContent({
                   ${activeSheet === "left" ? "bg-retro-cyan/20 text-retro-cyan" : "text-gray-400 hover:text-gray-200"}
                 `}
                 aria-label={`Open ${leftSidebarTitle}`}
+                aria-expanded={activeSheet === "left"}
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h7" />
@@ -261,6 +262,7 @@ export function ToolContent({
                   }
                 `}
                 aria-label={`Open ${panel.title}`}
+                aria-expanded={activeSheet === panel.id}
               >
                 <span className="w-5 h-5">{panel.icon}</span>
                 <span className="text-xs">{panel.title}</span>
@@ -275,6 +277,7 @@ export function ToolContent({
                   ${activeSheet === "right" ? "bg-retro-pink/20 text-retro-pink" : "text-gray-400 hover:text-gray-200"}
                 `}
                 aria-label={`Open ${rightSidebarTitle}`}
+                aria-expanded={activeSheet === "right"}
               >
                 <SettingsIcon className="w-5 h-5" />
                 <span className="text-xs">{rightSidebarTitle}</span>

@@ -357,11 +357,12 @@ function AllChords({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-6 gap-1">
+      <div role="group" aria-label="Root" className="grid grid-cols-6 gap-1">
         {ROOT_NAMES.map((name, index) => (
           <button
             key={name}
             type="button"
+            aria-pressed={root === index}
             onClick={() => setRoot(index)}
             className={`rounded px-1 py-1 font-mono text-[10px] transition-colors ${
               root === index ? "bg-retro-cyan/20 text-retro-cyan" : "text-gray-400 hover:bg-retro-purple/30"

@@ -250,6 +250,7 @@ export default function Toolbar() {
       {/* Panel Toggle Buttons */}
       <button
         onClick={() => switchEditorMode("assembly")}
+        aria-pressed={assemblyVisible && editorMode === "assembly"}
         className={`px-3 py-0.5 rounded text-sm ${assemblyVisible && editorMode === "assembly" ? "bg-retro-grid text-white" : "bg-transparent text-text-muted hover:text-text-primary"}`}
       >
         Assembly
@@ -257,6 +258,7 @@ export default function Toolbar() {
       {hasBasic && (
         <button
           onClick={() => switchEditorMode("basic")}
+          aria-pressed={basicVisible && editorMode === "basic"}
           className={`px-3 py-0.5 rounded text-sm ${basicVisible && editorMode === "basic" ? "bg-retro-grid text-white" : "bg-transparent text-text-muted hover:text-text-primary"}`}
         >
           BASIC
@@ -264,12 +266,14 @@ export default function Toolbar() {
       )}
       <button
         onClick={() => toggleEmulatorPanels()}
+        aria-pressed={emulatorVisible}
         className={`px-3 py-0.5 rounded text-sm ${emulatorVisible ? "bg-retro-grid text-white" : "bg-transparent text-text-muted hover:text-text-primary"}`}
       >
         Emulator
       </button>
       <button
         onClick={() => toggleDebugPanels()}
+        aria-pressed={debugVisible}
         className={`px-3 py-0.5 rounded text-sm ${debugVisible ? "bg-retro-grid text-white" : "bg-transparent text-text-muted hover:text-text-primary"}`}
       >
         Debug

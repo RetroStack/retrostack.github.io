@@ -5837,3 +5837,12 @@ Landed early, as the part needed before Phase 2:
 - The Character ROM Editor's other pages say which choice is chosen:
   the new-set wizard's source and anchor, the sets ticked for Export
   All, the font import's range preset and the PSF import's anchor.
+- The IDE says what is on: the toolbar's Assembly, BASIC, Emulator and
+  Debug buttons, the phosphor color in Settings, the stack's bytes or
+  words, the open instruction in the explorer, the memory panel's diff
+  and inspector, and Track PC, which is one button with one name. The
+  Tools and View buttons say whether their menu is open.
+- Elsewhere: the chord picker says which root its chords are built on,
+  a filter's "All" option says whether it is what is chosen, the bar
+  under a tool on a phone says which sheet is open, and the footer's
+  owner-mode toggle says whether it is on.

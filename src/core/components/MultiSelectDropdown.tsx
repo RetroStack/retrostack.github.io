@@ -199,6 +199,9 @@ export function MultiSelectDropdown<T extends string | number>({
                     transition-colors
                     ${!hasSelection ? "bg-retro-cyan/10 text-retro-cyan" : "text-gray-300 hover:bg-retro-purple/20"}
                   `}
+                  // An option like the ones under it, chosen while none of them is.
+                  role="option"
+                  aria-selected={!hasSelection}
                 >
                   <span className="w-4 h-4 flex items-center justify-center">
                     {!hasSelection && (

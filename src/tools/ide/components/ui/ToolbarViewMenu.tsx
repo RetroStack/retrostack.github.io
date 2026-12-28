@@ -45,6 +45,7 @@ export default function ToolbarViewMenu() {
     <div className="relative" ref={menuRef}>
       <button
         onClick={toggle}
+        aria-expanded={open}
         className={`px-3 py-0.5 rounded text-sm ${
           open ? "bg-retro-grid text-white" : "bg-transparent text-text-muted hover:text-text-primary"
         }`}

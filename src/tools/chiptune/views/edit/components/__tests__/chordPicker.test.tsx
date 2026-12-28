@@ -66,6 +66,22 @@ describe("the chord picker", () => {
     expect(picker()!.contains(document.activeElement)).toBe(true);
   });
 
+  // Any Chord offers twelve roots, and the one whose chords are listed was a color.
+  it("says which root the chords listed are built on", async () => {
+    const { user } = mount();
+    await user.click(chord(/^C/));
+    const any = within(picker()!).queryByRole("button", { name: "Any chord" });
+    if (any) await user.click(any);
+
+    const roots = within(within(picker()!).getByRole("group", { name: "Root" })).getAllByRole("button");
+    const chosen = () => roots.filter((root) => root.getAttribute("aria-pressed") === "true").map((root) => root.textContent);
+    expect(roots).toHaveLength(12);
+    expect(chosen()).toEqual(["C"]);
+
+    await user.click(roots[2]!);
+    expect(chosen()).toEqual([roots[2]!.textContent]);
+  });
+
   it("closes on Escape from inside, without stopping the song, and gives the focus back to the chord", async () => {
     const { user, onStopped } = mount();
     await user.click(chord(/^C/));

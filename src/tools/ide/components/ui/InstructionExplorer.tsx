@@ -38,6 +38,7 @@ export default function InstructionExplorer() {
             <button
               key={m}
               onClick={() => setSelected(m)}
+              aria-pressed={selected === m}
               className={`w-full text-left px-2 py-0.5 text-xs font-mono ${
                 selected === m ? "bg-status-info/20 text-status-info" : "text-text-muted hover:bg-retro-grid/30"
               }`}

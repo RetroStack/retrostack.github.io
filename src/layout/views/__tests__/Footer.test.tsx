@@ -62,6 +62,21 @@ describe("the footer's navigation", () => {
   });
 });
 
+// The © that turns owner mode on and off changed color and said nothing.
+describe("the owner mode toggle", () => {
+  it("says whether owner mode is on", () => {
+    renderFooter();
+    const toggle = screen.getByRole("button", { name: "Toggle owner mode" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(toggle);
+    expect(screen.getByRole("button", { name: "Toggle owner mode" })).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Toggle owner mode" }));
+    expect(screen.getByRole("button", { name: "Toggle owner mode" })).toHaveAttribute("aria-pressed", "false");
+  });
+});
+
 describe("the footer, for a visitor who turned the screensaver off", () => {
   it("says nothing of the screensaver to a visitor who never did", () => {
     renderFooter();

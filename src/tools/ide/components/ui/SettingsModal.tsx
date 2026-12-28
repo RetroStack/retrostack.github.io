@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import Modal from "./Modal";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
@@ -25,6 +25,8 @@ const SCREEN_SCALE_OPTIONS = [
 ];
 
 export default function SettingsModal({ onClose }: SettingsModalProps) {
+  // The phosphor colors are named as a group by the label beside them.
+  const fieldId = useId();
   const { crtEffects, setCrtEffects, screenScale, setScreenScale, phosphorType, setPhosphorType, fontSize, setFontSize, screenReaderText, setScreenReaderText, applyPreset } = useDisplayStore();
   const { cpu, syntaxVariant, setSyntaxVariant, autoAssemble, setAutoAssemble } = useEditorStore();
   const { trackPC, setTrackPC, executionLogEnabled, setExecutionLogEnabled } = useDebuggerStore();
@@ -103,12 +105,13 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
           />
         </div>
         <div className={rowClass}>
-          <span className={labelClass}>Phosphor Color</span>
-          <div className="flex gap-1">
+          <span id={`${fieldId}-phosphor`} className={labelClass}>Phosphor Color</span>
+          <div role="group" aria-labelledby={`${fieldId}-phosphor`} className="flex gap-1">
             {(["green", "amber", "white"] as PhosphorType[]).map((t) => (
               <button
                 key={t}
                 onClick={() => setPhosphorType(t)}
+                aria-pressed={phosphorType === t}
                 className={`px-2 py-0.5 rounded text-xs capitalize ${
                   phosphorType === t ? "bg-retro-cyan/20 text-white" : "bg-retro-grid/30 text-text-muted hover:bg-retro-grid/50"
                 }`}

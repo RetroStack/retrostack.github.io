@@ -42,6 +42,21 @@ describe("MultiSelectDropdown", () => {
     return { onChange };
   }
 
+  // The options say whether they are chosen. "All", the first of them, did not: it was a color and a checkmark.
+  it("says All is what is chosen while nothing else is, as every other option says of itself", () => {
+    const { unmount } = render(<MultiSelectDropdown label="System" options={options} selected={[]} onChange={jest.fn()} placeholder="Any system" />);
+    fireEvent.click(screen.getByRole("button", { name: /Any system/ }));
+    expect(screen.getAllByRole("option")[0]).toHaveAttribute("aria-selected", "true");
+    expect(screen.getAllByRole("option")).toHaveLength(options.length + 1);
+    unmount();
+
+    render(<MultiSelectDropdown label="System" options={options} selected={["zx"]} onChange={jest.fn()} placeholder="Any system" />);
+    fireEvent.click(screen.getAllByRole("button")[0]!);
+    const [all, ...rest] = screen.getAllByRole("option");
+    expect(all).toHaveAttribute("aria-selected", "false");
+    expect(rest.filter((option) => option.getAttribute("aria-selected") === "true").map((option) => option.textContent)).toEqual(["ZX Spectrum"]);
+  });
+
   // The list opened with the cursor in its search box whatever its length, and Escape in it closed a dialog around it too.
   describe("from the keyboard", () => {
     const many = Array.from({ length: 12 }, (_, index) => ({ value: `s${index}`, label: `System ${index}` }));
@@ -127,21 +142,21 @@ describe("MultiSelectDropdown", () => {
     mount();
 
     fireEvent.click(screen.getByRole("button", { name: "Any system" }));
-    expect(screen.getByRole("button", { name: "All" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "All" })).toBeInTheDocument();
 
     fireEvent.change(screen.getByPlaceholderText("Search..."), { target: { value: "spec" } });
 
     expect(screen.getByRole("option", { name: "ZX Spectrum" })).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: "Commodore 64" })).toBeNull();
     // "All" would clear the selection, which is not what a search is asking for.
-    expect(screen.queryByRole("button", { name: "All" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "All" })).toBeNull();
   });
 
   it("clears everything from the All row", () => {
     const { onChange } = mount(["c64"]);
 
     fireEvent.click(screen.getByRole("button", { name: /System/ }));
-    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    fireEvent.click(screen.getByRole("option", { name: "All" }));
 
     expect(onChange).toHaveBeenCalledWith([]);
   });
@@ -173,7 +188,7 @@ describe("MultiSelectDropdown", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Any system" }));
 
-    expect(screen.queryByRole("button", { name: "All" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "All" })).toBeNull();
   });
 
   it("falls back to the raw value for a chip whose option has gone", () => {
