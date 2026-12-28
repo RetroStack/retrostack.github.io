@@ -5,10 +5,10 @@
  */
 "use client";
 
+import { NumberField } from "@/core/components/NumberField";
 import { useId } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { DimensionPresetSelector } from "@/tools/character-editor/components/selectors/DimensionPresetSelector";
-import { clampInt } from "@/tools/character-editor/lib/utils";
 import type { ImageImportOptions, ReadingOrder } from "@/tools/character-editor/lib/import/imageImport";
 import { pickerInstruction, type PickerMode, type PickerState } from "@/tools/character-editor/lib/import/imagePicker";
 import type { CharacterSizeSuggestion } from "@/tools/character-editor/lib/import/imageImport";
@@ -134,14 +134,13 @@ export function ImageLayoutSettings({
               </button>
             )}
           </div>
-          <input
+          <NumberField
             id={`${fieldId}-char-width`}
-            type="number"
             min={1}
             max={32}
             value={options.charWidth}
-            onChange={(e) => updateOption("charWidth", clampInt(e.target.value, 1, 32, 8))}
-            title="Width of each character in logical pixels (not source pixels)"
+            onCommit={(value) => updateOption("charWidth", value)}
+            hint="Width of each character in logical pixels (not source pixels)"
             className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
           />
         </div>
@@ -157,14 +156,13 @@ export function ImageLayoutSettings({
               </button>
             )}
           </div>
-          <input
+          <NumberField
             id={`${fieldId}-char-height`}
-            type="number"
             min={1}
             max={32}
             value={options.charHeight}
-            onChange={(e) => updateOption("charHeight", clampInt(e.target.value, 1, 32, 8))}
-            title="Height of each character in logical pixels (not source pixels)"
+            onCommit={(value) => updateOption("charHeight", value)}
+            hint="Height of each character in logical pixels (not source pixels)"
             className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
           />
         </div>
@@ -215,12 +213,11 @@ export function ImageLayoutSettings({
                   </button>
                 )}
               </div>
-              <input
+              <NumberField
                 id={`${fieldId}-x`}
-                type="number"
                 value={gridLineOffsetX}
-                onChange={(e) => setGridLineOffsetX(parseInt(e.target.value) || 0)}
-                title="Horizontal offset for alignment grid lines"
+                onCommit={setGridLineOffsetX}
+                hint="Horizontal offset for alignment grid lines"
                 className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
               />
             </div>
@@ -236,12 +233,11 @@ export function ImageLayoutSettings({
                   </button>
                 )}
               </div>
-              <input
+              <NumberField
                 id={`${fieldId}-y`}
-                type="number"
                 value={gridLineOffsetY}
-                onChange={(e) => setGridLineOffsetY(parseInt(e.target.value) || 0)}
-                title="Vertical offset for alignment grid lines"
+                onCommit={setGridLineOffsetY}
+                hint="Vertical offset for alignment grid lines"
                 className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
               />
             </div>

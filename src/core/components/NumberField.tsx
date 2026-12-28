@@ -16,9 +16,10 @@
  * the field shows.
  *
  * It renders the input and nothing else, so it can stand wherever an input
- * stood, inside a label included. Its range is its description (the `title`);
- * while the text is outside the range the field is marked invalid, its
- * description says so and its border takes the error colour. A field may have
+ * stood, inside a label included. Its range is its description (the `title`),
+ * after a `hint` of what the field is for where it is given one; while the
+ * text is outside the range the field is marked invalid, its description
+ * says so and its border takes the error colour. A field may have
  * one limit, or none: a coordinate has no range.
  *
  * @module core/components/NumberField
@@ -45,6 +46,8 @@ export interface NumberFieldProps
   integer?: boolean;
   /** What an arrow key adds or takes away (default 1). */
   step?: number;
+  /** What the field is for, where its label does not say all of it. It stands in the title before the range. */
+  hint?: string;
   ref?: React.Ref<HTMLInputElement>;
 }
 
@@ -55,6 +58,7 @@ export function NumberField({
   onCommit,
   integer = true,
   step = 1,
+  hint,
   onKeyDown,
   onBlur,
   style,
@@ -128,7 +132,7 @@ export function NumberField({
       max={max}
       step={step}
       value={draft ?? String(value)}
-      title={outOfRange ? `Out of range: ${range}` : range}
+      title={outOfRange ? `Out of range: ${range}` : hint && range ? `${hint}: ${range}` : (hint ?? range)}
       aria-invalid={outOfRange ? true : undefined}
       style={outOfRange ? { ...style, borderColor: "var(--status-error)" } : style}
       onChange={(event) => setDraft(event.target.value)}

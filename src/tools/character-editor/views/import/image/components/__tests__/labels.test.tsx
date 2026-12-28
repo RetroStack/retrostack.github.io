@@ -47,7 +47,9 @@ describe("where the cells are and how their pixels are read", () => {
   it("changes the option a field is labelled for", () => {
     const updateOption = mount();
 
-    fireEvent.change(within(screen.getByRole("group", { name: "Gap" })).getByLabelText("Y"), { target: { value: "12" } });
+    const gapY = within(screen.getByRole("group", { name: "Gap" })).getByLabelText("Y");
+    fireEvent.change(gapY, { target: { value: "12" } });
+    fireEvent.blur(gapY);
 
     expect(updateOption).toHaveBeenCalledWith("gapY", 12);
   });

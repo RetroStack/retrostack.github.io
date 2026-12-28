@@ -6,9 +6,9 @@
  */
 "use client";
 
+import { NumberField } from "@/core/components/NumberField";
 import { useId } from "react";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
-import { clampInt } from "@/tools/character-editor/lib/utils";
 import type { ImageImportOptions } from "@/tools/character-editor/lib/import/imageImport";
 import { pickerInstruction, type PickerMode, type PickerState } from "@/tools/character-editor/lib/import/imagePicker";
 
@@ -74,13 +74,12 @@ export function ImageCellSettings({
                   </button>
                 )}
               </div>
-              <input
+              <NumberField
                 id={`${fieldId}-x`}
-                type="number"
                 min={0}
                 value={options.offsetX}
-                onChange={(e) => updateOption("offsetX", parseInt(e.target.value) || 0)}
-                title="Horizontal offset from the left edge to the first character (in source pixels)"
+                onCommit={(value) => updateOption("offsetX", value)}
+                hint="Horizontal offset from the left edge to the first character (in source pixels)"
                 className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
               />
             </div>
@@ -96,13 +95,12 @@ export function ImageCellSettings({
                   </button>
                 )}
               </div>
-              <input
+              <NumberField
                 id={`${fieldId}-y`}
-                type="number"
                 min={0}
                 value={options.offsetY}
-                onChange={(e) => updateOption("offsetY", parseInt(e.target.value) || 0)}
-                title="Vertical offset from the top edge to the first character (in source pixels)"
+                onCommit={(value) => updateOption("offsetY", value)}
+                hint="Vertical offset from the top edge to the first character (in source pixels)"
                 className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
               />
             </div>
@@ -162,19 +160,13 @@ export function ImageCellSettings({
                   </button>
                 )}
               </div>
-              <input
+              <NumberField
                 id={`${fieldId}-width`}
-                type="number"
                 min={1}
                 max={100}
                 value={options.pixelWidth}
-                onChange={(e) =>
-                  updateOption(
-                    "pixelWidth",
-                    Math.max(1, Math.min(100, parseInt(e.target.value) || 1)),
-                  )
-                }
-                title="Source pixels per logical pixel width. Use >1 for scaled/zoomed images"
+                onCommit={(value) => updateOption("pixelWidth", value)}
+                hint="Source pixels per logical pixel width. Use >1 for scaled/zoomed images"
                 className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
               />
             </div>
@@ -190,19 +182,13 @@ export function ImageCellSettings({
                   </button>
                 )}
               </div>
-              <input
+              <NumberField
                 id={`${fieldId}-height`}
-                type="number"
                 min={1}
                 max={100}
                 value={options.pixelHeight}
-                onChange={(e) =>
-                  updateOption(
-                    "pixelHeight",
-                    Math.max(1, Math.min(100, parseInt(e.target.value) || 1)),
-                  )
-                }
-                title="Source pixels per logical pixel height. Use >1 for scaled/zoomed images"
+                onCommit={(value) => updateOption("pixelHeight", value)}
+                hint="Source pixels per logical pixel height. Use >1 for scaled/zoomed images"
                 className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
               />
             </div>
@@ -260,13 +246,13 @@ export function ImageCellSettings({
                   </button>
                 )}
               </div>
-              <input
+              <NumberField
                 id={`${fieldId}-x-2`}
-                type="number"
                 min={0}
+                max={1000}
                 value={options.gapX}
-                onChange={(e) => updateOption("gapX", clampInt(e.target.value, 0, 1000, 0))}
-                title="Horizontal gap between characters in source pixels"
+                onCommit={(value) => updateOption("gapX", value)}
+                hint="Horizontal gap between characters in source pixels"
                 className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
               />
             </div>
@@ -282,13 +268,13 @@ export function ImageCellSettings({
                   </button>
                 )}
               </div>
-              <input
+              <NumberField
                 id={`${fieldId}-y-2`}
-                type="number"
                 min={0}
+                max={1000}
                 value={options.gapY}
-                onChange={(e) => updateOption("gapY", clampInt(e.target.value, 0, 1000, 0))}
-                title="Vertical gap between characters in source pixels"
+                onCommit={(value) => updateOption("gapY", value)}
+                hint="Vertical gap between characters in source pixels"
                 className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
               />
             </div>
@@ -312,14 +298,13 @@ export function ImageCellSettings({
               </button>
             )}
           </div>
-          <input
+          <NumberField
             id={`${fieldId}-columns`}
-            type="number"
             min={0}
             max={256}
             value={options.forceColumns}
-            onChange={(e) => updateOption("forceColumns", clampInt(e.target.value, 0, 256, 0))}
-            title="Force number of columns. Set to 0 for automatic detection based on image width"
+            onCommit={(value) => updateOption("forceColumns", value)}
+            hint="Force number of columns. Set to 0 for automatic detection based on image width"
             className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
           />
         </div>
@@ -335,14 +320,13 @@ export function ImageCellSettings({
               </button>
             )}
           </div>
-          <input
+          <NumberField
             id={`${fieldId}-rows`}
-            type="number"
             min={0}
             max={256}
             value={options.forceRows}
-            onChange={(e) => updateOption("forceRows", clampInt(e.target.value, 0, 256, 0))}
-            title="Force number of rows. Set to 0 for automatic detection based on image height"
+            onCommit={(value) => updateOption("forceRows", value)}
+            hint="Force number of rows. Set to 0 for automatic detection based on image height"
             className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
           />
         </div>

@@ -81,7 +81,11 @@ const marked = () =>
 const outlined = () =>
   [...document.querySelectorAll('rect[fill="rgba(236, 72, 153, 0.25)"]')].map((rect) => `${rect.getAttribute("x")},${rect.getAttribute("y")}`);
 const field = (title: RegExp) => screen.getByTitle(title) as HTMLInputElement;
-const type = (title: RegExp, value: string) => fireEvent.change(field(title), { target: { value } });
+/** Type a value and leave the field, which is when a number is written (a slider writes as it moves). */
+const type = (title: RegExp, value: string) => {
+  fireEvent.change(field(title), { target: { value } });
+  fireEvent.blur(field(title));
+};
 /** The scrolling box the sheet is shown in, which is what a pick is a click on. */
 const sheetBox = () => screen.getByAltText("Source image").parentElement!.parentElement!;
 const clickSheet = (x: number, y: number) => fireEvent.click(sheetBox(), { clientX: x, clientY: y });

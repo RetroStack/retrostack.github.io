@@ -5584,3 +5584,13 @@ Landed early, as the part needed before Phase 2:
 - One check holds the whole site to it: a `<label>` names a field, by
   `htmlFor` or by holding it, and one that is tied to a field has no
   click handler of its own. 156 labels did not when it was written.
+- A number can be typed into the image importer's fields. Each one
+  clamped and wrote its option on every keystroke: a character width
+  of 40 was 32 before the field was left, an emptied field was 8 at
+  once, so a width could not be cleared and typed again, and every
+  key read the sheet again. A field holds what is typed now, writes
+  it once when it is left or Enter is pressed, and says so while it
+  is out of range. The first character's offset is held at zero or
+  more, as the agent's tool holds it. The shared number field takes a
+  hint, so each field's tooltip still says what it is for, before its
+  range.

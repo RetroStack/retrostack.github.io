@@ -68,13 +68,14 @@ function open(page: React.ReactElement, file: File) {
 const fieldLabelled = (text: string) => screen.getByText(text, { selector: "label" }).parentElement!.querySelector('input[type="number"]') as HTMLInputElement;
 
 describe("the image importer's number fields", () => {
-  const gapField = () => screen.findByTitle("Horizontal gap between characters in source pixels", {}, { timeout: 20_000 }) as Promise<HTMLInputElement>;
+  const gapField = () => screen.findByTitle(/^Horizontal gap between characters in source pixels/, {}, { timeout: 20_000 }) as Promise<HTMLInputElement>;
 
   it("hold a gap below zero at zero, and the page goes on drawing", async () => {
     open(<ImagePage />, new File(["x"], "sheet.png", { type: "image/png" }));
     const gap = await gapField();
 
     fireEvent.change(gap, { target: { value: "-8" } });
+    fireEvent.blur(gap);
 
     expect(gap.value).toBe("0");
     // Four characters of 8 by 8 across, two down: the grid is still there.
@@ -84,9 +85,10 @@ describe("the image importer's number fields", () => {
   it("hold forced columns at the most a sheet has", async () => {
     open(<ImagePage />, new File(["x"], "sheet.png", { type: "image/png" }));
     await gapField();
-    const columns = screen.getByTitle("Force number of columns. Set to 0 for automatic detection based on image width") as HTMLInputElement;
+    const columns = screen.getByTitle(/^Force number of columns\. Set to 0 for automatic detection based on image width/) as HTMLInputElement;
 
     fireEvent.change(columns, { target: { value: "100000000" } });
+    fireEvent.blur(columns);
 
     expect(columns.value).toBe("256");
   });

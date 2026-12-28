@@ -65,7 +65,7 @@ const mount = () =>
   );
 // The whole importer page is rendered, which takes its time on a busy machine.
 jest.setTimeout(60_000);
-const loaded = () => screen.findByTitle("Horizontal gap between characters in source pixels", {}, { timeout: 20_000 });
+const loaded = () => screen.findByTitle(/^Horizontal gap between characters in source pixels/, {}, { timeout: 20_000 });
 
 describe("the image importer's object URL", () => {
   it("is let go when the image is changed for another", async () => {

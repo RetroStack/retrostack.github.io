@@ -140,6 +140,21 @@ describe("NumberField", () => {
     expect(field).not.toHaveAttribute("aria-invalid");
   });
 
+  // A field that had a hint in its title has it still: the range stands after it, and gives way to the error.
+  it("says what it is for before its range, where it is told", () => {
+    const { field } = mount({ hint: "Beats per minute" });
+    expect(field).toHaveAttribute("title", "Beats per minute: 40 to 300");
+
+    type(field, "500");
+    expect(field).toHaveAttribute("title", "Out of range: 40 to 300");
+  });
+
+  it("says what it is for alone, where it has no limits", () => {
+    const { field } = mount({ hint: "Where the lines start", min: undefined, max: undefined });
+
+    expect(field).toHaveAttribute("title", "Where the lines start");
+  });
+
   it("takes any number where it has no limits, and describes none", () => {
     // A coordinate: no least, no most.
     const onCommit = jest.fn();
