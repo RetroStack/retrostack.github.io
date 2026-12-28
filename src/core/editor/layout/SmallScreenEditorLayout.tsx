@@ -209,6 +209,7 @@ export function SmallScreenEditorLayout({
         {/* Header */}
         <SmallScreenEditorHeader
           controlsSlot={headerControlsSlot}
+          infoSlot={smallScreenOverrides?.headerInfoSlot}
           documentName={documentName}
           isDirty={isDirty}
           isReadOnly={isReadOnly}

@@ -11,6 +11,7 @@
  */
 "use client";
 
+import { ChevronLeftIcon, ChevronRightIcon } from "@/core/components/icons/NavigationIcons";
 import { getControlCharInfo, isPrintableAscii } from "@/tools/character-editor/lib/data/ascii";
 
 export interface CharacterInfoSlotProps {
@@ -20,9 +21,18 @@ export interface CharacterInfoSlotProps {
   totalCharacters: number;
   /** Whether batch mode is active */
   batchMode?: boolean;
+  /**
+   * Go to the character before, and the one after. Given both, the slot has
+   * a button for each: on a phone the grid is in a sheet, and these are the
+   * way to a neighbor without opening it.
+   */
+  onPrevious?: () => void;
+  onNext?: () => void;
   /** Additional CSS classes */
   className?: string;
 }
+
+const STEP = "w-9 h-9 flex items-center justify-center rounded-md text-gray-400 hover:text-white hover:bg-white/10 active:bg-white/20 disabled:opacity-40 disabled:pointer-events-none transition-colors touch-manipulation";
 
 /**
  * Character information display for the editor header
@@ -32,8 +42,11 @@ export function CharacterInfoSlot({
   characterIndex,
   totalCharacters,
   batchMode = false,
+  onPrevious,
+  onNext,
   className = "",
 }: CharacterInfoSlotProps) {
+  const steps = Boolean(onPrevious && onNext);
   // Check if character is printable ASCII (32-126) or control character
   const isPrintable = isPrintableAscii(characterIndex);
   const controlCharInfo = getControlCharInfo(characterIndex);
@@ -47,6 +60,11 @@ export function CharacterInfoSlot({
 
   return (
     <div className={`flex items-center gap-2 text-sm text-gray-400 ${className}`}>
+      {steps && (
+        <button type="button" onClick={onPrevious} disabled={characterIndex <= 0} aria-label="Previous Character" className={STEP}>
+          <ChevronLeftIcon className="w-4 h-4" />
+        </button>
+      )}
       <span className="whitespace-nowrap">{`#${characterIndex} · 0x${hex} of ${totalCharacters}`}</span>
       {ascii && (
         <span
@@ -60,6 +78,11 @@ export function CharacterInfoSlot({
         <span className="px-1.5 py-0.5 text-xs bg-retro-pink/20 text-retro-pink rounded">
           Batch
         </span>
+      )}
+      {steps && (
+        <button type="button" onClick={onNext} disabled={characterIndex >= totalCharacters - 1} aria-label="Next Character" className={STEP}>
+          <ChevronRightIcon className="w-4 h-4" />
+        </button>
       )}
     </div>
   );

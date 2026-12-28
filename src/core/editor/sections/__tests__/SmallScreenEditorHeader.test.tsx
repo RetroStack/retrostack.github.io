@@ -25,6 +25,18 @@ describe("SmallScreenEditorHeader", () => {
     expect(screen.getByText("Test Document")).toBeInTheDocument();
   });
 
+  // What the header says of the thing being edited (which character, of how many) was the wide header's alone.
+  it("shows what it is given to say of the document, on a row of its own, and has no such row otherwise", () => {
+    const { rerender } = render(<SmallScreenEditorHeader documentName="Test" infoSlot={<span>#3 of 64</span>} />);
+    const row = screen.getByText("#3 of 64").parentElement!;
+    expect(screen.getByTestId("small-screen-editor-header").contains(row)).toBe(true);
+    // The full width of the header, under the name: beside the name there is no room for it on a phone.
+    expect(row.className).toContain("basis-full");
+
+    rerender(<SmallScreenEditorHeader documentName="Test" />);
+    expect(screen.getByTestId("small-screen-editor-header").querySelector(".basis-full")).toBeNull();
+  });
+
   it("should render back button", () => {
     render(<SmallScreenEditorHeader documentName="Test" />);
     expect(screen.getByLabelText("Go back")).toBeInTheDocument();

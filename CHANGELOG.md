@@ -5949,3 +5949,8 @@ Landed early, as the part needed before Phase 2:
   as a status, which a screen reader reads.
 - The character editor's Export All page has one first-level heading
   where it had two that said the same.
+- On a phone the Character ROM Editor's header says which character is
+  open, of how many, with buttons to the one before and the one after.
+  It had the set's name alone, and the way to a neighbor was the grid
+  in a sheet. An editor gives the small header a slot made for it; the
+  Binary ROM Editor's phone header is as it was.

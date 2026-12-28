@@ -55,6 +55,8 @@ export interface SmallScreenEditorHeaderProps {
    * and dropping it on a phone removes the capability rather than deferring it.
    */
   controlsSlot?: ReactNode;
+  /** What to say of the thing being edited, on a row of its own under the name. */
+  infoSlot?: ReactNode;
   /** Additional CSS classes */
   className?: string;
 }
@@ -83,6 +85,7 @@ export function SmallScreenEditorHeader({
   unsavedWarningMessage,
   onUnsavedConfirm,
   controlsSlot,
+  infoSlot,
   className = "",
 }: SmallScreenEditorHeaderProps) {
   const router = useRouter();
@@ -162,6 +165,9 @@ export function SmallScreenEditorHeader({
           controls slot overflowed the header: its contents drew over the
           document name and anything past the viewport was unreachable. */}
       {controlsSlot && <div className="flex min-w-0 flex-1 basis-auto items-center justify-end">{controlsSlot}</div>}
+
+      {/* The full width, under the name: beside it there is no room on a phone. */}
+      {infoSlot && <div className="flex basis-full min-w-0 items-center justify-center">{infoSlot}</div>}
     </header>
     <ConfirmDialog {...dialogProps} />
     </>

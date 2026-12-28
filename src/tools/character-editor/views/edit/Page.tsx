@@ -661,6 +661,16 @@ export function Page() {
     showHistorySlider: true,
     showStatusBar: true,
     smallScreen: {
+      // Which character, of how many, with the ways to its neighbors: on a phone the grid is in a sheet.
+      headerInfoSlot: (
+        <CharacterInfoSlot
+          characterIndex={editor.selectedIndex}
+          totalCharacters={editor.characters.length}
+          batchMode={isBatchMode}
+          onPrevious={navigatePrev}
+          onNext={navigateNext}
+        />
+      ),
       panels: [
         {
           id: "drawing",

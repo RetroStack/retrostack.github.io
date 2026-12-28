@@ -95,6 +95,13 @@ export interface EditorSmallScreenOverrides {
   showStatusBar?: boolean;
   /** Bottom sheet panels - small screen specific feature */
   panels?: SmallScreenPanelConfig[];
+  /**
+   * What the header says of the thing being edited, on a row under the
+   * document's name. The wide header's `headerInfoSlot` does not reach a small
+   * screen by itself: what fits beside a name at 1024 does not at 390, so a
+   * page gives the small screen a slot made for it.
+   */
+  headerInfoSlot?: React.ReactNode;
 }
 
 /**

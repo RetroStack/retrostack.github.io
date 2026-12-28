@@ -806,3 +806,30 @@ describe("undo and redo", () => {
     expect(getById).toHaveBeenCalledTimes(1);
   });
 });
+
+/*
+ * On a phone the header had the set's name and nothing of the character: its
+ * place and the count were the wide header's alone, and the way to the next
+ * character was the grid in a sheet.
+ */
+describe("the editor on a small screen", () => {
+  it("says which character is open in the header, and steps to its neighbors from there", async () => {
+    const matchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ ...matchMedia(query), matches: query === "(max-width: 1023px)" })) as typeof window.matchMedia;
+    try {
+      seed("a", "Alpha");
+      await open("a");
+      const header = within(screen.getByTestId("small-screen-editor-header"));
+      expect(header.getByText("#0 · 0x00 of 8")).toBeInTheDocument();
+      expect(header.getByRole("button", { name: "Previous Character" })).toBeDisabled();
+
+      fireEvent.click(header.getByRole("button", { name: "Next Character" }));
+      expect(header.getByText("#1 · 0x01 of 8")).toBeInTheDocument();
+
+      fireEvent.click(header.getByRole("button", { name: "Previous Character" }));
+      expect(header.getByText("#0 · 0x00 of 8")).toBeInTheDocument();
+    } finally {
+      window.matchMedia = matchMedia;
+    }
+  });
+});

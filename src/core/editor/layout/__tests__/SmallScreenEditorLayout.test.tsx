@@ -235,6 +235,23 @@ describe("SmallScreenEditorLayout", () => {
   });
 
   describe("compact header", () => {
+    // What a document's header says of the thing being edited reached the large layout only.
+    it("hands the header what the page gives for a small screen, and nothing where it gives nothing", () => {
+      const { rerender } = render(
+        <SmallScreenEditorLayout {...defaultProps} smallScreenOverrides={{ headerInfoSlot: <span>#3 of 64</span> }}>
+          <div>Content</div>
+        </SmallScreenEditorLayout>,
+      );
+      expect(MockSmallScreenEditorHeader.mock.lastCall![0]).toMatchObject({ infoSlot: <span>#3 of 64</span> });
+
+      rerender(
+        <SmallScreenEditorLayout {...defaultProps}>
+          <div>Content</div>
+        </SmallScreenEditorLayout>,
+      );
+      expect((MockSmallScreenEditorHeader.mock.lastCall![0] as { infoSlot?: unknown }).infoSlot).toBeUndefined();
+    });
+
     it("renders SmallScreenEditorHeader", () => {
       render(
         <SmallScreenEditorLayout {...defaultProps}>

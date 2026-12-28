@@ -36,6 +36,41 @@ describe("the header's character", () => {
   });
 });
 
+/*
+ * On a phone the header had the set's name and nothing of the character, and
+ * the only way to the next one was the grid in a sheet.
+ */
+describe("the header's character, with the ways to its neighbors", () => {
+  it("has a button to the character before and the one after, where it is given the ways", () => {
+    const onPrevious = jest.fn();
+    const onNext = jest.fn();
+    render(<CharacterInfoSlot characterIndex={5} totalCharacters={64} onPrevious={onPrevious} onNext={onNext} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Previous Character" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next Character" }));
+
+    expect(onPrevious).toHaveBeenCalledTimes(1);
+    expect(onNext).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("#5 · 0x05 of 64")).toBeInTheDocument();
+  });
+
+  it("stops at the set's first and last character", () => {
+    const { rerender } = render(<CharacterInfoSlot characterIndex={0} totalCharacters={64} onPrevious={jest.fn()} onNext={jest.fn()} />);
+    expect(screen.getByRole("button", { name: "Previous Character" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Next Character" })).toBeEnabled();
+
+    rerender(<CharacterInfoSlot characterIndex={63} totalCharacters={64} onPrevious={jest.fn()} onNext={jest.fn()} />);
+    expect(screen.getByRole("button", { name: "Previous Character" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Next Character" })).toBeDisabled();
+  });
+
+  it("has neither where it is given no ways, as in the wide header", () => {
+    render(<CharacterInfoSlot characterIndex={5} totalCharacters={64} />);
+
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
 describe("a group of the transform toolbar", () => {
   const handlers = () =>
     Object.fromEntries(
