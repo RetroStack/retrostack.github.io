@@ -37,6 +37,8 @@ export interface GeneralRomChipSelectProps {
   fileSize?: number;
   /** Whether the select is disabled */
   disabled?: boolean;
+  /** The id of the text box, for the form's label to name it by */
+  inputId?: string;
   /** Additional CSS classes */
   className?: string;
 }
@@ -73,6 +75,7 @@ export function GeneralRomChipSelect({
   onChipChange,
   fileSize,
   disabled = false,
+  inputId,
   className = "",
 }: GeneralRomChipSelectProps) {
   // Create matching props if file size is provided
@@ -96,6 +99,7 @@ export function GeneralRomChipSelect({
       placeholder="e.g., Intel 27256 or AT28C256"
       searchPlaceholder="Search chips by name, manufacturer, or type..."
       disabled={disabled}
+      inputId={inputId}
       className={className}
     />
   );

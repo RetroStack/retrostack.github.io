@@ -216,6 +216,8 @@ export function EditorHistorySlider({
         aria-valuemin={0}
         aria-valuemax={maxIndex}
         aria-valuenow={currentIndex}
+        // The step by its place and what it was. The bare index said "2" for the third of five, and in the compact bar nothing else says it.
+        aria-valuetext={`${currentIndex + 1} of ${total}${currentLabel ? `: ${currentLabel}` : ""}`}
         aria-label="History timeline"
       >
         {/* Track background */}

@@ -65,7 +65,7 @@ export function BinaryMetadataFormFields({
   return (
     <MetadataFormFieldsBase
       {...rest}
-      chipSelect={<GeneralRomChipSelect chip={chip} onChipChange={onChipChange} fileSize={fileSize} />}
+      chipSelect={<GeneralRomChipSelect chip={chip} onChipChange={onChipChange} fileSize={fileSize} inputId={`${idPrefix}-chip`} />}
       idPrefix={idPrefix}
       namePlaceholder="My Binary ROM"
       localePlaceholder="e.g., US, UK, German, Japanese"

@@ -2,7 +2,7 @@
  * Tests for ChipSelectBase component
  */
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   ChipSelectBase,
@@ -59,6 +59,30 @@ describe("ChipSelectBase", () => {
 
       const input = screen.getByPlaceholderText("Select a chip...");
       expect(input).toBeInTheDocument();
+    });
+
+    // The picker's button was named "...", and nothing said whether its list was open.
+    it("names its picker button for what it picks, and says when the list is open", () => {
+      render(<ChipSelectBase {...defaultProps} />);
+      const picker = screen.getByRole("button", { name: "Select ROM chip" });
+      expect(picker).toHaveTextContent("...");
+      expect(picker).toHaveAttribute("aria-expanded", "false");
+
+      fireEvent.click(picker);
+
+      expect(screen.getByRole("button", { name: "Select ROM chip" })).toHaveAttribute("aria-expanded", "true");
+    });
+
+    // The form's "ROM Chip" label pointed at an id nothing had.
+    it("gives its box the id it is asked to, for a label to name it by", () => {
+      render(
+        <>
+          <label htmlFor="edit-chip">ROM Chip</label>
+          <ChipSelectBase {...defaultProps} inputId="edit-chip" />
+        </>,
+      );
+
+      expect(screen.getByLabelText("ROM Chip")).toBe(screen.getByPlaceholderText("Select a chip..."));
     });
 
     it("renders picker button", () => {

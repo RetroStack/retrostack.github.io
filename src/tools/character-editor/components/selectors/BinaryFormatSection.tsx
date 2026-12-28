@@ -487,7 +487,7 @@ export function BinaryFormatSection({
 
           {/* Picker dropdown */}
           <div ref={dropdownRef} className="relative flex-shrink-0">
-            <Picker3DButton onClick={handleToggle} disabled={disabled} title="Select target system or chip" />
+            <Picker3DButton onClick={handleToggle} disabled={disabled} title="Select target system or chip" aria-expanded={isOpen} />
 
             {/* Dropdown panel */}
             {isOpen && (

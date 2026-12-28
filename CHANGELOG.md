@@ -5992,3 +5992,8 @@ Landed early, as the part needed before Phase 2:
   and two beats as "1/8". They read 1/16, 1/8, Beat, 1/2 and Bar, and
   the beat and the bar are the song's own: in 3/4 the beat was not
   called one, and sixteen rows were called a bar of twelve.
+- An editor's history slider says which step of how many it is on and
+  what the step was, where a screen reader heard a bare number.
+- The "ROM Chip" label of the metadata forms names the chip's box. The
+  three picker buttons drawn as three dots are named for what they
+  pick, and say whether their lists are open.

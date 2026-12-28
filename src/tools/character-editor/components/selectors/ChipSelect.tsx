@@ -31,6 +31,8 @@ export interface ChipSelectProps {
   system?: string;
   /** Whether the select is disabled */
   disabled?: boolean;
+  /** The id of the text box, for the form's label to name it by */
+  inputId?: string;
   /** Additional CSS classes */
   className?: string;
 }
@@ -64,7 +66,7 @@ function matchesSearch(chip: RomChipInfo, query: string): boolean {
 /**
  * Display chip as editable input with a picker dropdown
  */
-export function ChipSelect({ chip, onChipChange, system, disabled = false, className = "" }: ChipSelectProps) {
+export function ChipSelect({ chip, onChipChange, system, disabled = false, inputId, className = "" }: ChipSelectProps) {
   // Create matching props if system is selected
   const matchingProps = useMemo<ChipMatchingProps<RomChipInfo> | undefined>(() => {
     if (!system) return undefined;
@@ -86,6 +88,7 @@ export function ChipSelect({ chip, onChipChange, system, disabled = false, class
       placeholder="e.g. MOS Technology 901225-01"
       searchPlaceholder="Search chips by name, manufacturer, or system..."
       disabled={disabled}
+      inputId={inputId}
       className={className}
     />
   );

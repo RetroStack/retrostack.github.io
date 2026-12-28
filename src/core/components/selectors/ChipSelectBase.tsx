@@ -77,6 +77,8 @@ export interface ChipSelectBaseProps<TChip extends ChipInfoBase> {
   searchPlaceholder?: string;
   /** Whether the select is disabled */
   disabled?: boolean;
+  /** The id of the text box, for a label elsewhere to name it by */
+  inputId?: string;
   /** Additional CSS classes */
   className?: string;
   /** Dropdown panel width */
@@ -112,6 +114,7 @@ export function ChipSelectBase<TChip extends ChipInfoBase>({
   placeholder = "Enter chip name...",
   searchPlaceholder = "Search chips...",
   disabled = false,
+  inputId,
   className = "",
   panelWidth = 420,
   panelMaxHeight = 400,
@@ -191,6 +194,7 @@ export function ChipSelectBase<TChip extends ChipInfoBase>({
     <div className={`flex gap-2 ${className}`}>
       {/* Chip input */}
       <input
+        id={inputId}
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -201,7 +205,7 @@ export function ChipSelectBase<TChip extends ChipInfoBase>({
 
       {/* Picker dropdown */}
       <div ref={dropdownRef} className="relative flex-shrink-0">
-        <Picker3DButton onClick={handleToggle} disabled={disabled} title="Select ROM chip" />
+        <Picker3DButton onClick={handleToggle} disabled={disabled} title="Select ROM chip" aria-expanded={isOpen} />
 
         {/* Dropdown panel */}
         {isOpen && (

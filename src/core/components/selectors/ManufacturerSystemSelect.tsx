@@ -137,7 +137,7 @@ export function ManufacturerSystemSelect({
 
       {/* Picker dropdown */}
       <div ref={dropdownRef} className="relative flex-shrink-0">
-        <Picker3DButton onClick={handleToggle} disabled={disabled} title="Select manufacturer and system" />
+        <Picker3DButton onClick={handleToggle} disabled={disabled} title="Select manufacturer and system" aria-expanded={isOpen} />
 
         {/* Dropdown panel */}
         {isOpen && (

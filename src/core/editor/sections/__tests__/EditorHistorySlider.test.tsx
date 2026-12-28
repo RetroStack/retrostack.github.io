@@ -580,6 +580,15 @@ describe("EditorHistorySlider", () => {
       expect(screen.getByRole("slider")).toHaveAttribute("aria-valuemax", "4");
     });
 
+    // "History timeline, 2" for the third of five, and never what the step was. On a phone the counter and the label are not drawn at all.
+    it("says which step of how many it is on, and what that step was", () => {
+      const { rerender } = render(<EditorHistorySlider {...defaultProps} currentIndex={2} />);
+      expect(screen.getByRole("slider")).toHaveAttribute("aria-valuetext", "3 of 5: Action 2");
+
+      rerender(<EditorHistorySlider {...defaultProps} currentIndex={0} compact />);
+      expect(screen.getByRole("slider")).toHaveAttribute("aria-valuetext", "1 of 5: Action 0");
+    });
+
     it("has aria-valuenow reflecting currentIndex", () => {
       render(<EditorHistorySlider {...defaultProps} currentIndex={2} />);
       expect(screen.getByRole("slider")).toHaveAttribute("aria-valuenow", "2");

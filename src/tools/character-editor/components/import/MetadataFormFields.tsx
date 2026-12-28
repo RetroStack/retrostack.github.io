@@ -79,7 +79,7 @@ export function MetadataFormFields({
       {...rest}
       system={system}
       onSystemChange={handleSystemChange}
-      chipSelect={<ChipSelect chip={chip} onChipChange={onChipChange} system={system} />}
+      chipSelect={<ChipSelect chip={chip} onChipChange={onChipChange} system={system} inputId={`${idPrefix}-chip`} />}
       compact={compact}
       idPrefix={idPrefix}
       namePlaceholder="My Character Set"
