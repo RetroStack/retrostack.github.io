@@ -6021,3 +6021,8 @@ Landed early, as the part needed before Phase 2:
   their stubs. They were on the edges of its body: a wire ended inside
   the stub, and the place to hover for a pin was off its dot. A wire
   saved before ends where it did until its device is next moved.
+- The ROM export's Layout Mode menu is the list its button says it
+  opens: named, with its modes in their two groups. The arrows, Home
+  and End move over the modes that can be chosen, Enter chooses,
+  Escape closes, and the focus goes back to the button. What each mode
+  does, said only to a mouse that hovered, is its description.

@@ -2,7 +2,7 @@
  * The ROM export wizard's layout mode selector: the text each mode is offered
  * with, which modes a selection of ROMs can take, and choosing one.
  */
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { createMockRomEntry } from "@/tools/character-editor/lib/__tests__/testUtils";
 import type { LayoutMode } from "@/tools/character-editor/lib/export/multiTypes";
 import { ModeSelector } from "../ModeSelector";
@@ -166,5 +166,115 @@ describe("choosing a mode", () => {
 
     expect(onModeChange).not.toHaveBeenCalled();
     expect(screen.getAllByRole("option")).toHaveLength(7);
+  });
+});
+
+/*
+ * The button said it opens a list, and what it opened was not one: seven
+ * buttons with the role of an option and no list around them, so a screen
+ * reader gave no place among them. No arrow moved over them, the focus was
+ * not given back when the list closed, and what each mode does was said only
+ * to a mouse that hovered.
+ */
+describe("the list, from the keyboard", () => {
+  const list = () => screen.getByRole("listbox", { name: "Layout Mode" });
+  const active = () => document.getElementById(list().getAttribute("aria-activedescendant") ?? "");
+  const press = (key: string) => fireEvent.keyDown(document.activeElement ?? document.body, { key });
+
+  it("is a list named by its heading, with its modes in their two named groups", () => {
+    show("pack");
+    open();
+
+    expect(trigger()).toHaveAttribute("aria-controls", list().id);
+    expect(within(list()).getAllByRole("option")).toHaveLength(7);
+    expect(within(screen.getByRole("group", { name: "Arrangement Modes" })).getAllByRole("option")).toHaveLength(4);
+    expect(within(screen.getByRole("group", { name: "Transform Modes" })).getAllByRole("option")).toHaveLength(3);
+  });
+
+  it("takes the focus when it opens, on the mode that is chosen", () => {
+    show("banked");
+    open();
+
+    expect(list()).toHaveFocus();
+    expect(active()).toBe(option("banked"));
+    // The options are reached by the arrows, and are no Tab stops of their own.
+    expect(screen.getAllByRole("option").map((item) => item.tabIndex)).toEqual(Array(7).fill(-1));
+  });
+
+  it("moves over the modes that can be chosen with the arrows, Home and End, and passes over one that cannot", () => {
+    // One ROM: interleaving cannot be chosen.
+    show("page-aligned");
+    open();
+
+    press("ArrowDown");
+    expect(active()).toBe(option("banked"));
+    press("ArrowDown");
+    expect(active()).toBe(option("mirrored"));
+    press("End");
+    expect(active()).toBe(option("split"));
+    press("ArrowDown");
+    expect(active()).toBe(option("split"));
+    press("ArrowUp");
+    press("ArrowUp");
+    expect(active()).toBe(option("banked"));
+    press("Home");
+    expect(active()).toBe(option("pack"));
+    press("ArrowUp");
+    expect(active()).toBe(option("pack"));
+  });
+
+  it("chooses the mode the keyboard is on with Enter, closes, and gives the focus back to its button", () => {
+    const onModeChange = show("pack");
+    open();
+
+    press("ArrowDown");
+    press("Enter");
+
+    expect(onModeChange).toHaveBeenCalledWith("slot");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(trigger()).toHaveFocus();
+  });
+
+  it("closes on Escape with nothing chosen, the focus back on its button, and keeps the key from a dialog around it", () => {
+    const onModeChange = jest.fn();
+    const outer = jest.fn();
+    render(
+      // A dialog's own key handler, around the list.
+      <div onKeyDown={outer}>
+        <ModeSelector mode="pack" onModeChange={onModeChange} roms={roms(1)} />
+      </div>,
+    );
+    open();
+
+    press("ArrowDown");
+    press("Escape");
+
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(onModeChange).not.toHaveBeenCalled();
+    expect(trigger()).toHaveFocus();
+    expect(outer).not.toHaveBeenCalled();
+  });
+
+  it("closes when Tab leaves it, and leaves the key to the page", () => {
+    show("pack");
+    open();
+
+    expect(press("Tab")).toBe(true);
+    expect(screen.queryByRole("option")).not.toBeInTheDocument();
+  });
+
+  it.each(MODES)("says what %s does and when to use it, as its description", (mode) => {
+    show(mode);
+    open();
+
+    expect(option(mode)).toHaveAccessibleDescription(`${TEXT[mode].long} Use case: ${TEXT[mode].useCase}`);
+  });
+
+  it("describes a mode that cannot be chosen by nothing more than its own line, which says why", () => {
+    show("pack");
+    open();
+
+    expect(option("interleaved")).toHaveAccessibleDescription("");
+    expect(option("interleaved")).toHaveAttribute("aria-disabled", "true");
   });
 });
