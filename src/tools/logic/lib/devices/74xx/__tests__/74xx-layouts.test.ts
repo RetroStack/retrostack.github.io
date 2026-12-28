@@ -35,4 +35,12 @@ describe("74xx layouts", () => {
   it.each(devices)("%s", (_type, definition) => {
     expect(describeLayout(definition)).toMatchSnapshot();
   });
+
+  // The 74LS323 lists 22 signals. On a 20-pin body its CLK and Q4 hung below the box.
+  it.each(devices)("%s holds every pin beside its body", (_type, definition) => {
+    const layout = definition.getLayout(new Map());
+    for (const pin of Object.values(layout.pins)) {
+      expect(Math.abs(pin.y)).toBeLessThan(layout.height / 2);
+    }
+  });
 });

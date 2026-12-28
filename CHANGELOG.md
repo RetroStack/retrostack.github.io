@@ -6009,3 +6009,6 @@ Landed early, as the part needed before Phase 2:
   outline crossed itself, so every digit with a middle bar showed two
   wedges meeting in a point. Its body is tall enough to hold the
   decimal point's pin, which hung below it. No pin moves.
+- The 74LS323 is drawn on a body that holds all its pins: CLK and Q4
+  hung below it. A DIP pin table that puts a pin off its body is
+  refused, and a test holds every 74xx device to it.

@@ -29,7 +29,11 @@ import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput, isRisingEdge } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
-  pinCount: 20,
+  // The part has 20 pins, each data pin an input and an output at once. Here
+  // the two are separate pins, eleven signals to a side, which a 20-pin body
+  // does not hold: CLK and Q4 hung below it. The body is the next size up, and
+  // every pin keeps its slot, so a saved wire ends where it did.
+  pinCount: 24,
   bodyWidth: 70,
   left: [
     { name: "S0", slot: -4.5 },

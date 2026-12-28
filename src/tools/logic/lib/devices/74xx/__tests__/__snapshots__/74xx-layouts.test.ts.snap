@@ -308,7 +308,7 @@ exports[`74xx layouts 74LS299 1`] = `"70x160 CLK@-20,-8:input CLR@-20,-24:input 
 
 exports[`74xx layouts 74LS322 1`] = `"70x160 CLK@90,56:input DS@90,-72:input P0@90,-56:input P1@90,-24:input P2@90,8:input P3@-20,56:input P4@-20,24:input P5@-20,-8:input P6@-20,-40:input P7@-20,-56:input Q0@90,-40:output Q1@90,-8:output Q2@90,24:output Q3@90,40:output Q4@90,72:output Q5@-20,40:output Q6@-20,8:output Q7@-20,-24:output SP@-20,-72:input"`;
 
-exports[`74xx layouts 74LS323 1`] = `"70x160 CLK@-20,88:input DSL@90,-40:input DSR@90,-56:input OE@-20,-56:input P0@-20,-40:input P1@-20,-8:input P2@-20,24:input P3@-20,56:input P4@90,72:input P5@90,40:input P6@90,8:input P7@90,-24:input Q0@-20,-24:output Q1@-20,8:output Q2@-20,40:output Q3@-20,72:output Q4@90,88:output Q5@90,56:output Q6@90,24:output Q7@90,-8:output S0@-20,-72:input S1@90,-72:input"`;
+exports[`74xx layouts 74LS323 1`] = `"70x192 CLK@-20,88:input DSL@90,-40:input DSR@90,-56:input OE@-20,-56:input P0@-20,-40:input P1@-20,-8:input P2@-20,24:input P3@-20,56:input P4@90,72:input P5@90,40:input P6@90,8:input P7@90,-24:input Q0@-20,-24:output Q1@-20,8:output Q2@-20,40:output Q3@-20,72:output Q4@90,88:output Q5@90,56:output Q6@90,24:output Q7@90,-8:output S0@-20,-72:input S1@90,-72:input"`;
 
 exports[`74xx layouts 74LS352 1`] = `"60x128 1C0@-20,24:input 1C1@-20,8:input 1C2@-20,-8:input 1C3@-20,-24:input 1G@-20,-56:input 1Y@-20,40:output 2C0@80,24:input 2C1@80,8:input 2C2@80,-8:input 2C3@80,-24:input 2G@80,-56:input 2Y@80,40:output A@80,-40:input B@-20,-40:input"`;
 

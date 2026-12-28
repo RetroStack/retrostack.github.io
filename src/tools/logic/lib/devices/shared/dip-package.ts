@@ -75,6 +75,10 @@ export function dipLayout(table: DipPinTable): DeviceLayout {
     if (!Number.isInteger(pin.slot * 2)) {
       throw new Error(`DIP pin ${pin.name}: slot ${pin.slot} is not a multiple of 0.5`);
     }
+    // Half the pins to a side, one slot each, about the middle: a 20-pin body ends at 4.5.
+    if (Math.abs(pin.slot) > table.pinCount / 4 - 0.5) {
+      throw new Error(`DIP pin ${pin.name}: slot ${pin.slot} is off the body of a ${table.pinCount}-pin package`);
+    }
     if (pin.name in pins) {
       throw new Error(`DIP pin ${pin.name} is listed twice`);
     }

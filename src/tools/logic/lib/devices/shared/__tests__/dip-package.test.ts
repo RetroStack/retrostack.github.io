@@ -86,6 +86,16 @@ describe("dipLayout", () => {
     expect(() => dipLayout({ pinCount: 14, left: [{ name: "B", slot: 0, openCollector: true }], right: [] })).toThrow("B");
   });
 
+  // A slot past the body's last one drew the pin in the air below it, and nothing said so.
+  it("rejects a slot that is off the body: a package has half its pins to a side", () => {
+    expect(() => dipLayout({ pinCount: 20, left: [{ name: "CLK", slot: 5.5 }], right: [] })).toThrow("CLK");
+    expect(() => dipLayout({ pinCount: 14, left: [], right: [{ name: "Q", slot: -3.5, kind: "output" }] })).toThrow("off the body");
+    // The last slot of each size is on it.
+    for (const [pinCount, last] of [[14, 3], [16, 3.5], [20, 4.5], [24, 5.5], [28, 6.5]] as const) {
+      expect(() => dipLayout({ pinCount, left: [{ name: "A", slot: -last }], right: [{ name: "B", slot: last }] })).not.toThrow();
+    }
+  });
+
   it("rejects a pin listed twice", () => {
     expect(() =>
       dipLayout({ pinCount: 14, left: [{ name: "A", slot: 0 }], right: [{ name: "A", slot: 1 }] }),
