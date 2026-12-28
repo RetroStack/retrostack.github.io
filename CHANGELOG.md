@@ -5623,3 +5623,9 @@ Landed early, as the part needed before Phase 2:
   of 0.5 was not taken and the field went back to what it held, so a
   factor below one could only be pasted. Enter in Resize's or Scale's
   field applies what was typed.
+- The Binary ROM Editor's export holds Bytes Per Line to the 32 its
+  four fields declare, as the agent's tool does; they took any
+  number. The number can be cleared and typed again: an emptied
+  field was 16 at once.
+  A new binary's File Size field takes its name from the heading over
+  it; it had none.

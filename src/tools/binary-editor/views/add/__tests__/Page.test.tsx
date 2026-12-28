@@ -59,9 +59,10 @@ async function toSizeStep(user: ReturnType<typeof userEvent.setup>) {
   await screen.findByRole("heading", { name: "Document Size" });
 }
 
-/** The size field, which carries no label element of its own. */
+/** The size field, named by the heading over it. */
 function sizeField(): HTMLInputElement {
-  return document.getElementById("fileSize") as HTMLInputElement;
+  // By its name, which the heading over it gives it: the field had none.
+  return screen.getByRole("spinbutton", { name: "File Size (bytes)" }) as HTMLInputElement;
 }
 
 /** The bytes the wizard handed to `save`. */

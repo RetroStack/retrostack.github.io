@@ -48,7 +48,7 @@ jest.mock("@/core/lib/download", () => ({
   triggerDownload: (blob: Blob, name: string) => triggerDownload(blob, name),
 }));
 
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { StrictMode } from "react";
 import userEvent from "@testing-library/user-event";
 import type { BinaryDocument } from "@/tools/binary-editor/lib/types";
@@ -244,6 +244,25 @@ describe("the C array options", () => {
     expect(screen.getByLabelText("Array Name")).toBe(fieldFor("Array Name"));
     expect(screen.getByLabelText("Bytes Per Line")).toBe(fieldFor("Bytes Per Line"));
     expect(within(screen.getByRole("group", { name: "Data Type" })).getByRole("button", { name: /uint8_t/ })).toBeInTheDocument();
+  });
+
+  // The field said 32 was its most and took any number; emptied, it was 16 at once.
+  it("holds the bytes on a line to the 32 it declares, and lets the number be cleared and typed", async () => {
+    await openCArray();
+    const field = screen.getByLabelText("Bytes Per Line") as HTMLInputElement;
+
+    fireEvent.change(field, { target: { value: "64" } });
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    fireEvent.blur(field);
+    expect(field.value).toBe("32");
+
+    fireEvent.change(field, { target: { value: "" } });
+    expect(field.value).toBe("");
+    fireEvent.change(field, { target: { value: "8" } });
+    fireEvent.blur(field);
+    expect(field.value).toBe("8");
+    // Eight bytes to a line: the fixture's eight are one line of the array.
+    await waitFor(() => expect(preview()).toContain("0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08"));
   });
 
   it("renames the array as the user types", async () => {

@@ -48,7 +48,8 @@ import { ListViewIcon } from "@/core/components/icons/ViewIcons";
 import { CopyIcon } from "@/core/components/icons/ActionIcons";
 import { ErrorIcon, CheckmarkStrokeIcon, SpinnerIcon } from "@/core/components/icons/StatusIcons";
 import { useExportAgentTools } from "@/tools/binary-editor/views/export/useExportAgentTools";
-import { TextInput } from "@/core/components/TextInput";
+import { NumberField } from "@/core/components/NumberField";
+import { TextInput, textInputClasses } from "@/core/components/TextInput";
 import { copyText } from "@/core/lib/clipboard";
 import { BINARY_EDITOR_PATH, editHref } from "@/tools/binary-editor/lib/library/documentActions";
 import { createLogger } from "@/core/lib/log";
@@ -83,6 +84,9 @@ const FORMAT_DISPLAY: Record<ExportFormat, FormatDisplay> = {
     color: "pink",
   },
 };
+
+/** Bytes Per Line looks as the text fields beside it do, and holds a number as the shared number field does. */
+const BYTES_PER_LINE_FIELD = `w-full ${textInputClasses}`;
 
 function getFormatColorClasses(color: "cyan" | "pink" | "amber" | "violet", isSelected: boolean) {
   const colors = {
@@ -606,13 +610,13 @@ function CArrayOptionsPanel({ options, onChange }: CArrayOptionsPanelProps) {
 
       <div>
         <label htmlFor={`${fieldId}-bytes-per-line`} className="block text-xs text-gray-400 mb-1">Bytes Per Line</label>
-        <TextInput
+        <NumberField
           id={`${fieldId}-bytes-per-line`}
-          type="number"
+          className={BYTES_PER_LINE_FIELD}
           min={1}
           max={32}
           value={options.bytesPerLine || 16}
-          onChange={(e) => onChange({ ...options, bytesPerLine: parseInt(e.target.value) || 16 })}
+          onCommit={(value) => onChange({ ...options, bytesPerLine: value })}
         />
       </div>
 
@@ -708,13 +712,13 @@ function AssemblyOptionsPanel({ options, onChange, startAddress }: AssemblyOptio
 
       <div>
         <label htmlFor={`${fieldId}-bytes-per-line`} className="block text-xs text-gray-400 mb-1">Bytes Per Line</label>
-        <TextInput
+        <NumberField
           id={`${fieldId}-bytes-per-line`}
-          type="number"
+          className={BYTES_PER_LINE_FIELD}
           min={1}
           max={32}
           value={options.bytesPerLine || 16}
-          onChange={(e) => onChange({ ...options, bytesPerLine: parseInt(e.target.value) || 16 })}
+          onCommit={(value) => onChange({ ...options, bytesPerLine: value })}
         />
       </div>
 
@@ -762,13 +766,13 @@ function IntelHexOptionsPanel({ options, onChange, startAddress }: IntelHexOptio
 
       <div>
         <label htmlFor={`${fieldId}-bytes-per-line`} className="block text-xs text-gray-400 mb-1">Bytes Per Line</label>
-        <TextInput
+        <NumberField
           id={`${fieldId}-bytes-per-line`}
-          type="number"
+          className={BYTES_PER_LINE_FIELD}
           min={1}
           max={32}
           value={options.bytesPerLine || 16}
-          onChange={(e) => onChange({ ...options, bytesPerLine: parseInt(e.target.value) || 16 })}
+          onCommit={(value) => onChange({ ...options, bytesPerLine: value })}
         />
       </div>
 
@@ -820,13 +824,13 @@ function SRecordOptionsPanel({ options, onChange, dataLength, problem, startAddr
 
       <div>
         <label htmlFor={`${fieldId}-bytes-per-line`} className="block text-xs text-gray-400 mb-1">Bytes Per Line</label>
-        <TextInput
+        <NumberField
           id={`${fieldId}-bytes-per-line`}
-          type="number"
+          className={BYTES_PER_LINE_FIELD}
           min={1}
           max={32}
           value={options.bytesPerLine || 16}
-          onChange={(e) => onChange({ ...options, bytesPerLine: parseInt(e.target.value) || 16 })}
+          onCommit={(value) => onChange({ ...options, bytesPerLine: value })}
         />
       </div>
 

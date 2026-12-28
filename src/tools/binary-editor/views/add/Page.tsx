@@ -395,10 +395,11 @@ export function Page() {
             <div className="card-retro p-6 space-y-6">
               {/* File Size */}
               <div>
-                <h3 className="text-sm font-medium text-gray-300 mb-3">File Size (bytes)</h3>
+                <h3 id="fileSize-label" className="text-sm font-medium text-gray-300 mb-3">File Size (bytes)</h3>
                 <input
                   type="number"
                   id="fileSize"
+                  aria-labelledby="fileSize-label"
                   min={1}
                   max={MAX_NEW_FILE_SIZE}
                   value={fileSizeText}
