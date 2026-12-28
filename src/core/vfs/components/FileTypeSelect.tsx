@@ -76,7 +76,7 @@ export function FileTypeSelect({
 
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
-      <label className="text-xs font-medium tracking-wide text-gray-400 uppercase">{label}</label>
+      <span className="text-xs font-medium tracking-wide text-gray-400 uppercase">{label}</span>
 
       <div className="flex items-center gap-2">
         {value !== ANY_TYPE_VALUE && <FileTypeIcon typeId={value} size="sm" />}

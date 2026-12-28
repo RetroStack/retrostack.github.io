@@ -19,6 +19,10 @@ describe("a label that names no field", () => {
     expect(looseLabelsIn(`<label className="flex">\n  <ToggleSwitch checked={on} onChange={(next) => set(next)} />\n  Include Notes\n</label>`)).toEqual([]);
   });
 
+  it("is not one that holds what its caller gives it, which is the field", () => {
+    expect(looseLabelsIn(`<label className="flex justify-between">\n  {label}\n  {children}\n</label>`)).toEqual([]);
+  });
+
   it("is one that holds only a help button, which has a name of its own", () => {
     expect(looseLabelsIn(`<label className="flex">\n  Header Format\n  <HelpHint label="About Header Format" content="…" />\n</label>`)).toEqual(["1 Header Format"]);
   });
@@ -34,4 +38,8 @@ describe("a label that names no field", () => {
   it("is not looked for in a folder that holds no component", () => {
     expect(() => looseLabels("src/no-such-folder")).toThrow("No components under src/no-such-folder");
   });
+});
+
+it("the shared components have no label that names no field", () => {
+  expect(looseLabels("src/core")).toEqual([]);
 });

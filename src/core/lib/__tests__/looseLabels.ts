@@ -16,8 +16,11 @@
 import { globSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-/** What a label can hold and be the label of. A help button is not among them: its label is its own. */
-const HELD = /<(input|textarea|select|button|ToggleSwitch|NumberField|TextInput|Slider)\b/;
+/**
+ * What a label can hold and be the label of: a field, or what its caller gives
+ * it to hold. A help button is not among them: its label is its own.
+ */
+const HELD = /<(input|textarea|select|button|ToggleSwitch|NumberField|TextInput|Slider)\b|\{children\}/;
 
 /** Where the opening tag that starts at `from` ends: its ">" outside any `{…}`. */
 function tagEnd(source: string, from: number): number {

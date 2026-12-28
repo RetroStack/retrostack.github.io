@@ -389,6 +389,14 @@ describe("NewSnapshotForm", () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith("before the fix", undefined));
   });
 
+  // "Create New Snapshot" was written over the name's field and tied to nothing; the description had a placeholder for a name.
+  it("ties its heading to the name's field, and names the description's", () => {
+    render(<NewSnapshotForm onSubmit={jest.fn()} showDescription />);
+
+    expect(screen.getByLabelText("Create New Snapshot")).toBe(screen.getByPlaceholderText("Snapshot name"));
+    expect(screen.getByRole("textbox", { name: "Description (optional)" })).toBe(screen.getByPlaceholderText("Description (optional)"));
+  });
+
   it("carries a description when the tool asks for one", async () => {
     const onSubmit = jest.fn().mockResolvedValue(true);
     render(<NewSnapshotForm onSubmit={onSubmit} showDescription />);

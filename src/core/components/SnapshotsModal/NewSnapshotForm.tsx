@@ -7,7 +7,7 @@
  */
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useId } from "react";
 import { Button } from "@/core/components/Button";
 import type { NewSnapshotFormProps } from "./types";
 import { isImeComposing } from "@/core/lib/utils/composition";
@@ -62,11 +62,15 @@ export function NewSnapshotForm({
     [name, isAtCapacity, handleSubmit],
   );
 
+  // The heading is the name field's label.
+  const nameId = useId();
+
   return (
     <div className="p-3 bg-retro-dark/50 rounded border border-retro-grid/30">
-      <label className="block text-xs text-gray-400 mb-1">Create New Snapshot</label>
+      <label htmlFor={nameId} className="block text-xs text-gray-400 mb-1">Create New Snapshot</label>
       <div className="flex gap-2">
         <input
+          id={nameId}
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -90,6 +94,7 @@ export function NewSnapshotForm({
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Description (optional)"
+          aria-label="Description (optional)"
           disabled={disabled || isAtCapacity}
           className="w-full mt-2 px-2 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan disabled:opacity-50"
         />

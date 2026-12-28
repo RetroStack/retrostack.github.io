@@ -120,8 +120,9 @@ export function MetadataFormFieldsBase({
         />
       </div>
 
-      <div>
-        <label className="block text-sm text-gray-300 mb-1">Manufacturer & System</label>
+      {/* The heading names the two lists under it as a group: it was a label of nothing. */}
+      <div role="group" aria-labelledby={`${idPrefix}-manufacturer-system`}>
+        <span id={`${idPrefix}-manufacturer-system`} className="block text-sm text-gray-300 mb-1">Manufacturer & System</span>
         <ManufacturerSystemSelect
           manufacturer={manufacturer}
           system={system}

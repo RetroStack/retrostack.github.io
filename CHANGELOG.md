@@ -5555,3 +5555,8 @@ Landed early, as the part needed before Phase 2:
   Number Format, S-Record Format, Element Byte Order) had no name but
   the value chosen; each is in a group named by its heading now, so
   both are heard.
+- Three labels in the shared components name what they stand over:
+  "Manufacturer & System" names its two lists as a group, "Create
+  New Snapshot" is its name field's label (and the description beside
+  it has a name that does not go when it is typed in), and the file
+  type's heading, over a list that is named already, is a heading.

@@ -27,6 +27,15 @@ function renderForm(overrides: Partial<React.ComponentProps<typeof MetadataFormF
 }
 
 describe("MetadataFormFieldsBase", () => {
+  // "Manufacturer & System" was a label of nothing: the two lists under it were heard without it.
+  it("names the manufacturer's and the system's lists as a group, by the heading over them", () => {
+    renderForm({ idPrefix: "edit" });
+
+    const group = screen.getByRole("group", { name: "Manufacturer & System" });
+    expect(group.querySelectorAll("button, input").length).toBeGreaterThan(0);
+    expect(group).not.toContainElement(screen.getByLabelText("Locale"));
+  });
+
   it("labels every field by the id prefix and forwards edits", () => {
     const { handlers } = renderForm({ idPrefix: "edit" });
 
