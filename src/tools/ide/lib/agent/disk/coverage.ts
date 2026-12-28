@@ -17,12 +17,13 @@ type ToolName = SurfaceToolName<typeof AGENT_SURFACES>;
 type DiskConverterState = ReturnType<typeof useDiskConverterStore.getState>;
 type DiskConverterAction = ActionsOf<DiskConverterState>;
 
-type DiskConverterFeature = "drop-zone" | "file-info" | "convert-buttons" | "format-reference" | "parse-error";
+type DiskConverterFeature = "drop-zone" | "file-info" | "convert-buttons" | "format-reference" | "parse-error" | "convert-error";
 
 const STORE_ACTIONS: AgentCoverageMap<DiskConverterAction, ToolName> = {
   loadFile: { tool: "disk_open_file" },
   setInputFormat: { tool: "disk_open_file" },
   setParseError: { tool: "disk_get_image", op: "error" },
+  setConvertError: { tool: "disk_get_image", op: "conversionError" },
   reset: { tool: "disk_clear_image" },
 };
 
@@ -32,6 +33,7 @@ const FEATURES: AgentCoverageMap<DiskConverterFeature, ToolName> = {
   "convert-buttons": { tool: "disk_convert_image" },
   "format-reference": { tool: "disk_get_image", op: "formats" },
   "parse-error": { tool: "disk_get_image", op: "error" },
+  "convert-error": { tool: "disk_get_image", op: "conversionError" },
 };
 
 export const AGENT_COVERAGE = { storeActions: STORE_ACTIONS, features: FEATURES };

@@ -40,13 +40,16 @@ export interface ConvertedImage {
 /**
  * The open image in another format, with the name it saves under. Null when
  * no image is open, or when the conversion fails, which records why as the
- * page's error.
+ * conversion's error. Each try starts with none: a failure used to stand
+ * over the page, where a file that could not be read is reported, through
+ * every conversion that worked after it.
  */
 export function convertOpenImage(targetId: string): ConvertedImage | null {
   const store = useDiskConverterStore.getState();
   const data = store._inputData;
   const sourceFormat = store.inputFormatId;
   if (!data || !sourceFormat) return null;
+  store.setConvertError(null);
 
   try {
     const converted = convertDisk(data, sourceFormat, targetId);
@@ -54,7 +57,7 @@ export function convertOpenImage(targetId: string): ConvertedImage | null {
     const baseName = store.inputFileName?.replace(/\.[^.]+$/, "") ?? "disk";
     return { bytes: converted, fileName: baseName + (target?.extension ?? ".bin") };
   } catch (e) {
-    useDiskConverterStore.getState().setParseError(errorMessage(e));
+    useDiskConverterStore.getState().setConvertError(errorMessage(e));
     return null;
   }
 }

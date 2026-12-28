@@ -46,9 +46,37 @@ describe("converting the open image", () => {
     expect(convertOpenImage("jv3")).toBeNull();
   });
 
-  it("records why a conversion failed, as the page shows it", () => {
+  /*
+   * A failed conversion was written where a file that could not be read is:
+   * over the page, as if the disk had not opened. And it stayed there. The
+   * next conversion worked, downloaded its file, and the error still stood.
+   */
+  it("records why a conversion failed as the conversion's error, not as the file's", () => {
     openDiskImage("games.jv1", jv1());
+
     expect(convertOpenImage("nosuchformat")).toBeNull();
-    expect(useDiskConverterStore.getState().parseError).toMatch(/.+/);
+
+    expect(useDiskConverterStore.getState().convertError).toMatch(/.+/);
+    expect(useDiskConverterStore.getState().parseError).toBeNull();
+  });
+
+  it("takes a conversion's error back when the next one is tried", () => {
+    openDiskImage("games.jv1", jv1());
+    convertOpenImage("nosuchformat");
+
+    expect(convertOpenImage("jv3")).not.toBeNull();
+
+    expect(useDiskConverterStore.getState().convertError).toBeNull();
+  });
+
+  it("takes it back when another disk is opened, and when the disk is cleared", () => {
+    openDiskImage("games.jv1", jv1());
+    convertOpenImage("nosuchformat");
+    openDiskImage("other.jv1", jv1());
+    expect(useDiskConverterStore.getState().convertError).toBeNull();
+
+    convertOpenImage("nosuchformat");
+    useDiskConverterStore.getState().reset();
+    expect(useDiskConverterStore.getState().convertError).toBeNull();
   });
 });

@@ -18,6 +18,7 @@ export function Page() {
   const inputDiskInfo = useDiskConverterStore((s) => s.inputDiskInfo);
   const conversions = useDiskConverterStore((s) => s.conversions);
   const parseError = useDiskConverterStore((s) => s.parseError);
+  const convertError = useDiskConverterStore((s) => s.convertError);
 
   const handleFile = useCallback((name: string, data: Uint8Array) => {
     openDiskImage(name, data);
@@ -104,7 +105,7 @@ export function Page() {
                     aria-describedby={noted(f.id) ? `conversion-note-${f.id}` : undefined}
                     className="px-4 py-2 rounded bg-retro-grid/30 border border-retro-grid/50 text-sm text-text-primary hover:bg-retro-grid/50 hover:border-retro-grid transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-retro-grid/30 disabled:hover:border-retro-grid/50"
                   >
-                    {f.name} ({f.extension})
+                    Download {f.id.toUpperCase()} ({f.extension})
                   </button>
                 ))}
               </div>
@@ -128,6 +129,12 @@ export function Page() {
                   ))}
                 </ul>
               )}
+              {/* Why the last conversion failed. Here, with the buttons: the disk above it is still open. */}
+              {convertError && (
+                <p role="alert" className="mt-3 text-xs text-status-error">
+                  {convertError}
+                </p>
+              )}
             </div>
           </div>
         )}
@@ -144,6 +151,9 @@ export function Page() {
             </div>
             <div>
               <span className="text-text-secondary font-medium">DMK</span> &mdash; Raw track-level format: each track as it was written, with its address marks, gaps and CRC bytes. It can hold what the other two cannot.
+            </div>
+            <div>
+              <span className="text-text-secondary font-medium">DSK</span> &mdash; A name and not a format: JV1, JV3 and DMK images are all passed around as .dsk. The converter reads the file itself to tell which it is.
             </div>
             <div>
               <span className="text-text-secondary font-medium">What the converter writes</span> &mdash; Whichever format it writes, the image is one side, in 256-byte sectors with normal data marks; and single density, except a DMK, which keeps each sector&apos;s own. Where a disk holds more than that, the conversion says what it would lose before you make it, and is not offered where the result could not be read back.

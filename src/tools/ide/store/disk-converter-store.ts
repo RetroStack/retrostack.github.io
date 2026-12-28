@@ -12,6 +12,8 @@ interface DiskConverterState {
   /** What converting the open image to each other format would lose, by format id. Empty when none is open. */
   conversions: Record<string, ConversionReport>;
   parseError: string | null;
+  /** Why the last conversion of the open image failed. A conversion's own: the image is still open, and still shown. */
+  convertError: string | null;
 
   // Raw data (non-reactive)
   _inputData: Uint8Array | null;
@@ -20,6 +22,7 @@ interface DiskConverterState {
   loadFile: (name: string, data: Uint8Array) => void;
   reset: () => void;
   setParseError: (err: string | null) => void;
+  setConvertError: (err: string | null) => void;
   setInputFormat: (id: string, name: string, info: DiskInfo, conversions: Record<string, ConversionReport>) => void;
 }
 
@@ -31,6 +34,7 @@ export const useDiskConverterStore = create<DiskConverterState>((set) => ({
   inputDiskInfo: null,
   conversions: {},
   parseError: null,
+  convertError: null,
   _inputData: null,
 
   loadFile: (name, data) =>
@@ -42,6 +46,7 @@ export const useDiskConverterStore = create<DiskConverterState>((set) => ({
       inputDiskInfo: null,
       conversions: {},
       parseError: null,
+      convertError: null,
       _inputData: data,
     }),
 
@@ -54,10 +59,12 @@ export const useDiskConverterStore = create<DiskConverterState>((set) => ({
       inputDiskInfo: null,
       conversions: {},
       parseError: null,
+      convertError: null,
       _inputData: null,
     }),
 
   setParseError: (err) => set({ parseError: err }),
+  setConvertError: (err) => set({ convertError: err }),
 
   setInputFormat: (id, name, info, conversions) =>
     set({ inputFormatId: id, inputFormatName: name, inputDiskInfo: info, conversions }),

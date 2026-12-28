@@ -24,7 +24,7 @@ import {
 import { convertDisk, detectAndParse as detectDisk } from "@/tools/ide/lib/disk-converter/convert";
 import { Page as TapePage } from "@/tools/ide/views/tape-converter/Page";
 import { Page as DiskPage } from "@/tools/ide/views/disk-converter/Page";
-import { openDiskImage } from "@/tools/ide/lib/disk-converter/session";
+import { convertOpenImage, openDiskImage } from "@/tools/ide/lib/disk-converter/session";
 import { jv3Image, sectorsOf } from "@/tools/ide/testing/disk-fixtures";
 import { downloads } from "@/core/lib/__tests__/moduleMocks";
 
@@ -316,6 +316,42 @@ describe("the disk converter, with a disk", () => {
     fireEvent.click(screen.getByRole("button", { name: /JV3/ }));
 
     expect(downloads[0].name).toBe("kernal.jv3");
+  });
+
+  // A button read "JV3 (flexible) (.jv3)" under "Convert to:", and what it did was download a file.
+  it("says on each button that it downloads, and what", () => {
+    render(<DiskPage />);
+    seedDisk(jv1(), "disk.jv1");
+
+    expect(screen.getByRole("button", { name: "Download JV3 (.jv3)" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Download DMK (.dmk)" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /JV1/ })).toBeNull();
+  });
+
+  it("says why a conversion failed under the buttons, and stops saying it once one works", () => {
+    render(<DiskPage />);
+    seedDisk(jv1(), "disk.jv1");
+    act(() => {
+      convertOpenImage("nosuchformat");
+    });
+
+    const failure = screen.getByRole("alert");
+    expect(failure).toHaveTextContent(/.+/);
+    // Under the buttons, in the disk's own panel: the disk is still open, and its details still shown.
+    expect(screen.getByRole("button", { name: "Download JV3 (.jv3)" }).compareDocumentPosition(failure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText("disk.jv1")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Download JV3 (.jv3)" }));
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(downloads).toHaveLength(1);
+  });
+
+  // Images of all three formats are passed around as .dsk, and the page's list of formats did not mention it.
+  it("says what a .dsk file is among the formats it reads", () => {
+    render(<DiskPage />);
+
+    expect(screen.getByText("DSK").parentElement).toHaveTextContent(/JV1, JV3 (and|or) DMK/);
   });
 
   it("downloads bytes that parse back as the requested format", async () => {

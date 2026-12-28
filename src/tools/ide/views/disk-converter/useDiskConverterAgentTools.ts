@@ -47,6 +47,7 @@ export function useDiskConverterAgentTools(): void {
         name: state.inputFileName,
         ...imageInfo(),
         error: state.parseError,
+        conversionError: state.convertError,
         formats: DISK_FORMATS.map(({ id, name, extension }) => ({ id, name, extension })),
       };
     },
@@ -61,7 +62,7 @@ export function useDiskConverterAgentTools(): void {
       const report = state.conversions[to];
       if (report?.refused) throw new AgentToolError("conflict", `${report.refused} Convert it to ${imageInfo().convertsTo.join(" or ") || "no other format: none here holds it"}.`);
       const converted = convertOpenImage(to);
-      if (!converted) throw new AgentToolError("failed", useDiskConverterStore.getState().parseError ?? "The conversion failed.");
+      if (!converted) throw new AgentToolError("failed", useDiskConverterStore.getState().convertError ?? "The conversion failed.");
       return { ...(await fileOutput(converted.bytes, { name: converted.fileName, download })), losses: report?.losses ?? [] };
     },
     disk_clear_image: () => {

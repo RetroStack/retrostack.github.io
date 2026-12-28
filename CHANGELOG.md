@@ -5764,3 +5764,9 @@ Landed early, as the part needed before Phase 2:
   A conversion's size is written in its row of the encodings table,
   where it was a tooltip. A tape opened while a conversion waits is
   not converted in the first one's place.
+- A disk conversion that fails says so under the conversion buttons,
+  and stops saying so when the next one is tried. It was written over
+  the page, where a file that cannot be read is reported, and stood
+  there through every conversion that worked afterwards. The buttons
+  say what they do ("Download JV3 (.jv3)"), and the list of formats
+  says what a `.dsk` file is.
