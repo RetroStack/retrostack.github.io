@@ -154,6 +154,7 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
         <div className="flex gap-2">
           <button
             onClick={() => handleByteOrderChange("high-first")}
+            aria-pressed={options.byteOrder === "high-first"}
             className={`flex-1 px-3 py-2 text-xs rounded border transition-colors ${
               options.byteOrder === "high-first"
                 ? "border-retro-cyan bg-retro-cyan/10 text-retro-cyan"
@@ -164,6 +165,7 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
           </button>
           <button
             onClick={() => handleByteOrderChange("low-first")}
+            aria-pressed={options.byteOrder === "low-first"}
             className={`flex-1 px-3 py-2 text-xs rounded border transition-colors ${
               options.byteOrder === "low-first"
                 ? "border-retro-cyan bg-retro-cyan/10 text-retro-cyan"
@@ -185,6 +187,7 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
           <div className="flex gap-2">
             <button
               onClick={() => handleOddSizeHandlingChange("truncate")}
+              aria-pressed={(options.oddSizeHandling ?? "truncate") === "truncate"}
               className={`flex-1 px-3 py-2 text-xs rounded border transition-colors ${
                 (options.oddSizeHandling ?? "truncate") === "truncate"
                   ? "border-retro-cyan bg-retro-cyan/10 text-retro-cyan"
@@ -195,6 +198,7 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
             </button>
             <button
               onClick={() => handleOddSizeHandlingChange("pad")}
+              aria-pressed={options.oddSizeHandling === "pad"}
               className={`flex-1 px-3 py-2 text-xs rounded border transition-colors ${
                 options.oddSizeHandling === "pad"
                   ? "border-retro-cyan bg-retro-cyan/10 text-retro-cyan"

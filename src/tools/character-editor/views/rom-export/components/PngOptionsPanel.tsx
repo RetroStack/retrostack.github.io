@@ -155,11 +155,12 @@ export function PngOptionsPanel({ wizard }: PngOptionsPanelProps) {
       {/* Multi-ROM output options */}
       {isMultiRom && (
         <div className="card-retro p-4">
-          <h3 className="text-sm font-medium text-gray-300 mb-4">Multi-ROM Output</h3>
+          <h3 id={`${fieldId}-multi-rom`} className="text-sm font-medium text-gray-300 mb-4">Multi-ROM Output</h3>
 
-          <div className="space-y-2">
+          <div role="group" aria-labelledby={`${fieldId}-multi-rom`} className="space-y-2">
             <button
               onClick={() => handleMultiRomOutputChange("combined")}
+              aria-pressed={formatOptions.multiRomOutput === "combined"}
               className={`w-full px-3 py-2 rounded-lg border-2 text-left transition-colors ${
                 formatOptions.multiRomOutput === "combined"
                   ? "border-retro-amber bg-retro-amber/10 text-retro-amber-text"
@@ -171,6 +172,7 @@ export function PngOptionsPanel({ wizard }: PngOptionsPanelProps) {
             </button>
             <button
               onClick={() => handleMultiRomOutputChange("separate-zip")}
+              aria-pressed={formatOptions.multiRomOutput === "separate-zip"}
               className={`w-full px-3 py-2 rounded-lg border-2 text-left transition-colors ${
                 formatOptions.multiRomOutput === "separate-zip"
                   ? "border-retro-amber bg-retro-amber/10 text-retro-amber-text"

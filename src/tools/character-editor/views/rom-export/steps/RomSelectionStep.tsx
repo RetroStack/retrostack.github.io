@@ -192,6 +192,7 @@ function AddRomsListItem({
   return (
     <button
       onClick={onToggle}
+      aria-pressed={isSelected}
       className={`
         w-full flex items-center gap-2 lg:gap-3 p-2 lg:p-3 rounded-lg border text-left transition-colors overflow-hidden
         ${

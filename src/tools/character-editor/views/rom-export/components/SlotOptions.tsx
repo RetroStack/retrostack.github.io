@@ -164,6 +164,7 @@ export function SlotOptions({ options, onOptionsChange, roms }: SlotOptionsProps
         <div className="flex gap-2">
           <button
             onClick={() => handleAddressingChange("lsb")}
+            aria-pressed={options.addressingDirection === "lsb"}
             className={`flex-1 px-3 py-2 text-xs rounded border transition-colors ${
               options.addressingDirection === "lsb"
                 ? "border-retro-cyan bg-retro-cyan/10 text-retro-cyan"
@@ -174,6 +175,7 @@ export function SlotOptions({ options, onOptionsChange, roms }: SlotOptionsProps
           </button>
           <button
             onClick={() => handleAddressingChange("msb")}
+            aria-pressed={options.addressingDirection === "msb"}
             className={`flex-1 px-3 py-2 text-xs rounded border transition-colors ${
               options.addressingDirection === "msb"
                 ? "border-retro-cyan bg-retro-cyan/10 text-retro-cyan"

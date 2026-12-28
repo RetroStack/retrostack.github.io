@@ -75,11 +75,12 @@ export function SourceCodeOptionsPanel({ wizard }: SourceCodeOptionsPanelProps) 
     <div className="space-y-6">
       {/* Language Selection */}
       <div className="card-retro p-4">
-        <h3 className="text-sm font-medium text-gray-300 mb-4">Output Language</h3>
+        <h3 id={`${fieldId}-language`} className="text-sm font-medium text-gray-300 mb-4">Output Language</h3>
 
-        <div className="flex gap-2">
+        <div role="group" aria-labelledby={`${fieldId}-language`} className="flex gap-2">
           <button
             onClick={() => handleLanguageChange("c-header")}
+            aria-pressed={formatOptions.language === "c-header"}
             className={`flex-1 px-4 py-3 rounded-lg border-2 transition-colors ${
               formatOptions.language === "c-header"
                 ? "border-retro-cyan bg-retro-cyan/10 text-retro-cyan"
@@ -91,6 +92,7 @@ export function SourceCodeOptionsPanel({ wizard }: SourceCodeOptionsPanelProps) 
           </button>
           <button
             onClick={() => handleLanguageChange("assembly")}
+            aria-pressed={formatOptions.language === "assembly"}
             className={`flex-1 px-4 py-3 rounded-lg border-2 transition-colors ${
               formatOptions.language === "assembly"
                 ? "border-retro-cyan bg-retro-cyan/10 text-retro-cyan"
@@ -258,11 +260,12 @@ export function SourceCodeOptionsPanel({ wizard }: SourceCodeOptionsPanelProps) 
       {/* Multi-ROM output options */}
       {isMultiRom && (
         <div className="card-retro p-4">
-          <h3 className="text-sm font-medium text-gray-300 mb-4">Multi-ROM Output</h3>
+          <h3 id={`${fieldId}-multi-rom`} className="text-sm font-medium text-gray-300 mb-4">Multi-ROM Output</h3>
 
-          <div className="flex gap-2">
+          <div role="group" aria-labelledby={`${fieldId}-multi-rom`} className="flex gap-2">
             <button
               onClick={() => handleMultiRomOutputChange("combined")}
+              aria-pressed={formatOptions.multiRomOutput === "combined"}
               className={`flex-1 px-4 py-3 rounded-lg border-2 transition-colors ${
                 formatOptions.multiRomOutput === "combined"
                   ? "border-retro-cyan bg-retro-cyan/10 text-retro-cyan"
@@ -274,6 +277,7 @@ export function SourceCodeOptionsPanel({ wizard }: SourceCodeOptionsPanelProps) 
             </button>
             <button
               onClick={() => handleMultiRomOutputChange("separate-zip")}
+              aria-pressed={formatOptions.multiRomOutput === "separate-zip"}
               className={`flex-1 px-4 py-3 rounded-lg border-2 transition-colors ${
                 formatOptions.multiRomOutput === "separate-zip"
                   ? "border-retro-cyan bg-retro-cyan/10 text-retro-cyan"

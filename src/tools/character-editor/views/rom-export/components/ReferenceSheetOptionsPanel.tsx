@@ -88,15 +88,16 @@ export function ReferenceSheetOptionsPanel({ wizard }: ReferenceSheetOptionsPane
     <div className="space-y-6">
       {/* Output Format */}
       <div className="card-retro p-4">
-        <h3 className="text-sm font-medium text-gray-300 mb-4">Output Format</h3>
+        <h3 id={`${fieldId}-output-format`} className="text-sm font-medium text-gray-300 mb-4">Output Format</h3>
 
-        <div className="flex gap-2">
+        <div role="group" aria-labelledby={`${fieldId}-output-format`} className="flex gap-2">
           <button
             onClick={() =>
               updateReferenceSheetOptions({
                 referenceSheetOptions: { ...sheetOptions, outputFormat: "png" },
               })
             }
+            aria-pressed={sheetOptions.outputFormat === "png"}
             className={`flex-1 px-4 py-3 rounded-lg border-2 transition-colors ${
               sheetOptions.outputFormat === "png"
                 ? "border-retro-violet bg-retro-violet/10 text-retro-violet-text"
@@ -112,6 +113,7 @@ export function ReferenceSheetOptionsPanel({ wizard }: ReferenceSheetOptionsPane
                 referenceSheetOptions: { ...sheetOptions, outputFormat: "pdf" },
               })
             }
+            aria-pressed={sheetOptions.outputFormat === "pdf"}
             className={`flex-1 px-4 py-3 rounded-lg border-2 transition-colors ${
               sheetOptions.outputFormat === "pdf"
                 ? "border-retro-violet bg-retro-violet/10 text-retro-violet-text"
@@ -148,13 +150,14 @@ export function ReferenceSheetOptionsPanel({ wizard }: ReferenceSheetOptionsPane
             />
           </div>
 
-          <div className="flex gap-2">
+          <div role="group" aria-label="Sheet layout" className="flex gap-2">
             <button
               onClick={() =>
                 updateReferenceSheetOptions({
                   referenceSheetOptions: { ...sheetOptions, layout: "grid" },
                 })
               }
+              aria-pressed={sheetOptions.layout === "grid"}
               className={`flex-1 px-3 py-2 text-xs rounded border transition-colors ${
                 sheetOptions.layout === "grid"
                   ? "border-retro-cyan bg-retro-cyan/10 text-retro-cyan"
@@ -169,6 +172,7 @@ export function ReferenceSheetOptionsPanel({ wizard }: ReferenceSheetOptionsPane
                   referenceSheetOptions: { ...sheetOptions, layout: "table" },
                 })
               }
+              aria-pressed={sheetOptions.layout === "table"}
               className={`flex-1 px-3 py-2 text-xs rounded border transition-colors ${
                 sheetOptions.layout === "table"
                   ? "border-retro-cyan bg-retro-cyan/10 text-retro-cyan"
@@ -261,6 +265,8 @@ export function ReferenceSheetOptionsPanel({ wizard }: ReferenceSheetOptionsPane
                 <button
                   key={preset.color}
                   onClick={() => handleSheetBackgroundChange(preset.color)}
+                  aria-label={preset.label}
+                  aria-pressed={sheetOptions.sheetBackgroundColor === preset.color}
                   className={`w-8 h-8 rounded border-2 transition-all ${
                     sheetOptions.sheetBackgroundColor === preset.color
                       ? "border-retro-cyan scale-110"

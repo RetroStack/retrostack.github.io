@@ -5829,3 +5829,8 @@ Landed early, as the part needed before Phase 2:
 - Paste Hex shows Big as the byte order of a set that names none. That
   is what such a set is read with, and neither button was shown as
   chosen.
+- The ROM export wizard says which choice is chosen in every options
+  panel (addressing direction, bank ordering, section order, odd-size
+  handling, output language, how several ROMs go out, the reference
+  sheet's format and layout) and which sets are ticked in Add ROMs.
+  The reference sheet's background swatches are named.
