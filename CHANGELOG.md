@@ -5694,3 +5694,17 @@ Landed early, as the part needed before Phase 2:
   color said so. Save, Notes and Snapshots are highlighted while
   there is something behind them, which is not a state, and say
   nothing.
+- The GAL Assembler's Examples button opens a menu and says so: the
+  focus goes to the first example, the arrows, Home and End move
+  through them, Escape closes it, and the focus goes back to the
+  button. It was a box of buttons with no state on its button and no
+  key but Tab, closed by a sheet laid over the whole page; a press
+  outside closes it now as it does every other menu.
+- The Logic Simulator's rail menus (Alignment, Distribution, Layer
+  Order, Transform, Download) are menus of items. The focus goes to
+  the first entry that can be done, the arrows pass over one that
+  cannot, and Escape and a choice give the focus back to the button.
+- One rule moves the focus in every menu the site draws: these two,
+  the More Actions menu and a character's context menu. A menu that
+  stands in a row of the More Actions menu keeps its own keys, and
+  the outer menu's arrows pass over its items.

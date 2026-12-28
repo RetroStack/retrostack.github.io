@@ -417,12 +417,13 @@ describe("Examples", () => {
     expect(screen.queryByText(EXAMPLES[0].description)).not.toBeInTheDocument();
   });
 
-  it("closes when the backdrop is clicked, without selecting anything", () => {
+  // It closed through a sheet laid over the whole page to catch the press; it closes as every other menu does.
+  it("closes on a press outside it, without selecting anything", () => {
     const onSelectExample = jest.fn();
     const { container } = render(<Examples onSelectExample={onSelectExample} />);
     fireEvent.click(screen.getByRole("button", { name: /Examples/ }));
-    const backdrop = container.querySelector(".fixed.inset-0")!;
-    fireEvent.click(backdrop);
+    expect(container.querySelector(".fixed.inset-0")).toBeNull();
+    fireEvent.mouseDown(document.body);
     expect(screen.queryByText(EXAMPLES[0].description)).not.toBeInTheDocument();
     expect(onSelectExample).not.toHaveBeenCalled();
   });

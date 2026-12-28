@@ -38,7 +38,7 @@ function mount(onPick = jest.fn()) {
   return { button, at, onPick };
 }
 
-const entry = () => screen.queryByRole("button", { name: "Align Top" });
+const entry = () => screen.queryByRole("menuitem", { name: "Align Top" });
 const menu = () => entry()!.parentElement!;
 
 describe("a rail button's menu", () => {
@@ -122,12 +122,78 @@ describe("a rail button's menu", () => {
     const { button, onPick } = mount();
     fireEvent.click(button);
 
-    fireEvent.click(screen.getByRole("button", { name: "Align Bottom" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Align Bottom" }));
     expect(onPick).not.toHaveBeenCalled();
     expect(entry()).not.toBeNull();
 
     fireEvent.click(entry()!);
     expect(onPick).toHaveBeenCalledTimes(1);
     expect(entry()).toBeNull();
+  });
+});
+
+/*
+ * The button said it had a menu, and what opened was a box of buttons: no
+ * menu, no items, the focus left on the button, and no key but Tab.
+ */
+describe("a rail button's menu, from the keyboard", () => {
+  function mountThree(act: { top?: () => void } = {}) {
+    render(
+      <ExpandableToolButton
+        icon={<svg />}
+        tooltip="Alignment"
+        options={[
+          { id: "top", icon: <svg />, label: "Align Top", onClick: act.top ?? jest.fn() },
+          { id: "middle", icon: <svg />, label: "Align Middle", onClick: jest.fn(), disabled: true },
+          { id: "bottom", icon: <svg />, label: "Align Bottom", onClick: jest.fn() },
+        ]}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Alignment" });
+    button.parentElement!.getBoundingClientRect = () => rect(940, 300, 40, 40);
+    button.focus();
+    fireEvent.click(button);
+    return button;
+  }
+  const press = (key: string) => fireEvent.keyDown(document.activeElement!, { key });
+
+  it("is a menu named as its button is, of items", () => {
+    mountThree();
+
+    expect(screen.getByRole("menu", { name: "Alignment" })).toBeInTheDocument();
+    expect(screen.getAllByRole("menuitem")).toHaveLength(3);
+  });
+
+  it("opens with the focus on its first entry, and the arrows pass over one that cannot be done", () => {
+    mountThree();
+    expect(screen.getByRole("menuitem", { name: "Align Top" })).toHaveFocus();
+
+    press("ArrowDown");
+    expect(screen.getByRole("menuitem", { name: "Align Bottom" })).toHaveFocus();
+    press("ArrowDown");
+    expect(screen.getByRole("menuitem", { name: "Align Top" })).toHaveFocus();
+    press("End");
+    expect(screen.getByRole("menuitem", { name: "Align Bottom" })).toHaveFocus();
+  });
+
+  it("gives the focus back to its button before the entry picked acts", () => {
+    let focusedThen: Element | null = null;
+    const button = mountThree({ top: () => (focusedThen = document.activeElement) });
+
+    fireEvent.click(screen.getByRole("menuitem", { name: "Align Top" }));
+
+    expect(focusedThen).toBe(button);
+    expect(button).toHaveFocus();
+  });
+
+  it("gives the focus back to its button on Escape", () => {
+    const button = mountThree();
+    expect(screen.getByRole("menuitem", { name: "Align Top" })).toHaveFocus();
+
+    press("Escape");
+
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(button).toHaveFocus();
   });
 });

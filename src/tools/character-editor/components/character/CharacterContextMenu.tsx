@@ -20,6 +20,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { moveMenuFocus } from "@/core/components/menuKeys";
 import { useOutsideClick } from "@/core/hooks/useOutsideClick";
 
 export interface ContextMenuItem {
@@ -105,18 +106,7 @@ export function CharacterContextMenu({
       onClose();
       return;
     }
-    const doable = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')];
-    if (doable.length === 0) return;
-    const at = doable.indexOf(document.activeElement as HTMLElement);
-    const to =
-      event.key === "ArrowDown" ? (at + 1) % doable.length
-      : event.key === "ArrowUp" ? (at - 1 + doable.length) % doable.length
-      : event.key === "Home" ? 0
-      : event.key === "End" ? doable.length - 1
-      : -1;
-    if (to === -1) return;
-    event.preventDefault();
-    doable[to].focus();
+    moveMenuFocus(event, [...event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')]);
   };
 
   return (

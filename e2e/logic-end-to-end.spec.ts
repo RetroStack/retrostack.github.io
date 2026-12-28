@@ -255,7 +255,7 @@ test.describe("Logic editor circuit", () => {
     // are at different heights after the drag, so it is guaranteed to move one.
     await page.getByRole("button", { name: "Alignment" }).click();
     await settle(page);
-    await page.getByRole("button", { name: "Align Top" }).click();
+    await page.getByRole("menuitem", { name: "Align Top" }).click();
     await settle(page);
 
     const after = new Set(await logic.wirePaths(page));

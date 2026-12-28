@@ -5,9 +5,14 @@
  *
  * A toolbar button that expands to show multiple action options in an overlay.
  * Used to consolidate related toolbar actions into a single compact button.
+ *
+ * The overlay is a menu: the focus goes to its first entry when it opens, the
+ * arrows, Home and End move over the entries that can be done, Escape closes
+ * it, and the focus goes back to the button.
  */
 
 import { useState, useCallback, useRef, useEffect, useLayoutEffect, type ReactNode } from "react";
+import { moveMenuFocus } from "@/core/components/menuKeys";
 import { useIsTouchScreen } from "@/core/hooks/useMediaQuery";
 import { besideRect, liftIntoWindow } from "@/tools/logic/components/shared/beside";
 import { ON_FILL_COLOR } from "@/tools/logic/lib/constants";
@@ -56,6 +61,7 @@ function OptionButton({
 
   return (
     <button
+      role="menuitem"
       onClick={onClick}
       disabled={option.disabled}
       onMouseEnter={() => setIsHovered(true)}
@@ -113,6 +119,7 @@ export function ExpandableToolButton({
   const isExpanded = openAt !== null;
   const [hoveredAt, setHoveredAt] = useState<DOMRect | null>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLButtonElement>(null);
   const [lift, setLift] = useState(0);
   const close = useCallback(() => {
     setOpenAt(null);
@@ -155,9 +162,28 @@ export function ExpandableToolButton({
 
   const handleOptionClick = useCallback((option: ExpandableOption) => {
     if (option.disabled) return;
+    // The focus goes back before the entry acts: it was on an entry that is about to be gone.
+    mainRef.current?.focus();
     option.onClick();
     close();
   }, [close]);
+
+  // The focus comes into the menu when it opens.
+  useEffect(() => {
+    if (isExpanded) overlayRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus();
+  }, [isExpanded]);
+
+  const handleMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape") {
+      // The menu's own: it closes, and the page's Escape is not asked as well.
+      event.preventDefault();
+      event.stopPropagation();
+      mainRef.current?.focus();
+      close();
+    } else {
+      moveMenuFocus(event, [...event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')]);
+    }
+  };
 
   const getBackgroundColor = () => {
     if (disabled) return "var(--surface-secondary)";
@@ -226,6 +252,7 @@ export function ExpandableToolButton({
     <div ref={containerRef} style={{ position: "relative" }}>
       {/* Main button */}
       <button
+        ref={mainRef}
         onClick={handleMainClick}
         disabled={isButtonDisabled}
         // The tooltip is a hover-only div, so without these the button has no
@@ -277,7 +304,7 @@ export function ExpandableToolButton({
 
       {/* Expanded overlay - positioned based on tooltipPosition */}
       {openAt && (
-        <div ref={overlayRef} style={overlayStyle(openAt)}>
+        <div ref={overlayRef} role="menu" aria-label={tooltip} onKeyDown={handleMenuKeyDown} style={overlayStyle(openAt)}>
           {options.map((option) => (
             <OptionButton
               key={option.id}

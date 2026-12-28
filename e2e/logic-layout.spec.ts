@@ -196,7 +196,7 @@ test.describe("Logic tool rails on a short window", () => {
 
       await wheelOver(page, "Add Device", 2000);
       await page.getByRole("button", { name: "Layer Order", exact: true }).click();
-      const entry = page.getByRole("button", { name: "To Front", exact: true });
+      const entry = page.getByRole("menuitem", { name: "To Front", exact: true });
       await expect(entry).toBeVisible();
 
       const seen = await entry.evaluate((button) => {

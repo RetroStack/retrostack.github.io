@@ -69,6 +69,41 @@ describe("the overflow menu, opened", () => {
   });
 });
 
+// The toolbar puts whole controls in the menu's rows, and one of them (GAL's Examples) is a menu itself.
+describe("a menu in one of the overflow menu's rows", () => {
+  const nested = (): OverflowMenuItemOrSeparator[] => [
+    { id: "save", label: "Save", onClick: jest.fn() },
+    {
+      type: "custom",
+      id: "examples",
+      content: (
+        <div role="menu" aria-label="Examples">
+          <button role="menuitem">Simple Gates</button>
+        </div>
+      ),
+    },
+    { id: "share", label: "Share", onClick: jest.fn() },
+  ];
+
+  it("is passed over by the arrows: its items are its own", () => {
+    open(nested());
+
+    press("ArrowDown");
+    expect(focused()).toBe("Share");
+    press("ArrowDown");
+    expect(focused()).toBe("Save");
+  });
+
+  it("keeps the arrows pressed on its own items", () => {
+    open(nested());
+    const inner = screen.getByRole("menuitem", { name: "Simple Gates" });
+    inner.focus();
+
+    expect(fireEvent.keyDown(inner, { key: "ArrowDown" })).toBe(true);
+    expect(inner).toHaveFocus();
+  });
+});
+
 describe("the overflow menu, closing", () => {
   // An item may open a dialog, which notes what has the focus so as to give it back: that must not be an item of a menu that is going.
   it("has given the focus back to its button by the time an item acts", () => {

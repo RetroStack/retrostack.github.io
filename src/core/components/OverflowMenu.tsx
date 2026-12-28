@@ -21,6 +21,7 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useDropdown } from "@/core/hooks/useDropdown";
 import { CheckmarkIcon } from "@/core/components/icons/StatusIcons";
+import { moveMenuFocus } from "@/core/components/menuKeys";
 import type { MenuItemWithAction } from "@/core/components/types";
 
 /**
@@ -31,8 +32,8 @@ export interface OverflowMenuItem extends MenuItemWithAction {
   checked?: boolean;
 }
 
-/** The items a keyboard can be on: a custom row's own controls are not among them. */
-const DOABLE_ITEMS = '[role^="menuitem"]:not(:disabled)';
+/** The menu's own items that can be done. What a custom row brings (a slider, a select, a menu of its own) is not among them. */
+const ownItems = (menu: HTMLElement | null) => [...(menu?.querySelectorAll<HTMLElement>(':scope > [role^="menuitem"]:not(:disabled)') ?? [])];
 
 /**
  * Separator item for overflow menus
@@ -95,7 +96,7 @@ export function OverflowMenu({
 
   // The focus comes into the menu when it opens.
   useEffect(() => {
-    if (isOpen) menuRef.current?.querySelector<HTMLElement>(DOABLE_ITEMS)?.focus();
+    if (isOpen) ownItems(menuRef.current)[0]?.focus();
   }, [isOpen]);
 
   /** Close, and give the focus back to the button: it was on an item that is now gone. */
@@ -121,19 +122,9 @@ export function OverflowMenu({
       closeToTrigger();
       return;
     }
-    // A row that brings its own control (a slider, a select) keeps that control's keys.
-    if (!(event.target instanceof HTMLElement) || !event.target.matches(DOABLE_ITEMS)) return;
-    const doable = [...(menuRef.current?.querySelectorAll<HTMLElement>(DOABLE_ITEMS) ?? [])];
-    const at = doable.indexOf(event.target);
-    const to =
-      event.key === "ArrowDown" ? (at + 1) % doable.length
-      : event.key === "ArrowUp" ? (at - 1 + doable.length) % doable.length
-      : event.key === "Home" ? 0
-      : event.key === "End" ? doable.length - 1
-      : -1;
-    if (to === -1) return;
-    event.preventDefault();
-    doable[to].focus();
+    // A row that brings its own control keeps that control's keys.
+    const items = ownItems(menuRef.current);
+    if (items.includes(event.target as HTMLElement)) moveMenuFocus(event, items);
   };
 
   const handleKeyDown = (event: React.KeyboardEvent, item: OverflowMenuItem) => {
