@@ -73,7 +73,7 @@
     "@mcp-b/webmcp-polyfill": "5.1.0",
     "@playwright/test": "^1.57.0",
     "@tailwindcss/postcss": "^4",
-    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.1",
     "@testing-library/user-event": "^14.6.1",
     "@types/jest": "^30.0.0",
