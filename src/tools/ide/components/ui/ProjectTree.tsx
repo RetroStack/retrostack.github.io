@@ -140,7 +140,7 @@ export default function ProjectTree() {
                   e.stopPropagation();
                   setPendingDelete({ projectId: project.id, project: project.name });
                 }}
-                className="text-text-muted hover:text-status-error opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                className="text-text-muted hover:text-status-error opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
                 title={`Delete project "${project.name}"`}
                 aria-label={`Delete project "${project.name}"`}
               >
@@ -173,7 +173,7 @@ export default function ProjectTree() {
                           e.stopPropagation();
                           setPendingDelete({ projectId: project.id, project: project.name, file: file.name });
                         }}
-                        className="text-text-muted hover:text-status-error opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                        className="text-text-muted hover:text-status-error opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
                         title={`Delete file "${file.name}"`}
                         aria-label={`Delete file "${file.name}"`}
                       >

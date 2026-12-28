@@ -67,3 +67,27 @@ describe("the zoom levels", () => {
     expect(level()).toBeNull();
   });
 });
+
+// The buttons were called "-" and "+", which is all that is written on them.
+describe("the zoom buttons", () => {
+  it("are named by what they do", () => {
+    const onZoomIn = jest.fn();
+    const onZoomOut = jest.fn();
+    const onFitToContent = jest.fn();
+    render(<ZoomControls zoomPercentage={100} onZoomIn={onZoomIn} onZoomOut={onZoomOut} onZoomTo={jest.fn()} onFitToContent={onFitToContent} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit to content" }));
+
+    expect([onZoomOut, onZoomIn, onFitToContent].map((spy) => spy.mock.calls.length)).toEqual([1, 1, 1]);
+    expect(screen.queryByRole("button", { name: "-" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "+" })).toBeNull();
+  });
+
+  it("the level's button says what it is for and the level it shows", () => {
+    render(<ZoomControls zoomPercentage={150} onZoomIn={jest.fn()} onZoomOut={jest.fn()} onZoomTo={jest.fn()} onFitToContent={jest.fn()} />);
+
+    expect(screen.getByRole("button", { name: "Select zoom level, 150%" })).toHaveAttribute("title", "Select zoom level");
+  });
+});

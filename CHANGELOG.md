@@ -5523,3 +5523,13 @@ Landed early, as the part needed before Phase 2:
   pixel. Up and Down stay Previous and Next Character for whoever
   draws with the pointer: a click in the canvas leaves the keys to
   the page, as before. The shortcut sheet lists the canvas's keys.
+- A row's actions are drawn without a pointer over the row: for the
+  keyboard's focus, and always on a touch screen. They were drawn on
+  hover alone in the Binary ROM Editor (a bookmark's Edit and Delete,
+  the Data Inspector's copy buttons) and in the Assembly IDE (a
+  watch's Remove, a breakpoint's Edit and Remove, a watchpoint's
+  Remove; a project's and a file's Delete on touch).
+- Buttons that carry only a letter or a sign are named by what they
+  do: the Chiptune mixer's M and S ("Mute Lead", "Unsolo Pad"), the
+  Logic Simulator's zoom "-" and "+", and the IDE's "×" beside a
+  watch.

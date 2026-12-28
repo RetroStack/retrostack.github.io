@@ -456,6 +456,24 @@ describe("Mixer", () => {
     return handlers;
   }
 
+  // Each strip's Mute and Solo were called "M" and "S", which is all that is written on them.
+  it("names each strip's Mute and Solo by what they do and to which track", () => {
+    const { onToggleMute, onToggleSolo } = mount({
+      song: makeSong({ tracks: [ayTrack({ id: "t1" as TrackId, name: "Lead", muted: true }), ayTrack({ id: "t2" as TrackId, name: "Pad", soloed: true })] }),
+    });
+
+    expect(screen.getByRole("button", { name: "Unmute Lead" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Solo Lead" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Mute Pad" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Unsolo Pad" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "M" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Mute Pad" }));
+    fireEvent.click(screen.getByRole("button", { name: "Solo Lead" }));
+    expect(onToggleMute).toHaveBeenCalledTimes(1);
+    expect(onToggleSolo).toHaveBeenCalledTimes(1);
+  });
+
   it("gives every track a strip, plus a master", () => {
     mount();
 

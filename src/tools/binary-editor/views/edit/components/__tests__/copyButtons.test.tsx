@@ -96,6 +96,26 @@ describe("a value's copy button in the Data Inspector", () => {
   });
 });
 
+/*
+ * The inspector's copy buttons were drawn only while a pointer hovered over
+ * their row. Tab reached each of them all the same, and showed nothing; and
+ * a touch screen, where nothing hovers, never showed them at all.
+ */
+describe("a value's copy button, without a pointer over it", () => {
+  it("is drawn while it holds the focus, and always where nothing hovers", () => {
+    render(<DataInspectorPanel data={ramp(16, 0x41)} selection={null} cursorOffset={0} displaySettings={DEFAULT_DISPLAY_SETTINGS} />);
+
+    const buttons = screen.getAllByTitle(/^Copy /);
+    expect(buttons.length).toBeGreaterThan(4);
+    for (const button of buttons) {
+      expect(button.tagName).toBe("BUTTON");
+      expect(button.className).toContain("group-hover:opacity-100");
+      expect(button.className).toContain("focus-visible:opacity-100");
+      expect(button.className).toContain("[@media(hover:none)]:opacity-100");
+    }
+  });
+});
+
 describe("the dates in File Info", () => {
   it("show when the file was created and last changed, date and time, as the reader's locale writes them", () => {
     const created = Date.UTC(2026, 2, 9, 14, 5, 7);

@@ -88,6 +88,7 @@ function ZoomControlsComponent({
             gap: 4,
           }}
           title="Select zoom level"
+          aria-label={`Select zoom level, ${zoomPercentage}%`}
         >
           <span>{zoomPercentage}%</span>
           <span style={{ fontSize: 8 }}>▼</span>
@@ -178,6 +179,8 @@ function ZoomButton({
         onClick();
       }}
       title={title}
+      // The sign on the button is not its name.
+      aria-label={title}
       style={{
         padding: "4px 8px",
         backgroundColor: "var(--border-default)",

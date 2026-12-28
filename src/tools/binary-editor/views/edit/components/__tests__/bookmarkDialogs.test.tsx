@@ -178,3 +178,24 @@ describe("the Clear All Bookmarks question", () => {
     expect(screen.getByText("No bookmarks")).toBeInTheDocument();
   });
 });
+
+/*
+ * A bookmark's Edit and Delete were drawn only while a pointer hovered over
+ * its row. Tab reached both, and showed neither.
+ */
+describe("a bookmark's Edit and Delete, without a pointer over the row", () => {
+  it("are reached with Tab, and drawn while the row holds the focus and always where nothing hovers", async () => {
+    const user = userEvent.setup();
+    render(<Host />);
+    const row = screen.getByText("Reset vector").closest(".group") as HTMLElement;
+    const edit = within(row).getByTitle("Edit");
+
+    for (let presses = 0; presses < 12 && document.activeElement !== edit; presses++) await user.tab();
+    expect(edit).toHaveFocus();
+
+    const actions = edit.parentElement!;
+    expect(actions.className).toContain("group-hover:opacity-100");
+    expect(actions.className).toContain("group-focus-within:opacity-100");
+    expect(actions.className).toContain("[@media(hover:none)]:opacity-100");
+  });
+});

@@ -135,6 +135,8 @@ function TrackStrip({
             track.muted ? "bg-retro-pink/20 text-retro-pink" : "text-gray-500 hover:text-gray-300 hover:bg-retro-purple/30"
           }`}
           title={track.muted ? "Unmute" : "Mute"}
+          // The letter on the button is not its name.
+          aria-label={`${track.muted ? "Unmute" : "Mute"} ${track.name}`}
         >
           M
         </button>
@@ -149,6 +151,7 @@ function TrackStrip({
               : "text-gray-500 hover:text-gray-300 hover:bg-retro-purple/30"
           }`}
           title={track.soloed ? "Unsolo" : "Solo"}
+          aria-label={`${track.soloed ? "Unsolo" : "Solo"} ${track.name}`}
         >
           S
         </button>

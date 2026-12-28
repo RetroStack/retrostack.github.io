@@ -43,8 +43,10 @@ function WatchRow({ entry, onRemove }: { entry: WatchEntry; onRemove: (id: strin
       )}
       <button
         onClick={() => onRemove(entry.id)}
-        className="opacity-0 group-hover:opacity-100 text-text-muted hover:text-status-error ml-1 shrink-0"
+        // Drawn for a pointer over the row, for the keyboard's focus, and always where nothing hovers.
+        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 text-text-muted hover:text-status-error ml-1 shrink-0"
         title="Remove"
+        aria-label={`Remove watch ${entry.label}`}
       >
         ×
       </button>

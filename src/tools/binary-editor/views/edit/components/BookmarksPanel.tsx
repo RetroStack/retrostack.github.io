@@ -100,8 +100,8 @@ const BookmarkItem = memo(function BookmarkItem({
         </div>
       </div>
 
-      {/* Actions */}
-      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+      {/* Actions: drawn for a pointer over the row, while the row holds the focus, and always where nothing hovers */}
+      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
         <button
           onClick={(e) => {
             e.stopPropagation();

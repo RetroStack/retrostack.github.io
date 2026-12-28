@@ -151,7 +151,7 @@ export default function BreakpointsPanel() {
                   setLogs(bp.action === "log");
                   setLogInput(bp.logExpression ?? "");
                 }}
-                className="w-5 h-5 flex items-center justify-center text-text-muted hover:text-text-secondary opacity-0 group-hover:opacity-100 rounded hover:bg-retro-purple/30"
+                className="w-5 h-5 flex items-center justify-center text-text-muted hover:text-text-secondary opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 rounded hover:bg-retro-purple/30"
                 title="Edit condition and action"
               >
                 <PencilIcon />
@@ -160,7 +160,7 @@ export default function BreakpointsPanel() {
               {/* Remove */}
               <button
                 onClick={() => handleRemove(bp)}
-                className="w-5 h-5 flex items-center justify-center text-text-muted hover:text-status-error opacity-0 group-hover:opacity-100 rounded hover:bg-retro-purple/30"
+                className="w-5 h-5 flex items-center justify-center text-text-muted hover:text-status-error opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 rounded hover:bg-retro-purple/30"
                 title="Remove"
               >
                 <CloseIcon />
@@ -327,7 +327,7 @@ function WatchpointSection() {
               <button
                 onClick={() => handleRemove(wp.id)}
                 aria-label={`Remove watchpoint at ${hexWord(wp.address)}`}
-                className="text-text-muted hover:text-status-error opacity-0 group-hover:opacity-100"
+                className="text-text-muted hover:text-status-error opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
               >
                 <CloseIcon />
               </button>

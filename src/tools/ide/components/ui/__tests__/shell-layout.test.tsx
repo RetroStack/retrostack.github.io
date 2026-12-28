@@ -206,6 +206,23 @@ describe("SmallScreenDock", () => {
   });
 });
 
+describe("ProjectTree, without a pointer over a row", () => {
+  // Delete was drawn for the keyboard's focus already. On a touch screen, where nothing hovers, it was never drawn.
+  it("draws a project's and a file's Delete where nothing hovers", () => {
+    // A project that is open, with a second file: the one a project is made with cannot be deleted.
+    const id = useProjectStore.getState().createProject("Demo", "trs80-model1");
+    useProjectStore.getState().addFile(id, "utils.asm", "; UTILS");
+    render(<ProjectTree />);
+
+    const deletes = [screen.getByRole("button", { name: 'Delete project "Demo"' }), screen.getByRole("button", { name: 'Delete file "utils.asm"' })];
+
+    for (const button of deletes) {
+      expect(button.className).toContain("focus-visible:opacity-100");
+      expect(button.className).toContain("[@media(hover:none)]:opacity-100");
+    }
+  });
+});
+
 describe("ProjectTree", () => {
   it("says so with no projects", () => {
     const { container } = render(<ProjectTree />);

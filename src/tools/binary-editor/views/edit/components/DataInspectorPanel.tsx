@@ -57,7 +57,8 @@ function CopyButton({ value, label }: { value: string; label: string }) {
   return (
     <button
       onClick={handleCopy}
-      className="p-0.5 text-gray-400 hover:text-white transition-colors opacity-0 group-hover:opacity-100"
+      // Drawn for a pointer over the row, for the keyboard's focus, and always where nothing hovers.
+      className="p-0.5 text-gray-400 hover:text-white transition-colors opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
       title={state === "failed" ? (message ?? "Copy failed") : `Copy ${label}`}
     >
       {state === "copied" ? (

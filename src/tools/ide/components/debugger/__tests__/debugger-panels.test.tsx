@@ -596,3 +596,40 @@ describe("ExecutionLogPanel", () => {
     }
   });
 });
+
+/*
+ * A row's actions in the debugger's lists were drawn only while a pointer
+ * hovered over the row. Tab reached each of them and showed nothing, and a
+ * touch screen, where nothing hovers, never showed them at all. A watch's
+ * was a bare "×", which is what it was called.
+ */
+describe("a row's actions in the debugger's lists, without a pointer over the row", () => {
+  const DRAWN = ["group-hover:opacity-100", "focus-visible:opacity-100", "[@media(hover:none)]:opacity-100"];
+  const drawnWithoutHover = (button: HTMLElement) => DRAWN.filter((name) => !button.className.includes(name));
+
+  it("draws a watch's Remove for the keyboard's focus and where nothing hovers, and it says which watch it removes", () => {
+    debuggerStore().addWatch("HL");
+    render(<WatchPanel />);
+
+    const remove = screen.getByRole("button", { name: "Remove watch HL" });
+
+    expect(drawnWithoutHover(remove)).toEqual([]);
+    fireEvent.click(remove);
+    expect(debuggerStore().watchExpressions).toHaveLength(0);
+  });
+
+  it("draws a breakpoint's Edit and Remove so", () => {
+    debuggerStore().addBreakpointAtAddress(0x8000);
+    render(<BreakpointsPanel />);
+
+    expect(drawnWithoutHover(screen.getByTitle("Edit condition and action"))).toEqual([]);
+    expect(drawnWithoutHover(screen.getByTitle("Remove"))).toEqual([]);
+  });
+
+  it("draws a watchpoint's Remove so", () => {
+    debuggerStore().addWatchpoint(0x4000, "write");
+    render(<BreakpointsPanel />);
+
+    expect(drawnWithoutHover(screen.getByRole("button", { name: "Remove watchpoint at 4000" }))).toEqual([]);
+  });
+});
