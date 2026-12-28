@@ -1178,21 +1178,74 @@ export class LogicRuntime {
     // The virtual <TICK> input tells a device this compute is the per-tick
     // pass rather than a reaction to an input change (the <CLICK> idiom).
     device.context.input.set(TICK_INPUT, true);
-    const results = this.safeCompute(deviceId, device);
+    this.computeAndEnqueue(deviceId, device, { tickPass: true });
     device.context.input.delete(TICK_INPUT);
+  }
+
+  /**
+   * Compute a device, say what it computed to the tick log, and queue the
+   * results.
+   *
+   * Every compute comes through here. Only the one a changed wire starts used
+   * to write to the log, so the log held what a change disturbed and never
+   * the change itself: not a clock's edge, not a click on a switch, not a
+   * value given to a sheet's input. The virtual input a compute was started
+   * with (`<TICK>`, `<CLICK>`) is still set when its line is written, so the
+   * line says what started it.
+   *
+   * `tickPass` is the compute a tick-driven device gets on every tick. A
+   * result of it that reports nothing new is not queued: it must not keep
+   * the queue busy, or no circuit containing one could ever read as settled.
+   * And it has a line in the log only where it changes what the device
+   * drives: a clock's edge, and not its count down to the next one on every
+   * tick between.
+   *
+   * `stateNow` writes the state of a result that is due at once straight
+   * away, for a click: see `triggerClick`.
+   */
+  private computeAndEnqueue(deviceId: DeviceId, device: RegisteredDevice, options: { tickPass?: boolean; stateNow?: boolean } = {}): void {
+    // The state as it was, for the log to say what a result changes in it.
+    const stateBefore = this.computeLogger ? new Map(device.context.state) : null;
+    const results = this.safeCompute(deviceId, device);
     if (!results) return;
 
     for (const result of results) {
-      // A tick-driven device that reports nothing new must not keep the
-      // queue busy, or no circuit containing one could ever read as settled.
-      if (this.isNoOpResult(device, result)) continue;
+      if (options.tickPass && this.isNoOpResult(device, result)) continue;
+      if (stateBefore && (!options.tickPass || this.changesOutput(device, result))) this.logCompute(deviceId, device, result, stateBefore);
+      const now = options.stateNow && result.ticks === 0 ? result.state : undefined;
+      for (const [key, value] of Object.entries(now ?? {})) {
+        device.context.state.set(key, value);
+      }
       this.enqueue({
         ticks: result.ticks,
         deviceId,
         output: result.output,
-        state: result.state,
+        state: now ? undefined : result.state,
       });
     }
+  }
+
+  /** One line of the tick log: what a device computed from, what it drives, and what changes in its state. */
+  private logCompute(deviceId: DeviceId, device: RegisteredDevice, result: ComputeResult, stateBefore: Map<string, unknown>): void {
+    if (!this.computeLogger) return;
+    const stateChanges: Record<string, { before: unknown; after: unknown }> = {};
+    for (const [key, afterValue] of Object.entries(result.state ?? {})) {
+      if (isTransientStateKey(key)) continue;
+      const beforeValue = stateBefore.get(key);
+      if (beforeValue !== afterValue) {
+        stateChanges[key] = { before: beforeValue, after: afterValue };
+      }
+    }
+    this.computeLogger({
+      deviceId,
+      deviceType: device.type,
+      inputs: Object.fromEntries(device.context.input),
+      outputs: result.output ?? {},
+      stateChanges,
+      tickDelay: result.ticks,
+      queuePosition: this.queuePositionCounter++,
+      timestamp: Date.now(),
+    });
   }
 
   /** True when applying the result would change neither an output nor a state key. */
@@ -1200,11 +1253,16 @@ export class LogicRuntime {
     for (const [key, value] of Object.entries(result.state ?? {})) {
       if (!Object.is(device.context.state.get(key), value)) return false;
     }
+    return !this.changesOutput(device, result);
+  }
+
+  /** True when applying the result would change what the device drives on a pin. */
+  private changesOutput(device: RegisteredDevice, result: ComputeResult): boolean {
     for (const [pinName, rawValue] of Object.entries(result.output ?? {})) {
       const newValue = this.processedOutputValue(device, pinName, rawValue);
-      if (!this.signalValuesEqual(device.context.output.get(pinName), newValue)) return false;
+      if (!this.signalValuesEqual(device.context.output.get(pinName), newValue)) return true;
     }
-    return true;
+    return false;
   }
 
   /** An output as it will be stored: inversion and open-collector applied. */
@@ -1384,51 +1442,8 @@ export class LogicRuntime {
     const currentInput = targetDevice.context.input.get(target.pinName);
     if (this.signalValuesEqual(currentInput, value)) return; // Skip if same
 
-    // Capture state before compute (for logging)
-    const stateBefore = this.computeLogger
-      ? new Map(targetDevice.context.state)
-      : null;
-
-    // Update input
     targetDevice.context.input.set(target.pinName, value);
-
-    // Compute and enqueue results
-    const results = this.safeCompute(target.deviceId, targetDevice);
-    if (results) {
-      for (const result of results) {
-        // Log the compute if logger is set
-        if (this.computeLogger) {
-          const stateChanges: Record<string, { before: unknown; after: unknown }> = {};
-          if (result.state && stateBefore) {
-            for (const [key, afterValue] of Object.entries(result.state)) {
-              if (isTransientStateKey(key)) continue;
-              const beforeValue = stateBefore.get(key);
-              if (beforeValue !== afterValue) {
-                stateChanges[key] = { before: beforeValue, after: afterValue };
-              }
-            }
-          }
-
-          this.computeLogger({
-            deviceId: target.deviceId,
-            deviceType: targetDevice.type,
-            inputs: Object.fromEntries(targetDevice.context.input),
-            outputs: result.output ?? {},
-            stateChanges,
-            tickDelay: result.ticks,
-            queuePosition: this.queuePositionCounter++,
-            timestamp: Date.now(),
-          });
-        }
-
-        this.enqueue({
-          ticks: result.ticks,
-          deviceId: target.deviceId,
-          output: result.output,
-          state: result.state,
-        });
-      }
-    }
+    this.computeAndEnqueue(target.deviceId, targetDevice);
   }
 
   /**
@@ -1624,16 +1639,7 @@ export class LogicRuntime {
     const device = this.devices.get(deviceId);
     if (!device) return;
 
-    const results = this.safeCompute(deviceId, device);
-    if (!results) return;
-    for (const result of results) {
-      this.enqueue({
-        ticks: result.ticks,
-        deviceId,
-        output: result.output,
-        state: result.state,
-      });
-    }
+    this.computeAndEnqueue(deviceId, device);
   }
 
   // === Utility Methods ===
@@ -1760,19 +1766,7 @@ export class LogicRuntime {
     if (this.signalValuesEqual(currentInput, value)) return;
 
     device.context.input.set(pinName, value);
-
-    // Compute and enqueue results
-    const results = this.safeCompute(deviceId, device);
-    if (results) {
-      for (const result of results) {
-        this.enqueue({
-          ticks: result.ticks,
-          deviceId,
-          output: result.output,
-          state: result.state,
-        });
-      }
-    }
+    this.computeAndEnqueue(deviceId, device);
   }
 
   /**
@@ -1792,28 +1786,13 @@ export class LogicRuntime {
     // Temporarily set virtual click input
     device.context.input.set(clickKey, true);
 
-    // Compute and enqueue results
-    const results = this.safeCompute(deviceId, device);
-    if (results) {
-      for (const result of results) {
-        // What a click does to the device itself is written now. It is the
-        // device's own business and reaches nothing else; queued with the
-        // outputs it waited for the next loop, and a second click before
-        // that worked from the same old state as the first: two switches of
-        // a DIP package clicked in a row left only the second one on. A
-        // result due later keeps its state until it is due.
-        const now = result.ticks === 0 ? result.state : undefined;
-        for (const [key, value] of Object.entries(now ?? {})) {
-          device.context.state.set(key, value);
-        }
-        this.enqueue({
-          ticks: result.ticks,
-          deviceId,
-          output: result.output,
-          state: now ? undefined : result.state,
-        });
-      }
-    }
+    // What a click does to the device itself is written now. It is the
+    // device's own business and reaches nothing else; queued with the
+    // outputs it waited for the next loop, and a second click before that
+    // worked from the same old state as the first: two switches of a DIP
+    // package clicked in a row left only the second one on. A result due
+    // later keeps its state until it is due.
+    this.computeAndEnqueue(deviceId, device, { stateNow: true });
 
     // Auto-clear the virtual input
     device.context.input.delete(clickKey);
@@ -1848,7 +1827,9 @@ export class LogicRuntime {
 
   /**
    * Set the compute logger callback for debugging
-   * When set, the logger is called after each device compute with details
+   * When set, the logger is called for each result of each device compute.
+   * Of a tick-driven device's compute on every tick, only a result that
+   * changes an output is logged
    */
   setComputeLogger(logger: ((entry: ComputeLogEntry) => void) | undefined): void {
     this.computeLogger = logger;
@@ -1877,17 +1858,7 @@ export class LogicRuntime {
     device.context.state.set("value", value);
 
     // Recompute and enqueue the output change
-    const results = this.safeCompute(deviceId, device);
-    if (results) {
-      for (const result of results) {
-        this.enqueue({
-          ticks: result.ticks,
-          deviceId,
-          output: result.output,
-          state: result.state,
-        });
-      }
-    }
+    this.computeAndEnqueue(deviceId, device);
   }
 
   /**

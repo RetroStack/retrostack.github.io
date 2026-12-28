@@ -484,7 +484,9 @@ export const logicEditSniffers = defineAgentTool({
 export const logicGetTrace = defineAgentTool({
   name: "logic_get_trace",
   title: "Read the trace",
-  description: "Read the sniffers' samples or the tick log. The samples are what the Digital Analyzer draws; the log, what each device computed.",
+  description:
+    "Read the sniffers' samples or the tick log. The samples are what the Digital Analyzer draws; the log, what each device computed. " +
+    "A line that a click or the tick itself started has <CLICK> or <TICK> among its inputs; a clock is in the log at its edges.",
   inputSchema: s.object(
     { view: s.enumOf(["sniffers", "tick_log"]), limit: s.integer({ minimum: 1, maximum: 500, description: "The latest samples or ticks (default 50)" }) },
     { required: ["view"] },

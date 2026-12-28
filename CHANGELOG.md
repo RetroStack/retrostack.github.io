@@ -4060,6 +4060,14 @@ Landed early, as the part needed before Phase 2:
   The build is tried once for a sheet and no longer on every tick,
   and a reason is forgotten once the sheet is put right, where it
   stayed in the device's state and in every snapshot.
+- The Logic Simulator's Tick Log holds the compute that starts a
+  change. It held what a change disturbed and not the change: a
+  clock's edge, a click on a switch or a toggle, and a value given
+  to a sheet's input were missing, and only the devices after them
+  were listed. Every compute writes its line now, in the panel and
+  in `logic_get_trace`; a line that a click or the tick started has
+  `<CLICK>` or `<TICK>` among its inputs, and a clock is listed at
+  its edges and not on every tick between them.
 
 ### Phase 15 - Feature completion: platform, Files, ROM editors and resources
 

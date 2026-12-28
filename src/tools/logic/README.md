@@ -21,6 +21,10 @@ Served at `/tools/logic` (the editor, opened on a blank sheet) and
   `lib/drag-companions.ts`), and a wire between two devices that both move is moved whole
   A plain click on a member of a group selects the whole group (`groupItems`), so it moves,
   aligns, duplicates and deletes as one; with Shift or Ctrl the click is for the one item
+  Every compute of a device goes through `LogicRuntime.computeAndEnqueue`, which writes
+  its line to the Tick Log (Debug) and queues its results. A line that a click or the tick
+  itself started has `<CLICK>` or `<TICK>` among its inputs. A tick-driven device's compute
+  on every tick has a line only where it changes an output: a clock's edges
 - `lib/snapshot-values.ts` — Invalid on its way into a snapshot and out of it. It is
   `undefined`, which JSON drops, so a snapshot writes it as a word. With it, `sub-sheet.ts`
   keeps the state of the circuit inside a sheet (`sheetStateOf`, `withSheetState`), which

@@ -1747,7 +1747,7 @@ runAgentContracts({
         },
       },
       {
-        name: "returns what each device computed when its input changed, newest tick first",
+        name: "returns what each device computed, the click that started the change with it, newest tick first",
         input: { view: "tick_log" },
         arrange: async (ctx) => {
           await place(ctx, "VALUE_TOGGLE", 40, 40);
@@ -1760,8 +1760,12 @@ runAgentContracts({
         },
         assert: (result) => {
           const ticks = resultOf<{ ticks: { tick: number; computed: { device: string; inputs: Record<string, string> }[] }[] }>(result).ticks;
-          // The click drove the toggle low, and the inverter recomputed with it.
-          expect(ticks[0]!.computed).toEqual([expect.objectContaining({ device: "D1", type: "INVERTER", inputs: { IN: "0" }, outputs: { OUT: "1" } })]);
+          expect(ticks[0]!.computed).toEqual([
+            // The click drove the toggle low. This line was missing: the log held what a change disturbed, and not the change.
+            { device: "D0", type: "VALUE_TOGGLE", inputs: { "<CLICK>": "1" }, outputs: { OUT: "0" }, stateChanges: { currentIndex: { before: 0, after: 1 } } },
+            // And the inverter recomputed with it.
+            expect.objectContaining({ device: "D1", type: "INVERTER", inputs: { IN: "0" }, outputs: { OUT: "1" } }),
+          ]);
           expect(ticks.map((tick) => tick.tick)).toEqual([...ticks.map((tick) => tick.tick)].sort((a, b) => b - a));
         },
       },
