@@ -5902,3 +5902,12 @@ Landed early, as the part needed before Phase 2:
   the focus on the clip beside it. The ruler is a slider over the bars:
   the arrows move the play position a bar, Home and End go to the first
   and last. The help lists the keys.
+- Chiptune Studio's piano keys, drum grid and macro tables take the
+  keyboard. The piano keys are one stop for Tab where they were sixty:
+  the arrows move between them and Enter or Space plays the one in
+  focus. The drum grid's cells are one stop where each was its own, and
+  the arrows move across the steps and between the drums. A macro's
+  table could only be painted: it is a slider that reads the step it is
+  on, Left and Right pick the step, Up and Down change it, Right on the
+  last step adds one and Delete takes the last one off. A held key is
+  one step of the history.

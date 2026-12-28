@@ -145,6 +145,21 @@ describe("shortcuts", () => {
     expect(rows.find((row) => row.keys === "← → on a clip")).toMatchObject({ action: "Move the clip earlier or later", note: "By one snap step" });
     expect(rows.find((row) => row.keys === "← → on the ruler")).toMatchObject({ action: "Move the play position a bar" });
   });
+
+  // The piano keys played under a pointer only, and a macro could only be painted.
+  it("documents the keys of the piano keys, the drum grid and a macro's table", () => {
+    const rows = SHORTCUT_GROUPS.find((group) => group.id === "sound-keyboard")!.shortcuts;
+
+    expect(rows.map((row) => row.keys)).toEqual([
+      "↑ ↓ on the piano keys",
+      "Enter on a piano key",
+      "Arrows in the drum grid",
+      "← → on a macro",
+      "↑ ↓ on a macro",
+      "Delete on a macro",
+    ]);
+    expect(rows.find((row) => row.keys === "← → on a macro")).toMatchObject({ action: "Pick a step", note: "On the last step, → adds one" });
+  });
 });
 
 /*

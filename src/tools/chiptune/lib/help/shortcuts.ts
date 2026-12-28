@@ -131,6 +131,18 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     ],
   },
   {
+    id: "sound-keyboard",
+    title: "Keys, drums and macros without a mouse",
+    shortcuts: [
+      { keys: "↑ ↓ on the piano keys", action: "Move to the next key", note: "Page Up and Page Down move an octave" },
+      { keys: "Enter on a piano key", action: "Hear the note" },
+      { keys: "Arrows in the drum grid", action: "Move between the steps and the drums", note: "Space turns a step on or off" },
+      { keys: "← → on a macro", action: "Pick a step", note: "On the last step, → adds one" },
+      { keys: "↑ ↓ on a macro", action: "Raise or lower the step" },
+      { keys: "Delete on a macro", action: "Remove the last step" },
+    ],
+  },
+  {
     id: "sound",
     title: "An instrument's macros",
     shortcuts: [

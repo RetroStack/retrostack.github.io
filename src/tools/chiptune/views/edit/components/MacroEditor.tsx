@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState, type KeyboardEvent } from "react";
 
 import type { Macro } from "@/tools/chiptune/lib/types";
 import { useEditGesture } from "@/tools/chiptune/views/edit/components/editGesture";
@@ -34,6 +34,10 @@ const DEFAULT_MAX_STEPS = 64;
  * The loop and release points are shown as markers, because a macro without them
  * is only half the behaviour: a looping arpeggio and a one-shot decay are the
  * same table with different markers.
+ *
+ * Without a pointer the table is a slider that is on one step at a time: Left
+ * and Right pick the step, Up and Down change it, Right on the last step adds
+ * one, and Delete takes the last one off.
  */
 export function MacroEditor({
   macro,
@@ -94,6 +98,53 @@ export function MacroEditor({
     [readOnly, macro, onChange],
   );
 
+  /** The last step off, and a marker with the step it was on. */
+  const trim = useCallback(() => {
+    const steps = macro.steps.slice(0, -1);
+    const kept = (marker: number | null) => (marker !== null && marker < steps.length ? marker : null);
+    onChange({ steps, loopStart: kept(macro.loopStart), releaseStart: kept(macro.releaseStart) });
+  }, [macro, onChange]);
+
+  /** The step the keys are on. */
+  const [picked, setPicked] = useState(0);
+  const at = Math.max(0, Math.min(picked, macro.steps.length - 1));
+  const stepValue: number | undefined = macro.steps[at];
+  const stepText =
+    stepValue === undefined
+      ? "No steps"
+      : `Step ${at}: ${formatValue ? formatValue(stepValue) : stepValue}${macro.loopStart === at ? ", the loop starts here" : ""}${macro.releaseStart === at ? ", the release starts here" : ""}`;
+
+  const handleKeyDown = (event: KeyboardEvent) => {
+    const { key } = event;
+    if (key === "ArrowLeft") {
+      event.preventDefault();
+      setPicked(Math.max(0, at - 1));
+    } else if (key === "ArrowRight") {
+      event.preventDefault();
+      if (at < macro.steps.length - 1) {
+        setPicked(at + 1);
+      } else if (!readOnly && macro.steps.length < maxSteps) {
+        // Past the last step, as a stroke past the end is: the table grows by a step that holds the value.
+        gesture.start();
+        onChange({ ...macro, steps: [...macro.steps, stepValue ?? Math.max(min, Math.min(max, 0))] });
+        setPicked(macro.steps.length);
+      }
+    } else if (readOnly || stepValue === undefined) {
+      return;
+    } else if (key === "ArrowUp" || key === "ArrowDown") {
+      event.preventDefault();
+      const value = Math.max(min, Math.min(max, stepValue + (key === "ArrowUp" ? 1 : -1)));
+      if (value === stepValue) return;
+      // A key held down is one edit to undo, as a stroke is.
+      gesture.start();
+      onChange({ ...macro, steps: macro.steps.map((step, index) => (index === at ? value : step)) });
+    } else if (key === "Delete" || key === "Backspace") {
+      event.preventDefault();
+      gesture.start();
+      trim();
+    }
+  };
+
   const width = Math.max(1, Math.min(maxSteps, Math.max(macro.steps.length + 4, 8))) * STEP_WIDTH;
   const range = Math.max(1, max - min);
 
@@ -136,6 +187,30 @@ export function MacroEditor({
           paintingRef.current = false;
         }}
       >
+        {/* The table for the keyboard. Laid over the bars and out of a pointer's way, so a press still paints. */}
+        <div
+          role="slider"
+          tabIndex={0}
+          aria-label={`${label} steps`}
+          aria-orientation="vertical"
+          aria-valuemin={min}
+          aria-valuemax={max}
+          aria-valuenow={stepValue ?? min}
+          aria-valuetext={stepText}
+          aria-readonly={readOnly || undefined}
+          onKeyDown={handleKeyDown}
+          onKeyUp={gesture.end}
+          onBlur={gesture.end}
+          className="peer absolute inset-0 z-10 pointer-events-none rounded focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-retro-cyan"
+        />
+        {/* Which step the keys are on, while they are on the table. */}
+        {stepValue !== undefined && (
+          <div
+            className="hidden peer-focus-visible:block absolute top-0 bottom-0 z-10 border border-text-primary pointer-events-none"
+            style={{ left: at * STEP_WIDTH, width: STEP_WIDTH - 1 }}
+          />
+        )}
+
         {macro.steps.map((value, index) => {
           const height = ((value - min) / range) * HEIGHT;
           return (
@@ -187,12 +262,7 @@ export function MacroEditor({
           aria-label="Remove Last Step"
           title="Remove the last step"
           disabled={readOnly || macro.steps.length === 0}
-          onClick={() => {
-            const steps = macro.steps.slice(0, -1);
-            // A marker goes with the step it was on.
-            const kept = (marker: number | null) => (marker !== null && marker < steps.length ? marker : null);
-            onChange({ steps, loopStart: kept(macro.loopStart), releaseStart: kept(macro.releaseStart) });
-          }}
+          onClick={trim}
           className="ml-auto px-1.5 py-0.5 text-[10px] font-mono rounded text-gray-400 hover:text-gray-300 hover:bg-retro-purple/30 transition-colors disabled:opacity-40"
         >
           − Step

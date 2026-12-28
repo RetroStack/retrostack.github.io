@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 
+import { useGridKeyboardNavigation } from "@/core/hooks/useGridKeyboardNavigation";
 import {
   cellKey,
   DRUM_LANES,
@@ -37,11 +38,27 @@ export interface DrumGridProps {
  * Buttons rather than a canvas: sixty-four cells is nothing to the DOM, and it
  * makes the grid keyboard-navigable and screen-reader-legible for free, which
  * the roll needed a whole parallel layer to achieve.
+ *
+ * The cells are one stop for Tab, and the arrows move between them, as in the
+ * site's other grids. A stop each was sixty-four to a bar.
  */
 export function DrumGrid({ pattern, tempo, chip, readOnly, onAddNote, onEraseNote, onAudition }: DrumGridProps) {
   const steps = stepCount(pattern, tempo.rowsPerBeat);
   const cells = useMemo(() => drumGridCells(pattern, tempo.rowsPerBeat), [pattern, tempo.rowsPerBeat]);
   const stranded = useMemo(() => notesOutsideGrid(pattern), [pattern]);
+
+  /** The cell the focus was last on, counted along the drums' rows: where Tab comes back to. */
+  const [focused, setFocused] = useState(0);
+  const cellCount = DRUM_LANES.length * steps;
+  const stop = Math.min(focused, cellCount - 1);
+  const { handleKeyDown, containerRef } = useGridKeyboardNavigation({
+    itemCount: cellCount,
+    columns: steps,
+    currentIndex: stop,
+    onNavigate: setFocused,
+    // The cells only: a drum's name is a button too, and is not a place in the grid.
+    itemSelector: "[data-drum-cell]",
+  });
 
   const toggle = useCallback(
     (lane: DrumLane, step: number, existing: Note | undefined) => {
@@ -58,10 +75,16 @@ export function DrumGrid({ pattern, tempo, chip, readOnly, onAddNote, onEraseNot
 
   return (
     <div className="flex-1 min-h-0 overflow-auto bg-retro-dark p-3" data-testid="drum-grid">
-      <div className="inline-flex flex-col gap-1">
+      <div
+        ref={containerRef}
+        className="inline-flex flex-col gap-1"
+        onKeyDown={(event) => {
+          if ((event.target as HTMLElement).hasAttribute("data-drum-cell")) handleKeyDown(event);
+        }}
+      >
         <StepNumbers steps={steps} beatsPerBar={tempo.beatsPerBar} />
 
-        {DRUM_LANES.map((lane) => (
+        {DRUM_LANES.map((lane, laneIndex) => (
           <div key={lane.id} className="flex items-center gap-1">
             <button
               type="button"
@@ -82,6 +105,8 @@ export function DrumGrid({ pattern, tempo, chip, readOnly, onAddNote, onEraseNot
                   beatsPerBar={tempo.beatsPerBar}
                   isOn={Boolean(existing)}
                   disabled={readOnly}
+                  isStop={laneIndex * steps + step === stop}
+                  onFocus={() => setFocused(laneIndex * steps + step)}
                   onToggle={() => toggle(lane, step, existing)}
                 />
               );
@@ -125,6 +150,8 @@ function StepCell({
   beatsPerBar,
   isOn,
   disabled,
+  isStop,
+  onFocus,
   onToggle,
 }: {
   lane: DrumLane;
@@ -132,6 +159,9 @@ function StepCell({
   beatsPerBar: number;
   isOn: boolean;
   disabled: boolean;
+  /** The one cell Tab stops on. */
+  isStop: boolean;
+  onFocus: () => void;
   onToggle: () => void;
 }) {
   // Beats and bars are tinted rather than outlined: at sixteen cells across, a
@@ -146,7 +176,10 @@ function StepCell({
     <button
       type="button"
       onClick={onToggle}
+      onFocus={onFocus}
       disabled={disabled}
+      tabIndex={isStop ? 0 : -1}
+      data-drum-cell=""
       aria-pressed={isOn}
       aria-label={`${lane.name}, step ${step + 1}`}
       className={`w-7 h-7 rounded-sm transition-colors disabled:cursor-not-allowed ${
