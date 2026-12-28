@@ -2,7 +2,7 @@
 
 import { NumberField } from "@/core/components/NumberField";
 import { NAME_REQUIRED, SET_NOT_SAVED, noSetsLine, rangeHint } from "@/tools/character-editor/lib/messages";
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useId } from "react";
 import { useRouter } from "next/navigation";
 import { PageLayout } from "@/layout/PageLayout";
 import { Button } from "@/core/components/Button";
@@ -21,7 +21,7 @@ import {
 } from "@/tools/character-editor/lib/types";
 import { buildNewSet, copySources, MAX_NEW_CHARACTERS, MAX_NEW_DIMENSION } from "@/tools/character-editor/lib/library/newSets";
 import { useAddAgentTools } from "@/tools/character-editor/views/add/useAddAgentTools";
-import { getAnchorPositions, getAnchorPositionLabel } from "@/tools/character-editor/lib/presets";
+import { AnchorButtons } from "@/tools/character-editor/components/selectors/AnchorPositionGrid";
 import { errorMessage } from "@/core/lib/errors";
 import { useMetadataFormState } from "@/core/hooks/useMetadataFormState";
 import { editHref } from "@/tools/character-editor/lib/library/setActions";
@@ -31,14 +31,13 @@ import { SearchIcon } from "@/core/components/icons/ViewIcons";
 type SourceMode = "copy" | "new";
 type WizardStep = 1 | 2 | 3 | 4;
 
-// Get anchor positions from centralized presets
-const ANCHOR_POSITIONS = getAnchorPositions();
-
 /**
  * Add view for the Character ROM Editor - Multi-step wizard to create new character set
  */
 export function Page() {
   const router = useRouter();
+  // The anchor positions are named as a group by the heading over them.
+  const fieldId = useId();
   const library = useCharacterLibrary();
   const { characterSets, save, loading } = library;
   const { backUrl, backLabel } = useToolEditorReturn();
@@ -229,6 +228,7 @@ export function Page() {
               {/* Create New */}
               <button
                 onClick={() => handleSourceModeChange("new")}
+                aria-pressed={sourceMode === "new"}
                 className={`
                       p-6 rounded-lg border-2 text-left transition-all
                       ${
@@ -248,6 +248,7 @@ export function Page() {
               {/* Copy from Existing */}
               <button
                 onClick={() => handleSourceModeChange("copy")}
+                aria-pressed={sourceMode === "copy"}
                 className={`
                       p-6 rounded-lg border-2 text-left transition-all
                       ${
@@ -407,38 +408,10 @@ export function Page() {
 
               {/* Anchor point (only show if dimensions differ in copy mode) */}
               {sourceMode === "copy" && dimensionsDiffer && (
-                <div>
-                  <h3 className="text-sm font-medium text-gray-300 mb-2">Anchor Position</h3>
+                <div role="group" aria-labelledby={`${fieldId}-anchor`}>
+                  <h3 id={`${fieldId}-anchor`} className="text-sm font-medium text-gray-300 mb-2">Anchor Position</h3>
                   <p className="text-xs text-gray-400 mb-3">Select where to anchor content when resizing</p>
-                  <div className="grid grid-cols-3 gap-1 w-32 mx-auto">
-                    {ANCHOR_POSITIONS.map((pos) => {
-                      const isSelected = anchor === pos;
-                      return (
-                        <button
-                          key={pos}
-                          type="button"
-                          onClick={() => setAnchor(pos)}
-                          className={`
-                                w-10 h-10 rounded border-2 transition-all
-                                flex items-center justify-center
-                                ${
-                                  isSelected
-                                    ? "border-retro-cyan bg-retro-cyan/20"
-                                    : "border-retro-grid/50 bg-retro-dark hover:border-retro-grid"
-                                }
-                              `}
-                          title={getAnchorPositionLabel(pos)}
-                        >
-                          <div
-                            className={`
-                                  w-3 h-3 rounded-sm transition-colors
-                                  ${isSelected ? "bg-retro-cyan" : "bg-gray-600"}
-                                `}
-                          />
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <AnchorButtons value={anchor} onChange={setAnchor} accent="cyan" />
                   <p className="text-xs text-gray-400 mt-3 text-center">
                     Characters will be resized from {selectedSource?.config.width}x{selectedSource?.config.height} to{" "}
                     {config.width}x{config.height}

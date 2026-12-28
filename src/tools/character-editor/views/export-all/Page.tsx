@@ -392,6 +392,7 @@ function SelectableCharacterSetRow({
   return (
     <button
       onClick={onToggle}
+      aria-pressed={selected}
       className={`
         w-full p-3 rounded-lg border text-left transition-all flex items-center gap-4
         ${

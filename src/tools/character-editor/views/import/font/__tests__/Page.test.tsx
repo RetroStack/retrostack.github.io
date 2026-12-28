@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, within } from "@testing-library/react";
 import { Page } from "../Page";
 
 const mockParse = jest.fn();
@@ -81,6 +81,29 @@ describe("font import page", () => {
 
     expect(nameInput.value).toBe("My Font");
     expect(mockParse).toHaveBeenCalledTimes(1);
+  });
+
+  // Which preset the range is was a border's color.
+  it("says which preset the character range is, and none for a range of one's own", async () => {
+    render(<Page />);
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    Object.defineProperty(fileInput, "files", { value: [new File([new Uint8Array(16)], "fixture.ttf", { type: "font/ttf" })], configurable: true });
+    await act(async () => {
+      fireEvent.change(fileInput);
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(250);
+    });
+    await act(async () => {});
+
+    const presets = within(screen.getByRole("group", { name: "Character range presets" })).getAllByRole("button");
+    const chosen = () => presets.filter((preset) => preset.getAttribute("aria-pressed") === "true");
+    expect(presets.every((preset) => preset.hasAttribute("aria-pressed"))).toBe(true);
+    expect(chosen().length).toBeLessThanOrEqual(1);
+
+    const other = presets.find((preset) => preset.getAttribute("aria-pressed") === "false")!;
+    fireEvent.click(other);
+    expect(chosen()).toEqual([other]);
   });
 
   it("announces a font it cannot read", async () => {

@@ -5834,3 +5834,6 @@ Landed early, as the part needed before Phase 2:
   handling, output language, how several ROMs go out, the reference
   sheet's format and layout) and which sets are ticked in Add ROMs.
   The reference sheet's background swatches are named.
+- The Character ROM Editor's other pages say which choice is chosen:
+  the new-set wizard's source and anchor, the sets ticked for Export
+  All, the font import's range preset and the PSF import's anchor.

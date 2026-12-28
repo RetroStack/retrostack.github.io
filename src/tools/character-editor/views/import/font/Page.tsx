@@ -375,12 +375,13 @@ export function Page() {
                 <div className="card-retro p-4 space-y-4">
                   <h3 className="text-sm font-medium text-gray-300">Character Range</h3>
 
-                  <div className="flex flex-wrap gap-2">
+                  <div role="group" aria-label="Character range presets" className="flex flex-wrap gap-2">
                     {CHARACTER_RANGE_PRESETS.slice(0, 4).map((range) => (
                       <button
                         key={range.name}
                         onClick={() => applyRangePreset(range.startCode, range.endCode)}
                         title={range.description}
+                        aria-pressed={options.startCode === range.startCode && options.endCode === range.endCode}
                         className={`
                                 px-3 py-1 text-xs rounded border transition-colors
                                 ${

@@ -153,6 +153,7 @@ function PsfOptions({
                 <button
                   key={opt.value}
                   onClick={() => setOptions((prev) => ({ ...prev, anchor: opt.value }))}
+                  aria-pressed={options.anchor === opt.value}
                   className={`px-2 py-1 text-xs rounded border transition-colors ${
                     options.anchor === opt.value
                       ? "border-retro-cyan bg-retro-cyan/20 text-retro-cyan"

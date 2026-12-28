@@ -26,7 +26,7 @@ jest.mock("@/core/hooks/useResizeObserver", () => ({
   useMeasuredElement: () => ({ ref: () => {}, size: { width: 800, height: 600 } }),
 }));
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
 import { ToolProvider } from "@/core/hooks/useToolContext";
@@ -224,6 +224,27 @@ describe("the PSF wizard", () => {
     await user.click(screen.getByRole("button", { name: /^next$/i }));
     expect(await screen.findByText("Start Glyph")).toBeInTheDocument();
     expect(screen.queryByRole("switch", { name: "Place glyphs by the font's Unicode table" })).toBeNull();
+  });
+
+  // Nine anchors for a font fitted to another size, the chosen one a border's color.
+  it("says which anchor a resized font is placed by", async () => {
+    const user = userEvent.setup();
+    renderPage(<PsfImport />);
+    await upload(user, new File([new Uint8Array(psf1())], "console.psf", { type: "application/octet-stream" }));
+    await screen.findByText("console.psf");
+    await user.click(screen.getByRole("button", { name: /^next$/i }));
+    const width = (await screen.findByLabelText("Target Width")) as HTMLInputElement;
+    fireEvent.focus(width);
+    fireEvent.change(width, { target: { value: "12" } });
+    fireEvent.blur(width);
+
+    const anchors = within(await screen.findByRole("group", { name: "Anchor Point (for resize)" })).getAllByRole("button");
+    const chosen = () => anchors.filter((anchor) => anchor.getAttribute("aria-pressed") === "true").map((anchor) => anchor.textContent);
+    expect(anchors).toHaveLength(9);
+    expect(chosen()).toHaveLength(1);
+
+    await user.click(anchors.find((anchor) => anchor.textContent === "Center")!);
+    expect(chosen()).toEqual(["Center"]);
   });
 
   it("lets a target width be typed, and holds the range of glyphs inside the font", async () => {

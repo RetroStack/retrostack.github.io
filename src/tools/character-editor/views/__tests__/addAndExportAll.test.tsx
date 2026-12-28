@@ -20,7 +20,7 @@ jest.mock("@/tools/character-editor/lib/storage/characterStorage", () => jest.re
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
 import { ToolProvider } from "@/core/hooks/useToolContext";
@@ -190,6 +190,55 @@ describe("creating a set from scratch", () => {
   });
 });
 
+/*
+ * The wizard's two sources and its nine anchor positions showed which was
+ * chosen by a border's color. The anchors had a tooltip for a name, in a
+ * third copy of the nine buttons.
+ */
+describe("what the new-set wizard has chosen, said as well as shown", () => {
+  async function toSource() {
+    const user = userEvent.setup();
+    await renderPage(<AddPage />);
+    fireEvent.change(screen.getAllByRole("textbox")[0], { target: { value: "New Set" } });
+    await user.click(screen.getByRole("button", { name: /^next$/i }));
+    await screen.findByText("Create New");
+    return user;
+  }
+  const pressed = (name: RegExp) => screen.getByRole("button", { name }).getAttribute("aria-pressed");
+
+  it("says which source is chosen", async () => {
+    const user = await toSource();
+    expect(pressed(/Create New/)).toBe("true");
+    expect(pressed(/Copy from Existing/)).toBe("false");
+
+    await user.click(screen.getByRole("button", { name: /Copy from Existing/ }));
+
+    expect(pressed(/Create New/)).toBe("false");
+    expect(pressed(/Copy from Existing/)).toBe("true");
+  });
+
+  it("names the anchor positions a resized copy is placed by, and says which one holds", async () => {
+    const user = await toSource();
+    await user.click(screen.getByRole("button", { name: /Copy from Existing/ }));
+    await user.click(screen.getByRole("button", { name: /^next$/i }));
+    await user.click(await screen.findByText("Alpha"));
+    await user.click(screen.getByRole("button", { name: /^next$/i }));
+
+    // A copy at another size has to be placed: only then is there an anchor to choose.
+    const width = (await screen.findByLabelText("Width (pixels)")) as HTMLInputElement;
+    fireEvent.change(width, { target: { value: "12" } });
+    fireEvent.blur(width);
+
+    const anchors = within(await screen.findByRole("group", { name: "Anchor Position" })).getAllByRole("button");
+    expect(anchors.map((anchor) => anchor.getAttribute("aria-label"))).toEqual(["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"]);
+    expect(anchors.map((anchor) => anchor.getAttribute("aria-pressed")).indexOf("true")).toBe(0);
+
+    fireEvent.click(anchors[8]);
+    expect(anchors.map((anchor) => anchor.getAttribute("aria-pressed")).filter((state) => state === "true")).toHaveLength(1);
+    expect(anchors[8]).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
 describe("exporting the whole library", () => {
   /** The Export action, which is disabled until something is selected. */
   const exportButton = () =>
@@ -228,6 +277,19 @@ describe("exporting the whole library", () => {
     expect(screen.getByRole("heading", { name: "No results found" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Clear All Filters" })).toBeInTheDocument();
     expect(screen.queryByText("Alpha")).not.toBeInTheDocument();
+  });
+
+  // A ticked set was a border's color.
+  it("says which sets are ticked", async () => {
+    const user = userEvent.setup();
+    await renderPage(<ExportAllPage />);
+    const row = (name: string) => screen.getAllByText(name)[0].closest("button")!;
+    expect(row("Alpha")).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(row("Alpha"));
+
+    expect(row("Alpha")).toHaveAttribute("aria-pressed", "true");
+    expect(row("Beta")).toHaveAttribute("aria-pressed", "false");
   });
 
   it("will not export with nothing selected", async () => {
