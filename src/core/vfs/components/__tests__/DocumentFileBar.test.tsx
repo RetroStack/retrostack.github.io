@@ -191,9 +191,9 @@ describe("DocumentFileBar", () => {
    * Machine ROM, and the store takes any type with any contents. The dialog
    * has a way to be told what a tool writes, and the bar never used it.
    */
-  /** The types the open selector lists. Its list is the one with the search field; the dialog's files are a list too. */
+  /** The types the open selector lists. Its list is the one its search field goes with; the dialog's files are a list too. */
   const typesOffered = () =>
-    within(screen.getByPlaceholderText("Search...").closest('[role="listbox"]') as HTMLElement)
+    within(document.getElementById(screen.getByPlaceholderText("Search...").getAttribute("aria-controls")!) as HTMLElement)
       .getAllByRole("option")
       .map((option) => option.textContent);
 

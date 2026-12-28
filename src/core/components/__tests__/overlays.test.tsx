@@ -14,6 +14,7 @@ import userEvent from "@testing-library/user-event";
 import { AdaptivePresetSelector } from "../AdaptivePresetSelector";
 import { BottomSheet } from "../BottomSheet";
 import { MultiSelectDropdown } from "../MultiSelectDropdown";
+import { Modal } from "../Modal";
 import { NewSnapshotForm } from "../SnapshotsModal/NewSnapshotForm";
 import { SnapshotListItem } from "../SnapshotsModal/SnapshotListItem";
 import { SnapshotsModal } from "../SnapshotsModal/SnapshotsModal";
@@ -40,6 +41,42 @@ describe("MultiSelectDropdown", () => {
     );
     return { onChange };
   }
+
+  // The list opened with the cursor in its search box whatever its length, and Escape in it closed a dialog around it too.
+  describe("from the keyboard", () => {
+    const many = Array.from({ length: 12 }, (_, index) => ({ value: `s${index}`, label: `System ${index}` }));
+    const trigger = () => screen.getByRole("button", { name: /Any system/ });
+
+    it("opens a long list with the cursor in its search box, and leaves a short one's focus on its button", () => {
+      const { unmount } = render(<MultiSelectDropdown label="System" options={many} selected={[]} onChange={jest.fn()} placeholder="Any system" />);
+      trigger().focus();
+      fireEvent.click(trigger());
+      expect(screen.getByPlaceholderText("Search...")).toHaveFocus();
+      unmount();
+
+      mount();
+      trigger().focus();
+      fireEvent.click(trigger());
+      expect(screen.getByPlaceholderText("Search...")).not.toHaveFocus();
+      expect(trigger()).toHaveFocus();
+    });
+
+    it("closes on Escape with the focus back on its button, and leaves a dialog around it open", () => {
+      const onClose = jest.fn();
+      render(
+        <Modal isOpen onClose={onClose} ariaLabel="Filters">
+          <MultiSelectDropdown label="System" options={many} selected={[]} onChange={jest.fn()} placeholder="Any system" />
+        </Modal>,
+      );
+      fireEvent.click(trigger());
+
+      fireEvent.keyDown(screen.getByPlaceholderText("Search..."), { key: "Escape" });
+
+      expect(screen.queryByPlaceholderText("Search...")).toBeNull();
+      expect(trigger()).toHaveFocus();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+  });
 
   it("shows the placeholder until something is picked, then a count", () => {
     const { rerender } = render(

@@ -15,7 +15,7 @@
  */
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, useEffect, useRef } from "react";
 import { useDropdown } from "@/core/hooks/useDropdown";
 import { useDropdownFiltering } from "@/core/hooks/useDropdownFiltering";
 import { CloseIcon } from "@/core/components/icons/ActionIcons";
@@ -43,6 +43,9 @@ export interface MultiSelectDropdownProps<T extends string | number> {
   numericSort?: boolean;
 }
 
+/** A list longer than this opens with the cursor in its search box, as the single-select's does. */
+const SEARCH_FIRST_ABOVE = 8;
+
 /**
  * Multi-select dropdown with checkboxes
  * Selected items shown as chips/tags
@@ -58,8 +61,25 @@ export function MultiSelectDropdown<T extends string | number>({
   allOptionLabel = "All",
   numericSort = false,
 }: MultiSelectDropdownProps<T>) {
-  const { ref: dropdownRef, isOpen, toggle } = useDropdown<HTMLDivElement>();
+  const { ref: dropdownRef, isOpen, toggle, close } = useDropdown<HTMLDivElement>();
   const [searchQuery, setSearchQuery] = useState("");
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const searchFirst = options.length > SEARCH_FIRST_ABOVE;
+
+  // A long list opens with the cursor in its search box. A short one is read at a glance, and Tab goes into it.
+  useEffect(() => {
+    if (isOpen && searchFirst) searchRef.current?.focus();
+  }, [isOpen, searchFirst]);
+
+  /** Escape is the list's: it closes, the focus goes back to its button, and a dialog around it stays open. */
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    close();
+    triggerRef.current?.focus();
+  };
 
   // Wrapper for toggle that clears search when opening
   const handleToggle = useCallback(() => {
@@ -110,6 +130,7 @@ export function MultiSelectDropdown<T extends string | number>({
     <div className={`relative ${className}`} ref={dropdownRef}>
       {/* Trigger button */}
       <button
+        ref={triggerRef}
         type="button"
         onClick={handleToggle}
         className={`
@@ -150,15 +171,18 @@ export function MultiSelectDropdown<T extends string | number>({
 
       {/* Dropdown */}
       {isOpen && (
-        <div className="absolute z-50 w-full mt-1 bg-retro-navy border border-retro-grid/50 rounded-lg shadow-xl overflow-hidden">
+        <div
+          className="absolute z-50 w-full mt-1 bg-retro-navy border border-retro-grid/50 rounded-lg shadow-xl overflow-hidden"
+          onKeyDown={handleKeyDown}
+        >
           {/* Search input - sticky at top */}
           <div className="sticky top-0 z-10 p-2 border-b border-retro-grid/30 bg-retro-navy">
             <input
+              ref={searchRef}
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search..."
-              autoFocus
               className="w-full px-3 py-1.5 text-sm bg-retro-dark border border-retro-grid/50 rounded text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
             />
           </div>

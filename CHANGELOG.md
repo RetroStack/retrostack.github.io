@@ -5672,3 +5672,13 @@ Landed early, as the part needed before Phase 2:
   to someone who has not taken it yet, as the Binary ROM Editor's
   does; the button appeared only once the tour had been finished or
   dismissed.
+- A dropdown can be worked from the keyboard. The arrows, Home and End
+  move over the options that can be chosen, Enter chooses, and Escape
+  closes the list and no more: in a dialog it closed the dialog too,
+  and Enter in the search box confirmed it. Choosing an option took
+  the option away with the focus on it, and the focus fell to the
+  page; it goes back to the dropdown's button. The list holds its
+  options and nothing else (the search box stood inside it), and a
+  list of eight or fewer opens with the focus on the list and not in
+  a search box. The multi-select dropdown follows the same rule for
+  its search box and for Escape.

@@ -299,8 +299,10 @@ describe("Reorder, resize and scale", () => {
     const dialog = screen.getByRole("dialog", { name: "Resize Characters" });
     const width = within(dialog).getByLabelText("Width");
 
-    await user.clear(width);
-    await user.type(width, "12");
+    // In one step: jsdom lays nothing out, so the dialog's focus trap takes the focus to its box a frame
+    // after it opens, and a field left between two keys has ended its edit.
+    fireEvent.change(width, { target: { value: "12" } });
+    fireEvent.blur(width);
     await user.click(within(dialog).getByRole("button", { name: "Apply" }));
 
     await waitFor(() => expect(toasts).toContainEqual({ kind: "success", message: "Resized to 12×8" }));
