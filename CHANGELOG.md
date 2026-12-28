@@ -6005,3 +6005,7 @@ Landed early, as the part needed before Phase 2:
   they are. A clock's next item was never marked and an item that had
   only counted down was. The warnings panel's Errors and Warnings chips
   have their tint back, and are named for what they filter.
+- The seven-segment display draws its middle segment as a bar. Its
+  outline crossed itself, so every digit with a middle bar showed two
+  wedges meeting in a point. Its body is tall enough to hold the
+  decimal point's pin, which hung below it. No pin moves.

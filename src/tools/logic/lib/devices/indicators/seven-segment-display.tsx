@@ -17,7 +17,11 @@ import { getRawInput, getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_LENGTH = 20;
 const BODY_WIDTH = 60;
-const BODY_HEIGHT = 80;
+// Tall enough to hold the decimal point's pin at 42. At 80 the body ended at 40 and that pin hung below it.
+const BODY_HEIGHT = 100;
+
+/** Where each pin is, down the left side: the layout's pins and the stubs drawn are one table. */
+const PIN_YS: Record<string, number> = { a: -28, b: -18, c: -8, d: 2, e: 12, f: 22, g: 32, dp: 42 };
 
 // Segment colors
 const SEGMENT_ON_COLOR = "#22c55e";
@@ -47,17 +51,7 @@ function SevenSegmentDisplayComponent({ x, y, mode, context }: DeviceComponentPr
     return segments[name] === true ? SEGMENT_ON_COLOR : SEGMENT_OFF_COLOR;
   };
 
-  // Input pin Y positions
-  const pinYs = {
-    a: -28,
-    b: -18,
-    c: -8,
-    d: 2,
-    e: 12,
-    f: 22,
-    g: 32,
-    dp: 42,
-  };
+  const pinYs = PIN_YS;
 
   return (
     <g transform={`translate(${x}, ${y})`}>
@@ -113,8 +107,8 @@ function SevenSegmentDisplayComponent({ x, y, mode, context }: DeviceComponentPr
         <polygon points={`${-sw / 2},${-sh * 3 + gap} ${-sw / 2},${-gap} ${-sw / 2 + sh},${-gap - sh / 2} ${-sw / 2 + sh},${-sh * 3 + gap + sh / 2}`}
           fill={getSegmentColor("f")} />
 
-        {/* Segment g (middle) */}
-        <polygon points={`${-sw / 2 + gap + sh / 2},${0} ${-sw / 2 + gap},${-sh / 2} ${-sw / 2 + gap},${sh / 2} ${sw / 2 - gap - sh / 2},${0} ${sw / 2 - gap},${-sh / 2} ${sw / 2 - gap},${sh / 2}`}
+        {/* Segment g (middle): a bar pointed at both ends, its points in order round the outline */}
+        <polygon points={`${-sw / 2 + gap},${0} ${-sw / 2 + gap + sh / 2},${-sh / 2} ${sw / 2 - gap - sh / 2},${-sh / 2} ${sw / 2 - gap},${0} ${sw / 2 - gap - sh / 2},${sh / 2} ${-sw / 2 + gap + sh / 2},${sh / 2}`}
           fill={getSegmentColor("g")} />
 
         {/* Decimal point */}
@@ -135,9 +129,7 @@ export const SEVEN_SEGMENT_DISPLAY_DEFINITION: DeviceDefinition = {
 
   getLayout: (config) => {
     const hasDP = (config.get("hasDecimalPoint") as boolean | undefined) ?? true;
-    const pinYs: Record<string, number> = {
-      a: -28, b: -18, c: -8, d: 2, e: 12, f: 22, g: 32, dp: 42,
-    };
+    const pinYs = PIN_YS;
 
     const pins: PinConfiguration = {};
     for (const name of SEGMENT_NAMES) {
