@@ -259,7 +259,7 @@ export function Page() {
       title="Character ROM Editor"
       description="Design, edit, and export character sets for vintage computer systems"
       onTourStart={onboarding.start}
-      showTourButton={onboarding.hasCompleted || onboarding.hasDismissed}
+      showTourButton={true}
       addButton={{ href: `${CHARACTER_EDITOR_PATH}/add` }}
       importButton={{ href: `${CHARACTER_EDITOR_PATH}/import` }}
       exportButton={{ href: `${CHARACTER_EDITOR_PATH}/export-all` }}

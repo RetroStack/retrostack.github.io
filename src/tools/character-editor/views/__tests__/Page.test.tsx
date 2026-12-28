@@ -135,6 +135,15 @@ describe("listing the library", () => {
   });
 });
 
+// The Tour button was shown once the tour had been finished or dismissed, and not to someone who had yet to take it.
+describe("the tour", () => {
+  it("is offered from the library's header before it has ever been taken", async () => {
+    await open();
+
+    expect(screen.getByRole("button", { name: /Tour/ })).toBeInTheDocument();
+  });
+});
+
 describe("searching and filtering", () => {
   it("narrows the list to the matching set", async () => {
     const user = await open();

@@ -11,6 +11,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Card, CardHeader, CardTitle, CardContent } from "../Card";
 import { OnboardingTour } from "../OnboardingTour";
+import type { OnboardingIcon } from "@/core/hooks/useOnboarding";
 import { PullUpDrawer } from "../PullUpDrawer";
 import { SelectionModeBar } from "../SelectionModeBar";
 import { Slider } from "../Slider";
@@ -443,18 +444,22 @@ describe("OnboardingTour", () => {
     expect(onSkip).toHaveBeenCalled();
   });
 
-  it("gives every step its own illustration", () => {
-    // Thirteen steps and thirteen icon branches: a step with none renders an
-    // empty circle, which reads as a broken image.
-    for (let stepIndex = 0; stepIndex < 13; stepIndex++) {
+  it("draws every picture a step can name", () => {
+    // A name with no picture behind it would leave an empty circle, which reads as a broken image.
+    // A name added to the type fails typecheck here until it is listed.
+    const names: Record<OnboardingIcon, true> = {
+      monitor: true, library: true, upload: true, edit: true, bytes: true, navigate: true, transform: true, layers: true, select: true, search: true,
+      inspect: true, verify: true, characters: true, history: true, save: true, export: true, screen: true, help: true, done: true,
+    };
+    for (const icon of Object.keys(names) as OnboardingIcon[]) {
       const { container, unmount } = render(
         <OnboardingTour
           isActive
-          currentStep={{ ...step, id: `s${stepIndex}` }}
-          stepIndex={stepIndex}
+          currentStep={{ ...step, id: icon, icon }}
+          stepIndex={0}
           totalSteps={13}
-          isFirstStep={stepIndex === 0}
-          isLastStep={stepIndex === 12}
+          isFirstStep
+          isLastStep={false}
           onNext={jest.fn()}
           onPrev={jest.fn()}
           onSkip={jest.fn()}

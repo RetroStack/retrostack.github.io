@@ -10,6 +10,9 @@ import { useState } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { OnboardingTour } from "../OnboardingTour";
+import { GridSelectIcon, TransformIcon } from "../icons/OnboardingIcons";
+import { ShieldCheckIcon } from "../icons/StatusIcons";
+import { SearchIcon } from "../icons/ViewIcons";
 
 const STEPS = [
   { id: "one", title: "Welcome", description: "The first step" },
@@ -128,5 +131,44 @@ describe("the onboarding tour", () => {
     await act(async () => {});
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(opener).toHaveFocus();
+  });
+});
+
+/*
+ * The tour chose a step's picture by how far through it was, from a list
+ * that was the Character ROM Editor's: the Binary ROM Editor's sixth step,
+ * Selecting Data, showed the picture for transforms, and its Checksum
+ * Verification a download tray.
+ */
+describe("a step's picture", () => {
+  /** The picture the tour draws for a step, as its outline. */
+  function pictureOf(step: { icon?: string }, stepIndex: number) {
+    const view = render(
+      <OnboardingTour isActive currentStep={{ id: "step", title: "A Step", description: "What it is", ...step } as never} stepIndex={stepIndex} totalSteps={13} isFirstStep={false} isLastStep={false} onNext={jest.fn()} onPrev={jest.fn()} onSkip={jest.fn()} />,
+    );
+    const drawn = view.container.querySelector("svg")?.innerHTML ?? null;
+    view.unmount();
+    return drawn;
+  }
+  const outlineOf = (icon: React.ReactElement) => {
+    const view = render(icon);
+    const drawn = view.container.querySelector("svg")!.innerHTML;
+    view.unmount();
+    return drawn;
+  };
+
+  it("is the one the step names, wherever the step is in the tour", () => {
+    expect(pictureOf({ icon: "verify" }, 8)).toBe(outlineOf(<ShieldCheckIcon />));
+    expect(pictureOf({ icon: "verify" }, 2)).toBe(outlineOf(<ShieldCheckIcon />));
+    expect(pictureOf({ icon: "search" }, 6)).toBe(outlineOf(<SearchIcon />));
+  });
+
+  it("is not chosen by the step's place: a sixth step that names selection is not drawn as transforms", () => {
+    expect(pictureOf({ icon: "select" }, 5)).toBe(outlineOf(<GridSelectIcon />));
+    expect(pictureOf({ icon: "select" }, 5)).not.toBe(outlineOf(<TransformIcon />));
+  });
+
+  it("is left out for a step that names none", () => {
+    expect(pictureOf({}, 0)).toBeNull();
   });
 });

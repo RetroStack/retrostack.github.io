@@ -22,6 +22,31 @@ import { isRecord } from "@/core/lib/guards";
 import { IKeyValueStorage, createLocalStorageWrapper, trySetItem } from "@/core/lib/storage/interfaces";
 
 /**
+ * The pictures a step of a tour can show, by what each stands for. The tour
+ * draws them (`OnboardingTour`): a step's file is data and names one.
+ */
+export type OnboardingIcon =
+  | "monitor"
+  | "library"
+  | "upload"
+  | "edit"
+  | "bytes"
+  | "navigate"
+  | "transform"
+  | "layers"
+  | "select"
+  | "search"
+  | "inspect"
+  | "verify"
+  | "characters"
+  | "history"
+  | "save"
+  | "export"
+  | "screen"
+  | "help"
+  | "done";
+
+/**
  * A single step in the onboarding tour
  */
 export interface OnboardingStep {
@@ -31,12 +56,8 @@ export interface OnboardingStep {
   title: string;
   /** Step description */
   description: string;
-  /** Optional target element selector (for highlighting) */
-  target?: string;
-  /** Position of the tooltip relative to target */
-  position?: "top" | "bottom" | "left" | "right" | "center";
-  /** Optional image or icon */
-  image?: string;
+  /** The step's picture. A step without one shows none. */
+  icon?: OnboardingIcon;
 }
 
 /**

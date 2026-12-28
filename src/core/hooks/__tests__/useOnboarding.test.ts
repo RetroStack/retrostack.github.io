@@ -10,19 +10,16 @@ const TEST_STEPS: OnboardingStep[] = [
     id: "step1",
     title: "Step 1",
     description: "First step description",
-    position: "center",
   },
   {
     id: "step2",
     title: "Step 2",
     description: "Second step description",
-    position: "bottom",
   },
   {
     id: "step3",
     title: "Step 3",
     description: "Third step description",
-    position: "center",
   },
 ];
 

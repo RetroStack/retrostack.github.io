@@ -5661,3 +5661,14 @@ Landed early, as the part needed before Phase 2:
   was opened from, as the wizard's own Back link does; it went to the
   tools hub whatever had opened it. The shared view's Cancel is one
   link, where it was a button inside a link.
+- Each step of a tour shows its own picture. The tour chose one by how
+  far through it was, from a list that was the Character ROM
+  Editor's, so the Binary ROM Editor's Selecting Data showed the
+  picture for transforms, Pattern Search the one for overlays and
+  Checksum Verification a download tray. A step names its picture
+  now, and the binary tour has a magnifier, a shield, a clock and a
+  character grid where they belong.
+- The Character ROM Editor's library offers its tour from the header
+  to someone who has not taken it yet, as the Binary ROM Editor's
+  does; the button appeared only once the tour had been finished or
+  dismissed.

@@ -3,7 +3,7 @@
 import { useCallback, useId, useRef } from "react";
 import { Button } from "@/core/components/Button";
 import { useFocusTrap } from "@/core/hooks/useFocusTrap";
-import { OnboardingStep } from "@/core/hooks/useOnboarding";
+import type { OnboardingIcon, OnboardingStep } from "@/core/hooks/useOnboarding";
 import {
   MonitorIcon,
   LibraryIcon,
@@ -14,9 +14,39 @@ import {
   ExportDocIcon,
 } from "@/core/components/icons/OnboardingIcons";
 import { LightbulbIcon } from "@/core/components/icons/ActionIcons";
-import { MetadataIcon } from "@/core/components/icons/EditorIcons";
+import { CharacterRomGridIcon, MetadataIcon } from "@/core/components/icons/EditorIcons";
 import { TrayDownloadIcon, UploadIcon } from "@/core/components/icons/FileIcons";
-import { CheckmarkStrokeIcon } from "@/core/components/icons/StatusIcons";
+import { CheckmarkStrokeIcon, ClockIcon, InfoIcon, ShieldCheckIcon } from "@/core/components/icons/StatusIcons";
+import { CodeIcon } from "@/core/components/icons/TechIcons";
+import { SearchIcon } from "@/core/components/icons/ViewIcons";
+import type { IconProps } from "@/core/components/icons/types";
+
+/**
+ * Each picture a step can name: its icon, and the color of its frame and of
+ * its ink. The colors are the pictures' own and tell one step from the next;
+ * they are not the site's status colors.
+ */
+const STEP_PICTURES: Record<OnboardingIcon, { Icon: (props: IconProps) => React.ReactElement; frame: string; ink: string; strokeWidth?: number }> = {
+  monitor: { Icon: MonitorIcon, frame: "bg-retro-cyan/10 border-retro-cyan/30", ink: "text-retro-cyan" },
+  library: { Icon: LibraryIcon, frame: "bg-retro-pink/10 border-retro-pink/30", ink: "text-retro-pink" },
+  upload: { Icon: UploadIcon, frame: "bg-retro-violet/10 border-retro-violet/30", ink: "text-retro-violet" },
+  edit: { Icon: MetadataIcon, frame: "bg-green-500/10 border-green-500/30", ink: "text-green-400", strokeWidth: 1.5 },
+  bytes: { Icon: CodeIcon, frame: "bg-green-500/10 border-green-500/30", ink: "text-green-400" },
+  navigate: { Icon: NavigationIcon, frame: "bg-sky-500/10 border-sky-500/30", ink: "text-sky-400" },
+  transform: { Icon: TransformIcon, frame: "bg-orange-500/10 border-orange-500/30", ink: "text-orange-400" },
+  layers: { Icon: LayersIcon, frame: "bg-teal-500/10 border-teal-500/30", ink: "text-teal-400" },
+  select: { Icon: GridSelectIcon, frame: "bg-indigo-500/10 border-indigo-500/30", ink: "text-indigo-400" },
+  search: { Icon: SearchIcon, frame: "bg-teal-500/10 border-teal-500/30", ink: "text-teal-400" },
+  inspect: { Icon: InfoIcon, frame: "bg-blue-500/10 border-blue-500/30", ink: "text-blue-400" },
+  verify: { Icon: ShieldCheckIcon, frame: "bg-emerald-500/10 border-emerald-500/30", ink: "text-emerald-400" },
+  characters: { Icon: CharacterRomGridIcon, frame: "bg-purple-500/10 border-purple-500/30", ink: "text-purple-400" },
+  history: { Icon: ClockIcon, frame: "bg-amber-500/10 border-amber-500/30", ink: "text-amber-400" },
+  save: { Icon: TrayDownloadIcon, frame: "bg-emerald-500/10 border-emerald-500/30", ink: "text-emerald-400" },
+  export: { Icon: ExportDocIcon, frame: "bg-purple-500/10 border-purple-500/30", ink: "text-purple-400" },
+  screen: { Icon: MonitorIcon, frame: "bg-amber-500/10 border-amber-500/30", ink: "text-amber-400" },
+  help: { Icon: LightbulbIcon, frame: "bg-blue-500/10 border-blue-500/30", ink: "text-blue-400", strokeWidth: 1.5 },
+  done: { Icon: CheckmarkStrokeIcon, frame: "bg-retro-cyan/10 border-retro-cyan/30", ink: "text-retro-cyan" },
+};
 
 export interface OnboardingTourProps {
   /** Whether the tour is active */
@@ -83,6 +113,7 @@ export function OnboardingTour({
   const tourRef = useFocusTrap<HTMLDivElement>({ isActive: isActive && currentStep !== null, initialFocusRef: nextRef });
 
   if (!isActive || !currentStep) return null;
+  const picture = currentStep.icon ? STEP_PICTURES[currentStep.icon] : null;
 
   return (
     <div
@@ -131,84 +162,11 @@ export function OnboardingTour({
           {/* Description */}
           <p className="text-gray-300 leading-relaxed">{currentStep.description}</p>
 
-          {/* Icon/illustration */}
+          {/* Icon/illustration: the step's own, not one chosen by how far through the tour it is */}
           <div className="flex justify-center my-6">
-            {/* Step 0: Welcome - Monitor icon */}
-            {stepIndex === 0 && (
-              <div className="w-20 h-20 rounded-full bg-retro-cyan/10 border border-retro-cyan/30 flex items-center justify-center">
-                <MonitorIcon className="w-10 h-10 text-retro-cyan" />
-              </div>
-            )}
-            {/* Step 1: Library - Archive/collection icon */}
-            {stepIndex === 1 && (
-              <div className="w-20 h-20 rounded-full bg-retro-pink/10 border border-retro-pink/30 flex items-center justify-center">
-                <LibraryIcon className="w-10 h-10 text-retro-pink" />
-              </div>
-            )}
-            {/* Step 2: Import - Upload icon */}
-            {stepIndex === 2 && (
-              <div className="w-20 h-20 rounded-full bg-retro-violet/10 border border-retro-violet/30 flex items-center justify-center">
-                <UploadIcon className="w-10 h-10 text-retro-violet" />
-              </div>
-            )}
-            {/* Step 3: Editor - Pencil/edit icon */}
-            {stepIndex === 3 && (
-              <div className="w-20 h-20 rounded-full bg-green-500/10 border border-green-500/30 flex items-center justify-center">
-                <MetadataIcon strokeWidth={1.5} className="w-10 h-10 text-green-400" />
-              </div>
-            )}
-            {/* Step 4: Navigation - Arrows/compass icon */}
-            {stepIndex === 4 && (
-              <div className="w-20 h-20 rounded-full bg-sky-500/10 border border-sky-500/30 flex items-center justify-center">
-                <NavigationIcon className="w-10 h-10 text-sky-400" />
-              </div>
-            )}
-            {/* Step 5: Transforms - Rotate/transform icon */}
-            {stepIndex === 5 && (
-              <div className="w-20 h-20 rounded-full bg-orange-500/10 border border-orange-500/30 flex items-center justify-center">
-                <TransformIcon className="w-10 h-10 text-orange-400" />
-              </div>
-            )}
-            {/* Step 6: Overlays - Layers icon */}
-            {stepIndex === 6 && (
-              <div className="w-20 h-20 rounded-full bg-teal-500/10 border border-teal-500/30 flex items-center justify-center">
-                <LayersIcon className="w-10 h-10 text-teal-400" />
-              </div>
-            )}
-            {/* Step 7: Multi-Select - Grid selection icon */}
-            {stepIndex === 7 && (
-              <div className="w-20 h-20 rounded-full bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center">
-                <GridSelectIcon className="w-10 h-10 text-indigo-400" />
-              </div>
-            )}
-            {/* Step 8: Saving - Save/clock icon */}
-            {stepIndex === 8 && (
-              <div className="w-20 h-20 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center">
-                <TrayDownloadIcon className="w-10 h-10 text-emerald-400" />
-              </div>
-            )}
-            {/* Step 9: Export - Download/export icon */}
-            {stepIndex === 9 && (
-              <div className="w-20 h-20 rounded-full bg-purple-500/10 border border-purple-500/30 flex items-center justify-center">
-                <ExportDocIcon className="w-10 h-10 text-purple-400" />
-              </div>
-            )}
-            {/* Step 10: CRT Effects - Monitor/display icon */}
-            {stepIndex === 10 && (
-              <div className="w-20 h-20 rounded-full bg-amber-500/10 border border-amber-500/30 flex items-center justify-center">
-                <MonitorIcon className="w-10 h-10 text-amber-400" />
-              </div>
-            )}
-            {/* Step 11: Help - Question mark/lightbulb icon */}
-            {stepIndex === 11 && (
-              <div className="w-20 h-20 rounded-full bg-blue-500/10 border border-blue-500/30 flex items-center justify-center">
-                <LightbulbIcon strokeWidth={1.5} className="w-10 h-10 text-blue-400" />
-              </div>
-            )}
-            {/* Step 12: Done - Checkmark icon */}
-            {stepIndex === 12 && (
-              <div className="w-20 h-20 rounded-full bg-retro-cyan/10 border border-retro-cyan/30 flex items-center justify-center">
-                <CheckmarkStrokeIcon className="w-10 h-10 text-retro-cyan" />
+            {picture && (
+              <div className={`w-20 h-20 rounded-full border flex items-center justify-center ${picture.frame}`}>
+                <picture.Icon strokeWidth={picture.strokeWidth} className={`w-10 h-10 ${picture.ink}`} />
               </div>
             )}
           </div>
