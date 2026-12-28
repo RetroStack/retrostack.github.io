@@ -14,6 +14,7 @@
 import { errorMessage } from "@/core/lib/errors";
 import { isRecord } from "@/core/lib/guards";
 import { getDeviceDefinition, oversizedConfig } from "@/tools/logic/lib/devices/index";
+import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { NOT_A_SCHEMATIC_MESSAGE, unwrapRuntime } from "@/tools/logic/lib/saved-schematic";
 import type { DeviceId, SerializedDeviceState, SerializedRuntime } from "@/tools/logic/lib/types";
 
@@ -34,6 +35,24 @@ export interface ParsedSchematicConfig {
   parseError: string | null;
   serializedRuntime: SerializedRuntime | null;
 }
+
+/** The longest a sheet's problem runs. */
+const MAX_PROBLEM_LENGTH = 200;
+
+/**
+ * A sheet's problem as it is kept and shown: on one line, and no longer than
+ * that. It names what a file wrote (a device's type, its id, a port's label),
+ * it is kept in the device's state and so in every snapshot, and it is drawn
+ * on the sheet.
+ */
+export function problemLine(message: string): string {
+  // Cut first: what is gone through next is then short, whatever the file wrote.
+  const line = [...message.slice(0, 4 * MAX_PROBLEM_LENGTH).replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, " ").trim()];
+  return line.length <= MAX_PROBLEM_LENGTH ? line.join("") : `${line.slice(0, MAX_PROBLEM_LENGTH - 1).join("")}…`;
+}
+
+/** A text no sheet could be read from, and why. */
+const unread = (reason: string): ParsedSchematicConfig => ({ sheetInputs: [], sheetOutputs: [], parseError: problemLine(reason), serializedRuntime: null });
 
 const EMPTY_SCHEMATIC: ParsedSchematicConfig = {
   sheetInputs: [],
@@ -73,14 +92,7 @@ function parseSchematicText(schematicJson: string): ParsedSchematicConfig {
     // A saved document (pasted from a file), a bare runtime or a showcase
     // schematic all carry a circuit; anything else does not.
     const serializedRuntime = unwrapRuntime(JSON.parse(schematicJson));
-    if (!serializedRuntime) {
-      return {
-        sheetInputs: [],
-        sheetOutputs: [],
-        parseError: NOT_A_SCHEMATIC_MESSAGE,
-        serializedRuntime: null,
-      };
-    }
+    if (!serializedRuntime) return unread(NOT_A_SCHEMATIC_MESSAGE);
 
     // Scan the serialized devices directly rather than constructing a runtime.
     // This function is reached from getLayout, which the engine calls for every
@@ -94,25 +106,11 @@ function parseSchematicText(schematicJson: string): ParsedSchematicConfig {
       // Still validate the type, so a schematic naming a device this build does
       // not have reports a parse error rather than silently losing pins.
       const definition = getDeviceDefinition(device.type);
-      if (!definition) {
-        return {
-          sheetInputs: [],
-          sheetOutputs: [],
-          parseError: `Unknown device type: ${device.type}`,
-          serializedRuntime: null,
-        };
-      }
+      if (!definition) return unread(`Unknown device type: ${device.type}`);
       // The circuit in here did not come through the file reader, so its
       // sizes are looked at here, before a runtime is built from it.
       const oversized = oversizedConfig(definition, device.config ?? {});
-      if (oversized) {
-        return {
-          sheetInputs: [],
-          sheetOutputs: [],
-          parseError: `Device '${device.id}': ${oversized}`,
-          serializedRuntime: null,
-        };
-      }
+      if (oversized) return unread(`Device '${device.id}': ${oversized}`);
       if (definition.role?.kind === "sheet-input") {
         sheetInputs.push({ deviceId: device.id, label: (device.config?.label as string) ?? "IN" });
       } else if (definition.role?.kind === "sheet-output") {
@@ -128,14 +126,7 @@ function parseSchematicText(schematicJson: string): ParsedSchematicConfig {
     // second in place of the first without a word.
     const labels = [...sheetInputs, ...sheetOutputs].map((port) => port.label);
     const shared = labels.find((label, i) => labels.indexOf(label) !== i);
-    if (shared !== undefined) {
-      return {
-        sheetInputs: [],
-        sheetOutputs: [],
-        parseError: `Two sheet ports are labelled ${JSON.stringify(shared)}; each needs a label of its own.`,
-        serializedRuntime: null,
-      };
-    }
+    if (shared !== undefined) return unread(`Two sheet ports are labelled ${JSON.stringify(shared)}; each needs a label of its own.`);
 
     return {
       sheetInputs,
@@ -144,13 +135,39 @@ function parseSchematicText(schematicJson: string): ParsedSchematicConfig {
       serializedRuntime,
     };
   } catch (e) {
-    return {
-      sheetInputs: [],
-      sheetOutputs: [],
-      parseError: errorMessage(e, "Unknown parse error"),
-      serializedRuntime: null,
-    };
+    return unread(errorMessage(e, "Unknown parse error"));
   }
+}
+
+/** Why the circuit of a sheet that was read cannot be built, or null: asked once for each. */
+const buildProblems = new WeakMap<SerializedRuntime, string | null>();
+
+/**
+ * Why a Schematic device has no circuit to run: what its sheet's text could
+ * not be read as, else why the circuit in it cannot be built (two devices
+ * under one id, say). Null for a sheet that runs, and for none.
+ *
+ * The device, the Properties panel and an agent's call all ask here, so they
+ * agree. A sheet that read and could not be built looked like one that runs:
+ * the reason went into the device's state, which nothing showed.
+ *
+ * The build is tried once for a text, as the text is read once: the answer
+ * is kept with what was read, for as long as that is.
+ */
+export function sheetProblem(schematicJson: string | undefined): string | null {
+  const { parseError, serializedRuntime } = parseSchematicConfig(schematicJson);
+  if (parseError || !serializedRuntime) return parseError;
+  let problem = buildProblems.get(serializedRuntime);
+  if (problem === undefined) {
+    try {
+      LogicRuntime.fromSerialized(serializedRuntime);
+      problem = null;
+    } catch (e) {
+      problem = problemLine(errorMessage(e, "The circuit could not be built."));
+    }
+    buildProblems.set(serializedRuntime, problem);
+  }
+  return problem;
 }
 
 /**

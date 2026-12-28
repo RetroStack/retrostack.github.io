@@ -46,6 +46,7 @@ import { decorationPropertyChanges } from "@/tools/logic/lib/agent/logic/decorat
 import { saveFileOutput } from "@/tools/logic/lib/agent/logic/save-file";
 import { companionSheet } from "@/tools/logic/hooks/useDragCompanions";
 import { loadFailureNotice, loadSuccessNotice } from "@/tools/logic/lib/notices";
+import { sheetProblem } from "@/tools/logic/lib/sub-sheet";
 import type { CompositePin, DeviceId, EditorNotice, JunctionId, LoadResult, WireId } from "@/tools/logic/lib/types";
 import { bytesToDataUrl } from "@/core/lib/encoding/base64";
 import { errorMessage } from "@/core/lib/errors";
@@ -101,6 +102,17 @@ function applyConfig(latest: LatestSchematic, deviceId: DeviceId, entries: reado
     for (const wireId of result.detachedWires) detached.add(wireId);
   }
   return [...detached];
+}
+
+/**
+ * Why a device's sub-sheet gives it no circuit, for a device that has one:
+ * what its row in the Properties panel says under the sheet.
+ */
+function subSheetProblem(device: NonNullable<ReturnType<LatestSchematic["runtime"]["runtime"]["runtime"]["getDevice"]>>): string | null {
+  const metadata = device.definition.getConfigMetadata?.() ?? {};
+  const key = Object.keys(metadata).find((name) => metadata[name].type === "schematic-file");
+  const text = key === undefined ? undefined : device.context.config.get(key);
+  return typeof text === "string" ? sheetProblem(text) : null;
 }
 
 export interface LogicEditAgentToolsOptions {
@@ -356,12 +368,16 @@ export function useLogicEditAgentTools({ getSvg, viewportRef, recovery, files }:
         ctx.commit(() => state().runtime.runtime.setPinConfigOption(deviceId, pin, option, value));
       }
       const runtime = state().runtime.runtime.runtime;
+      const configured = runtime.getDevice(deviceId)!;
+      const problem = subSheetProblem(configured);
       return {
         device,
-        config: Object.fromEntries(runtime.getDevice(deviceId)!.context.config) as Record<string, unknown>,
+        config: Object.fromEntries(configured.context.config) as Record<string, unknown>,
         pinConfig: runtime.getDevicePinConfigs(deviceId),
         // Wires on a pin the device no longer has: still drawn, with that end loose.
         ...(detachedWires.length > 0 && { detachedWires }),
+        // A sub-sheet that gives the device no circuit: every output of it is Invalid, and this is why.
+        ...(problem && { problem }),
       };
     },
 

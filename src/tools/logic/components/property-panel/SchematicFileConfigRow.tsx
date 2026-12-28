@@ -12,7 +12,7 @@ import { memo, useRef, useState } from "react";
 import { MAX_FILE_INPUT_BYTES } from "@/core/agent/lib/files";
 import { downloadText } from "@/core/lib/downloadFile";
 import { formatCount, formatFileSize } from "@/core/lib/utils/formatting";
-import { parseSchematicConfig } from "@/tools/logic/lib/sub-sheet";
+import { parseSchematicConfig, sheetProblem } from "@/tools/logic/lib/sub-sheet";
 
 export interface SchematicFileConfigRowProps {
   label: string;
@@ -65,6 +65,8 @@ function SchematicFileConfigRowComponent({ label, value, onChange }: SchematicFi
   const [refused, setRefused] = useState<string | null>(null);
 
   const held = parseSchematicConfig(value);
+  /** Why the sheet held gives the device no circuit: its text cannot be read, or the circuit in it cannot be built. */
+  const problem = sheetProblem(value);
   const isEmpty = value.trim() === "";
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -98,11 +100,11 @@ function SchematicFileConfigRowComponent({ label, value, onChange }: SchematicFi
       <div style={styles.row}>
         <span style={styles.label}>{label}</span>
         <span style={styles.summary}>
-          {isEmpty ? "No sheet loaded" : held.parseError ? "" : `${formatCount(held.sheetInputs.length, "input")}, ${formatCount(held.sheetOutputs.length, "output")}`}
+          {isEmpty ? "No sheet loaded" : problem ? "" : `${formatCount(held.sheetInputs.length, "input")}, ${formatCount(held.sheetOutputs.length, "output")}`}
         </span>
       </div>
-      {/* A sheet held from before that carries no circuit: the device shows "Parse Error", and this is why */}
-      {!isEmpty && held.parseError && <div style={styles.problem}>{held.parseError}</div>}
+      {/* A sheet held that gives the device no circuit: the device shows "ERR", and this is why */}
+      {!isEmpty && problem && <div style={styles.problem}>{problem}</div>}
       <div style={styles.buttons}>
         <button type="button" style={styles.button} onClick={() => fileInput.current?.click()}>
           Load Sheet

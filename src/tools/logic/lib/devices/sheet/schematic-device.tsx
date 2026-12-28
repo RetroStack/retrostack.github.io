@@ -19,7 +19,7 @@ import type {
   DeviceLayout,
 } from "@/tools/logic/lib/devices/device-definition";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
-import { SHEET_STATE_KEY, parseSchematicConfig, sheetStateOf, withSheetState } from "@/tools/logic/lib/sub-sheet";
+import { SHEET_STATE_KEY, parseSchematicConfig, sheetStateOf, withSheetState, problemLine, sheetProblem } from "@/tools/logic/lib/sub-sheet";
 import { getDisplayValueColor } from "@/tools/logic/lib/utils";
 import { InputPinLine } from "@/tools/logic/lib/devices/shared/InputPinLine";
 import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";
@@ -124,7 +124,12 @@ function SchematicComponent({
   const layout = getSchematicLayout(context.config);
   const { width, height } = layout;
 
-  const hasError = !!parseError;
+  // Why there is no circuit to run: the text could not be read, the circuit in
+  // it cannot be built, or this device's own build failed on the state a
+  // snapshot kept for it. Only the first was drawn; the others looked healthy.
+  const ownBuild = context.state.get("parseError");
+  const problem = sheetProblem(schematicJson) ?? (typeof ownBuild === "string" && ownBuild !== "" ? ownBuild : null);
+  const hasError = problem !== null;
   const isEmpty = !schematicJson || schematicJson.trim() === "";
 
   // Background color based on state
@@ -235,9 +240,11 @@ function SchematicComponent({
           textAnchor="middle"
           style={{ userSelect: "none" }}
         >
-          Parse Error
+          {parseError ? "Parse Error" : "Build Error"}
         </text>
       )}
+      {/* The reason, for whoever points at the device */}
+      {problem && <title>{problem}</title>}
     </g>
   );
 }
@@ -273,15 +280,18 @@ export const SCHEMATIC_DEFINITION: DeviceDefinition = {
 
   compute: (context: DeviceContext): ComputeResults => {
     const schematicJson = context.config.get("schematicJson") as string | undefined;
-    const { sheetInputs, sheetOutputs, parseError, serializedRuntime } = parseSchematicConfig(schematicJson);
+    const { sheetInputs, sheetOutputs, serializedRuntime } = parseSchematicConfig(schematicJson);
 
-    // If there's a parse error or no schematic, return undefined outputs
-    if (parseError || !serializedRuntime) {
+    // A text that cannot be read, a circuit that cannot be built, or no sheet:
+    // the outputs are Invalid. The build was tried here, again on every tick,
+    // and is asked for once now.
+    const problem = sheetProblem(schematicJson);
+    if (problem || !serializedRuntime) {
       const outputs: Record<string, SignalValue> = {};
       for (const output of sheetOutputs) {
         outputs[output.label] = undefined;
       }
-      return [{ ticks: 0, output: outputs, state: { parseError } }];
+      return [{ ticks: 0, output: outputs, state: { parseError: problem } }];
     }
 
     // Get or (re)create the internal runtime; a changed schematicJson rebuilds it
@@ -304,7 +314,7 @@ export const SCHEMATIC_DEFINITION: DeviceDefinition = {
         return [{
           ticks: 0,
           output: outputs,
-          state: { parseError: errorMessage(e, "Runtime creation failed") },
+          state: { parseError: problemLine(errorMessage(e, "Runtime creation failed")) },
         }];
       }
     }
@@ -332,7 +342,10 @@ export const SCHEMATIC_DEFINITION: DeviceDefinition = {
       outputs[label] = internal.runtime.getSheetOutputValue(deviceId);
     }
 
-    return [{ ticks: 0, output: outputs }];
+    // A reason from before the sheet was put right is not kept: it stayed in
+    // the state, and so in every snapshot, of a device that runs.
+    const stale = context.state.get("parseError") != null;
+    return [{ ticks: 0, output: outputs, ...(stale && { state: { parseError: null } }) }];
   },
 
   // For a snapshot: the state of the circuit in here, which is live and so

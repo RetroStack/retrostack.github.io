@@ -26,6 +26,11 @@ Served at `/tools/logic` (the editor, opened on a blank sheet) and
   keeps the state of the circuit inside a sheet (`sheetStateOf`, `withSheetState`), which
   the Schematic device hands to a snapshot through `getSnapshotState` and takes back at its
   first compute. Only state is taken from the file, for devices the sheet's own text has
+  `sheetProblem` in the same file is the one answer to why a Schematic device has no
+  circuit to run: its sheet's text cannot be read, or reads and cannot be built. The device
+  (ERR, with the reason as its title), the panel's Sub-Sheet row and `logic_configure_device`
+  (`problem`) all ask it. The build is tried once for a text; a reason is one line of at
+  most 200 characters, since it names what a file wrote
 - `lib/port-labels.ts` — a Truth Table Input's letter and a Sheet Input's or Sheet Output's
   label are the sheet's own: each names a column of the truth table or the sheet test, and
   a pin of the sheet as a device. One placed, pasted or duplicated beside another is given

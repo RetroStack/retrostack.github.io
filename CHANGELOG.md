@@ -4050,6 +4050,16 @@ Landed early, as the part needed before Phase 2:
   cycle at 500 Hz or two at 1000 Hz, the C64's RAM-only banking
   needs LORAM and HIRAM low, the 8155 has three ports, and no shipped
   machine uses the 6821.
+- A Logic Simulator sub-sheet that gives its Schematic device no
+  circuit says why. A sheet whose text read and whose circuit could
+  not be built (two devices under one id) looked like one that runs,
+  with every output Invalid; one that could not be read drew "ERR"
+  and no reason. The device now draws ERR in both cases with the
+  reason as its title, the Sub-Sheet row of the Properties panel
+  shows it, and `logic_configure_device` returns it as `problem`.
+  The build is tried once for a sheet and no longer on every tick,
+  and a reason is forgotten once the sheet is put right, where it
+  stayed in the device's state and in every snapshot.
 
 ### Phase 15 - Feature completion: platform, Files, ROM editors and resources
 

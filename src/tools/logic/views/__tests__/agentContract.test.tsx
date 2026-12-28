@@ -10,7 +10,7 @@ import { createMemoryFileSystem, setFileSystem } from "@/core/vfs/lib/instance";
 import { parseSavedSchematic } from "@/tools/logic/lib/saved-schematic";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { LOGIC_SPECS } from "@/tools/logic/lib/agent/logic/specs";
-import { buildSavedSchematic } from "@/tools/logic/lib/saved-schematic";
+import { buildSavedSchematic, NOT_A_SCHEMATIC_MESSAGE } from "@/tools/logic/lib/saved-schematic";
 import { LOGIC_STORAGE_KEY_AUTOSAVE } from "@/tools/logic/lib/storage/keys";
 import { Page } from "@/tools/logic/views/Page";
 
@@ -129,6 +129,13 @@ const BUFFER = (() => {
       nextGroupId: 0,
     }),
   );
+})();
+
+/** The same sheet with a second device under its input's id: it reads, and no circuit can be built from it. */
+const TWICE_BUFFER = (() => {
+  const saved = JSON.parse(BUFFER);
+  saved.runtime.devices.push({ ...saved.runtime.devices[0], config: { label: "B" } });
+  return JSON.stringify(saved);
 })();
 
 /**
@@ -599,6 +606,8 @@ runAgentContracts({
         },
         assert: async (result, ctx) => {
           expect(result).toMatchObject({ ok: true, result: { device: "D0", config: { schematicJson: BUFFER } } });
+          // A sheet that runs has no problem to tell of.
+          expect(resultOf(result)).not.toHaveProperty("problem");
           const pins = resultOf<{ pinConfig: { pinName: string; direction: string }[] }>(result).pinConfig;
           expect(pins.map((pin) => [pin.pinName, pin.direction])).toEqual([
             ["A", "input"],
@@ -607,6 +616,27 @@ runAgentContracts({
           // And it comes out again as it went in: what the panel's Download Sheet writes.
           const sheet = JSON.parse((await callOk<{ text: string }>(ctx, "logic_get_schematic")).text);
           expect(sheet.devices[0].config.schematicJson).toBe(BUFFER);
+        },
+      },
+      {
+        // The config was returned as it was set and nothing more: a call could not tell a sheet that runs from one with every output Invalid.
+        name: "says why a Schematic device's sub-sheet gives it no circuit, when its text reads and cannot be built",
+        input: { device: "D0", config: [{ key: "schematicJson", value: TWICE_BUFFER }] },
+        arrange: async (ctx) => {
+          await place(ctx, "SCHEMATIC", 200, 200);
+        },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: true, result: { device: "D0", problem: expect.stringMatching(/^Duplicate device id: /) } });
+        },
+      },
+      {
+        name: "says why a sub-sheet's text cannot be read",
+        input: { device: "D0", config: [{ key: "schematicJson", value: '{"notes": "nothing here"}' }] },
+        arrange: async (ctx) => {
+          await place(ctx, "SCHEMATIC", 200, 200);
+        },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: true, result: { problem: NOT_A_SCHEMATIC_MESSAGE } });
         },
       },
       {

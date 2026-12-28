@@ -230,7 +230,8 @@ export const logicConfigureDevice = defineAgentTool({
   title: "Configure a device",
   description:
     "Set a device's config and its pins' options, as the Properties panel does. Pin options are inverted, openCollector and terminated. " +
-    "A config that takes pins away leaves their wires on the sheet with that end loose, and returns them as detachedWires.",
+    "A config that takes pins away leaves their wires on the sheet with that end loose, and returns them as detachedWires. " +
+    "A Schematic device whose sub-sheet cannot be read or built returns the reason as problem; its outputs are Invalid until the sheet is put right.",
   inputSchema: s.object(
     {
       device: id("The device"),

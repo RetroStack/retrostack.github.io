@@ -122,4 +122,15 @@ describe("a Schematic device's sub-sheet", () => {
     // It can still be taken out to be looked at.
     expect(screen.getByRole("button", { name: "Download Sheet" })).toBeEnabled();
   });
+
+  // A sheet that reads and cannot be built (two devices under one id) said nothing here: its ports were counted as a sheet's that runs.
+  it("says what is wrong with a sheet it holds whose circuit cannot be built", () => {
+    const twice = JSON.parse(AND_SHEET);
+    const circuit = twice.runtime ?? twice;
+    circuit.devices.push({ ...circuit.devices.find((device: { type: string }) => device.type === "AND") });
+    mount(JSON.stringify(twice));
+
+    expect(screen.getByText(/^Duplicate device id: /)).toBeVisible();
+    expect(screen.queryByText(/2 inputs, 1 output/)).toBeNull();
+  });
 });
