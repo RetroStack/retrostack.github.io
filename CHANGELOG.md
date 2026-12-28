@@ -5406,3 +5406,8 @@ Landed early, as the part needed before Phase 2:
   agent. A toggle from a circuit saved before goes by the list it
   has until its letters are set. A place past the end of the values
   goes round for the output as it did for the body.
+- The KiCad Viewer draws a text box that is inside a symbol. It
+  was read with the symbol and painted by nothing, so the symbol
+  lost the box's frame, its fill and its text, and no import note
+  said so. It is drawn with the symbol now, turned and dimmed as
+  the symbol is, its text wrapped to the box and upright.

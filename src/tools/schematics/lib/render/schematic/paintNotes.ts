@@ -1,4 +1,4 @@
-import { bezierPoints, circlePoints } from "@/tools/schematics/lib/kicad/common/geometry";
+import { bezierPoints, circlePoints, rotatePoint } from "@/tools/schematics/lib/kicad/common/geometry";
 import { arcCenter, tessellateArc } from "@/tools/schematics/lib/kicad/common/parseCommon";
 import { unescapeKicadString } from "@/tools/schematics/lib/kicad/common/kicadText";
 import type { Stroke, Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
@@ -6,7 +6,7 @@ import type { SchematicFile, SchShape, SchTable, SchTextBox } from "@/tools/sche
 import type { Shape } from "@/tools/schematics/lib/render/core/displayList";
 import { lineStyleOf, strokePath, strokeText, type SchPaintContext } from "@/tools/schematics/lib/render/schematic/schPaintContext";
 import { colorRole, dimmedRole } from "@/tools/schematics/lib/render/schematic/schematicStyle";
-import { effectiveTextPenWidth, linebreakText, type StrokeTextAttributes } from "@/tools/schematics/lib/render/text/strokeText";
+import { effectiveTextPenWidth, linebreakText, textBox, type StrokeTextAttributes } from "@/tools/schematics/lib/render/text/strokeText";
 
 /** `SCH_TEXT::GetSchematicTextOffset`: KiCad 6 compatibility shift, the same for every angle. */
 const TEXT_OFFSET_Y = -0.25;
@@ -101,13 +101,34 @@ function textBoxAnchor({ at: [x0, y0], size, angle, effects }: SchTextBox, [left
   return [along(effects.hJustify, x0, x1, left, right), along(effects.vJustify, y0, y1, top, bottom)];
 }
 
+/** Where a library symbol's text box lies on the sheet: on a placed symbol. */
+export interface PlacedTextBox {
+  /** Maps the symbol's own coordinates to the sheet's. */
+  transform: (p: Vec2) => Vec2;
+  /** The symbol lies on its side, a quarter turn from how it is drawn in the library. */
+  onItsSide: boolean;
+  /** Do-not-populate symbols draw in dimmed colours. */
+  dimmed: boolean;
+}
+
 /**
  * `SCH_PAINTER::draw(SCH_TEXTBOX)`: fill and border like a rectangle (table cells have
  * no border of their own), then the text wrapped to the box inside its margins.
+ *
+ * With `placed`, the box is one of a library symbol's, on a placed symbol:
+ * frame and fill in the symbol's colours, through its transform, and the
+ * text as a library text is drawn: laid out in the symbol, then centred on
+ * where that lies on the sheet, upright, or up the sheet where the symbol
+ * is on its side. So a mirrored symbol does not mirror its writing. The
+ * lines of a text that wraps are centred on each other there.
  */
-export function paintTextBox(ctx: SchPaintContext, box: SchTextBox, border = true): void {
+export function paintTextBox(ctx: SchPaintContext, box: SchTextBox, border = true, placed?: PlacedTextBox): void {
   const end: Vec2 = [box.at[0] + box.size[0], box.at[1] + box.size[1]];
-  paintShape(ctx, { kind: "rectangle", start: box.at, end, stroke: border ? box.stroke : { ...box.stroke, width: -1 }, fill: box.fill });
+  paintShape(
+    ctx,
+    { kind: "rectangle", start: box.at, end, stroke: border ? box.stroke : { ...box.stroke, width: -1 }, fill: box.fill },
+    placed && { symbol: true, transform: placed.transform, dimmed: placed.dimmed },
+  );
   const e = box.effects;
   if (e.hidden) return;
   const margin = Math.max(box.stroke.width, 0) / 2 + e.height * 0.75;
@@ -124,7 +145,16 @@ export function paintTextBox(ctx: SchPaintContext, box: SchTextBox, border = tru
   };
   const column = Math.abs(box.angle % 180) === 90 ? box.size[1] - margins[1] - margins[3] : box.size[0] - margins[0] - margins[2];
   const text = linebreakText(ctx.expandText(unescapeKicadString(box.text)), column, attrs);
-  strokeText(ctx, { layer: "notes", role: colorRole(e.color, "note") }, text, textBoxAnchor(box, margins), attrs);
+  const anchor = textBoxAnchor(box, margins);
+  if (!placed) {
+    strokeText(ctx, { layer: "notes", role: colorRole(e.color, "note") }, text, anchor, attrs);
+    return;
+  }
+  const lies = textBox(text, anchor, attrs);
+  const [a, b] = [placed.transform(rotatePoint([lies.minX, lies.minY], anchor, box.angle)), placed.transform(rotatePoint([lies.maxX, lies.maxY], anchor, box.angle))];
+  const angle = placed.onItsSide ? (box.angle === 0 || box.angle === 180 ? 90 : 0) : box.angle;
+  const role = placed.dimmed ? dimmedRole("component_outline") : colorRole(e.color, "component_outline");
+  strokeText(ctx, { layer: "device", role }, text, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], { ...attrs, angle, hJustify: "center", vJustify: "center" });
 }
 
 /**

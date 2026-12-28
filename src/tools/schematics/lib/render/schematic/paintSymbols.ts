@@ -7,7 +7,7 @@ import type { LibSymbol, PlacedSymbol, SchField } from "@/tools/schematics/lib/k
 import { unitSuffix, type SubpartNaming } from "@/tools/schematics/lib/kicad/schematic/symbolNaming";
 import { applyMatrix, invertMatrix, placePins, symbolMatrix, toSheet, type PlacedPin, type SymbolMatrix } from "@/tools/schematics/lib/kicad/schematic/symbolTransform";
 import type { BatchStyle } from "@/tools/schematics/lib/render/core/displayList";
-import { paintShape } from "@/tools/schematics/lib/render/schematic/paintNotes";
+import { paintShape, paintTextBox } from "@/tools/schematics/lib/render/schematic/paintNotes";
 import { addHit, strokeText, type SchPaintContext } from "@/tools/schematics/lib/render/schematic/schPaintContext";
 import { colorRole, dimmedRole } from "@/tools/schematics/lib/render/schematic/schematicStyle";
 import { clampTextPenSize, effectiveTextPenWidth, textBox, type StrokeTextAttributes } from "@/tools/schematics/lib/render/text/strokeText";
@@ -214,6 +214,8 @@ export function paintSymbol(ctx: SchPaintContext, symbol: PlacedSymbol, lib: Lib
         vJustify: "center",
       });
     }
+    // The symbol's text boxes. They were read and painted by nothing: the symbol lost each one's frame, fill and text.
+    for (const box of lib.textBoxes.filter(inUnit)) paintTextBox(ctx, box, true, { transform, onItsSide: m[1] !== 0, dimmed: dnp });
     body = symbolBodyBounds(lib, instance.unit, symbol, transform);
     let all = body;
     for (const placed of placePins(symbol, lib, instance.unit)) {

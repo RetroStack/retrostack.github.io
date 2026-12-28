@@ -130,3 +130,98 @@ describe("the pick box of a symbol whose body is an arc", () => {
     expect(hits.pick([100, 57], 0.1)).toBeUndefined();
   });
 });
+
+/*
+ * A text box inside a library symbol (KiCad 7 on). It was read into the
+ * symbol and painted by nothing, so the symbol lost the box's frame, its fill
+ * and its text, and no report said so: the token was one the reader knows.
+ */
+describe("a text box inside a library symbol", () => {
+  const stroke = `(stroke (width 0.2) (type default))`;
+  /** A symbol with one text box in the part every unit shares, and one that belongs to unit 2 alone. */
+  const sheetWith = (text: string, placing = `(at 100 50 0)`, dnp = "no") =>
+    parseSchematic(
+      `(kicad_sch (version 20231120) (generator "eeschema") (uuid "root") (paper "A4")
+      (lib_symbols
+        (symbol "T:B" (in_bom yes) (on_board yes)
+          (property "Reference" "N" (at 0 20 0) ${font})
+          (symbol "B_0_1" (text_box "${text}" (at 2 2 0) (size 10 4) ${stroke} (fill (type background)) ${font}))
+          (symbol "B_2_1" (text_box "TWO" (at 30 30 0) (size 10 4) ${stroke} (fill (type none)) ${font}))))
+      (symbol (lib_id "T:B") ${placing} (unit 1) (in_bom yes) (on_board yes) (dnp ${dnp}) (uuid "b1")
+        (property "Reference" "N1" (at 100 20 0) (effects (font (size 1.27 1.27)) (hide yes)))
+        (instances (project "p" (path "/root" (reference "N1") (unit 1))))))`,
+      "t.kicad_sch",
+    );
+  const painted = (sheet: ReturnType<typeof parseSchematic>) => paintSchematicPage(sheet, { style: schematicStyle(), sheetPath: "/root", netOf: () => -1 }).list;
+  const batches = (list: DisplayList, layer: string) => list.layers.get(layer) ?? [];
+  const lines = (list: DisplayList, layer: string): Vec2[][] => batches(list, layer).flatMap((b) => b.shapes.flatMap((s) => (s.kind === "polyline" ? [s.points] : [])));
+  /** The strokes one drawing has and the other has not: the text's glyphs. */
+  const glyphs = (withText: DisplayList, without: DisplayList): Vec2[] => {
+    const known = new Set(lines(without, "device").map((points) => JSON.stringify(points)));
+    return lines(withText, "device").filter((points) => !known.has(JSON.stringify(points))).flat();
+  };
+  const round = (bounds: ReturnType<typeof pointsBounds>) => bounds && [bounds.minX, bounds.minY, bounds.maxX, bounds.maxY].map((value) => Math.round(value * 1000) / 1000);
+
+  // In the library the box is 10 by 4 from (2, 2), y upwards: on the sheet, at (100, 50), it lies from (102, 44) to (112, 48).
+  const FRAME = [102, 44, 112, 48];
+  const list = painted(sheetWith("HELLO"));
+  const empty = painted(sheetWith(""));
+
+  it("has its frame drawn, where the symbol puts it", () => {
+    expect(lines(list, "device").map((points) => round(pointsBounds(points)))).toContainEqual(FRAME);
+  });
+
+  it("has its fill drawn, as a symbol's body is", () => {
+    const fills = batches(list, "device_background").filter((b) => b.role === "component_body").flatMap((b) => b.shapes.flatMap((s) => (s.kind === "polygon" ? s.rings : [])));
+
+    expect(fills.map((ring) => round(pointsBounds(ring)))).toContainEqual(FRAME);
+  });
+
+  it("has its text drawn inside the frame, from the top left as a text box's is", () => {
+    const text = pointsBounds(glyphs(list, empty))!;
+    // The margin of a text box: half its stroke and three quarters of the text's height.
+    const margin = 0.1 + 1.27 * 0.75;
+
+    expect(text).toBeDefined();
+    expect([text.minX > FRAME[0]!, text.maxX < FRAME[2]!, text.minY > FRAME[1]!, text.maxY < FRAME[3]!]).toEqual([true, true, true, true]);
+    expect(text.minX).toBeCloseTo(FRAME[0]! + margin, 0);
+    expect(text.minY).toBeCloseTo(FRAME[1]! + margin, 0);
+  });
+
+  it("is drawn in the symbol's colours", () => {
+    const roles = batches(list, "device").filter((b) => b.shapes.some((s) => s.kind === "polyline" && JSON.stringify(round(pointsBounds(s.points))) === JSON.stringify(FRAME))).map((b) => b.role);
+
+    expect(roles).toEqual(["component_outline"]);
+  });
+
+  it("is left out where it belongs to another unit", () => {
+    // Unit 2's box would lie about (130, 20).
+    expect(lines(list, "device").flat().filter(([x]) => x > 120)).toEqual([]);
+  });
+
+  it("wraps its text to the box", () => {
+    const wrapped = pointsBounds(glyphs(painted(sheetWith("AAAA BBBB CCCC")), empty))!;
+    const oneLine = pointsBounds(glyphs(list, empty))!;
+
+    expect(wrapped.maxX).toBeLessThan(FRAME[2]!);
+    expect(wrapped.maxY - wrapped.minY).toBeGreaterThan(1.5 * (oneLine.maxY - oneLine.minY));
+  });
+
+  it("turns with the symbol: on a symbol on its side the frame is upright and the text runs up it", () => {
+    const turned = painted(sheetWith("HELLO", `(at 100 50 90)`));
+    const frame = lines(turned, "device").map((points) => pointsBounds(points)!).find((b) => Math.abs(b.maxX - b.minX - 4) < 1e-6 && Math.abs(b.maxY - b.minY - 10) < 1e-6);
+    const text = pointsBounds(glyphs(turned, painted(sheetWith("", `(at 100 50 90)`))))!;
+
+    expect(frame).toBeDefined();
+    expect([text.minX > frame!.minX, text.maxX < frame!.maxX, text.minY > frame!.minY, text.maxY < frame!.maxY]).toEqual([true, true, true, true]);
+    expect(text.maxY - text.minY).toBeGreaterThan(text.maxX - text.minX);
+  });
+
+  it("is dimmed on a symbol that is not populated, frame and text", () => {
+    const dnp = painted(sheetWith("HELLO", `(at 100 50 0)`, "yes"));
+    const dimmed = batches(dnp, "device").filter((b) => b.role === "dim:component_outline").flatMap((b) => b.shapes.flatMap((s) => (s.kind === "polyline" ? [s.points] : [])));
+
+    expect(dimmed.map((points) => round(pointsBounds(points)))).toContainEqual(FRAME);
+    expect(batches(dnp, "device").filter((b) => b.role === "component_outline")).toEqual([]);
+  });
+});
