@@ -39,6 +39,8 @@ export interface GalAgentState {
   /** The file in Files the source belongs to, and what Open and Save there do. */
   file: GalFile;
   result: CompilationResult | null;
+  /** The build the tabs go on showing while the source has errors; null where there is none. */
+  lastGood: CompileResult | null;
   isCompiling: boolean;
   /** Compile the current source now, skipping the debounce. */
   compile(): void;
@@ -66,8 +68,25 @@ export function useGalAgentTools(state: GalAgentState): void {
 
   const compiled = (ctx: AgentBindingContext): CompileResult => compiledDesign(current(ctx));
 
-  /** The design the output tabs show: an opened .jed file's, else the compile of the source. */
-  const shown = (ctx: AgentBindingContext): CompileResult => latest.current.openedJedec?.design ?? compiled(ctx);
+  /**
+   * The design the output tabs show: an opened .jed file's, else the compile
+   * of the source, else the build that source last made, which stays on
+   * screen under its errors. Only what works the view asks for this. A tool
+   * that hands out the design asks `compiled`, and is refused with the
+   * errors: the last build is not the source's output.
+   */
+  const shown = (ctx: AgentBindingContext): CompileResult => {
+    if (latest.current.openedJedec) return latest.current.openedJedec.design;
+    const result = current(ctx);
+    return (!result.success && latest.current.lastGood) || compiledDesign(result);
+  };
+
+  /** Whose output the tabs show, as the page has it now. */
+  const showing = (): "file" | "last-build" | "source" => {
+    const { openedJedec, result, lastGood } = latest.current;
+    if (openedJedec) return "file";
+    return result && !result.success && lastGood ? "last-build" : "source";
+  };
 
   /** What an agent's call last put in the editor: still its own to replace until the user changes it. */
   const agentWrote = useRef<string | null>(null);
@@ -229,7 +248,7 @@ export function useGalAgentTools(state: GalAgentState): void {
       const target = zoom ? "internals" : tab;
       if (target) ctx.commit(() => latest.current.setOutputTab(target));
       if (zoom) {
-        // The internals view only renders for a design: a file's, or a source that compiles.
+        // The internals view only renders for a design: a file's, a source that compiles, or the build a source with errors last made.
         shown(ctx);
         await ctx.waitFor(() => latest.current.internalsZoom.current?.ready === true, { what: "the internals view to open" });
         const handle = latest.current.internalsZoom.current as InternalsZoomHandle;
@@ -240,7 +259,7 @@ export function useGalAgentTools(state: GalAgentState): void {
           else handle.fit();
         });
       }
-      return { tab: latest.current.outputTab, zoom: latest.current.internalsZoom.current?.scale ?? null, showing: latest.current.openedJedec ? "file" : "source" };
+      return { tab: latest.current.outputTab, zoom: latest.current.internalsZoom.current?.scale ?? null, showing: showing() };
     },
   });
 }

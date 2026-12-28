@@ -254,14 +254,12 @@ export const gal = {
   /**
    * Every compilation error the output panel is showing, as rendered.
    *
-   * `OutputPanel` renders them as `<li>` under an `<h3>Compilation Errors</h3>`,
-   * so the list is located from that heading rather than by position.
+   * `OutputPanel` renders them as `<li>` in a list it marks `data-gal-errors`,
+   * so the list is located by that rather than by position.
    */
   async errors(page: Page): Promise<string[]> {
-    const list = page.locator("ul").filter({ has: page.locator("li") });
-    const heading = page.getByRole("heading", { name: "Compilation Errors" });
-    if ((await heading.count()) === 0) return [];
-    return list.first().locator("li").allInnerTexts();
+    // The list is drawn in one of two places: alone where nothing has compiled, and in a strip over the last build.
+    return page.locator("[data-gal-errors] li").allInnerTexts();
   },
 };
 

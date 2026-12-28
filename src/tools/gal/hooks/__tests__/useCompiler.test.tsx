@@ -150,3 +150,67 @@ describe("useCompiler", () => {
     expect(result.current.isCompiling).toBe(false);
   });
 });
+
+/*
+ * A source that stops compiling took the output with it: every tab became the
+ * list of errors, on each key pressed. The build before it is kept, to stay
+ * on screen under them.
+ */
+describe("the last build that succeeded", () => {
+  const OTHER = EXAMPLES[1].code;
+  const settle = () =>
+    act(() => {
+      jest.advanceTimersByTime(300);
+    });
+  const mount = (source: string) => renderHook(({ text }) => useCompiler(text), { initialProps: { text: source } });
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it("is nothing until a build has succeeded", () => {
+    const { result } = mount(UNDECLARED_OUTPUT);
+    settle();
+
+    expect(result.current.result).toMatchObject({ success: false });
+    expect(result.current.lastGood).toBeNull();
+  });
+
+  it("is kept while the source fails, and is the newer one once a build succeeds again", () => {
+    const { result, rerender } = mount(VALID);
+    settle();
+    const first = result.current.result;
+    expect(result.current.lastGood).toBe(first);
+
+    rerender({ text: UNDECLARED_OUTPUT });
+    settle();
+    expect(result.current.result).toMatchObject({ success: false });
+    expect(result.current.lastGood).toBe(first);
+
+    rerender({ text: OTHER });
+    settle();
+    expect(result.current.lastGood).toBe(result.current.result);
+    expect(result.current.lastGood).not.toBe(first);
+  });
+
+  it("is let go of for another document, whose errors are then not shown over this one's build", () => {
+    const { result, rerender } = mount(VALID);
+    settle();
+
+    act(() => result.current.forgetLastGood());
+    expect(result.current.lastGood).toBeNull();
+    // The result itself stays until the next compile, as it does for any change of the source.
+    expect(result.current.result).toMatchObject({ success: true });
+
+    rerender({ text: UNDECLARED_OUTPUT });
+    settle();
+    expect(result.current.lastGood).toBeNull();
+  });
+
+  it("is the build a compile on demand made too", () => {
+    const { result } = mount(VALID);
+
+    act(() => result.current.compile());
+
+    expect(result.current.lastGood).toBe(result.current.result);
+  });
+});

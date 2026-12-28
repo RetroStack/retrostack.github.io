@@ -11,7 +11,7 @@
  * - Hover information
  */
 
-import { useRef, useEffect, useCallback } from 'react';
+import { useRef, useEffect, useCallback, useImperativeHandle, type Ref } from 'react';
 import Editor, { loader, OnMount, Monaco } from '@monaco-editor/react';
 import type { editor } from 'monaco-editor';
 import {
@@ -32,7 +32,14 @@ import type { CompilerError } from '@/tools/gal/lib/compiler/types';
 // scripts/copy-monaco.mjs) instead of the wrapper's default CDN.
 loader.config({ paths: { vs: MONACO_VS_PATH } });
 
+/** What a page can ask of the editor. */
+export interface CodeEditorHandle {
+  /** Scroll to a line, put the cursor there and take the focus: where an error is. Counted from 1. */
+  revealLine(line: number, column?: number): void;
+}
+
 interface CodeEditorProps {
+  ref?: Ref<CodeEditorHandle>;
   value: string;
   onChange: (value: string) => void;
   errors?: CompilerError[];
@@ -41,6 +48,7 @@ interface CodeEditorProps {
 }
 
 export function CodeEditor({
+  ref,
   value,
   onChange,
   errors = [],
@@ -56,6 +64,23 @@ export function CodeEditor({
   useEffect(() => () => releasePinNames.current?.(), []);
   // Monaco's theme, kept in step with the site's in either mount order.
   const { theme: monacoTheme, applyOnMount: applyTheme } = useRetroMonacoTheme();
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      revealLine(line, column = 1) {
+        const editor = editorRef.current;
+        const model = editor?.getModel();
+        if (!editor || !model) return;
+        // An error at the end of the file names the line after the last one.
+        const lineNumber = Math.max(1, Math.min(model.getLineCount(), Math.round(line)));
+        editor.revealLineInCenter(lineNumber);
+        editor.setPosition({ lineNumber, column: Math.max(1, Math.min(model.getLineMaxColumn(lineNumber), Math.round(column))) });
+        editor.focus();
+      },
+    }),
+    [],
+  );
 
   // Keep pin names ref updated for the completion provider
   useEffect(() => {

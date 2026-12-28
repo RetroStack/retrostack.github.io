@@ -13,7 +13,7 @@ import '@/tools/gal/styles/gal.css';
  */
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { CodeEditor } from '@/tools/gal/components/editor/CodeEditor';
+import { CodeEditor, type CodeEditorHandle } from '@/tools/gal/components/editor/CodeEditor';
 import { OutputPanel } from '@/tools/gal/components/output/OutputPanel';
 import { Examples } from '@/tools/gal/components/sidebar/Examples';
 import { useCompiler } from '@/tools/gal/hooks/useCompiler';
@@ -74,7 +74,9 @@ function readStoredSecurityFuse(): boolean {
 
 export function Page() {
   const [source, setSourceState] = useState(readStoredSource);
-  const { result, isCompiling, compile } = useCompiler(source, { debounceMs: 300 });
+  const { result, isCompiling, compile, lastGood, forgetLastGood } = useCompiler(source, { debounceMs: 300 });
+  /** The editor, for an error's line to be shown in. */
+  const editor = useRef<CodeEditorHandle>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const jedecInputRef = useRef<HTMLInputElement>(null);
 
@@ -98,7 +100,19 @@ export function Page() {
    * the file open and unsaved, and a new document (an example, a .pld from
    * this computer) is no file's, so none is open after it.
    */
-  const file = useGalFile({ source, loadSource });
+  /**
+   * Another document in the editor: a file from Files, an example, a .pld.
+   * The build that stays on screen under a source's errors is the build of
+   * that source as it was, so it does not outlast the document.
+   */
+  const loadOtherSource = useCallback(
+    (next: string) => {
+      forgetLastGood();
+      loadSource(next);
+    },
+    [forgetLastGood, loadSource],
+  );
+  const file = useGalFile({ source, loadSource: loadOtherSource });
   const { edited: fileEdited, forget: forgetFile } = file;
   const setSource = useCallback(
     (next: string) => {
@@ -109,10 +123,10 @@ export function Page() {
   );
   const loadDocument = useCallback(
     (next: string) => {
-      loadSource(next);
+      loadOtherSource(next);
       forgetFile();
     },
-    [loadSource, forgetFile],
+    [loadOtherSource, forgetFile],
   );
   /** Whether replacing the source loses a design: one somebody wrote, that no file in Files holds as it is. */
   const designAtRisk = isOwnDesign(source) && !file.savedInFile;
@@ -133,7 +147,7 @@ export function Page() {
     }
   }, []);
 
-  useGalAgentTools({ source, setSource, loadDocument, file, result, isCompiling, compile, outputTab, setOutputTab, internalsZoom, securityFuse, openedJedec, showJedec: setOpenedJedec });
+  useGalAgentTools({ source, setSource, loadDocument, file, result, lastGood, isCompiling, compile, outputTab, setOutputTab, internalsZoom, securityFuse, openedJedec, showJedec: setOpenedJedec });
 
   /**
    * Persist on every change.
@@ -418,6 +432,7 @@ export function Page() {
             </div>
             <div className="flex-1 min-h-0">
               <CodeEditor
+                ref={editor}
                 value={source}
                 onChange={setSource}
                 errors={errors}
@@ -434,6 +449,8 @@ export function Page() {
             <div className="flex-1 min-h-0">
               <OutputPanel
                 result={openedJedec ? openedJedec.design : result}
+                lastGood={openedJedec ? null : lastGood}
+                onRevealLine={(line, column) => editor.current?.revealLine(line, column)}
                 isCompiling={openedJedec ? false : isCompiling}
                 activeTab={outputTab}
                 onTabChange={setOutputTab}

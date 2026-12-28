@@ -170,7 +170,7 @@ export const galOpenJedec = defineAgentTool({
 export const galSetView = defineAgentTool({
   name: "gal_set_view",
   title: "Change the view",
-  description: "Show an output tab, zoom the internals view, or close an opened .jed file. Tabs: jedec, fuse, pin, chip, internals. The result says whether the tabs show the source's output or a file's.",
+  description: "Show an output tab, zoom the internals view, or close an opened .jed file. Tabs: jedec, fuse, pin, chip, internals. The result's showing says whose output the tabs show: source, file, or last-build, the build a source with errors last made (it stays on screen; the other tools still give the errors).",
   inputSchema: s.object({
     tab: s.enumOf(GAL_OUTPUT_TAB_IDS),
     zoom: s.enumOf(["in", "out", "reset", "fit"], { description: "Zoom the internals view; shows it first" }),

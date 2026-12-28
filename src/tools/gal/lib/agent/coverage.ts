@@ -27,6 +27,8 @@ type GalFeature =
   | "examples"
   | "compile"
   | "compile-errors"
+  | "error-line"
+  | "last-build"
   | "copy-jedec"
   | "download-jedec"
   | "security-fuse"
@@ -57,6 +59,8 @@ const FEATURES: AgentCoverageMap<GalFeature, GalToolName> = {
   examples: { tool: "gal_load_example" },
   compile: { tool: "gal_set_source" },
   "compile-errors": { tool: "gal_get_output", op: "summary" },
+  "error-line": { excluded: "Moves the editor's cursor to an error for a person; gal_get_output's summary gives each error's line and column" },
+  "last-build": { tool: "gal_set_view", op: "showing" },
   "copy-jedec": { tool: "gal_export_jedec" },
   "download-jedec": { tool: "gal_export_jedec" },
   "security-fuse": { tool: "gal_export_jedec", op: "securityFuse" },

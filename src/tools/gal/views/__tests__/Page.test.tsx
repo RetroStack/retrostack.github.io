@@ -12,18 +12,25 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
  * a plain textarea so an edit can be driven from a test.
  */
 
+/** The lines the page asked the editor to show, as [line, column]. */
+const mockRevealed: number[][] = [];
+
 jest.mock("@/tools/gal/components/editor/CodeEditor", () => ({
   CodeEditor: ({
+    ref,
     value,
     onChange,
     pinNames = [],
     errors = [],
   }: {
+    ref?: { current: { revealLine: (line: number, column: number) => void } | null };
     value: string;
     onChange: (next: string) => void;
     pinNames?: string[];
     errors?: Array<{ message: string }>;
-  }) => (
+  }) => {
+    if (ref) ref.current = { revealLine: (line, column) => mockRevealed.push([line, column]) };
+    return (
     <div>
       <textarea
         aria-label="Source"
@@ -33,7 +40,8 @@ jest.mock("@/tools/gal/components/editor/CodeEditor", () => ({
       <output data-testid="pin-names">{pinNames.join(",")}</output>
       <output data-testid="error-count">{errors.length}</output>
     </div>
-  ),
+    );
+  },
 }));
 
 jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
@@ -230,6 +238,74 @@ describe("Page - compiling", () => {
     renderPage();
     await type("NOT A GAL FILE");
     await waitFor(() => expect(screen.getByTestId("pin-names").textContent).toBe(""));
+  });
+
+  /*
+   * A typo took the output away. Every tab became the list of errors 300 ms
+   * after the key, and the lines the errors named were words.
+   */
+  describe("a source that stops compiling", () => {
+    /** The first example with an equation for a pin it never declared. */
+    const BROKEN = `${DEFAULT_CODE.split("\n").slice(0, 5).join("\n")}\n\n QQ = A\n\nDESCRIPTION:\n`;
+    const failure = compile(BROKEN);
+    const strip = () => screen.queryByRole("group", { name: "Compilation errors" });
+    /** The page with its first source compiled, as it is a moment after it opens. */
+    async function compiledPage() {
+      mockRevealed.length = 0;
+      renderPage();
+      await act(async () => {
+        jest.advanceTimersByTime(400);
+      });
+      expect(screen.getByRole("button", { name: "Download .jed" })).toBeInTheDocument();
+    }
+
+    it("keeps the build it last made on screen, under its errors", async () => {
+      expect(failure.success).toBe(false);
+      await compiledPage();
+
+      await type(BROKEN);
+
+      expect(strip()).toHaveTextContent("Showing the last successful build");
+      expect(screen.getByRole("button", { name: "Download .jed" })).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: "Compilation Errors" })).toBeNull();
+    });
+
+    it("shows the line an error is on in the editor, from the error's own button", async () => {
+      await compiledPage();
+      await type(BROKEN);
+      const [first] = failure.success ? [] : failure.errors;
+
+      fireEvent.click(screen.getByRole("button", { name: `Line ${first!.line}` }));
+
+      expect(mockRevealed).toEqual([[first!.line, first!.column]]);
+    });
+
+    it("is the build alone again, once the source compiles", async () => {
+      await compiledPage();
+      await type(BROKEN);
+
+      await type(DEFAULT_CODE);
+
+      expect(strip()).toBeNull();
+      expect(screen.getByRole("button", { name: "Download .jed" })).toBeInTheDocument();
+    });
+
+    it("shows another document's errors alone, not over the build of the one before", async () => {
+      await compiledPage();
+
+      const file = new File([BROKEN], "broken.pld", { type: "text/plain" });
+      await act(async () => {
+        fireEvent.change(document.querySelector<HTMLInputElement>('input[type="file"][accept*=".pld"]')!, { target: { files: [file] } });
+      });
+      await waitFor(() => expect(source().value).toBe(BROKEN));
+      await act(async () => {
+        jest.advanceTimersByTime(400);
+      });
+
+      expect(screen.getByRole("heading", { name: "Compilation Errors" })).toBeInTheDocument();
+      expect(strip()).toBeNull();
+      expect(screen.queryByRole("button", { name: "Download .jed" })).toBeNull();
+    });
   });
 });
 

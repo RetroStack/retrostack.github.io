@@ -5911,3 +5911,14 @@ Landed early, as the part needed before Phase 2:
   on, Left and Right pick the step, Up and Down change it, Right on the
   last step adds one and Delete takes the last one off. A held key is
   one step of the history.
+- The GAL Assembler keeps the last build on screen while the source has
+  errors. A typo used to turn every output tab into the list of errors,
+  300 ms after the key, and the Internals view lost its zoom. The tabs
+  go on showing the build the source last made, under a strip that says
+  so and lists the errors. Another document's errors are shown alone,
+  as before.
+- Each error's line is a button that shows the line in the editor, with
+  the cursor on the error.
+- The agent's view tool says when the tabs show the last build, and
+  zooms it. The tools that hand out the design still answer with the
+  errors.

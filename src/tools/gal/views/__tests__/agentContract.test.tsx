@@ -825,6 +825,35 @@ runAgentContracts({
         },
       },
       {
+        // A source that stops compiling keeps the build it last made on screen. The view tool works what is on screen.
+        name: "zooms the internals of the last build while an edit does not compile, and says that is what the tabs show",
+        input: { zoom: "fit" },
+        arrange: async (ctx) => {
+          expect(await ctx.call("gal_get_output", { part: "summary" })).toMatchObject({ ok: true, result: { success: true } });
+          expect(await ctx.call("gal_set_source", { text: BROKEN })).toMatchObject({ ok: true, result: { success: false } });
+        },
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: true, result: { tab: "internals", showing: "last-build" } });
+          expect(screen.getByRole("group", { name: "Compilation errors" })).toHaveTextContent("Showing the last successful build");
+          // What the build was is not handed out as the source's output: that is still its errors.
+          expect(await ctx.call("gal_get_output", { part: "pins" })).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect(await ctx.call("gal_export_jedec", {})).toMatchObject({ ok: false, error: { code: "conflict" } });
+        },
+      },
+      {
+        name: "refuses a zoom where another document does not compile: there is no build of it to show",
+        input: { zoom: "fit" },
+        arrange: async (ctx) => {
+          expect(await ctx.call("gal_get_output", { part: "summary" })).toMatchObject({ ok: true, result: { success: true } });
+          expect(await ctx.call("gal_open_file", { file: { name: "broken.pld", text: BROKEN } })).toMatchObject({ ok: true, result: { success: false } });
+        },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect(screen.queryByRole("group", { name: "Compilation errors" })).toBeNull();
+          expect(screen.getByRole("heading", { name: "Compilation Errors" })).toBeInTheDocument();
+        },
+      },
+      {
         name: "shows the tab asked for",
         input: { tab: "pin" },
         assert: (result) => {

@@ -338,3 +338,61 @@ describe("CodeEditor - error markers", () => {
     expect(lastMount).toBeNull();
   });
 });
+
+/*
+ * An error's line was a number to read and then find. The editor shows a line
+ * it is asked for.
+ */
+describe("CodeEditor - showing a line", () => {
+  function mounted(lineCount = 12) {
+    const handle: { current: { revealLine: (line: number, column?: number) => void } | null } = { current: null };
+    render(<CodeEditor ref={handle} value="GAL16V8" onChange={jest.fn()} />);
+    const onMount = editorProps.at(-1)!.onMount as (e: unknown, m: unknown) => void;
+    const args = fakeMountArgs();
+    const editor = {
+      ...args.editor,
+      getModel: () => ({ getLineCount: () => lineCount, getLineMaxColumn: () => 20 }),
+      revealLineInCenter: jest.fn(),
+      setPosition: jest.fn(),
+    };
+    act(() => onMount(editor, args.monaco));
+    editor.focus.mockClear();
+    return { handle, editor };
+  }
+
+  it("scrolls to the line, puts the cursor where the error is, and takes the focus", () => {
+    const { handle, editor } = mounted();
+
+    act(() => handle.current!.revealLine(9, 4));
+
+    expect(editor.revealLineInCenter).toHaveBeenCalledWith(9);
+    expect(editor.setPosition).toHaveBeenCalledWith({ lineNumber: 9, column: 4 });
+    expect(editor.focus).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts at the line's first column where none is given", () => {
+    const { handle, editor } = mounted();
+
+    act(() => handle.current!.revealLine(2));
+
+    expect(editor.setPosition).toHaveBeenCalledWith({ lineNumber: 2, column: 1 });
+  });
+
+  it("holds the place to the lines and columns the source has", () => {
+    // An error at the end of the file names the line after the last.
+    const { handle, editor } = mounted(8);
+
+    act(() => handle.current!.revealLine(40, 99));
+    expect(editor.setPosition).toHaveBeenLastCalledWith({ lineNumber: 8, column: 20 });
+
+    act(() => handle.current!.revealLine(0, 0));
+    expect(editor.setPosition).toHaveBeenLastCalledWith({ lineNumber: 1, column: 1 });
+  });
+
+  it("does nothing before the editor has arrived", () => {
+    const handle: { current: { revealLine: (line: number) => void } | null } = { current: null };
+    render(<CodeEditor ref={handle} value="GAL16V8" onChange={jest.fn()} />);
+
+    expect(() => handle.current!.revealLine(3)).not.toThrow();
+  });
+});

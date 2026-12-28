@@ -398,3 +398,87 @@ describe("OutputPanel - a .jed file that was opened", () => {
     expect(screen.getByText("P19")).toBeInTheDocument();
   });
 });
+
+/*
+ * A source that stops compiling. Every tab became the list of errors, on each
+ * key pressed: the fuse table went from under the eye that was reading it, and
+ * the Internals view lost its zoom. The errors' lines were words.
+ */
+describe("OutputPanel - a source that stops compiling", () => {
+  const strip = () => screen.getByRole("group", { name: "Compilation errors" });
+
+  it("keeps the last build on screen, under a strip that says that is what it is", () => {
+    render(<OutputPanel result={FAILURE} lastGood={RESULT} isCompiling={false} />);
+
+    expect(strip()).toHaveTextContent("Showing the last successful build · 2 errors");
+    expect(within(strip()).getByText("Unexpected character")).toBeInTheDocument();
+    expect(within(strip()).getByText("Output defined twice")).toBeInTheDocument();
+    // The JEDEC viewer's own control: the build is there, not a list in its place.
+    expect(screen.getByRole("button", { name: "Download .jed" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Compilation Errors" })).toBeNull();
+  });
+
+  it("counts one error in the singular", () => {
+    render(<OutputPanel result={{ success: false, errors: [FAILURE.errors[0]!] }} lastGood={RESULT} isCompiling={false} />);
+
+    expect(strip()).toHaveTextContent("Showing the last successful build · 1 error");
+    expect(strip()).not.toHaveTextContent("1 errors");
+  });
+
+  it("keeps the tab that was chosen, and the Internals view its zoom, when the source stops compiling", () => {
+    const zoom = () => screen.getByText(/^\d+%$/).textContent;
+    const { rerender } = render(<OutputPanel result={RESULT} lastGood={RESULT} isCompiling={false} />);
+    fireEvent.click(tab("Internals"));
+    fireEvent.click(screen.getByTitle("Zoom in"));
+    const chosen = zoom();
+
+    rerender(<OutputPanel result={FAILURE} lastGood={RESULT} isCompiling={false} />);
+
+    expect(tab("Internals")).toHaveAttribute("aria-selected", "true");
+    expect(zoom()).toBe(chosen);
+    expect(strip()).toBeInTheDocument();
+  });
+
+  it("makes each error's line a button that shows the line in the editor", () => {
+    const onRevealLine = jest.fn();
+    render(<OutputPanel result={FAILURE} lastGood={RESULT} isCompiling={false} onRevealLine={onRevealLine} />);
+
+    fireEvent.click(within(strip()).getByRole("button", { name: "Line 9" }));
+
+    expect(onRevealLine.mock.calls).toEqual([[9, 1]]);
+  });
+
+  it("does the same in the full list, which is what shows where nothing has compiled", () => {
+    const onRevealLine = jest.fn();
+    render(<OutputPanel result={FAILURE} lastGood={null} isCompiling={false} onRevealLine={onRevealLine} />);
+
+    expect(screen.getByRole("heading", { name: "Compilation Errors" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Compilation errors" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Line 3" }));
+
+    expect(onRevealLine.mock.calls).toEqual([[3, 7]]);
+  });
+
+  it("leaves a line as words where there is no editor to show it in", () => {
+    render(<OutputPanel result={FAILURE} lastGood={RESULT} isCompiling={false} />);
+
+    expect(within(strip()).queryByRole("button", { name: /^Line/ })).toBeNull();
+    expect(within(strip()).getByText("Line 3:")).toBeInTheDocument();
+  });
+
+  it("has no strip over a build that succeeded, nor over a file that was opened", () => {
+    const { rerender } = render(<OutputPanel result={RESULT} lastGood={RESULT} isCompiling={false} />);
+    expect(screen.queryByRole("group", { name: "Compilation errors" })).toBeNull();
+
+    const opened = openJedec("counter.jed", RESULT.jedecText);
+    rerender(
+      <OutputPanel
+        result={opened.design}
+        lastGood={null}
+        isCompiling={false}
+        openedFile={{ name: opened.name, note: opened.note, securityFuse: opened.securityFuse, onClose: jest.fn() }}
+      />,
+    );
+    expect(screen.queryByRole("group", { name: "Compilation errors" })).toBeNull();
+  });
+});

@@ -13,7 +13,8 @@
 
 import { useState, type RefObject } from 'react';
 import { useTabList } from '@/core/hooks/useTabList';
-import type { CompileResult, CompileFailure } from '@/tools/gal/lib/compiler/types';
+import type { CompileResult, CompileFailure, CompilerError } from '@/tools/gal/lib/compiler/types';
+import { formatCount } from '@/core/lib/utils/formatting';
 import { jedecOutput } from '@/tools/gal/lib/jedecOutput';
 import { GAL_OUTPUT_TAB_IDS, GAL_OUTPUT_TAB_LABELS, type GalOutputTab } from '@/tools/gal/lib/outputTabs';
 import { JedecViewer } from './JedecViewer';
@@ -25,6 +26,14 @@ import { ChipInternalsViewer, type InternalsZoomHandle } from '@/tools/gal/compo
 interface OutputPanelProps {
   result: CompileResult | CompileFailure | null;
   isCompiling: boolean;
+  /**
+   * The last compile that succeeded. While `result` is a failure the tabs go
+   * on showing this build, under a strip with the errors; without one, the
+   * errors are all there is to show.
+   */
+  lastGood?: CompileResult | null;
+  /** Show a line of the source in the editor: makes each error's line a button. */
+  onRevealLine?: (line: number, column: number) => void;
   /** The tab to show, for a page that drives it; otherwise the panel keeps its own. */
   activeTab?: GalOutputTab;
   onTabChange?: (tab: GalOutputTab) => void;
@@ -56,6 +65,8 @@ const TABS = GAL_OUTPUT_TAB_IDS.map((id) => ({ id, label: GAL_OUTPUT_TAB_LABELS[
 export function OutputPanel({
   result,
   isCompiling,
+  lastGood = null,
+  onRevealLine,
   activeTab: controlledTab,
   onTabChange,
   internalsZoomRef,
@@ -77,21 +88,52 @@ export function OutputPanel({
   };
 
   /**
+   * The errors, one to a row. A line is a button to it where the page has an
+   * editor to show it in: it was a number to read and then go and find.
+   */
+  const errorList = (errors: CompileFailure['errors'], className: string) => (
+    <ul data-gal-errors className={className}>
+      {errors.map((error: CompilerError, index) => (
+        <li key={index}>
+          {onRevealLine ? (
+            <>
+              <button
+                type="button"
+                onClick={() => onRevealLine(error.line, error.column)}
+                title={`Show line ${error.line} in the editor`}
+                className="text-status-error underline decoration-dotted underline-offset-2 hover:text-text-primary transition-colors"
+              >
+                Line {error.line}
+              </button>
+              <span className="text-status-error">:</span>
+            </>
+          ) : (
+            <span className="text-status-error">Line {error.line}:</span>
+          )}{' '}
+          <span className="text-text-secondary">{error.message}</span>
+        </li>
+      ))}
+    </ul>
+  );
+
+  /**
    * Render error messages.
    */
   const renderErrors = (errors: CompileFailure['errors']) => (
     <div className="h-full overflow-auto p-4 bg-retro-navy/50">
       <h3 className="text-status-error font-semibold mb-4">Compilation Errors</h3>
-      <ul className="space-y-2">
-        {errors.map((error, index) => (
-          <li key={index} className="text-sm">
-            <span className="text-status-error">Line {error.line}:</span>{' '}
-            <span className="text-text-secondary">{error.message}</span>
-          </li>
-        ))}
-      </ul>
+      {errorList(errors, 'space-y-2 text-sm')}
     </div>
   );
+
+  /**
+   * The build the tabs show. A source that stops compiling keeps the last
+   * one that did: every tab used to become the list of errors on each key
+   * pressed, which took the fuse table from under the eye reading it and the
+   * Internals view's zoom with it.
+   */
+  const failure = result && !result.success ? result : null;
+  const design: CompileResult | null = result?.success ? result : failure && !openedFile ? lastGood : null;
 
   /**
    * Render loading state.
@@ -148,10 +190,14 @@ export function OutputPanel({
       return renderEmpty();
     }
 
-    if (!result.success) {
-      return renderErrors(result.errors);
+    if (!design) {
+      return renderErrors(failure ? failure.errors : []);
     }
 
+    return renderDesign(design);
+  };
+
+  const renderDesign = (result: CompileResult) => {
     switch (activeTab) {
       case 'jedec': {
         // The file as it would leave the page: the compile's own, or that with its security fuse set.
@@ -310,6 +356,23 @@ export function OutputPanel({
           ) : null}
         </div>
       </div>
+
+      {/*
+        The errors of a source that compiled before, over the build it made
+        then. Short, and scrolled within itself: the build under it is what
+        the strip is there to keep in view.
+      */}
+      {failure && design && (
+        <div
+          data-gal-error-strip
+          role="group"
+          aria-label="Compilation errors"
+          className="shrink-0 max-h-28 overflow-auto px-4 py-1.5 text-xs border-b border-status-error/40 bg-status-error/10"
+        >
+          <p className="text-text-primary">Showing the last successful build · {formatCount(failure.errors.length, 'error')}</p>
+          {errorList(failure.errors, 'mt-1 space-y-0.5')}
+        </div>
+      )}
 
       {/* Tab content */}
       <div {...getPanelProps(activeTab)} className="flex-1 overflow-hidden">
