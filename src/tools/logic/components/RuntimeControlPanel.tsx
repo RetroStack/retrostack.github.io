@@ -24,7 +24,7 @@ import {
   resetRuntime,
   runtimeStateLabel,
   STEP_SIZE_PRESETS,
-  stepTicks,
+  stepLevels,
 } from "@/tools/logic/lib/runtime-controls";
 import { ON_FILL_COLOR } from "@/tools/logic/lib/constants";
 
@@ -62,7 +62,7 @@ function RuntimeControlPanelComponent({
   const [newItemKeys, setNewItemKeys] = useState<Set<string>>(() => new Set());
 
   const handleStep = useCallback(() => {
-    setNewItemKeys(stepTicks(runtime, stepSize, recordSnifferValues));
+    setNewItemKeys(stepLevels(runtime, stepSize, recordSnifferValues));
   }, [runtime, recordSnifferValues, stepSize]);
 
   const handleReset = useCallback(() => {
@@ -155,7 +155,7 @@ function RuntimeControlPanelComponent({
       {/* Step Size section - debug mode only, when paused */}
       {isDebugMode && isDebugPaused && (
         <div style={styles.section}>
-          <div style={styles.sectionTitle}>Step Size (ticks)</div>
+          <div style={styles.sectionTitle}>Step Size (propagation levels)</div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
             {STEP_SIZE_PRESETS.map((preset) => (
               <button

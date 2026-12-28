@@ -16,7 +16,7 @@ import { LOGIC_RUN_SPECS } from "@/tools/logic/lib/agent/logic/specs";
 import { deviceSignals, noDevice } from "@/tools/logic/lib/agent/logic/describe";
 import { mergeValidationResults } from "@/tools/logic/lib/diagnostics";
 import { hasSamples, snifferTracesToVcd, VCD_FILE_NAME, VCD_MEDIA_TYPE } from "@/tools/logic/lib/export/vcd";
-import { pauseRuntime, playRuntime, resetRuntime, stepTicks } from "@/tools/logic/lib/runtime-controls";
+import { pauseRuntime, playRuntime, resetRuntime, stepLevels } from "@/tools/logic/lib/runtime-controls";
 import { runSheetScript } from "@/tools/logic/lib/sheet-test";
 import { evaluateTruthTable } from "@/tools/logic/lib/truth-table";
 import type { DeviceId, SnifferId } from "@/tools/logic/lib/types";
@@ -72,7 +72,7 @@ export function useLogicRunBindings(prefix: Prefix): LogicRunBindings {
       requireMode(["run", "debug"], "The Runtime panel");
       if (op === "step") {
         // One step per commit, so each sniffer sample reads that step's values.
-        for (let i = 0; i < (steps ?? 1); i++) ctx.commit(() => stepTicks(state().runtime.runtime, 1, state().debug.recordSnifferValues));
+        for (let i = 0; i < (steps ?? 1); i++) ctx.commit(() => stepLevels(state().runtime.runtime, 1, state().debug.recordSnifferValues));
       } else if (op === "set_clock") {
         if (intervalMs === undefined) throw new AgentToolError("invalid-input", "set_clock needs intervalMs.");
         ctx.commit(() => state().runtime.runtime.setTickInterval(intervalMs));

@@ -78,12 +78,12 @@ test.describe("Logic editor debug mode", () => {
   test("offers step controls that run mode does not", async ({ page }) => {
     await logic.setMode(page, "Run");
     await showSidePanel(page);
-    await expect(page.getByText("Step Size (ticks)")).toBeHidden();
+    await expect(page.getByText("Step Size (propagation levels)")).toBeHidden();
 
     await logic.setMode(page, "Debug");
 
-    // Stepping a tick at a time is the one thing debug mode is for.
-    await expect(page.getByText("Step Size (ticks)")).toBeVisible();
+    // Stepping a level of propagation at a time is the one thing debug mode is for.
+    await expect(page.getByText("Step Size (propagation levels)")).toBeVisible();
     await expect(page.getByRole("button", { name: /^Step/ })).toBeVisible();
   });
 

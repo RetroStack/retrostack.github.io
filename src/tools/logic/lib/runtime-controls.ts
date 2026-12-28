@@ -21,7 +21,10 @@ export const FREQUENCY_PRESETS = [
   { label: "Max", value: 0 },
 ];
 
-/** Step size presets (number of ticks per step) */
+/**
+ * Step size presets: how many levels of propagation one press of Step runs.
+ * A level is not a tick. The tick moves on when a level leaves nothing queued.
+ */
 export const STEP_SIZE_PRESETS = [
   { label: "1", value: 1 },
   { label: "2", value: 2 },
@@ -41,10 +44,11 @@ export function getQueueItemKey(item: QueueItem): string {
 }
 
 /**
- * Step `count` ticks, recording the sniffers after each, as Step does. Returns
- * the keys of the queue items the steps added, which the panel marks as new.
+ * Run `count` levels of propagation, one step each, recording the sniffers
+ * after each, as Step does. Returns the keys of the queue items the steps
+ * added, which the panel marks as new.
  */
-export function stepTicks(runtime: UseLogicRuntimeReturn, count: number, recordSnifferValues: () => void): Set<string> {
+export function stepLevels(runtime: UseLogicRuntimeReturn, count: number, recordSnifferValues: () => void): Set<string> {
   // Before stepping, record current queue items
   const before = new Set(runtime.getQueueDebugInfo().items.map((item) => getQueueItemKey(item)));
 

@@ -103,7 +103,10 @@ describe("RuntimeControlPanel", () => {
 
     // 1, 2, 5, 10, 25, 50, 100 - the panel is the only place they are offered,
     // so a dropped size is invisible anywhere else.
-    expect(container.textContent).toContain("Step Size (ticks)");
+    // A step runs one level of propagation, and the tick moves on only when a
+    // level leaves nothing queued: the sizes were headed "(ticks)".
+    expect(container.textContent).toContain("Step Size (propagation levels)");
+    expect(container.textContent).not.toContain("(ticks)");
     expect(container.textContent).toContain("125102550100");
   });
 
@@ -114,7 +117,7 @@ describe("RuntimeControlPanel", () => {
     const { container } = mount(<RuntimeControlPanel initialCollapsed={false} mode="run" />);
 
     expect(container.textContent).toContain("Reset");
-    expect(container.textContent).not.toContain("Step Size (ticks)");
+    expect(container.textContent).not.toContain("Step Size");
   });
 
   it("shows the queue, so a stuck circuit is visible", () => {

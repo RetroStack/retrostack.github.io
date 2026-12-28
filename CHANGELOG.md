@@ -4084,6 +4084,11 @@ Landed early, as the part needed before Phase 2:
   one of its groups inverts. An RS latch test for S and R both high
   now asserts that both outputs are Invalid, where it asserted
   nothing.
+- The Logic Simulator's step sizes are headed "Step Size
+  (propagation levels)", where they said "(ticks)". A step runs one
+  level of propagation, and the tick moves on only when a level
+  leaves nothing queued, so a step on a chain of gates left the tick
+  where it was.
 
 ### Phase 15 - Feature completion: platform, Files, ROM editors and resources
 
