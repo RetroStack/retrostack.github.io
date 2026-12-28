@@ -15,7 +15,7 @@
 import type { DeviceContext, PinConfiguration, ParsedJSONDevice, ComputeResults, LogicValue } from "@/tools/logic/lib/types";
 import type { DeviceDefinition, DeviceComponentProps, ConfigMetadata } from "@/tools/logic/lib/devices/device-definition";
 import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";
-import { getDisplayValueColor } from "@/tools/logic/lib/utils";
+import { getDisplayValueColor, readPinValue } from "@/tools/logic/lib/utils";
 
 const WIDTH = 40;
 const HEIGHT = 30;
@@ -94,7 +94,9 @@ function ValueToggleComponent({ x, y, mode, context, onClick }: DeviceComponentP
 
   const outputOpts = context.pinConfig.get("OUT") ?? {};
 
-  const outputColor = getDisplayValueColor(currentValue, mode);
+  // The stub and its dot are the wire's side of the bubble: what the pin drives. The face shows the value chosen.
+  const drivenValue = readPinValue(context, "output", "OUT");
+  const outputColor = getDisplayValueColor(drivenValue, mode);
   const valueKey = getValueKey(currentValue);
   const valueLabel = VALUE_LABELS[valueKey];
   const valueColor = VALUE_COLORS[valueKey];
@@ -119,7 +121,7 @@ function ValueToggleComponent({ x, y, mode, context, onClick }: DeviceComponentP
         inverted={outputOpts.inverted ?? false}
         openCollector={outputOpts.openCollector ?? false}
         terminated={outputOpts.terminated ?? false}
-        value={currentValue}
+        value={drivenValue}
         mode={mode}
       />
 

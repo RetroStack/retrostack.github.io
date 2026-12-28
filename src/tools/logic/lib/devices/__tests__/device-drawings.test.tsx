@@ -5,9 +5,10 @@
  * something. These are the drawings that drew the wrong thing.
  */
 import { render } from "@testing-library/react";
+import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { getDeviceDefinition } from "@/tools/logic/lib/devices/index";
 import type { DeviceDefinition } from "@/tools/logic/lib/devices/device-definition";
-import type { ComponentMode, DeviceContext } from "@/tools/logic/lib/types";
+import type { ComponentMode, DeviceContext, PinConfigOptions } from "@/tools/logic/lib/types";
 
 beforeAll(() => {
   Object.defineProperty(SVGElement.prototype, "getBBox", {
@@ -116,5 +117,152 @@ describe("the seven-segment display", () => {
       dp: [-20, 42],
     });
     expect(Object.keys(definition.getLayout(contextOf(definition, { hasDecimalPoint: false }).config).pins)).not.toContain("dp");
+  });
+});
+
+/*
+ * A pin's stub is drawn on the wire's side of its inversion bubble, so its
+ * color is the wire's value. The runtime stores an input after the pin's
+ * inversion and an output after it too: an input's stub takes the stored
+ * value with the inversion taken off again, and an output's the stored value.
+ * Seven devices colored the stub from the other side of the bubble, so an
+ * inverted pin's stub showed the opposite of the wire it joins.
+ */
+describe("a pin's stub, on a pin that inverts", () => {
+  const HIGH = "#22c55e";
+  const LOW = "#6b7280";
+  const settle = (runtime: LogicRuntime) => {
+    for (let i = 0; i < 4; i += 1) runtime.loop();
+  };
+
+  /** The stub that ends on a pin of the layout, and the dot drawn on that end, if the device draws one. */
+  function stubOf(type: string, context: DeviceContext, pinName: string) {
+    const definition = getDeviceDefinition(type)!;
+    const pin = definition.getLayout(context.config).pins[pinName]!;
+    const drawn = draw(definition, context);
+    const at = (element: Element, x: string, y: string) => Number(element.getAttribute(x)) === pin.x && Number(element.getAttribute(y)) === pin.y;
+    const line = [...drawn.querySelectorAll("line")].find((candidate) => at(candidate, "x1", "y1") || at(candidate, "x2", "y2"));
+    const dot = [...drawn.querySelectorAll("circle")].find((candidate) => at(candidate, "cx", "cy") && candidate.getAttribute("r") === "3");
+    return { stub: line?.getAttribute("stroke"), dot: dot?.getAttribute("fill") ?? null, drawn };
+  }
+
+  /** A device with VCC on its inverted input: the wire is HIGH, and the device reads LOW. */
+  function fedHigh(type: string, config: Record<string, unknown> = {}) {
+    const runtime = new LogicRuntime();
+    const vcc = runtime.addDevice("VCC");
+    const device = runtime.addDevice(type, config);
+    runtime.setPinConfig(device, "IN", { inverted: true });
+    runtime.addConnection({ deviceId: vcc, pinName: "OUT" }, { deviceId: device, pinName: "IN" });
+    settle(runtime);
+    const context = runtime.getDevice(device)!.context;
+    expect(context.input.get("IN")).toBe(false);
+    return context;
+  }
+
+  it.each(["LAMP", "LED", "VALUE_DISPLAY", "SHEET_OUTPUT"])("colors a %s's input stub as the wire, HIGH, while the device reads LOW", (type) => {
+    const { stub, dot } = stubOf(type, fedHigh(type), "IN");
+
+    expect(stub).toBe(HIGH);
+    // A dot on the wire's end is the wire's color too.
+    if (dot !== null) expect(dot).toBe(HIGH);
+  });
+
+  it("leaves what the device itself shows on the value it reads: the lamp is off", () => {
+    const { drawn } = stubOf("LAMP", fedHigh("LAMP"), "IN");
+
+    expect(drawn.querySelector('circle[r="12"]')).toHaveAttribute("fill", "#374151");
+  });
+
+  it("colors a Value Toggle's output stub as what it drives, LOW, while its face says H", () => {
+    const runtime = new LogicRuntime();
+    const toggle = runtime.addDevice("VALUE_TOGGLE");
+    runtime.setPinConfig(toggle, "OUT", { inverted: true });
+    settle(runtime);
+    const context = runtime.getDevice(toggle)!.context;
+    expect(context.output.get("OUT")).toBe(false);
+
+    const { stub, dot, drawn } = stubOf("VALUE_TOGGLE", context, "OUT");
+
+    expect([stub, dot]).toEqual([LOW, LOW]);
+    expect(drawn).toHaveTextContent("H");
+  });
+
+  it("colors a Sheet Input's output stub as what it drives", () => {
+    const runtime = new LogicRuntime();
+    const input = runtime.addDevice("SHEET_INPUT", { label: "A" });
+    runtime.setPinConfig(input, "OUT", { inverted: true });
+    runtime.setSheetInputValue(input, true);
+    settle(runtime);
+    const context = runtime.getDevice(input)!.context;
+    expect(context.output.get("OUT")).toBe(false);
+
+    expect(stubOf("SHEET_INPUT", context, "OUT")).toMatchObject({ stub: LOW, dot: LOW });
+  });
+
+  /*
+   * The bus pin of a Bus Maker and of a Bus Splitter was drawn with no
+   * options at all and as High-Z, whatever was on it. The panel offers the
+   * options on it and the runtime applies them, so a bus that was inverted
+   * inverted with no bubble to say so.
+   */
+  describe("of a bus", () => {
+    const MIXED = "#a855f7";
+
+    /** A Bus Maker as it is placed, four signals wide, with `high` of them on VCC and the rest on GND. */
+    function maker(options: PinConfigOptions, high = 2) {
+      const runtime = new LogicRuntime();
+      const vcc = runtime.addDevice("VCC");
+      const gnd = runtime.addDevice("GND");
+      const device = runtime.addDevice("BUS_MAKER");
+      runtime.setPinConfig(device, "BUS", options);
+      ["D0", "D1", "D2", "D3"].forEach((pinName, i) => {
+        expect(runtime.addConnection({ deviceId: i < high ? vcc : gnd, pinName: "OUT" }, { deviceId: device, pinName })).toEqual({ ok: true });
+      });
+      settle(runtime);
+      return { runtime, device, context: runtime.getDevice(device)!.context };
+    }
+
+    it("colors a Bus Maker's bus stub by the bus it drives", () => {
+      expect(stubOf("BUS_MAKER", maker({}).context, "BUS").stub).toBe(MIXED);
+    });
+
+    it("draws the bubble, the open-collector mark and the terminator its bus pin is given", () => {
+      const plain = stubOf("BUS_MAKER", maker({}).context, "BUS").drawn;
+      const marked = stubOf("BUS_MAKER", maker({ inverted: true, openCollector: true, terminated: true }).context, "BUS").drawn;
+
+      // The bubble is a circle, the open-collector mark a diamond with a line under it, the terminator two lines.
+      expect(marked.querySelectorAll("circle").length).toBe(plain.querySelectorAll("circle").length + 1);
+      expect(marked.querySelectorAll("polygon").length).toBe(plain.querySelectorAll("polygon").length + 1);
+      expect(marked.querySelectorAll("line").length).toBeGreaterThan(plain.querySelectorAll("line").length + 1);
+    });
+
+    it("colors a Bus Splitter's bus stub by the bus on the wire, and draws its bubble", () => {
+      const { runtime, device } = maker({});
+      const splitter = runtime.addDevice("BUS_SPLITTER");
+      runtime.setPinConfig(splitter, "BUS", { inverted: true });
+      expect(runtime.addConnection({ deviceId: device, pinName: "BUS" }, { deviceId: splitter, pinName: "BUS" })).toEqual({ ok: true });
+      settle(runtime);
+      const context = runtime.getDevice(splitter)!.context;
+      // Inverted on the way in: the splitter reads D0 LOW, and the wire has it HIGH.
+      expect(context.output.get("D0")).toBe(false);
+
+      const { stub, drawn } = stubOf("BUS_SPLITTER", context, "BUS");
+      const plain = stubOf("BUS_SPLITTER", { ...context, pinConfig: new Map() }, "BUS").drawn;
+
+      expect(stub).toBe(MIXED);
+      expect(drawn.querySelectorAll("circle").length).toBe(plain.querySelectorAll("circle").length + 1);
+    });
+
+    it("colors a Bus Splitter's stub HIGH for a bus that is all HIGH on the wire, though it reads it LOW", () => {
+      const { runtime, device } = maker({}, 4);
+      const splitter = runtime.addDevice("BUS_SPLITTER");
+      runtime.setPinConfig(splitter, "BUS", { inverted: true });
+      expect(runtime.addConnection({ deviceId: device, pinName: "BUS" }, { deviceId: splitter, pinName: "BUS" })).toEqual({ ok: true });
+      settle(runtime);
+      const context = runtime.getDevice(splitter)!.context;
+      expect(["D0", "D1", "D2", "D3"].map((pinName) => context.output.get(pinName))).toEqual([false, false, false, false]);
+
+      expect(stubOf("BUS_SPLITTER", context, "BUS").stub).toBe(HIGH);
+    });
   });
 });

@@ -8,7 +8,7 @@
 import type { DeviceContext, PinConfiguration, ComputeResults } from "@/tools/logic/lib/types";
 import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/device-definition";
 import { InputPinLine } from "@/tools/logic/lib/devices/shared/InputPinLine";
-import { getDisplayValueColor } from "@/tools/logic/lib/utils";
+import { getDisplayValueColor, getWireValue } from "@/tools/logic/lib/utils";
 
 const WIDTH = 40;
 const HEIGHT = 40;
@@ -19,7 +19,9 @@ const PIN_CONFIG: PinConfiguration = {
 
 function GlowingLEDComponent({ x, y, mode, context }: DeviceComponentProps) {
   const inputValue = context.input.get("IN");
-  const inputColor = getDisplayValueColor(inputValue, mode);
+  // The stub and its dot are the wire's side of the bubble; the LED itself shows what it reads.
+  const wireValue = getWireValue(context.input, context.pinConfig, "IN");
+  const inputColor = getDisplayValueColor(wireValue, mode);
   const isOn = inputValue === true;
 
   const inputOpts = context.pinConfig.get("IN") ?? {};
@@ -59,7 +61,7 @@ function GlowingLEDComponent({ x, y, mode, context }: DeviceComponentProps) {
         length={centerX - triangleSize - 2}
         inverted={inputOpts.inverted ?? false}
         terminated={inputOpts.terminated ?? false}
-        value={inputValue}
+        value={wireValue}
         mode={mode}
       />
 

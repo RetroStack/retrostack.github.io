@@ -17,7 +17,7 @@ import type {
   DeviceComponentProps,
   ConfigMetadata,
 } from "@/tools/logic/lib/devices/device-definition";
-import { getDisplayValueColor } from "@/tools/logic/lib/utils";
+import { getDisplayValueColor, getWireValue } from "@/tools/logic/lib/utils";
 import { InputPinLine } from "@/tools/logic/lib/devices/shared/InputPinLine";
 
 const WIDTH = 60;
@@ -36,7 +36,9 @@ function SheetOutputComponent({
 }: DeviceComponentProps) {
   const label = (context.config.get("label") as string) ?? "OUT";
   const capturedValue = context.state.get("capturedValue") as LogicValue;
-  const inputColor = getDisplayValueColor(capturedValue, mode);
+  // The stub and its dot are the wire's side of the bubble; the body shows the value captured.
+  const wireValue = getWireValue(context.input, context.pinConfig, "IN");
+  const inputColor = getDisplayValueColor(wireValue, mode);
 
   const inputOpts = context.pinConfig.get("IN") ?? {};
 
@@ -58,7 +60,7 @@ function SheetOutputComponent({
         length={PIN_LENGTH}
         inverted={inputOpts.inverted ?? false}
         terminated={inputOpts.terminated ?? false}
-        value={capturedValue}
+        value={wireValue}
         mode={mode}
       />
 

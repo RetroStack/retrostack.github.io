@@ -8,6 +8,7 @@
 import type { DeviceContext, PinConfiguration, ComputeResults } from "@/tools/logic/lib/types";
 import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/device-definition";
 import { InputPinLine } from "@/tools/logic/lib/devices/shared/InputPinLine";
+import { getWireValue } from "@/tools/logic/lib/utils";
 
 const WIDTH = 20;
 const HEIGHT = 30;
@@ -36,7 +37,8 @@ function LampComponent({ x, y, mode, context }: DeviceComponentProps) {
         length={PIN_LENGTH + 3}
         inverted={inputOpts.inverted ?? false}
         terminated={inputOpts.terminated ?? false}
-        value={inputValue}
+        // The stub is the wire's side of the bubble; the lamp itself shows what it reads.
+        value={getWireValue(context.input, context.pinConfig, "IN")}
         mode={mode}
       />
 

@@ -355,6 +355,15 @@ export const applySignalInversion = (value: SignalValue, inverted: boolean): Sig
 };
 
 /**
+ * What is on the wire at an input pin, a bus included: the value the device
+ * reads with the pin's inversion taken off again, which is its own inverse.
+ * For a pin's stub, which is drawn on the wire's side of its bubble.
+ * `getRawInput` is the same for a pin that is never a bus.
+ */
+export const getWireValue = (input: ReadonlyMap<string, SignalValue>, pinConfig: ReadonlyMap<string, PinConfigOptions>, pinName: string): SignalValue =>
+  applySignalInversion(input.get(pinName), pinConfig.get(pinName)?.inverted ?? false);
+
+/**
  * Apply open-collector behavior to a signal value
  * For single-bit: HIGH becomes HIGH-Z
  * For bus: applies to each signal

@@ -17,7 +17,7 @@ import type {
   DeviceComponentProps,
   ConfigMetadata,
 } from "@/tools/logic/lib/devices/device-definition";
-import { getRawInput } from "@/tools/logic/lib/utils";
+import { getRawInput, readPinValue } from "@/tools/logic/lib/utils";
 import { InputPinLine } from "@/tools/logic/lib/devices/shared/InputPinLine";
 import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";
 import { isBusValue } from "@/tools/logic/lib/types";
@@ -79,6 +79,8 @@ function BusMakerComponent({ x, y, mode, context }: DeviceComponentProps) {
   const busWidth = (context.config.get("busWidth") as number) ?? DEFAULT_BUS_WIDTH;
   const signalNames = (context.config.get("signalNames") as string[]) ?? generateDefaultSignalNames(busWidth);
   const height = calculateHeight(busWidth);
+  // The bus pin's own options, as every other pin's: the panel offers them and the runtime applies them.
+  const busOpts = context.pinConfig.get("BUS") ?? {};
 
   // Get the bus output value
   const busOutput = context.output.get("BUS");
@@ -134,8 +136,10 @@ function BusMakerComponent({ x, y, mode, context }: DeviceComponentProps) {
         bodyY={0}
         orientation="right"
         length={PIN_LENGTH}
-        openCollector={false}
-        value={null} // Bus pins use different coloring
+        inverted={busOpts.inverted ?? false}
+        openCollector={busOpts.openCollector ?? false}
+        terminated={busOpts.terminated ?? false}
+        value={readPinValue(context, "output", "BUS")}
         mode={mode}
       />
 

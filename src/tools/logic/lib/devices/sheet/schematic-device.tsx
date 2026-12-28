@@ -20,7 +20,7 @@ import type {
 } from "@/tools/logic/lib/devices/device-definition";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { SHEET_STATE_KEY, parseSchematicConfig, sheetStateOf, withSheetState, problemLine, sheetProblem } from "@/tools/logic/lib/sub-sheet";
-import { getDisplayValueColor } from "@/tools/logic/lib/utils";
+import { getDisplayValueColor, getWireValue } from "@/tools/logic/lib/utils";
 import { InputPinLine } from "@/tools/logic/lib/devices/shared/InputPinLine";
 import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";
 import { TICK_DRIVEN_METADATA } from "@/tools/logic/lib/devices/shared/tick-driven";
@@ -167,7 +167,8 @@ function SchematicComponent({
       {/* Input pins with labels */}
       {sheetInputs.map((input, i) => {
         const pinY = calculatePinY(i, sheetInputs.length, height);
-        const inputValue = context.input.get(input.label);
+        // The stub and its dot are the wire's side of the bubble.
+        const inputValue = getWireValue(context.input, context.pinConfig, input.label);
         const pinColor = getDisplayValueColor(inputValue, mode);
         const inputOpts = context.pinConfig.get(input.label) ?? {};
         return (

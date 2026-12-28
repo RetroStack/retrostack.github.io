@@ -6012,3 +6012,8 @@ Landed early, as the part needed before Phase 2:
 - The 74LS323 is drawn on a body that holds all its pins: CLK and Q4
   hung below it. A DIP pin table that puts a pin off its body is
   refused, and a test holds every 74xx device to it.
+- A pin's stub shows the wire's value on a pin that inverts. On the
+  Lamp, LED, Value Display, Sheet Output, Sheet Input, Value Toggle and
+  a sub-sheet's inputs it showed the opposite of the wire it joins. A
+  Bus Maker's and a Bus Splitter's bus pin draws the options it is
+  given and the bus's color; it was always drawn plain and as High-Z.
