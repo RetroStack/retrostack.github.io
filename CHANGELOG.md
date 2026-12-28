@@ -5657,3 +5657,7 @@ Landed early, as the part needed before Phase 2:
   can be done, Escape and Tab close it, and the focus goes back to
   the tile. It opened under a right click alone, as a box of buttons
   that nothing called a menu, with the focus left on the grid behind.
+- The ROM export wizard's error page goes back to the tool the wizard
+  was opened from, as the wizard's own Back link does; it went to the
+  tools hub whatever had opened it. The shared view's Cancel is one
+  link, where it was a button inside a link.

@@ -80,8 +80,9 @@ export function Page() {
           <div className="flex flex-col items-center gap-4 text-center">
             <ErrorIcon className="w-16 h-16 text-red-400" />
             <h2 className="text-lg font-medium text-red-400">{error}</h2>
-            <Link href="/tools" className="text-sm text-retro-cyan hover:text-retro-pink transition-colors">
-              Back to Tools
+            {/* Back to the tool the wizard was opened from, as its own Back link goes. */}
+            <Link href={backNavigation.url} className="text-sm text-retro-cyan hover:text-retro-pink transition-colors">
+              {backNavigation.text}
             </Link>
           </div>
         </main>

@@ -11,7 +11,6 @@ import { formatCount } from "@/core/lib/utils/formatting";
 import { DAMAGED_SHARE_LINK } from "@/core/lib/storage/sharingUtils";
 import { useState, useCallback, useId } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { Button } from "@/core/components/Button";
 import { useToast } from "@/core/components/toast/useToast";
 import { PageLayout } from "@/layout/PageLayout";
@@ -174,9 +173,9 @@ export function Page() {
               <Button onClick={handleImport} disabled={importing} variant="cyan" className="flex-1">
                 {importing ? "Saving..." : "Save to Library"}
               </Button>
-              <Link href={CHARACTER_EDITOR_PATH}>
-                <Button variant="ghost">Cancel</Button>
-              </Link>
+              <Button href={CHARACTER_EDITOR_PATH} variant="ghost">
+                Cancel
+              </Button>
             </div>
             {importError && (
               <p role="alert" className="mt-3 text-sm text-red-400">
