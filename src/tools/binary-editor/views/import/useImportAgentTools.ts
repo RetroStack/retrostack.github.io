@@ -20,8 +20,8 @@ import { asFile } from "@/core/agent/lib/files";
 
 export interface ImportAgentState {
   save(doc: BinaryDocument): Promise<void>;
-  /** Shows the import as done on the page. */
-  showImported(result: ImportResult, name: string): void;
+  /** Shows the import as done on the page, for the document saved under `id`. */
+  showImported(result: ImportResult, name: string, id: string): void;
   push(href: string): void;
   toast(message: string): void;
 }
@@ -41,7 +41,7 @@ export function useImportAgentTools(state: ImportAgentState): void {
       const doc = importedDocument(result, name);
       await latest.current.save(doc);
       latest.current.toast(`Imported "${doc.name}" (${formatFileSize(result.data.length)})`);
-      ctx.commit(() => latest.current.showImported(result, doc.name));
+      ctx.commit(() => latest.current.showImported(result, doc.name, doc.id));
       return {
         id: doc.id,
         name: doc.name,

@@ -41,7 +41,7 @@ jest.mock("@/tools/binary-editor/lib/storage/documents", () => ({
 
 jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { mountAgentSurface, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { ToolProvider } from "@/core/hooks/useToolContext";
 import { ADD_SPECS, IMPORT_SPECS, SHARED_SPECS } from "@/tools/binary-editor/lib/agent/specs";
@@ -167,6 +167,9 @@ runAgentContracts({
           expect(bytesOf(doc)).toEqual([0x41, 0x42, 0x43, 0x44]);
           expect(toasts).toEqual(['Imported "boot" (4 bytes)']);
           expect(await screen.findByText("Import Successful!")).toBeInTheDocument();
+          // The page it leaves offers the document it made, as it does after the button.
+          fireEvent.click(screen.getByRole("button", { name: "Open in Editor" }));
+          expect(push).toHaveBeenCalledWith(`/tools/binary-rom-editor/edit?id=${doc.metadata.id}`);
         },
       },
       {

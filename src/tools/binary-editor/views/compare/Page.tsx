@@ -37,6 +37,7 @@ import { createLogger } from "@/core/lib/log";
 import { couldNot } from "@/core/lib/storage/storageErrors";
 import { useBinaryLibrary } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import { BACK_TO_LIBRARY } from "@/tools/binary-editor/lib/messages";
+import { ROM_FILE_ACCEPT } from "@/tools/binary-editor/lib/romFiles";
 
 const log = createLogger("binary-editor");
 
@@ -62,7 +63,7 @@ function CompareDropZone({ onDrop, label = "Drop file here", className = "" }: C
   return (
     <FileDropZone
       onFiles={onDrop}
-      accept=".bin,.rom,.chr,.nes,.sms,.gb,.gbc,.gba,.sfc,.smc"
+      accept={ROM_FILE_ACCEPT}
       ariaLabel={label}
       className={(isDragging) => `
         flex flex-col items-center justify-center

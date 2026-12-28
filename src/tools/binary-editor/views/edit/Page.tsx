@@ -72,6 +72,7 @@ import { createLogger } from "@/core/lib/log";
 import { documentFromOpenedFile, fittingTemplates, templateRegions } from "@/tools/binary-editor/lib/analysis/templates";
 import { selectionFileName } from "@/tools/binary-editor/lib/export/download";
 import { settingsStorage } from "@/tools/binary-editor/lib/storage/settings";
+import { ROM_FILE_ACCEPT } from "@/tools/binary-editor/lib/romFiles";
 
 const log = createLogger("binary-editor");
 
@@ -461,16 +462,9 @@ export function Page() {
     [openFile, showToast],
   );
 
-  // Handle file open
-  const handleOpenFile = useCallback(async () => {
-    const input = window.document.createElement("input");
-    input.type = "file";
-    input.accept = ".bin,.rom,.chr,.fnt,.dat,.hex,.img,.prg";
-
-    input.onchange = async (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
-      if (!file) return;
-
+  /** A file the user gave, from the picker or dropped on the empty editor. */
+  const takeFile = useCallback(
+    async (file: File) => {
       // Refused here, before the question about unsaved changes: a file that
       // will not be opened puts nothing at risk.
       if (file.size > MAX_FILE_SIZE) {
@@ -480,10 +474,23 @@ export function Page() {
 
       if (isDirty) setPendingFile(file);
       else await openOrReport(file);
+    },
+    [isDirty, openOrReport, showToast],
+  );
+
+  // Handle file open
+  const handleOpenFile = useCallback(async () => {
+    const input = window.document.createElement("input");
+    input.type = "file";
+    input.accept = ROM_FILE_ACCEPT;
+
+    input.onchange = (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (file) void takeFile(file);
     };
 
     input.click();
-  }, [isDirty, openOrReport, showToast]);
+  }, [takeFile]);
 
   // Handle save; whether it saved
   const handleSave = useCallback(async () => {
@@ -1264,7 +1271,7 @@ export function Page() {
             />
           </div>
         ) : (
-          <EmptyState onOpenFile={handleOpenFile} />
+          <EmptyState onOpenFile={handleOpenFile} onFile={(file) => void takeFile(file)} />
         )}
       </EditorPageLayout>
 

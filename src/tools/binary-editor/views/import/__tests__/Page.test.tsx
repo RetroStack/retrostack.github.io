@@ -200,6 +200,16 @@ describe("reading a file", () => {
     expect(screen.getByPlaceholderText("Enter document name")).toHaveValue("kernal");
   });
 
+  // Addresses read 0x00c0 here and 0x00C0 everywhere else in the tool.
+  it("writes a file's addresses in capitals, as the editor does", async () => {
+    open();
+    // Eight bytes at 0x00C0.
+    choose(new File([":0800C0000102030405060708" + "14" + "\n:00000001FF\n"], "high.hex"));
+    await screen.findByText("Import Preview");
+
+    expect(screen.getByText("Address Range:").nextElementSibling).toHaveTextContent("0x00C0 - 0x00C7");
+  });
+
   it("parses Intel HEX and reports the format it detected", async () => {
     open();
     choose(new File([INTEL_HEX], "rom.hex"));
@@ -284,6 +294,18 @@ describe("confirming the import", () => {
     expect(toasts[0].kind).toBe("success");
     expect(screen.getByRole("button", { name: "Import Another" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Go to Library" })).toBeInTheDocument();
+  });
+
+  // The import ended on a page with two ways on, and neither led to the document it had just made.
+  it("opens what it imported in the editor, by the id it was saved under", async () => {
+    const user = await preview();
+    await user.click(screen.getByRole("button", { name: "Import to Library" }));
+    await screen.findByText("Import Successful!");
+
+    await user.click(screen.getByRole("button", { name: "Open in Editor" }));
+
+    const saved = saveDocument.mock.calls[0][0];
+    expect(push).toHaveBeenCalledWith(`/tools/binary-rom-editor/edit?id=${saved.id}`);
   });
 
   it("returns to an empty form on Import Another", async () => {

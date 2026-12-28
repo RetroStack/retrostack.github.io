@@ -24,7 +24,8 @@ import {
   type ImportErrorInfo,
   type ImportResult,
 } from "@/tools/binary-editor/lib/import/formats";
-import { saveFailureMessage, BINARY_EDITOR_PATH } from "@/tools/binary-editor/lib/library/documentActions";
+import { saveFailureMessage, BINARY_EDITOR_PATH, editHref } from "@/tools/binary-editor/lib/library/documentActions";
+import { formatOffsetHex } from "@/tools/binary-editor/lib/utils/conversion";
 import { importedDocument, importedName } from "@/tools/binary-editor/lib/library/newDocuments";
 import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/documents";
 import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
@@ -100,13 +101,16 @@ export function Page() {
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [editableName, setEditableName] = useState<string>("");
   const [importSuccess, setImportSuccess] = useState(false);
+  /** The id the imported document was saved under: where Open in Editor goes. */
+  const [importedId, setImportedId] = useState<string | null>(null);
 
   useImportAgentTools({
     save: (doc) => indexedDBDocumentStorage.saveDocument(doc),
-    showImported: (result, name) => {
+    showImported: (result, name, id) => {
       setError(null);
       setImportResult(result);
       setEditableName(name);
+      setImportedId(id);
       setImportSuccess(true);
     },
     push: router.push,
@@ -155,6 +159,7 @@ export function Page() {
       const doc = importedDocument(importResult, editableName);
       await indexedDBDocumentStorage.saveDocument(doc);
       showToast(`Imported "${doc.name}" (${formatFileSize(importResult.data.length)})`, "success");
+      setImportedId(doc.id);
       setImportSuccess(true);
       setIsImporting(false);
     } catch (e) {
@@ -169,6 +174,7 @@ export function Page() {
     setError(null);
     setEditableName("");
     setImportSuccess(false);
+    setImportedId(null);
   }, []);
 
   const uploadPrompt = isImporting ? "Processing..." : "Click to upload a file";
@@ -211,9 +217,14 @@ export function Page() {
                   <Button variant="ghost" onClick={handleReset}>
                     Import Another
                   </Button>
-                  <Button variant="cyan" onClick={() => router.push(BINARY_EDITOR_PATH)}>
+                  <Button variant="ghost" onClick={() => router.push(BINARY_EDITOR_PATH)}>
                     Go to Library
                   </Button>
+                  {importedId && (
+                    <Button variant="cyan" onClick={() => router.push(editHref(importedId))}>
+                      Open in Editor
+                    </Button>
+                  )}
                 </div>
               </>
             ) : (
@@ -255,8 +266,7 @@ export function Page() {
                     <div className="flex justify-between">
                       <span className="text-gray-400">Address Range:</span>
                       <span className="text-white font-mono">
-                        0x{importResult.startAddress.toString(16).padStart(4, "0")} - 0x
-                        {(importResult.endAddress ?? importResult.startAddress).toString(16).padStart(4, "0")}
+                        {formatOffsetHex(importResult.startAddress, 4)} - {formatOffsetHex(importResult.endAddress ?? importResult.startAddress, 4)}
                       </span>
                     </div>
                   )}
@@ -264,7 +274,7 @@ export function Page() {
                     <div className="flex justify-between">
                       <span className="text-gray-400">Entry Point:</span>
                       <span className="text-white font-mono">
-                        0x{importResult.entryPoint.toString(16).padStart(4, "0")}
+                        {formatOffsetHex(importResult.entryPoint, 4)}
                       </span>
                     </div>
                   )}

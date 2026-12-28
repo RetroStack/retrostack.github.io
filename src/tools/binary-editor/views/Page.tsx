@@ -45,7 +45,8 @@ import {
 } from "@/tools/binary-editor/lib/library/documentActions";
 import { MetadataEditModal } from "@/tools/binary-editor/components/modals/MetadataEditModal";
 import { PlusIcon } from "@/core/components/icons/ActionIcons";
-import { ChipIcon } from "@/core/components/icons/TechIcons";
+import { MicrochipIcon } from "@/core/components/icons/TechIcons";
+import { ROM_FILE_ACCEPT } from "@/tools/binary-editor/lib/romFiles";
 import { UploadFileIcon } from "@/core/components/icons/FileIcons";
 import { LibraryPageLayout } from "@/core/library/layout/LibraryPageLayout";
 import { useLibraryPageState } from "@/core/library/hooks/useLibraryPageState";
@@ -274,13 +275,13 @@ export function Page() {
         `}
       >
         <div className="mb-6">
-          <ChipIcon className={`w-16 h-16 mx-auto ${isDragging ? "text-retro-cyan" : "text-retro-pink"}`} />
+          <MicrochipIcon className={`w-16 h-16 mx-auto ${isDragging ? "text-retro-cyan" : "text-retro-pink"}`} />
         </div>
 
         <h2 className="text-xl font-semibold text-white mb-2">
           {isDragging ? "Drop file here" : "Open a ROM file to get started"}
         </h2>
-        <p className="text-gray-400 mb-6">Drag and drop a file here, or use the buttons above</p>
+        <p className="text-gray-400 mb-6">Drag and drop a file here, or use the buttons below</p>
 
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <Button variant="pink" size="lg" onClick={handleOpenFile} disabled={isLoading}>
@@ -332,7 +333,7 @@ export function Page() {
             ref={fileInputRef}
             type="file"
             onChange={handleFileInputChange}
-            accept=".bin,.rom,.chr,.fnt,.dat,.hex,.img,.prg,.nes,.sfc,.smc,.gb,.gbc,.gba,.n64,.z64,.v64,.md,.smd,.gen,.gg,.sms,.pce,.a26,.a78,.lnx,.jag,.cdi,.nds,.3ds,.cia,.xci,.nsp,.wad,.dol,.gcm,.iso,.wbfs,.cso,.pbp,.chd,.srec,.s19,.s28,.s37,.ihex"
+            accept={ROM_FILE_ACCEPT}
             className="hidden"
           />
 

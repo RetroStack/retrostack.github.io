@@ -220,6 +220,8 @@ describe("before the library is known", () => {
     await act(async () => finish([]));
 
     expect(await invitation()).toBeInTheDocument();
+    // The two buttons are under the sentence: it said "above".
+    expect(screen.getByText("Drag and drop a file here, or use the buttons below")).toBeInTheDocument();
     expect(document.querySelectorAll(".animate-pulse")).toHaveLength(0);
   });
 });

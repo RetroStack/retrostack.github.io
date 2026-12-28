@@ -5873,3 +5873,13 @@ Landed early, as the part needed before Phase 2:
   where they glided to it, and a tour's card appears without its fade.
   The stylesheet's rules for reduced motion could reach none of the
   three.
+- The Binary ROM Editor's empty pages are put right. The library's said
+  to use the buttons "above" where they are below it, and both drew a
+  chip that was a U. The editor with nothing open takes a dropped file
+  and leads to a new document and back to the library. A finished
+  import offers Open in Editor, for the document it made.
+- One list of the files a ROM is picked from. The library took 46 kinds
+  of file, the editor's Open File 8 and the compare view 10, so a file
+  the library opened was greyed out in the editor's own picker.
+- The import preview writes addresses in capitals (0x00C0), as the rest
+  of the tool does.
