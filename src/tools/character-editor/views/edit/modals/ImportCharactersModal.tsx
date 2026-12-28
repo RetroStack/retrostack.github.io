@@ -17,24 +17,7 @@ import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components
 import { CheckboxIcon } from "@/core/components/icons/EditorIcons";
 import { CheckmarkFilledIcon } from "@/core/components/icons/StatusIcons";
 import { SearchIcon } from "@/core/components/icons/ViewIcons";
-
-// 3x3 anchor grid
-const ANCHOR_POSITIONS: AnchorPoint[] = ["tl", "tc", "tr", "ml", "mc", "mr", "bl", "bc", "br"];
-
-function getAnchorLabel(anchor: AnchorPoint): string {
-  const labels: Record<AnchorPoint, string> = {
-    tl: "Top Left",
-    tc: "Top Center",
-    tr: "Top Right",
-    ml: "Middle Left",
-    mc: "Middle Center",
-    mr: "Middle Right",
-    bl: "Bottom Left",
-    bc: "Bottom Center",
-    br: "Bottom Right",
-  };
-  return labels[anchor];
-}
+import { AnchorButtons } from "@/tools/character-editor/components/selectors/AnchorPositionGrid";
 
 /**
  * Character button with long-press support for selection mode
@@ -81,6 +64,7 @@ function CharacterButton({
       onTouchMove={longPressHandlers.onTouchMove}
       onContextMenu={longPressHandlers.onContextMenu}
       data-grid-index={index}
+      aria-pressed={isSelected}
       className={`
         p-1 rounded border-2 transition-all relative touch-manipulation
         ${isSelected ? "border-retro-cyan bg-retro-cyan/20" : "border-transparent hover:border-retro-grid/50"}
@@ -374,6 +358,8 @@ export function ImportCharactersModal({ isOpen, onClose, currentConfig, onImport
                 {/* Selection mode toggle button */}
                 <button
                   onClick={() => setIsSelectionMode(!isSelectionMode)}
+                  aria-label="Selection mode"
+                  aria-pressed={isSelectionMode}
                   className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${
                     isSelectionMode
                       ? "bg-retro-cyan/20 text-retro-cyan"
@@ -454,35 +440,7 @@ export function ImportCharactersModal({ isOpen, onClose, currentConfig, onImport
             <div role="group" aria-labelledby={`${fieldId}-anchor`}>
               <span id={`${fieldId}-anchor`} className="block text-sm text-gray-300 mb-2 text-center">Anchor Position</span>
               <p className="text-xs text-gray-400 mb-3 text-center">Select where to anchor content when resizing</p>
-              <div className="grid grid-cols-3 gap-1 w-32 mx-auto">
-                {ANCHOR_POSITIONS.map((pos) => {
-                  const isSelected = anchor === pos;
-                  return (
-                    <button
-                      key={pos}
-                      type="button"
-                      onClick={() => setAnchor(pos)}
-                      className={`
-                          w-10 h-10 rounded border-2 transition-all
-                          flex items-center justify-center
-                          ${
-                            isSelected
-                              ? "border-retro-cyan bg-retro-cyan/20"
-                              : "border-retro-grid/50 bg-retro-dark hover:border-retro-grid"
-                          }
-                        `}
-                      title={getAnchorLabel(pos)}
-                    >
-                      <div
-                        className={`
-                            w-3 h-3 rounded-sm transition-colors
-                            ${isSelected ? "bg-retro-cyan" : "bg-gray-600"}
-                          `}
-                      />
-                    </button>
-                  );
-                })}
-              </div>
+              <AnchorButtons value={anchor} onChange={setAnchor} accent="cyan" />
             </div>
 
             <p className="text-xs text-gray-400 text-center">

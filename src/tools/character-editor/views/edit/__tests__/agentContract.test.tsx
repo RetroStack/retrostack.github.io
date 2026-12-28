@@ -415,6 +415,10 @@ runAgentContracts({
         assert: async (outcome) => {
           expect(outcome).toEqual({ ok: true, result: { zoom: 40, colors: "amber", overlay: { name: "Twin", mode: "side-by-side" } } });
           expect(localStorage.getItem("retrostack-character-editor-color-preset")).toBe("amber");
+          // The strip over the canvas says which of its three modes holds, where it only colored it.
+          expect(screen.getByRole("button", { name: "Side" })).toHaveAttribute("aria-pressed", "true");
+          expect(screen.getByRole("button", { name: "1:1" })).toHaveAttribute("aria-pressed", "false");
+          expect(screen.getByRole("button", { name: "Stretch" })).toHaveAttribute("aria-pressed", "false");
         },
       },
       {

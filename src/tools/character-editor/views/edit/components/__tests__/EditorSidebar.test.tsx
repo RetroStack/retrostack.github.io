@@ -96,6 +96,19 @@ describe("the grid's heading", () => {
   });
 });
 
+// Its tooltip said Enter or Exit, and below the width that shows "Select" the tooltip was its whole name.
+describe("the selection mode button", () => {
+  it("has one name, and says whether the mode is on", () => {
+    mount(0);
+    const mode = screen.getByRole("button", { name: "Selection mode" });
+    expect(mode).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(mode);
+
+    expect(screen.getByRole("button", { name: "Selection mode" })).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
 describe("the bar under the list in selection mode", () => {
   function mountWithActions() {
     const handlers = { onSelect: jest.fn(), onDeleteSelected: jest.fn(), onInvertSelected: jest.fn(), onDuplicateSelected: jest.fn() };

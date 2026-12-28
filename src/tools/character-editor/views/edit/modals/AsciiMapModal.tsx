@@ -60,6 +60,7 @@ function MiniCharacter({
   return (
     <button
       onClick={onClick}
+      aria-pressed={isSelected}
       className={`
         relative p-0.5 rounded transition-all
         hover:bg-retro-cyan/20 hover:ring-1 hover:ring-retro-cyan/50

@@ -223,6 +223,7 @@ function SimilarityListItem({
   return (
     <button
       onClick={onClick}
+      aria-pressed={isSelected}
       className={`w-full flex items-center gap-3 p-3 rounded-lg border text-left transition-colors ${
         isSelected
           ? "bg-retro-cyan/10 border-retro-cyan"

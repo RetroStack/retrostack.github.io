@@ -127,6 +127,8 @@ export function EditorSidebar({
           {/* Selection mode toggle button */}
           <button
             onClick={selectionMode.toggleSelectionMode}
+            aria-label="Selection mode"
+            aria-pressed={selectionMode.isSelectionMode}
             className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${
               selectionMode.isSelectionMode
                 ? "bg-retro-cyan/20 text-retro-cyan"

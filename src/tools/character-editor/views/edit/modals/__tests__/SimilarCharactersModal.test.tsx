@@ -1,7 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { SimilarCharactersModal } from "../SimilarCharactersModal";
-import { createMockCharacters, createMockConfig } from "@/tools/character-editor/lib/__tests__/testUtils";
-import { resetLibraryStorage } from "@/tools/character-editor/lib/__tests__/libraryStorage";
+import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
+import { createMockCharacters, createMockCharacterSet, createMockConfig } from "@/tools/character-editor/lib/__tests__/testUtils";
+import { resetLibraryStorage, storeSet } from "@/tools/character-editor/lib/__tests__/libraryStorage";
 
 jest.mock("@/core/hooks/useFocusTrap", () => ({ useFocusTrap: () => ({ current: null }) }));
 
@@ -9,8 +10,10 @@ jest.mock("@/core/hooks/useFocusTrap", () => ({ useFocusTrap: () => ({ current: 
 jest.mock("@/tools/character-editor/lib/storage/characterStorage", () => jest.requireActual("@/tools/character-editor/lib/__tests__/libraryStorage").storageModule());
 
 beforeEach(() => {
+  installCanvas2D();
   resetLibraryStorage();
 });
+afterEach(uninstallCanvas2D);
 
 describe("SimilarCharactersModal", () => {
   const props = {
@@ -30,5 +33,21 @@ describe("SimilarCharactersModal", () => {
     // With an empty library the calculation settles to no results rather than
     // hanging on the initial calculating state.
     await waitFor(() => expect(screen.queryByText(/calculating/i)).not.toBeInTheDocument());
+  });
+
+  // Which of the sets found was picked for the overlay was a border's color.
+  it("says which of the sets it found is the one picked", async () => {
+    storeSet(createMockCharacterSet({ metadata: { id: "twin", name: "Twin" }, characters: createMockCharacters(4, 8, 8, ["checkerboard"]) }));
+    storeSet(createMockCharacterSet({ metadata: { id: "kin", name: "Kin" }, characters: createMockCharacters(4, 8, 8, ["checkerboard", "filled"]) }));
+    render(<SimilarCharactersModal isOpen {...props} />);
+
+    const twin = (await screen.findByText("Twin")).closest("button")!;
+    const kin = screen.getByText("Kin").closest("button")!;
+    expect(twin).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(twin);
+
+    expect(twin).toHaveAttribute("aria-pressed", "true");
+    expect(kin).toHaveAttribute("aria-pressed", "false");
   });
 });

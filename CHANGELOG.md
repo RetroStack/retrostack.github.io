@@ -5818,3 +5818,14 @@ Landed early, as the part needed before Phase 2:
   a bookmark's color, and the new-document wizard's source, preset
   size and fill. The display modes are named in full (a phone shows
   one letter of each), and each bookmark color has its name.
+- The Character ROM Editor's edit view says which choice is chosen in
+  its dialogs: Paste Hex's bit direction, padding and byte order,
+  Scale's factor and algorithm, Text Preview's scale, the selected
+  character of the ASCII map, the characters picked in Import
+  Characters, the set picked among the similar ones, and the overlay's
+  mode. Selection mode is one button with one name that says whether
+  it is on. The nine anchor positions are named and say which one
+  holds, in Resize, Scale and Import Characters alike.
+- Paste Hex shows Big as the byte order of a set that names none. That
+  is what such a set is read with, and neither button was shown as
+  chosen.

@@ -48,7 +48,8 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
     charHeight: currentConfig.height,
     padding: currentConfig.padding,
     bitDirection: currentConfig.bitDirection,
-    byteOrder: currentConfig.byteOrder,
+    // A set that names no byte order is big-endian, here as everywhere: unnamed, neither button was the chosen one.
+    byteOrder: currentConfig.byteOrder ?? "big",
   }));
 
   // Parse result (computed live as user types)
@@ -168,6 +169,7 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
               <button
                 type="button"
                 onClick={() => setOptions((prev) => ({ ...prev, bitDirection: "msb" }))}
+                aria-pressed={options.bitDirection === "msb"}
                 className={`flex-1 px-2 py-1 text-xs rounded border transition-colors ${
                   options.bitDirection === "msb"
                     ? "border-retro-cyan bg-retro-cyan/20 text-retro-cyan"
@@ -179,6 +181,7 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
               <button
                 type="button"
                 onClick={() => setOptions((prev) => ({ ...prev, bitDirection: "lsb" }))}
+                aria-pressed={options.bitDirection === "lsb"}
                 className={`flex-1 px-2 py-1 text-xs rounded border transition-colors ${
                   options.bitDirection === "lsb"
                     ? "border-retro-cyan bg-retro-cyan/20 text-retro-cyan"
@@ -197,6 +200,7 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
               <button
                 type="button"
                 onClick={() => setOptions((prev) => ({ ...prev, padding: "left" }))}
+                aria-pressed={options.padding === "left"}
                 className={`flex-1 px-2 py-1 text-xs rounded border transition-colors ${
                   options.padding === "left"
                     ? "border-retro-cyan bg-retro-cyan/20 text-retro-cyan"
@@ -208,6 +212,7 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
               <button
                 type="button"
                 onClick={() => setOptions((prev) => ({ ...prev, padding: "right" }))}
+                aria-pressed={options.padding === "right"}
                 className={`flex-1 px-2 py-1 text-xs rounded border transition-colors ${
                   options.padding === "right"
                     ? "border-retro-cyan bg-retro-cyan/20 text-retro-cyan"
@@ -227,6 +232,7 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
                 <button
                   type="button"
                   onClick={() => setOptions((prev) => ({ ...prev, byteOrder: "big" }))}
+                  aria-pressed={options.byteOrder === "big"}
                   className={`flex-1 px-2 py-1 text-xs rounded border transition-colors ${
                     options.byteOrder === "big"
                       ? "border-retro-cyan bg-retro-cyan/20 text-retro-cyan"
@@ -238,6 +244,7 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
                 <button
                   type="button"
                   onClick={() => setOptions((prev) => ({ ...prev, byteOrder: "little" }))}
+                  aria-pressed={options.byteOrder === "little"}
                   className={`flex-1 px-2 py-1 text-xs rounded border transition-colors ${
                     options.byteOrder === "little"
                       ? "border-retro-cyan bg-retro-cyan/20 text-retro-cyan"

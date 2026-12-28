@@ -833,6 +833,7 @@ export function Page() {
                           <span className="text-gray-400 hidden sm:inline">|</span>
                           <button
                             onClick={() => setOverlayMode("pixel")}
+                            aria-pressed={overlayMode === "pixel"}
                             className={`px-3 py-1 rounded transition-colors touch-target ${
                               overlayMode === "pixel"
                                 ? "bg-retro-amber/20 text-retro-amber-text"
@@ -843,6 +844,7 @@ export function Page() {
                           </button>
                           <button
                             onClick={() => setOverlayMode("stretch")}
+                            aria-pressed={overlayMode === "stretch"}
                             className={`px-3 py-1 rounded transition-colors touch-target ${
                               overlayMode === "stretch"
                                 ? "bg-retro-amber/20 text-retro-amber-text"
@@ -853,6 +855,7 @@ export function Page() {
                           </button>
                           <button
                             onClick={() => setOverlayMode("side-by-side")}
+                            aria-pressed={overlayMode === "side-by-side"}
                             className={`px-3 py-1 rounded transition-colors touch-target ${
                               overlayMode === "side-by-side"
                                 ? "bg-retro-amber/20 text-retro-amber-text"

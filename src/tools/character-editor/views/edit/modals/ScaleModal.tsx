@@ -163,6 +163,7 @@ export function ScaleModal({
                 key={preset.value}
                 type="button"
                 onClick={() => setScale(preset.value)}
+                aria-pressed={scale === preset.value}
                 className={`
                   px-3 py-1.5 text-sm rounded border transition-all
                   ${
@@ -211,6 +212,7 @@ export function ScaleModal({
                 key={option.id}
                 type="button"
                 onClick={() => setAlgorithm(option.id)}
+                aria-pressed={algorithm === option.id}
                 className={`
                   flex-1 px-3 py-2 text-sm rounded border transition-all text-left
                   ${

@@ -222,6 +222,7 @@ export function TextPreviewModal({
                     <button
                       key={option.value}
                       onClick={() => setScale(option.value)}
+                      aria-pressed={scale === option.value}
                       className={`px-3 py-1 text-xs rounded transition-colors ${
                         scale === option.value
                           ? "bg-retro-cyan/20 border border-retro-cyan text-retro-cyan"
