@@ -1,4 +1,4 @@
-import { createTargetRow, dragTargetRow, snapLabel, SNAP_DIVISIONS } from "../clipDrag";
+import { createTargetRow, dragTargetRow, nextClipRow, snapLabel, SNAP_DIVISIONS } from "../clipDrag";
 import type { Clip } from "@/tools/chiptune/lib/types";
 
 function clip(id: string, startRow: number): Clip {
@@ -65,5 +65,37 @@ describe("snapLabel", () => {
     for (const division of SNAP_DIVISIONS) {
       expect(snapLabel(division, 16)).toBeTruthy();
     }
+  });
+});
+
+// A lane takes a new clip from a click on it. Without a pointer the clip needs somewhere to go.
+describe("nextClipRow", () => {
+  const patterns = { p1: { lengthRows: 16 }, empty: { lengthRows: 0 } };
+  const once = (id: string, startRow: number, repeats: number): Clip => ({ ...clip(id, startRow), loopMode: "once", repeats });
+
+  it("starts an empty track at the beginning", () => {
+    expect(nextClipRow([], patterns, 4)).toBe(0);
+  });
+
+  it("follows the last clip's passes of its pattern", () => {
+    expect(nextClipRow([clip("a", 0), once("b", 32, 3)], patterns, 4)).toBe(32 + 3 * 16);
+  });
+
+  it("counts a clip that repeats until the next one for one pass, as sizing the song does", () => {
+    expect(nextClipRow([clip("a", 32)], patterns, 4)).toBe(48);
+  });
+
+  it("goes by the clip that starts last, whatever order they are stored in", () => {
+    expect(nextClipRow([clip("b", 64), clip("a", 0)], patterns, 4)).toBe(80);
+  });
+
+  it("rounds up to the snap, so the new clip never starts inside the last one", () => {
+    expect(nextClipRow([clip("a", 2)], patterns, 16)).toBe(32);
+    expect(nextClipRow([clip("a", 2)], patterns, 0)).toBe(18);
+  });
+
+  it("does not land on the last clip's own row where its pattern has no rows", () => {
+    expect(nextClipRow([{ ...clip("a", 16), patternId: "empty" }], patterns, 4)).toBe(20);
+    expect(nextClipRow([{ ...clip("a", 16), patternId: "gone" }], patterns, 0)).toBe(17);
   });
 });

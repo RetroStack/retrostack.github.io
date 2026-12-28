@@ -120,6 +120,17 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     ],
   },
   {
+    id: "arrangement-keyboard",
+    title: "Arranging without a mouse",
+    shortcuts: [
+      { keys: "Enter on a clip", action: "Open the clip in the pattern editor" },
+      { keys: "← → on a clip", action: "Move the clip earlier or later", note: "By one snap step" },
+      { keys: "Delete on a clip", action: "Remove the clip" },
+      { keys: "← → on the ruler", action: "Move the play position a bar", note: "Home goes to the first bar" },
+      { keys: "Add Clip in a track's menu", action: "Add a clip after the track's last" },
+    ],
+  },
+  {
     id: "sound",
     title: "An instrument's macros",
     shortcuts: [

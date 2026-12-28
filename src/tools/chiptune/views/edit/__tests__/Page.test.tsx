@@ -1063,7 +1063,7 @@ describe("a track's menu on the page", () => {
       });
       return tracks.find((track) => track.id === trackId)?.chipConfig;
     };
-    return { call, chipOf };
+    return { call, chipOf, registry };
   }
   const rail = () => within(screen.getByTestId("track-rail"));
   const names = () => rail().getAllByTestId("track-name").map((entry) => entry.textContent);
@@ -1195,6 +1195,92 @@ describe("a track's menu on the page", () => {
     await open({ ...song, metadata: { ...song.metadata, isBuiltIn: true } });
 
     expect(rail().queryByRole("button", { name: /^Options for/ })).toBeNull();
+  });
+
+  /*
+   * The arrangement was a pointer's: a lane took a new clip from a click, a
+   * clip moved by a drag, and only the inspector's button took one away.
+   */
+  describe("the arrangement without a pointer", () => {
+    /** Each track's clips as [id, startRow], and the clip that is open. */
+    const arrangement = async (registry: AgentRegistry) => {
+      let song = { tracks: [] as { id: string; clips: { id: string; startRow: number }[] }[], open: { clipId: null as string | null } };
+      await act(async () => {
+        song = ((await registry.call("chiptune_get_song", {}, { caller: "browser" })) as unknown as { result: typeof song }).result;
+      });
+      const clipsOf = (trackId: string) => song.tracks.find((track) => track.id === trackId)!.clips.map((clip) => [clip.id, clip.startRow]);
+      return { clipsOf, open: song.open.clipId };
+    };
+    const block = (clipId: string) => screen.getAllByRole("button").find((entry) => entry.getAttribute("data-clip-id") === clipId)!;
+
+    it("adds a first clip to a track from its menu, opens it, and Undo takes it back", async () => {
+      const { registry } = await duet();
+
+      await choose("Drums", "Add Clip");
+
+      const added = await arrangement(registry);
+      expect(added.clipsOf("t-sid")).toEqual([[expect.any(String), 0]]);
+      // Open, as a clip made by a click on the lane is.
+      expect(added.open).toBe(added.clipsOf("t-sid")[0]![0]);
+      await screen.findByTestId("piano-roll-surface");
+
+      undo();
+      expect((await arrangement(registry)).clipsOf("t-sid")).toEqual([]);
+    });
+
+    it("adds a clip after the track's last, one pass of its pattern on", async () => {
+      const { registry } = await duet();
+
+      await choose("Lead", "Add Clip");
+
+      // The last clip starts on row 16 and its pattern is 16 rows long.
+      expect((await arrangement(registry)).clipsOf("t-ay")).toEqual([["c1", 0], ["c3", 16], [expect.any(String), 32]]);
+    });
+
+    it("moves a focused clip by the snap with an arrow, as one step that Undo takes back", async () => {
+      const { registry } = await duet();
+
+      fireEvent.keyDown(block("c3"), { key: "ArrowRight" });
+      expect((await arrangement(registry)).clipsOf("t-ay")).toEqual([["c1", 0], ["c3", 20]]);
+      expect(screen.getByRole("slider", { name: "History timeline", hidden: true })).toHaveAttribute("aria-valuemax", "1");
+
+      undo();
+      expect((await arrangement(registry)).clipsOf("t-ay")).toEqual([["c1", 0], ["c3", 16]]);
+    });
+
+    it("takes a focused clip away with Delete, and Undo brings it back", async () => {
+      const { registry } = await duet();
+
+      fireEvent.keyDown(block("c3"), { key: "Delete" });
+      expect((await arrangement(registry)).clipsOf("t-ay")).toEqual([["c1", 0]]);
+      expect(block("c1")).toHaveFocus();
+
+      undo();
+      expect((await arrangement(registry)).clipsOf("t-ay")).toEqual([["c1", 0], ["c3", 16]]);
+    });
+
+    it("selects a track from its name, which says so", async () => {
+      await duet();
+      const drums = rail().getByRole("button", { name: "Drums" });
+      expect(drums).toHaveAttribute("aria-pressed", "false");
+
+      fireEvent.click(drums);
+
+      expect(drums).toHaveAttribute("aria-pressed", "true");
+      expect(rail().getByRole("button", { name: "Lead" })).toHaveAttribute("aria-pressed", "false");
+    });
+
+    it("sets the play position a bar at a time from the ruler", async () => {
+      await duet();
+      const ruler = screen.getByRole("slider", { name: "Play position" });
+      fireEvent.focus(ruler);
+
+      fireEvent.keyDown(ruler, { key: "ArrowRight" });
+
+      expect(ruler).toHaveAttribute("aria-valuetext", "Bar 2");
+      // The status bar reads the position the transport has, as it does after a press on the ruler.
+      await waitFor(() => expect(screen.getByLabelText("Song position")).toHaveTextContent("002:1:00"));
+    });
   });
 });
 

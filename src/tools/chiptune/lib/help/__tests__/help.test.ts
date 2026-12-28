@@ -136,6 +136,15 @@ describe("shortcuts", () => {
     expect(rollKeys).toContain("Enter");
     expect(rollKeys).toContain("Delete");
   });
+
+  // The arrangement had no keys to document: it was worked with a pointer only.
+  it("documents the arrangement's keys, each told apart from the piano roll's", () => {
+    const rows = SHORTCUT_GROUPS.find((group) => group.id === "arrangement-keyboard")!.shortcuts;
+
+    expect(rows.map((row) => row.keys)).toEqual(["Enter on a clip", "← → on a clip", "Delete on a clip", "← → on the ruler", "Add Clip in a track's menu"]);
+    expect(rows.find((row) => row.keys === "← → on a clip")).toMatchObject({ action: "Move the clip earlier or later", note: "By one snap step" });
+    expect(rows.find((row) => row.keys === "← → on the ruler")).toMatchObject({ action: "Move the play position a bar" });
+  });
 });
 
 /*

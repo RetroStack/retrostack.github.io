@@ -5894,3 +5894,11 @@ Landed early, as the part needed before Phase 2:
   the pattern half the editor, and nothing gave it back: there is a
   Close button at the start of the pattern's toolbar, and the agent's
   view tool closes it too. The clip stays in the song.
+- Chiptune Studio's arrangement can be worked from the keyboard. A
+  track's name is a button that selects the track and says which one is
+  selected. A track's menu starts with Add Clip, which puts a new clip
+  after the track's last. On a focused clip the arrows move it by the
+  snap, as one step of the history, and Delete takes it away, leaving
+  the focus on the clip beside it. The ruler is a slider over the bars:
+  the arrows move the play position a bar, Home and End go to the first
+  and last. The help lists the keys.

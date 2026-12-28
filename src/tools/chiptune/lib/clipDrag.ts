@@ -52,6 +52,26 @@ export function createTargetRow(row: number, snapDivision: number, siblings: rea
   return siblings.some((clip) => clip.startRow === wanted) ? null : wanted;
 }
 
+/**
+ * Where a clip added without a pointer goes: after the track's last clip.
+ *
+ * A lane takes a new clip from a click on it, which says where. A menu entry
+ * says only which track. A clip that repeats until the next one has no end of
+ * its own, so it counts for one pass of its pattern, as it does where the song
+ * is sized. Rounded up to the snap, and always past the last clip's start, so
+ * the row is free.
+ */
+export function nextClipRow(clips: readonly Clip[], patterns: Readonly<Record<string, { lengthRows: number } | undefined>>, snapDivision: number): number {
+  const last = clips.reduce<Clip | null>((latest, clip) => (latest && latest.startRow >= clip.startRow ? latest : clip), null);
+  if (!last) return 0;
+
+  const step = Math.max(1, snapDivision);
+  const length = Math.max(0, patterns[last.patternId]?.lengthRows ?? 0);
+  const passes = last.loopMode === "once" ? Math.max(1, last.repeats) : 1;
+  const row = Math.ceil((last.startRow + length * passes) / step) * step;
+  return row > last.startRow ? row : row + step;
+}
+
 /** Snap divisions offered in the toolbar, in rows. */
 export const SNAP_DIVISIONS = [0, 1, 2, 4, 8, 16] as const;
 

@@ -174,6 +174,7 @@ const PANELS = {
     onMove: { tool: "chiptune_edit_track", op: "move" },
     onDelete: { tool: "chiptune_edit_track", op: "remove" },
     onChipSettings: { tool: "chiptune_edit_track", op: "update chipConfig" },
+    onAddClip: { tool: "chiptune_edit_clip", op: "add" },
     onAddSection: { tool: "chiptune_edit_sections", op: "add" },
   } satisfies AgentCoverageMap<Handlers<TrackRailProps>, EditorToolName>,
   clipInspector: {
@@ -230,6 +231,7 @@ const PANELS = {
     onSelectClip: { tool: "chiptune_set_view", op: "clipId" },
     onCreateClip: { tool: "chiptune_edit_clip", op: "add" },
     onMoveClip: { tool: "chiptune_edit_clip", op: "update startRow" },
+    onRemoveClip: { tool: "chiptune_edit_clip", op: "remove" },
     onDragStart: DRAG,
     onDragEnd: DRAG,
     onScrub: { tool: "chiptune_transport", op: "seek" },

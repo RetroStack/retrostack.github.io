@@ -110,7 +110,7 @@ import {
 } from "@/tools/chiptune/lib/pianoRollGeometry";
 import { createNote } from "@/tools/chiptune/lib/model/defaults";
 import { addNote, removeNote, setPatternLength, updateNote } from "@/tools/chiptune/lib/model/reducers";
-import { SNAP_DIVISIONS, snapLabel } from "@/tools/chiptune/lib/clipDrag";
+import { nextClipRow, SNAP_DIVISIONS, snapLabel } from "@/tools/chiptune/lib/clipDrag";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import {
   arrangementWidth,
@@ -332,6 +332,15 @@ export function Page() {
       edit((current) => moveClip(current, trackId, clipId, startRow));
     },
     [edit],
+  );
+
+  /** Add Clip in a track's menu: a lane takes a click, and the keyboard has none to give. After the track's last clip. */
+  const handleAddClipToTrack = useCallback(
+    (trackId: TrackId) => {
+      const track = song?.tracks.find((entry) => entry.id === trackId);
+      if (song && track) handleCreateClip(trackId, nextClipRow(track.clips, song.patterns, snapDivision));
+    },
+    [song, snapDivision, handleCreateClip],
   );
 
   const selectedTrack = useMemo(
@@ -911,6 +920,7 @@ export function Page() {
             onMove={handleMoveTrack}
             onDelete={setTrackToDelete}
             onChipSettings={setChipSettingsFor}
+            onAddClip={handleAddClipToTrack}
             onAddSection={isReadOnly ? undefined : handleAddSection}
             chordHeaderSlot={
               <ChordRailHeader
@@ -1113,6 +1123,7 @@ export function Page() {
             onSelectClip={handleSelectClip}
             onCreateClip={handleCreateClip}
             onMoveClip={handleMoveClip}
+            onRemoveClip={(trackId, clipId) => edit((current) => removeClip(current, trackId, clipId))}
             onDragStart={editor.startBatch}
             onDragEnd={() => editor.endBatch("Moved clip")}
             onScrub={playback.seekRow}

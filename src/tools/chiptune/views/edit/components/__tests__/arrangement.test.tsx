@@ -742,3 +742,243 @@ describe("ArrangementGrid", () => {
     expect(within(screen.getByTestId("arrangement-grid")).getByTestId("the-chord-lane")).toBeInTheDocument();
   });
 });
+
+/*
+ * The arrangement was a pointer's. From the keyboard a track could not be
+ * selected, a first clip could not be added, a clip could not be moved or
+ * taken away, and the play position could not be set.
+ */
+describe("the track rail, from the keyboard", () => {
+  const tracks = song().tracks as Track[];
+  const mount = (overrides: Partial<React.ComponentProps<typeof TrackRail>> = {}) => {
+    const onSelect = jest.fn();
+    render(
+      <TrackRail
+        tracks={tracks}
+        selectedTrackId={"t1" as TrackId}
+        laneHeight={DEFAULT_LANE_HEIGHT}
+        onSelect={onSelect}
+        onToggleMute={jest.fn()}
+        onToggleSolo={jest.fn()}
+        onAddTrack={jest.fn()}
+        {...overrides}
+      />,
+    );
+    return onSelect;
+  };
+
+  it("makes a track's name a button that selects it, and says which track is selected", () => {
+    const onSelect = mount();
+    const lead = screen.getByRole("button", { name: "Lead" });
+    const bass = screen.getByRole("button", { name: "Bass" });
+
+    expect(lead.tagName).toBe("BUTTON");
+    expect(lead).toHaveAttribute("aria-pressed", "true");
+    expect(bass).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(bass);
+
+    // Once: the row under the button takes a click too, and does not take this one again.
+    expect(onSelect.mock.calls).toEqual([["t2"]]);
+  });
+
+  it("adds a clip to a track from the track's menu, where the song is edited", () => {
+    const onAddClip = jest.fn();
+    mount({ onAddClip, onRename: jest.fn() });
+
+    fireEvent.click(screen.getByRole("button", { name: "Options for Bass" }));
+    expect(screen.getAllByRole("menuitem")[0]).toHaveTextContent("Add Clip");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Add Clip" }));
+
+    expect(onAddClip).toHaveBeenCalledWith("t2");
+  });
+
+  it("offers no clip to add where it is given nothing to add one with", () => {
+    mount({ onRename: jest.fn() });
+
+    fireEvent.click(screen.getByRole("button", { name: "Options for Bass" }));
+
+    expect(screen.queryByRole("menuitem", { name: "Add Clip" })).toBeNull();
+  });
+});
+
+describe("a clip, from the keyboard", () => {
+  const scheduled = [...resolveSongTimeline(song()).values()].flat()[0];
+  const mount = (handlers: { onNudge?: jest.Mock; onRemove?: jest.Mock } = {}) => {
+    render(<ClipBlock scheduled={scheduled} trackIndex={0} color="#ff2a6d" scale={SCALE} isSelected={false} onSelect={jest.fn()} {...handlers} />);
+    return screen.getByRole("button");
+  };
+  const press = (block: HTMLElement, key: string) => {
+    const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+    block.dispatchEvent(event);
+    return event;
+  };
+
+  it("moves a step along the lane with the arrows, and keeps the pane from scrolling under it", () => {
+    const onNudge = jest.fn();
+    const block = mount({ onNudge });
+
+    const right = press(block, "ArrowRight");
+    const left = press(block, "ArrowLeft");
+
+    expect(onNudge.mock.calls).toEqual([[1], [-1]]);
+    expect(right.defaultPrevented && left.defaultPrevented).toBe(true);
+  });
+
+  it("is taken away with Delete or Backspace", () => {
+    const onRemove = jest.fn();
+    const block = mount({ onRemove });
+
+    press(block, "Delete");
+    press(block, "Backspace");
+
+    expect(onRemove).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves the keys alone where the song is not edited", () => {
+    const block = mount();
+
+    expect(press(block, "ArrowRight").defaultPrevented).toBe(false);
+    expect(press(block, "Delete").defaultPrevented).toBe(false);
+  });
+});
+
+describe("the arrangement, from the keyboard", () => {
+  function mount(overrides: Partial<React.ComponentProps<typeof ArrangementGrid>> = {}) {
+    const handlers = {
+      onSelectClip: jest.fn(),
+      onCreateClip: jest.fn(),
+      onMoveClip: jest.fn(),
+      onRemoveClip: jest.fn(),
+      onDragStart: jest.fn(),
+      onDragEnd: jest.fn(),
+      onScrub: jest.fn(),
+    };
+    render(<ArrangementGrid song={song()} scale={SCALE} snapDivision={4} selectedClipId={null} isPlaying={false} readOnly={false} getPositionRow={() => 0} {...handlers} {...overrides} />);
+    return handlers;
+  }
+  const clip = () => screen.getByRole("button", { name: /rows 16 to/ });
+
+  it("moves a clip by the snap, as one step of the history", () => {
+    const { onMoveClip, onDragStart, onDragEnd } = mount();
+
+    fireEvent.keyDown(clip(), { key: "ArrowRight" });
+
+    // The clip starts on row 16, and the snap is four rows.
+    expect(onMoveClip.mock.calls).toEqual([["t1", "c1", 20]]);
+    expect(onDragStart).toHaveBeenCalledTimes(1);
+    expect(onDragEnd).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(clip(), { key: "ArrowLeft" });
+    expect(onMoveClip.mock.calls[1]).toEqual(["t1", "c1", 12]);
+  });
+
+  it("moves a row at a time with the snap off", () => {
+    const { onMoveClip } = mount({ snapDivision: 0 });
+
+    fireEvent.keyDown(clip(), { key: "ArrowRight" });
+
+    expect(onMoveClip.mock.calls).toEqual([["t1", "c1", 17]]);
+  });
+
+  it("does not move a clip onto the row another clip starts on, and opens no step for it", () => {
+    const pattern = makePattern({ id: "p1", lengthRows: 4 });
+    const crowded = makeSong({
+      tracks: [ayTrack({ id: "t1" as TrackId, name: "Lead", clips: [makeClip(pattern.id, { id: "c1", startRow: 16 }), makeClip(pattern.id, { id: "c2", startRow: 20 })] })],
+      patterns: { [pattern.id]: pattern },
+    });
+    const { onMoveClip, onDragStart } = mount({ song: crowded });
+
+    fireEvent.keyDown(screen.getByRole("button", { name: /rows 16 to/ }), { key: "ArrowRight" });
+
+    expect(onMoveClip).not.toHaveBeenCalled();
+    expect(onDragStart).not.toHaveBeenCalled();
+  });
+
+  it("takes a clip away with Delete", () => {
+    const { onRemoveClip } = mount();
+
+    fireEvent.keyDown(clip(), { key: "Delete" });
+
+    expect(onRemoveClip.mock.calls).toEqual([["t1", "c1"]]);
+  });
+
+  it("puts the focus on the clip beside the one taken away, so the keyboard is not left nowhere", () => {
+    const pattern = makePattern({ id: "p1", lengthRows: 4 });
+    const three = makeSong({
+      tracks: [
+        ayTrack({
+          id: "t1" as TrackId,
+          name: "Lead",
+          clips: [makeClip(pattern.id, { id: "c1", startRow: 0 }), makeClip(pattern.id, { id: "c2", startRow: 16 }), makeClip(pattern.id, { id: "c3", startRow: 32 })],
+        }),
+      ],
+      patterns: { [pattern.id]: pattern },
+    });
+    mount({ song: three });
+    const block = (id: string) => screen.getAllByRole("button").find((entry) => entry.getAttribute("data-clip-id") === id)!;
+
+    // The one after it; for the last clip of a lane, the one before.
+    fireEvent.keyDown(block("c2"), { key: "Delete" });
+    expect(block("c3")).toHaveFocus();
+    fireEvent.keyDown(block("c3"), { key: "Delete" });
+    expect(block("c2")).toHaveFocus();
+  });
+
+  it("neither moves nor takes away a clip of a song that is not edited", () => {
+    const { onMoveClip, onRemoveClip } = mount({ readOnly: true });
+
+    fireEvent.keyDown(clip(), { key: "ArrowRight" });
+    fireEvent.keyDown(clip(), { key: "Delete" });
+
+    expect(onMoveClip).not.toHaveBeenCalled();
+    expect(onRemoveClip).not.toHaveBeenCalled();
+  });
+});
+
+describe("the ruler, from the keyboard", () => {
+  function mount(positionRow = 0, onScrub: jest.Mock | undefined = jest.fn()) {
+    // 64 rows at 16 to the bar: four bars, and the one past them that the ruler draws.
+    render(<ArrangementRuler endRow={64} scale={SCALE} width={400} onScrub={onScrub} getPositionRow={() => positionRow} />);
+    return onScrub;
+  }
+  const slider = () => screen.getByRole("slider", { name: "Play position" });
+
+  it("is a slider that says which bar the playhead is in", () => {
+    mount(40);
+    fireEvent.focus(slider());
+
+    expect(slider()).toHaveAttribute("aria-valuemin", "1");
+    expect(slider()).toHaveAttribute("aria-valuenow", "3");
+    expect(slider()).toHaveAttribute("aria-valuetext", "Bar 3");
+  });
+
+  it("steps the playhead a bar at a time with the arrows, to the bar's first row", () => {
+    const onScrub = mount(40);
+    fireEvent.focus(slider());
+
+    fireEvent.keyDown(slider(), { key: "ArrowRight" });
+    expect(onScrub).toHaveBeenLastCalledWith(48);
+    expect(slider()).toHaveAttribute("aria-valuetext", "Bar 4");
+
+    fireEvent.keyDown(slider(), { key: "ArrowLeft" });
+    fireEvent.keyDown(slider(), { key: "ArrowLeft" });
+    expect(onScrub).toHaveBeenLastCalledWith(16);
+  });
+
+  it("goes to the first bar with Home and stops there", () => {
+    const onScrub = mount(40);
+    fireEvent.focus(slider());
+
+    fireEvent.keyDown(slider(), { key: "Home" });
+    fireEvent.keyDown(slider(), { key: "ArrowLeft" });
+
+    expect(onScrub.mock.calls).toEqual([[0]]);
+  });
+
+  it("is not there where the ruler has nowhere to report a position to", () => {
+    render(<ArrangementRuler endRow={64} scale={SCALE} width={400} />);
+
+    expect(screen.queryByRole("slider")).toBeNull();
+  });
+});

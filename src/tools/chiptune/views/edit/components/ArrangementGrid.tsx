@@ -5,7 +5,8 @@ import { useCallback, useImperativeHandle, useMemo, useRef, type ReactNode, type
 import type { ArrangementScale } from "@/tools/chiptune/lib/arrangementGeometry";
 import { arrangementWidth, laneTop, rowToX, rulerMarks } from "@/tools/chiptune/lib/arrangementGeometry";
 import { resolveSongEndRow, resolveSongTimeline, scheduledClipAt } from "@/tools/chiptune/lib/model/arrangement";
-import type { SectionId, Song, TrackId } from "@/tools/chiptune/lib/types";
+import { dragTargetRow } from "@/tools/chiptune/lib/clipDrag";
+import type { SectionId, Song, Track, TrackId } from "@/tools/chiptune/lib/types";
 import { ArrangementPlayhead } from "@/tools/chiptune/views/edit/components/ArrangementPlayhead";
 import { ArrangementRuler, RULER_HEIGHT } from "@/tools/chiptune/views/edit/components/ArrangementRuler";
 import { ArrangementSurface } from "@/tools/chiptune/views/edit/components/ArrangementSurface";
@@ -24,6 +25,8 @@ export interface ArrangementGridProps {
   onSelectClip: (trackId: TrackId, clipId: string) => void;
   onCreateClip: (trackId: TrackId, startRow: number) => void;
   onMoveClip: (trackId: TrackId, clipId: string, startRow: number) => void;
+  /** Take a clip off its lane: Delete on a focused clip. */
+  onRemoveClip?: (trackId: TrackId, clipId: string) => void;
   onDragStart: () => void;
   onDragEnd: () => void;
   onScrub: (row: number) => void;
@@ -55,6 +58,7 @@ export function ArrangementGrid({
   onSelectClip,
   onCreateClip,
   onMoveClip,
+  onRemoveClip,
   onDragStart,
   onDragEnd,
   onScrub,
@@ -84,6 +88,37 @@ export function ArrangementGrid({
     [timeline],
   );
 
+  /**
+   * An arrow on a focused clip: a drag of one snap (a row, with the snap off),
+   * to where a drag would drop it. One step of the history, and none for a
+   * move the lane refuses.
+   */
+  const nudgeClip = useCallback(
+    (track: Track, clipId: string, direction: 1 | -1) => {
+      const clip = track.clips.find((entry) => entry.id === clipId);
+      if (!clip) return;
+      const row = dragTargetRow({ originRow: clip.startRow, deltaRows: direction * Math.max(1, snapDivision), snapDivision, siblings: track.clips, clipId });
+      if (row === clip.startRow) return;
+      onDragStart();
+      onMoveClip(track.id, clipId, row);
+      onDragEnd();
+    },
+    [snapDivision, onDragStart, onMoveClip, onDragEnd],
+  );
+
+  /** Delete on a focused clip. The focus goes to the clip beside it first: a block that is gone leaves the keyboard nowhere. */
+  const removeClip = useCallback(
+    (trackId: TrackId, clipId: string) => {
+      const lane = timeline.get(trackId) ?? [];
+      const at = lane.findIndex((entry) => entry.clipId === clipId);
+      const beside = lane[at + 1] ?? lane[at - 1];
+      // Matched as a value: a clip's id comes from the song's file, and is not written into a selector.
+      if (beside) [...(pane.current?.querySelectorAll<HTMLElement>("[data-clip-id]") ?? [])].find((block) => block.dataset.clipId === beside.clipId)?.focus();
+      onRemoveClip?.(trackId, clipId);
+    },
+    [timeline, onRemoveClip],
+  );
+
   return (
     <div ref={pane} className="flex-1 min-h-0 overflow-auto bg-retro-dark" data-testid="arrangement-grid">
       <div style={{ width }} className="relative">
@@ -97,6 +132,7 @@ export function ArrangementGrid({
           width={width}
           sections={song.sections}
           onScrub={onScrub}
+          getPositionRow={getPositionRow}
           onRenameSection={readOnly ? undefined : onRenameSection}
           onRemoveSection={readOnly ? undefined : onRemoveSection}
         />
@@ -143,6 +179,8 @@ export function ArrangementGrid({
                   scale={scale}
                   isSelected={scheduled.clipId === selectedClipId}
                   onSelect={() => onSelectClip(track.id, scheduled.clipId)}
+                  onNudge={readOnly ? undefined : (direction) => nudgeClip(track, scheduled.clipId, direction)}
+                  onRemove={readOnly || !onRemoveClip ? undefined : () => removeClip(track.id, scheduled.clipId)}
                 />
               )),
             )}

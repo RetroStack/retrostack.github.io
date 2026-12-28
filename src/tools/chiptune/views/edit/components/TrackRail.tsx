@@ -28,6 +28,8 @@ export interface TrackRailProps {
   onDelete?: (trackId: TrackId) => void;
   /** Chip Settings was chosen: the page shows the track's. */
   onChipSettings?: (trackId: TrackId) => void;
+  /** Add Clip was chosen: a new clip after the track's last. Left out where the song is not edited. */
+  onAddClip?: (trackId: TrackId) => void;
   /** Put a section marker on the ruler, at the bar the playhead is in. Left out where the song is not edited. */
   onAddSection?: () => void;
   /**
@@ -89,6 +91,7 @@ export function TrackRail({
   onMove,
   onDelete,
   onChipSettings,
+  onAddClip,
   onAddSection,
   chordHeaderSlot,
   disabled = false,
@@ -122,6 +125,8 @@ export function TrackRail({
 
   /** What a track's menu offers, from what the page lets the rail do. */
   const menuFor = (track: Track, index: number): OverflowMenuItemOrSeparator[] => [
+    // First: a lane takes a new clip from a click on it, and the keyboard has no lane to click.
+    ...(onAddClip ? [{ id: "add-clip", label: "Add Clip", onClick: () => onAddClip(track.id) }] : []),
     ...(onRename ? [{ id: "rename", label: "Rename", onClick: () => startRenaming(track) }] : []),
     ...(onChipSettings ? [{ id: "chip", label: "Chip Settings", onClick: () => onChipSettings(track.id) }] : []),
     ...(onMove
@@ -202,9 +207,19 @@ export function TrackRail({
                     className="min-w-0 flex-1 px-1 py-0.5 text-xs bg-retro-dark border border-retro-cyan/60 rounded text-text-primary outline-none"
                   />
                 ) : (
-                  <span data-testid="track-name" className={`text-xs truncate ${isSelected ? "text-retro-cyan" : "text-gray-300"}`}>
+                  // The name is the row's button: the row itself holds Mute, Solo and the menu, and cannot be one.
+                  <button
+                    type="button"
+                    data-testid="track-name"
+                    aria-pressed={isSelected}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onSelect(track.id);
+                    }}
+                    className={`min-w-0 text-left text-xs truncate ${isSelected ? "text-retro-cyan" : "text-gray-300"}`}
+                  >
                     {track.name}
-                  </span>
+                  </button>
                 )}
                 <span className="ml-auto flex items-center gap-0.5 flex-shrink-0">
                   <StateButton

@@ -13,6 +13,8 @@ export interface ArrangementRulerProps {
   width: number;
   sections?: SectionMarker[];
   onScrub?: (row: number) => void;
+  /** Where the playhead is, for the keyboard's slider to start from. */
+  getPositionRow?: () => number;
   /** A name typed into a marker, already held to what a name may be. Left out where the song is not edited. */
   onRenameSection?: (sectionId: SectionId, name: string) => void;
   /** Take a marker off the ruler. */
@@ -27,8 +29,18 @@ export const RULER_HEIGHT = 28;
  * Clicking it moves the playhead, which is what every DAW's ruler does and the
  * first thing anyone tries.
  */
-export function ArrangementRuler({ endRow, scale, width, sections = [], onScrub, onRenameSection, onRemoveSection }: ArrangementRulerProps) {
+export function ArrangementRuler({ endRow, scale, width, sections = [], onScrub, getPositionRow, onRenameSection, onRemoveSection }: ArrangementRulerProps) {
   const marks = useMemo(() => rulerMarks(0, endRow + scale.rowsPerBar, scale), [endRow, scale]);
+  // The keyboard's way to what a click on the ruler does: a slider over the bars, one bar to an arrow.
+  const lastBar = Math.floor(endRow / scale.rowsPerBar) + 1;
+  const barAt = (row: number) => Math.min(lastBar, Math.max(1, Math.floor(row / scale.rowsPerBar) + 1));
+  const [bar, setBar] = useState(() => barAt(getPositionRow?.() ?? 0));
+  const goToBar = (next: number) => {
+    const held = Math.min(lastBar, Math.max(1, next));
+    if (held === bar) return;
+    setBar(held);
+    onScrub?.((held - 1) * scale.rowsPerBar);
+  };
   /** The marker whose name is being typed, and what has been typed. */
   const [editing, setEditing] = useState<{ sectionId: SectionId; draft: string } | null>(null);
   const editable = Boolean(onRenameSection && onRemoveSection);
@@ -57,6 +69,28 @@ export function ArrangementRuler({ endRow, scale, width, sections = [], onScrub,
           : undefined
       }
     >
+      {onScrub && (
+        // Over the ruler and out of a pointer's way: a press goes through it to the ruler, as before.
+        <div
+          role="slider"
+          tabIndex={0}
+          aria-label="Play position"
+          aria-valuemin={1}
+          aria-valuemax={lastBar}
+          aria-valuenow={bar}
+          aria-valuetext={`Bar ${bar}`}
+          // The playhead may have moved since: start from where it is.
+          onFocus={() => setBar(barAt(getPositionRow?.() ?? 0))}
+          onKeyDown={(event) => {
+            const steps: Record<string, number> = { ArrowRight: bar + 1, ArrowUp: bar + 1, ArrowLeft: bar - 1, ArrowDown: bar - 1, Home: 1, End: lastBar };
+            if (!(event.key in steps)) return;
+            event.preventDefault();
+            goToBar(steps[event.key]!);
+          }}
+          className="absolute inset-0 pointer-events-none focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-retro-cyan"
+        />
+      )}
+
       {marks.map((mark) => (
         <div
           key={mark.row}

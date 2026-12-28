@@ -11,6 +11,10 @@ export interface ClipBlockProps {
   scale: ArrangementScale;
   isSelected: boolean;
   onSelect: () => void;
+  /** Move the clip a step along its lane: 1 later, -1 earlier. Left out where the song is not edited. */
+  onNudge?: (direction: 1 | -1) => void;
+  /** Take the clip off the lane. Left out where the song is not edited. */
+  onRemove?: () => void;
 }
 
 /**
@@ -22,9 +26,11 @@ export interface ClipBlockProps {
  *
  * Pointer selection is handled by the surface underneath, which hit-tests
  * against the resolved spans; this keeps only the keyboard path, so a clip is
- * reachable by tab and activated by Enter.
+ * reachable by tab and activated by Enter. The arrows move it along its lane
+ * and Delete takes it away, as a drag and the inspector do for a pointer.
+ * Plain arrows, as in the piano roll: Alt+Left is the browser's Back.
  */
-export function ClipBlock({ scheduled, trackIndex, color, scale, isSelected, onSelect }: ClipBlockProps) {
+export function ClipBlock({ scheduled, trackIndex, color, scale, isSelected, onSelect, onNudge, onRemove }: ClipBlockProps) {
   const rect = clipRect(scheduled.startRow, scheduled.endRow, trackIndex, scale);
   const empty = scheduled.endRow <= scheduled.startRow;
   const boundaries = repeatBoundaries(scheduled.startRow, scheduled.endRow, scheduled.pattern.lengthRows);
@@ -35,11 +41,19 @@ export function ClipBlock({ scheduled, trackIndex, color, scale, isSelected, onS
       tabIndex={0}
       aria-pressed={isSelected}
       aria-label={clipLabel(scheduled)}
+      aria-keyshortcuts={onNudge || onRemove ? "ArrowLeft ArrowRight Delete" : undefined}
       data-clip-id={scheduled.clipId}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
           onSelect();
+        } else if (onNudge && (event.key === "ArrowRight" || event.key === "ArrowLeft")) {
+          // Claimed, so the pane does not scroll under the clip it is moving.
+          event.preventDefault();
+          onNudge(event.key === "ArrowRight" ? 1 : -1);
+        } else if (onRemove && (event.key === "Delete" || event.key === "Backspace")) {
+          event.preventDefault();
+          onRemove();
         }
       }}
       style={{
