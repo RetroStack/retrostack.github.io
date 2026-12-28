@@ -309,6 +309,15 @@ describe("ItemListPanel", () => {
     expect(screen.getByRole("textbox", { name: "Filter items" })).toHaveValue("AND");
   });
 
+  it("names the button that clears the filter, which is a cross and nothing else", () => {
+    mount(<ItemListPanel />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Filter items" }), { target: { value: "AND" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear filter" }));
+
+    expect(screen.getByRole("textbox", { name: "Filter items" })).toHaveValue("");
+  });
+
   it("says so when there is nothing to list", () => {
     const { container } = mount(<ItemListPanel />, empty());
     expect(container.textContent).toContain("No items");

@@ -48,6 +48,16 @@ function renderDialog(overrides: Partial<Parameters<typeof RomUploadDialog>[0]> 
 }
 
 describe("RomUploadDialog, with a ROM missing", () => {
+  // Each slot's input was "Choose file" to a screen reader, and so was the next slot's.
+  it("names each slot's file input for the ROM it takes", async () => {
+    renderDialog();
+
+    // The slots are listed once the browser's own ROMs have been looked up.
+    expect(await screen.findByLabelText("ROM file for KIM-1 monitor")).toHaveAttribute("type", "file");
+    fireEvent.click(screen.getByRole("button", { name: "Show all ROM slots" }));
+    expect(await screen.findByLabelText("ROM file for Character set")).toHaveAttribute("type", "file");
+  });
+
   it("offers a Cancel button", async () => {
     const user = userEvent.setup();
     const { onCancel } = renderDialog();

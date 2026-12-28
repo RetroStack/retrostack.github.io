@@ -16,7 +16,7 @@ test.describe("Substitution Finder", () => {
     await gotoSettled(page, "/tools/substitute-finder/");
     await expect(page.getByRole("heading", { name: "Substitution Finder", level: 1 })).toBeVisible();
 
-    const search = page.getByRole("searchbox", { name: "Search for the part in the socket" });
+    const search = page.getByRole("searchbox", { name: "Which part is in the board?" });
     await search.fill("2764");
     await page.getByRole("button", { name: /^2764\s/ }).first().click();
 
@@ -30,7 +30,7 @@ test.describe("Substitution Finder", () => {
     await gotoSettled(page, "/tools/substitute-finder/?part=2764");
 
     await expect(page.getByRole("heading", { name: "In the socket" })).toBeVisible({ timeout: 20000 });
-    await expect(page.getByRole("searchbox", { name: "Search for the part in the socket" })).toHaveValue("2764");
+    await expect(page.getByRole("searchbox", { name: "Which part is in the board?" })).toHaveValue("2764");
     await expect(page.getByRole("heading", { name: /Drop-in/i })).toBeVisible();
     await expect(page.locator("article").first()).toContainText(/Pins that match\s*28\/28/);
   });
@@ -47,7 +47,7 @@ test.describe("Substitution Finder", () => {
   test("works out the adapter for a bigger part in a smaller socket", async ({ page }) => {
     await gotoSettled(page, "/tools/substitute-finder/");
 
-    const search = page.getByRole("searchbox", { name: "Search for the part in the socket" });
+    const search = page.getByRole("searchbox", { name: "Which part is in the board?" });
     await search.fill("6116");
     await page.getByRole("button", { name: /^6116\s/ }).first().click();
     await expect(page.locator("article").first()).toBeVisible({ timeout: 20000 });
@@ -64,7 +64,7 @@ test.describe("Substitution Finder", () => {
   test("marks the pins to cut and tie on the package", async ({ page }) => {
     await gotoSettled(page, "/tools/substitute-finder/");
 
-    const search = page.getByRole("searchbox", { name: "Search for the part in the socket" });
+    const search = page.getByRole("searchbox", { name: "Which part is in the board?" });
     await search.fill("6116");
     await page.getByRole("button", { name: /^6116\s/ }).first().click();
 
@@ -79,7 +79,7 @@ test.describe("Substitution Finder", () => {
 
   test("says where the answers come from", async ({ page }) => {
     await gotoSettled(page, "/tools/substitute-finder/");
-    const search = page.getByRole("searchbox", { name: "Search for the part in the socket" });
+    const search = page.getByRole("searchbox", { name: "Which part is in the board?" });
     await search.fill("74LS00");
     await page.getByRole("button", { name: /^74LS00\s/ }).first().click();
     await expect(page.locator("article").first()).toBeVisible({ timeout: 20000 });

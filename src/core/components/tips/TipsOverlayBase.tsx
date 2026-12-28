@@ -89,7 +89,7 @@ export function TipsOverlayBase<TIcon extends string = string>({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} size="2xl" maxHeight="80vh" ariaLabel="Tips and Tricks">
+    <Modal isOpen={isOpen} onClose={handleClose} size="2xl" maxHeight="80vh" ariaLabel={title}>
       {/* Header */}
       <ModalHeader onClose={handleClose} showCloseButton>
         <div className="flex items-center gap-3">

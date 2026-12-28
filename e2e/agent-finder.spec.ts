@@ -25,5 +25,5 @@ test("finds what stands in for a 2764, and reads the cuts a bigger EPROM needs",
 
   const widened = await callAgentTool(page, "finder_set_options", { differentFunction: true });
   expect(widened).toMatchObject({ ok: true, result: { total: 60 } });
-  await expect(page.getByRole("switch", { name: "Include parts that fit but do a different job" })).toBeChecked();
+  await expect(page.getByRole("switch", { name: "Also show parts that fit but do a different job" })).toBeChecked();
 });

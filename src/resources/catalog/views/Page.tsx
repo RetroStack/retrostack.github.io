@@ -178,11 +178,7 @@ export function Page() {
             ariaLabel="Filter by kind"
           />
           <label className="flex items-center gap-2 text-sm text-gray-300">
-            <ToggleSwitch
-              checked={unverifiedOnly}
-              onChange={(on) => setFilters({ unverifiedOnly: on })}
-              aria-label="Show only unconfirmed entries"
-            />
+            <ToggleSwitch checked={unverifiedOnly} onChange={(on) => setFilters({ unverifiedOnly: on })} />
             Unconfirmed only
           </label>
         </div>

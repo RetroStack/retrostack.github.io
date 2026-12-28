@@ -115,7 +115,7 @@ async function toolsReady(registry: AgentRegistry): Promise<void> {
 
 /** Set the tempo as a person does: type it, then leave the box. The box sets nothing until it is left. */
 function enterTempo(value: string) {
-  const box = screen.getByLabelText("Tempo in beats per minute");
+  const box = screen.getByLabelText("BPM, tempo in beats per minute");
   fireEvent.focus(box);
   fireEvent.change(box, { target: { value } });
   fireEvent.blur(box);
@@ -163,7 +163,7 @@ describe("the studio", () => {
     await open();
 
     expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Tempo in beats per minute")).toBeInTheDocument();
+    expect(screen.getByLabelText("BPM, tempo in beats per minute")).toBeInTheDocument();
   });
 
   // Here there is no audio to be had at all, which is what a browser that refuses it looks like to the page.
@@ -189,7 +189,7 @@ describe("the studio", () => {
 
     enterTempo("150");
 
-    await waitFor(() => expect(screen.getByLabelText("Tempo in beats per minute")).toHaveValue(150));
+    await waitFor(() => expect(screen.getByLabelText("BPM, tempo in beats per minute")).toHaveValue(150));
   });
 
   it("opens the mixer", async () => {
@@ -261,7 +261,7 @@ describe("the studio", () => {
     // undoing the song behind it, Space started it playing and Escape stopped
     // it as well as closing the panel.
     await open();
-    const tempo = () => screen.getByLabelText("Tempo in beats per minute") as HTMLInputElement;
+    const tempo = () => screen.getByLabelText("BPM, tempo in beats per minute") as HTMLInputElement;
     const original = tempo().value;
     enterTempo("150");
     await waitFor(() => expect(tempo()).toHaveValue(150));
@@ -301,7 +301,7 @@ describe("the studio", () => {
     // The box sets its number when it is left. Ctrl+S does not leave it, so
     // without care the song is saved at the old tempo under a box that says 150.
     await open();
-    const box = screen.getByLabelText("Tempo in beats per minute");
+    const box = screen.getByLabelText("BPM, tempo in beats per minute");
 
     fireEvent.focus(box);
     fireEvent.change(box, { target: { value: "150" } });
@@ -403,7 +403,7 @@ describe("snapshots", () => {
     }
     return screen.findByRole("dialog", { name: "Snapshots" });
   }
-  const tempoBox = () => screen.getByLabelText("Tempo in beats per minute") as HTMLInputElement;
+  const tempoBox = () => screen.getByLabelText("BPM, tempo in beats per minute") as HTMLInputElement;
   async function saveSnapshot(dialog: HTMLElement, name: string) {
     fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: name } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
@@ -1407,7 +1407,7 @@ describe("a built-in song", () => {
 
   it("takes another tempo to listen at, and is not changed by it", async () => {
     const { song, call } = await openBuiltIn();
-    const tempo = screen.getByLabelText("Tempo in beats per minute") as HTMLInputElement;
+    const tempo = screen.getByLabelText("BPM, tempo in beats per minute") as HTMLInputElement;
 
     enterTempo("150");
 

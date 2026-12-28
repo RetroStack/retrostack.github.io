@@ -284,7 +284,6 @@ export function Page() {
           value={query}
           onChange={(e) => search(e.target.value)}
           placeholder="2764, 6116, 74LS00..."
-          aria-label="Search for the part in the socket"
           className="w-full px-3 py-2 bg-retro-navy/50 border border-retro-grid/50 rounded-lg text-sm text-gray-200 placeholder-gray-400 focus:border-retro-cyan/60 focus:outline-none"
         />
 
@@ -359,11 +358,7 @@ export function Page() {
                   {allFits.length > fits.length ? ` · the best ${fits.length} shown` : ""}
                 </p>
                 <label className="flex items-center gap-2 text-sm text-gray-300">
-                  <ToggleSwitch
-                    checked={includeDifferentFunction}
-                    onChange={setIncludeDifferentFunction}
-                    aria-label="Include parts that fit but do a different job"
-                  />
+                  <ToggleSwitch checked={includeDifferentFunction} onChange={setIncludeDifferentFunction} />
                   Also show parts that fit but do a different job
                 </label>
               </div>

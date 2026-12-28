@@ -39,7 +39,7 @@ describe("the catalogue's filters and its address", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Filter by kind" }));
     fireEvent.click(screen.getByRole("option", { name: "Families only" }));
-    fireEvent.click(screen.getByRole("switch", { name: "Show only unconfirmed entries" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Unconfirmed only" }));
 
     expect(window.location.search).toBe("?kind=family&unverified=1");
     const shown = screen.getByText(/of 423 components/).textContent;
@@ -50,7 +50,7 @@ describe("the catalogue's filters and its address", () => {
     render(<Page />);
     expect(screen.getByText(/of 423 components/).textContent).toBe(shown);
     expect(screen.getByRole("button", { name: "Filter by kind" })).toHaveTextContent("Families only");
-    expect(screen.getByRole("switch", { name: "Show only unconfirmed entries" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("switch", { name: "Unconfirmed only" })).toHaveAttribute("aria-checked", "true");
   });
 
   it("filters as it is typed, and writes what was typed into the address after a pause", () => {
@@ -115,8 +115,9 @@ describe("Component Catalog list view", () => {
 
     expect(screen.getAllByText("Unconfirmed").length).toBeGreaterThan(400);
     expect(screen.queryByText("Unverified")).toBeNull();
-    expect(screen.getByRole("switch", { name: "Show only unconfirmed entries" })).toBeInTheDocument();
     expect(screen.getByText("Unconfirmed only")).toBeInTheDocument();
+    // Named by the words beside it: it was called "Show only unconfirmed entries", which nobody can see to say.
+    expect(screen.getByRole("switch", { name: "Unconfirmed only" })).toBeInTheDocument();
   });
 
   it("links each card to its detail page by slug", () => {

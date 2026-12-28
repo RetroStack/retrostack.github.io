@@ -111,6 +111,21 @@ describe("a test script", () => {
   }
   const rows = () => screen.queryAllByRole("spinbutton").length;
 
+  // A row's cells were the letters H and L, and its last button a cross: nothing said whose they were.
+  it("names a row's input cells for the input and the row, says the level, and names the row's remove button", () => {
+    withTwoRows();
+
+    const cell = screen.getByRole("button", { name: "A, row 1" });
+    expect(cell).toHaveTextContent("L");
+    expect(cell).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(cell);
+    expect(screen.getByRole("button", { name: "A, row 1" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "A, row 2" })).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove row 2" }));
+    expect(rows()).toBe(1);
+  });
+
   it("is still there after a look at another tab", () => {
     withTwoRows();
     expect(rows()).toBe(2);

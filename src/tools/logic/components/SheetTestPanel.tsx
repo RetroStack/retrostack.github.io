@@ -240,6 +240,8 @@ const TestScriptRowComponent = memo(function TestScriptRowComponent({
           <td key={input.label} style={styles.td}>
             <button
               onClick={() => onInputToggle(rowIndex, input.label)}
+              aria-label={`${input.label}, row ${rowIndex + 1}`}
+              aria-pressed={value}
               style={{
                 ...styles.valueCell,
                 backgroundColor: value ? "var(--status-ok)" : "var(--border-default)",
@@ -255,6 +257,7 @@ const TestScriptRowComponent = memo(function TestScriptRowComponent({
           onClick={() => onRemove(rowIndex)}
           style={styles.removeButton}
           title="Remove row"
+          aria-label={`Remove row ${rowIndex + 1}`}
         >
           x
         </button>

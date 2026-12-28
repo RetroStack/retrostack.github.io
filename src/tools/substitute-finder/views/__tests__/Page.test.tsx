@@ -26,7 +26,8 @@ jest.mock("@/tools/substitute-finder/lib/load", () => {
 
 const CORPUS = JSON.parse(readFileSync(path.join(process.cwd(), "public/data/corpus/footprints.json"), "utf8")) as FootprintRow[];
 
-const searchBox = () => screen.getByLabelText("Search for the part in the socket") as HTMLInputElement;
+// By its role and the words over it: it was named "Search for the part in the socket", which nobody can see to say.
+const searchBox = () => screen.getByRole("searchbox", { name: "Which part is in the board?" }) as HTMLInputElement;
 
 function open(query = "", rows: FootprintRow[] | Error = CORPUS) {
   table.current = rows;
@@ -104,7 +105,7 @@ describe("opened by a link that names a part", () => {
   it("opens empty when the link names nothing", async () => {
     open("");
 
-    expect(await screen.findByLabelText("Search for the part in the socket")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Which part is in the board?")).toBeInTheDocument();
     expect(searchBox().value).toBe("");
     expect(screen.queryByText(/No part matches/)).toBeNull();
   });
@@ -164,7 +165,7 @@ describe("parts that fit but do a different job", () => {
     await screen.findByText("In the socket");
     const sameJob = screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
 
-    fireEvent.click(screen.getByRole("switch", { name: "Include parts that fit but do a different job" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Also show parts that fit but do a different job" }));
 
     expect(cardOf("7408")).toHaveTextContent("Different job");
     // Every part that does the same job is still there, the last of them included.
@@ -178,7 +179,7 @@ describe("parts that fit but do a different job", () => {
     const sameJob = new Set(screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent));
     expect(sameJob.size).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole("switch", { name: "Include parts that fit but do a different job" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Also show parts that fit but do a different job" }));
 
     // The drop-ins: every one that does the same job, then the rest.
     const dropIns = screen.getByRole("heading", { name: /Drop-in/, level: 2 }).closest("section")!;
@@ -201,7 +202,7 @@ describe("lists that stop short", () => {
     // Eleven do the same job: all shown, and nothing more to say.
     expect(screen.getByText("11 parts could stand in")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("switch", { name: "Include parts that fit but do a different job" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Also show parts that fit but do a different job" }));
 
     expect(screen.getByText("106 parts could stand in · the best 60 shown")).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(60);
@@ -209,7 +210,7 @@ describe("lists that stop short", () => {
 
   it("say how many parts match what was typed, when more do than are listed", async () => {
     open("");
-    await screen.findByLabelText("Search for the part in the socket");
+    await screen.findByLabelText("Which part is in the board?");
     await screen.findByText(/Which part is in the board/);
     await waitFor(() => expect(screen.queryByText(/Loading the datasheet corpus/)).toBeNull());
 
@@ -241,7 +242,7 @@ describe("what the page says when there is nothing to show", () => {
 
   it("says that nothing matches what was typed", async () => {
     open("", [row()]);
-    await screen.findByLabelText("Search for the part in the socket");
+    await screen.findByLabelText("Which part is in the board?");
     // Wait for the table: the search has nothing to say before it.
     await screen.findByText(/Which part is in the board/);
 
@@ -252,7 +253,7 @@ describe("what the page says when there is nothing to show", () => {
 
   it("says nothing of the kind for a single letter, which is not searched", async () => {
     open("", [row()]);
-    await screen.findByLabelText("Search for the part in the socket");
+    await screen.findByLabelText("Which part is in the board?");
 
     fireEvent.change(searchBox(), { target: { value: "z" } });
 
@@ -265,7 +266,7 @@ describe("what the page says when there is nothing to show", () => {
 
     expect(screen.getByText("Nothing in the corpus fits this socket. Try the toggle above.")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("switch", { name: "Include parts that fit but do a different job" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Also show parts that fit but do a different job" }));
 
     expect(screen.getByText("Nothing in the corpus fits this socket.")).toBeInTheDocument();
     expect(screen.queryByText(/Try the toggle above/)).toBeNull();

@@ -284,6 +284,7 @@ export default function RomUploadDialog({
                   {/* Any file: a ROM dump is named for its chip as often as not, and some have no extension. Its size is what is checked. */}
                   <input
                     type="file"
+                    aria-label={`ROM file for ${slot.description}`}
                     onChange={handleFileSelect(slot.componentId)}
                     style={{ fontSize: 12, color: "var(--text-secondary)", flex: 1 }}
                   />

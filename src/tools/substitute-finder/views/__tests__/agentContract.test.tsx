@@ -44,7 +44,7 @@ runAgentContracts({
           expect(matches[0]).toMatchObject({ part: "2764", pins: 28 });
           expect(data<{ found: number }>(outcome).found).toBe(matches.length);
           expect(matches.map((match) => match.part)).toContain("2764A");
-          expect((screen.getByLabelText("Search for the part in the socket") as HTMLInputElement).value).toBe("2764");
+          expect((screen.getByRole("searchbox", { name: "Which part is in the board?" }) as HTMLInputElement).value).toBe("2764");
           expect(screen.getByText("2764A", { exact: true })).toBeInTheDocument();
         },
       },
@@ -102,7 +102,7 @@ runAgentContracts({
           expect(summary(outcome)).toMatchObject({ total: 60 });
           expect(data<{ found: number }>(outcome).found).toBeGreaterThan(60);
           expect(screen.getByText(new RegExp(`^${data<{ found: number }>(outcome).found} parts could stand in · the best 60 shown$`))).toBeInTheDocument();
-          expect(screen.getByRole("switch", { name: "Include parts that fit but do a different job" })).toBeChecked();
+          expect(screen.getByRole("switch", { name: "Also show parts that fit but do a different job" })).toBeChecked();
         },
       },
       {

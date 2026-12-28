@@ -5932,3 +5932,11 @@ Landed early, as the part needed before Phase 2:
 - On a touch screen the GAL Assembler's editor no longer takes the
   focus as the page opens, which raised the keyboard over the source
   before anything was touched.
+- Controls are named by the words drawn beside them. The Substitution
+  Finder's search box and its switch, and the catalogue's "Unconfirmed
+  only" switch, each had a hidden name that said something else, so the
+  words on screen did not find them. Chiptune Studio's tempo box is
+  "BPM, tempo in beats per minute". A tool's tips are a dialog named by
+  the title it shows. Each ROM slot's file input in the IDE is named
+  for its ROM where it was "Choose file". The Logic Simulator's filter
+  cross, and a test script's level cells and remove buttons, have names.

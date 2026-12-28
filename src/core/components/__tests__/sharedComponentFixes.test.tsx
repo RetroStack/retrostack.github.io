@@ -161,6 +161,15 @@ describe("the tips overlay", () => {
     />
   );
 
+  // Every tool's overlay was the dialog "Tips and Tricks", whatever its heading said.
+  it("is a dialog named by the title it shows", () => {
+    const view = render(overlay(true, ["basics"], jest.fn()));
+    expect(screen.getByRole("dialog", { name: "Tips & Tricks" })).toBeInTheDocument();
+
+    view.rerender(<TipsOverlayBase {...overlay(true, ["basics"], jest.fn()).props} title="Chiptune Tips" />);
+    expect(screen.getByRole("dialog", { name: "Chiptune Tips" })).toBeInTheDocument();
+  });
+
   /*
    * With nothing expanded the overlay opens its first section. It did so
    * whenever nothing was expanded, so closing the last open section opened

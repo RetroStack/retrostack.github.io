@@ -156,7 +156,7 @@ beforeEach(() => {
   window.localStorage.clear();
 });
 
-const tempo = () => screen.getByLabelText("Tempo in beats per minute");
+const tempo = () => screen.getByLabelText("BPM, tempo in beats per minute");
 /** Where the history slider stands and how far it reaches; it is only shown once there is history. */
 const historySlider = () => {
   const slider = screen.queryByRole("slider", { name: "History timeline", hidden: true });
@@ -720,7 +720,7 @@ runAgentContracts({
               change: "Set tempo to 150 BPM; Changed master volume",
             },
           });
-          expect(screen.getByLabelText("Tempo in beats per minute")).toHaveValue(150);
+          expect(screen.getByLabelText("BPM, tempo in beats per minute")).toHaveValue(150);
         },
       },
       {

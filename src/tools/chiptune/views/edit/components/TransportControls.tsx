@@ -129,7 +129,8 @@ export function TransportControls({
           disabled={disabled}
           onCommit={onTempoChange}
           className="w-16 px-2 py-1 bg-retro-dark border border-retro-grid/50 rounded font-mono text-xs text-white focus:outline-none focus:border-retro-cyan transition-colors"
-          aria-label="Tempo in beats per minute"
+          // Starts with the word that is drawn, so "BPM" said aloud finds it.
+          aria-label="BPM, tempo in beats per minute"
         />
       </label>
 

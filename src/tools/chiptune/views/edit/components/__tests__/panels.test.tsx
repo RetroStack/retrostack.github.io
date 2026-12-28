@@ -230,7 +230,7 @@ describe("TransportControls", () => {
 
   /** Type into the tempo box one character at a time, as a keyboard does. */
   const typeTempo = (text: string) => {
-    const bpm = screen.getByLabelText("Tempo in beats per minute");
+    const bpm = screen.getByLabelText("BPM, tempo in beats per minute");
     fireEvent.focus(bpm);
     for (let i = 1; i <= text.length; i++) fireEvent.change(bpm, { target: { value: text.slice(0, i) } });
     return bpm;
@@ -262,7 +262,7 @@ describe("TransportControls", () => {
 
   it("offers the range the song model keeps to", () => {
     mount();
-    const bpm = screen.getByLabelText("Tempo in beats per minute");
+    const bpm = screen.getByLabelText("BPM, tempo in beats per minute");
 
     // The box allowed 20 to 400 and the model clamped to 40 to 300.
     expect(bpm).toHaveAttribute("min", String(MIN_BPM));
@@ -273,7 +273,7 @@ describe("TransportControls", () => {
 
   it("leaves the tempo alone when the box is emptied", () => {
     const { onTempoChange } = mount();
-    const bpm = screen.getByLabelText("Tempo in beats per minute") as HTMLInputElement;
+    const bpm = screen.getByLabelText("BPM, tempo in beats per minute") as HTMLInputElement;
     const before = bpm.value;
 
     fireEvent.focus(bpm);
@@ -296,7 +296,7 @@ describe("TransportControls", () => {
     mount({ disabled: true });
 
     expect(screen.getByRole("button", { name: "Play" })).toBeDisabled();
-    expect(screen.getByLabelText("Tempo in beats per minute")).toBeDisabled();
+    expect(screen.getByLabelText("BPM, tempo in beats per minute")).toBeDisabled();
   });
 });
 

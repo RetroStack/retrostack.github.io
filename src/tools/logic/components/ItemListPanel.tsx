@@ -285,6 +285,7 @@ function ItemListPanelComponent() {
             onClick={handleClearFilter}
             style={styles.clearFilterButton}
             title="Clear filter"
+            aria-label="Clear filter"
           >
             ×
           </button>
