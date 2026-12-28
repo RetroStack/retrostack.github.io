@@ -109,6 +109,8 @@ export interface PlacedTextBox {
   onItsSide: boolean;
   /** Do-not-populate symbols draw in dimmed colours. */
   dimmed: boolean;
+  /** Text variables as the symbol's texts read them: the symbol's own, then the sheet's. */
+  expandText: (text: string) => string;
 }
 
 /**
@@ -144,7 +146,7 @@ export function paintTextBox(ctx: SchPaintContext, box: SchTextBox, border = tru
     lineSpacing: e.lineSpacing,
   };
   const column = Math.abs(box.angle % 180) === 90 ? box.size[1] - margins[1] - margins[3] : box.size[0] - margins[0] - margins[2];
-  const text = linebreakText(ctx.expandText(unescapeKicadString(box.text)), column, attrs);
+  const text = linebreakText((placed?.expandText ?? ctx.expandText)(unescapeKicadString(box.text)), column, attrs);
   const anchor = textBoxAnchor(box, margins);
   if (!placed) {
     strokeText(ctx, { layer: "notes", role: colorRole(e.color, "note") }, text, anchor, attrs);

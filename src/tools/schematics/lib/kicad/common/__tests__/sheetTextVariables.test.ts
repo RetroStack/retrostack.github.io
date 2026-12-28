@@ -27,6 +27,14 @@ describe("sheetTextResolver", () => {
     expect(expand("${BOARD}_${TITLE}")).toBe("MAIN_Video");
   });
 
+  it("knows the project's name, which a variable of the project's does not hide", () => {
+    expect(expand("${PROJECTNAME}", { ...SHEET, projectName: "trs80" })).toBe("trs80");
+    expect(expand("${PROJECTNAME}", { ...SHEET, projectName: "trs80", project: { PROJECTNAME: "another" } })).toBe("trs80");
+    // Where no name is given, it is not known, and a variable of the project's may answer.
+    expect(expand("${PROJECTNAME}")).toBe("${PROJECTNAME}");
+    expect(expand("${PROJECTNAME}", { ...SHEET, project: { PROJECTNAME: "another" } })).toBe("another");
+  });
+
   it("leaves alone what it does not know: the date and KiCad's version are a drawing's", () => {
     expect(expand("${CURRENT_DATE} ${KICAD_VERSION} ${FILENAME} ${NOPE}")).toBe("${CURRENT_DATE} ${KICAD_VERSION} ${FILENAME} ${NOPE}");
     expect(expand("${BOARD}", { ...SHEET, project: undefined })).toBe("${BOARD}");

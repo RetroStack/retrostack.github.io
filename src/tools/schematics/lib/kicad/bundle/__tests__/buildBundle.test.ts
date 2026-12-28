@@ -142,6 +142,13 @@ describe("a label that names its sheet", () => {
     expect(nets.filter((name) => name.includes("${"))).toEqual([]);
   });
 
+  it("can take the project's name", async () => {
+    const nets = await names("${PROJECTNAME}_CLK");
+
+    expect(nets).toContain("mini_CLK");
+    expect(nets.filter((name) => name.includes("${"))).toEqual([]);
+  });
+
   it("can take the sheet's path and page as well", async () => {
     const nets = await names("P${#}_OF_${##}${SHEETPATH}");
 

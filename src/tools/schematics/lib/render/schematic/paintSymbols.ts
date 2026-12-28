@@ -1,5 +1,5 @@
 import { inflateBounds, mergeBounds, pointsBounds, rotatePoint, type Bounds } from "@/tools/schematics/lib/kicad/common/geometry";
-import { unescapeKicadString } from "@/tools/schematics/lib/kicad/common/kicadText";
+import { expandTextVariables, unescapeKicadString, type VariableResolver } from "@/tools/schematics/lib/kicad/common/kicadText";
 import { tessellateArc } from "@/tools/schematics/lib/kicad/common/parseCommon";
 import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { pinKey } from "@/tools/schematics/lib/kicad/schematic/itemKeys";
@@ -195,10 +195,38 @@ function paintSimExclusion(ctx: SchPaintContext, body: Bounds): void {
   ctx.builder.stroke(style, ctx.style.defaultLineWidth, { kind: "polyline", points: curve });
 }
 
+/**
+ * What a text on a placed symbol can name of the symbol itself
+ * (`SCH_SYMBOL::ResolveTextVar`): its reference with the unit's suffix, its
+ * value, footprint and datasheet, its unit, and any of its fields by name.
+ * The unit is written as the reference's suffix is. Anything else is the
+ * sheet's to answer.
+ */
+function symbolVariables(symbol: PlacedSymbol, reference: string, unit: string): VariableResolver {
+  const field = (name: string) => symbol.fields.find((entry) => entry.name === name)?.value;
+  const own = new Map<string, string | undefined>([
+    ["REFERENCE", reference],
+    ["Reference", reference],
+    ["VALUE", field("Value")],
+    ["FOOTPRINT", field("Footprint")],
+    ["DATASHEET", field("Datasheet")],
+    ["UNIT", unit],
+  ]);
+  return (name) => {
+    const value = own.has(name) ? own.get(name) : field(name);
+    return value === undefined ? undefined : unescapeKicadString(value);
+  };
+}
+
 /** A placed symbol unit: body graphics, pins, library text, fields and DNP/simulation markers. */
 export function paintSymbol(ctx: SchPaintContext, symbol: PlacedSymbol, lib: LibSymbol | undefined, instance: SymbolInstance, naming?: SubpartNaming): void {
   const m = symbolMatrix(symbol.rotation, symbol.mirror);
   const transform = (p: Vec2) => toSheet(symbol, m, p);
+  // The symbol's texts read the symbol's own variables first, then the sheet's.
+  // They went through the sheet's alone: ${VALUE} on a field was written out as it stands.
+  const reference = instance.reference + (lib && lib.unitCount > 1 ? unitSuffix(instance.unit, naming) : "");
+  const ownVariables = symbolVariables(symbol, reference, unitSuffix(instance.unit, naming));
+  const expandText = (text: string) => ctx.expandText(expandTextVariables(text, ownVariables));
   const inUnit = (item: { unit: number; bodyStyle: number }) =>
     (item.unit === 0 || item.unit === instance.unit) && (item.bodyStyle === 0 || symbol.bodyStyle === 0 || item.bodyStyle === symbol.bodyStyle);
   const dnp = symbol.dnp;
@@ -209,7 +237,7 @@ export function paintSymbol(ctx: SchPaintContext, symbol: PlacedSymbol, lib: Lib
     for (const text of lib.texts.filter(inUnit)) {
       if (text.effects.hidden) continue;
       const e = text.effects;
-      const shown = ctx.expandText(unescapeKicadString(text.text));
+      const shown = expandText(unescapeKicadString(text.text));
       const attrs: StrokeTextAttributes = { width: e.width, height: e.height, strokeWidth: effectiveTextPenWidth(e), angle: text.angle, hJustify: e.hJustify, vJustify: e.vJustify, italic: e.italic };
       const box = textBox(shown, text.at, attrs);
       const [a, b] = [transform(rotatePoint([box.minX, box.minY], text.at, text.angle)), transform(rotatePoint([box.maxX, box.maxY], text.at, text.angle))];
@@ -223,7 +251,7 @@ export function paintSymbol(ctx: SchPaintContext, symbol: PlacedSymbol, lib: Lib
       });
     }
     // The symbol's text boxes. They were read and painted by nothing: the symbol lost each one's frame, fill and text.
-    for (const box of lib.textBoxes.filter(inUnit)) paintTextBox(ctx, box, true, { transform, onItsSide: m[1] !== 0, dimmed: dnp });
+    for (const box of lib.textBoxes.filter(inUnit)) paintTextBox(ctx, box, true, { transform, onItsSide: m[1] !== 0, dimmed: dnp, expandText });
     body = symbolBodyBounds(lib, instance.unit, symbol, transform);
     let all = body;
     for (const placed of placePins(symbol, lib, instance.unit)) {
@@ -238,8 +266,8 @@ export function paintSymbol(ctx: SchPaintContext, symbol: PlacedSymbol, lib: Lib
   }
 
   for (const field of symbol.fields) {
-    let text = ctx.expandText(unescapeKicadString(field.value));
-    if (field.name === "Reference") text = instance.reference + (lib && lib.unitCount > 1 ? unitSuffix(instance.unit, naming) : "");
+    let text = expandText(unescapeKicadString(field.value));
+    if (field.name === "Reference") text = reference;
     if (field.showName) text = `${field.name}: ${text}`;
     paintField(ctx, field, text, symbol, m, dnp);
   }

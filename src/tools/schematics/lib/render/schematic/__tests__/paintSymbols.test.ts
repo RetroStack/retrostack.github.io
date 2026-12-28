@@ -284,3 +284,75 @@ describe("a pin with an alternate chosen", () => {
     expect(slants("GONE")).toEqual([]);
   });
 });
+
+/*
+ * A text on a symbol that names the symbol: ${REFERENCE}, ${VALUE},
+ * ${FOOTPRINT}, ${DATASHEET}, ${UNIT}, or one of its fields by name. A
+ * symbol's fields and its library's texts went through the sheet's variables
+ * alone, so these were drawn as they are written.
+ */
+describe("a text on a symbol that names the symbol", () => {
+  const hidden = `(effects (font (size 1.27 1.27)) (hide yes))`;
+  /** Unit 2 of a two-unit part, U7, with a field "Note" that says `note`, and `inLibrary` in the symbol's library. */
+  const sheetWith = (note: string, inLibrary = "") =>
+    parseSchematic(
+      `(kicad_sch (version 20231120) (generator "eeschema") (uuid "root") (paper "A4")
+      (lib_symbols
+        (symbol "T:G" (in_bom yes) (on_board yes)
+          (property "Reference" "U" (at 0 0 0) ${font})
+          (symbol "G_0_1" (rectangle (start -2.54 2.54) (end 2.54 -2.54) (stroke (width 0.254) (type default)) (fill (type none))) ${inLibrary})
+          (symbol "G_1_1" (pin input line (at -5.08 0 0) (length 2.54) (name "A" ${font}) (number "1" ${font})))
+          (symbol "G_2_1" (pin output line (at 5.08 0 180) (length 2.54) (name "Y" ${font}) (number "2" ${font})))))
+      (symbol (lib_id "T:G") (at 100 50 0) (unit 2) (in_bom yes) (on_board yes) (dnp no) (uuid "s2")
+        (property "Reference" "U7" (at 100 45 0) ${hidden})
+        (property "Value" "74LS00" (at 100 55 0) ${hidden})
+        (property "Footprint" "DIP-14" (at 100 60 0) ${hidden})
+        (property "Datasheet" "ls00.pdf" (at 100 60 0) ${hidden})
+        (property "Vendor" "ACME" (at 100 62 0) ${hidden})
+        (property "Note" "${note}" (at 100 65 0) ${font})
+        (pin "2" (uuid "p2"))
+        (instances (project "p" (path "/root" (reference "U7") (unit 2))))))`,
+      "t.kicad_sch",
+    );
+  const painted = (sheet: ReturnType<typeof parseSchematic>, layer: string) =>
+    (paintSchematicPage(sheet, { style: schematicStyle(), sheetPath: "/root", netOf: () => -1, expandText: (text) => text.replaceAll("${SHEETNAME}", "CPU") }).list.layers.get(layer) ?? []).flatMap((b) => b.shapes);
+  const noteOf = (note: string) => painted(sheetWith(note), "fields");
+
+  it.each([
+    ["${REFERENCE}", "U7B"],
+    ["${VALUE}", "74LS00"],
+    ["${FOOTPRINT}", "DIP-14"],
+    ["${DATASHEET}", "ls00.pdf"],
+    ["${UNIT}", "B"],
+    ["${Vendor}", "ACME"],
+    ["${VALUE} from ${Vendor}", "74LS00 from ACME"],
+  ])("writes %s on a field as %s", (written, shown) => {
+    expect(noteOf(written)).toEqual(noteOf(shown));
+    expect(noteOf(written)).not.toEqual(noteOf("${NOPE}"));
+  });
+
+  it("still knows the sheet's variables, beside the symbol's", () => {
+    expect(noteOf("${VALUE} on ${SHEETNAME}")).toEqual(noteOf("74LS00 on CPU"));
+  });
+
+  it("leaves what neither knows as it is written", () => {
+    expect(noteOf("${NOPE}").length).toBeGreaterThan(0);
+    expect(noteOf("${NOPE} ${VALUE}")).toEqual(noteOf("${NOPE} 74LS00"));
+  });
+
+  it("ends on a field that names itself", () => {
+    expect(noteOf("${Note}").length).toBeGreaterThan(0);
+  });
+
+  it("writes them in a text of the symbol's library", () => {
+    const text = (value: string) => painted(sheetWith("-", `(text "${value}" (at 0 8 0) ${font})`), "device");
+
+    expect(text("${REFERENCE} ${VALUE}")).toEqual(text("U7B 74LS00"));
+  });
+
+  it("writes them in a text box of the symbol's library", () => {
+    const box = (value: string) => painted(sheetWith("-", `(text_box "${value}" (at 4 8 0) (size 20 4) (stroke (width 0.2) (type default)) (fill (type none)) ${font})`), "device");
+
+    expect(box("${VALUE}")).toEqual(box("74LS00"));
+  });
+});

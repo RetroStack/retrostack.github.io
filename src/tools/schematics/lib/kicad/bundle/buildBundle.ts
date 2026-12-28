@@ -155,6 +155,7 @@ export async function buildBundle(input: BundleInput): Promise<ProjectBundle> {
         sheetCount: instances.length,
         sheetName: sheet.name,
         sheetPath: sheet.humanPath,
+        projectName: input.name,
         project: settings.textVariables,
       }),
     );

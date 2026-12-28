@@ -20,6 +20,17 @@ import type { Scene } from "@/tools/schematics/lib/viewer/viewController";
 /** `${KICAD_VERSION}`: KiCad prints the version that wrote the file. */
 const kicadVersion = (generatorVersion?: string) => (generatorVersion ? `KiCad E.D.A. ${generatorVersion}` : "KiCad E.D.A.");
 
+/**
+ * `${CURRENT_DATE}`: the day a page is drawn on, as KiCad writes a date, by
+ * the viewer's own clock. The drawing's variables had a place for it that
+ * nothing filled, so it was written out as it stands.
+ */
+function today(): string {
+  const now = new Date();
+  const two = (value: number) => String(value).padStart(2, "0");
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
+
 /** KiCad picks schematic items up to half the diagonal of its grid (50 mil by default) away. */
 const SCHEMATIC_HIT_FLOOR = Math.hypot(1.27, 1.27) / 2;
 
@@ -33,6 +44,8 @@ const sheetVariables = (loaded: LoadedProject, instance: SheetInstance, file: Sc
   sheetPath: instance.humanPath,
   fileName: instance.file,
   kicadVersion: kicadVersion(file.generatorVersion),
+  projectName: loaded.project.name,
+  currentDate: today(),
   project: loaded.project.settings.textVariables,
 });
 
@@ -149,6 +162,8 @@ export function paintBoardPicture(loaded: LoadedProject, side: BoardSide): Board
     sheetPath: "",
     fileName: project.board ?? "",
     kicadVersion: kicadVersion(board.generatorVersion),
+    projectName: project.name,
+    currentDate: today(),
     project: settings.textVariables,
   };
   const picture = paintBoard(board, { side, variables: sheetVariableResolver(variables) });

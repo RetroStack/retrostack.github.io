@@ -9,12 +9,14 @@ export interface SheetTextVariables {
   sheetName: string;
   /** Human-readable path: "/" for the root sheet, "/Sub/" below it. */
   sheetPath: string;
+  /** The KiCad project's name, for `${PROJECTNAME}`. */
+  projectName?: string;
   project?: Record<string, string>;
 }
 
 /**
  * The variables of a sheet instance that are the same on every run: its name,
- * path and page, its title block, then the project's own. The netlist and the
+ * path and page, the project's name, its title block, then the project's own. The netlist and the
  * drawing both resolve through this, so a label is netlisted as it is drawn.
  * The date and KiCad's version are left to the drawing (`sheetVariableResolver`):
  * in a net's name they would change a bundle from one run to the next.
@@ -25,6 +27,8 @@ export function sheetTextResolver(vars: SheetTextVariables): VariableResolver {
     "##": String(vars.sheetCount),
     SHEETNAME: vars.sheetName,
     SHEETPATH: vars.sheetPath,
+    // Known to no resolver before, so it was written out as it stands.
+    PROJECTNAME: vars.projectName,
     ISSUE_DATE: vars.titleBlock.date ?? "",
     REVISION: vars.titleBlock.rev ?? "",
     TITLE: vars.titleBlock.title ?? "",

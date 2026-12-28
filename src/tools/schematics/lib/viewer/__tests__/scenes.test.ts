@@ -213,3 +213,48 @@ describe("net classes in the viewer", () => {
   });
 });
 
+/*
+ * Two variables every KiCad text may use were written out as they stand:
+ * the project's name was known to no resolver, and the date had a place in
+ * the drawing's variables that nothing ever filled.
+ */
+describe("a text that names the project, or today", () => {
+  // The date only: the loader's promises and timers run as they are.
+  beforeAll(() => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 27, 9, 30), doNotFake: ["nextTick", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout", "queueMicrotask", "performance", "hrtime"] });
+  });
+  afterAll(() => {
+    jest.useRealTimers();
+  });
+
+  const NOTE = /\(text "Mini fixture: [^"]*"/;
+  /** The root sheet with its one note saying `text`. */
+  const withNote = (text: string) => {
+    const source = readMini("mini.kicad_sch")!;
+    expect(source).toMatch(NOTE);
+    return { "mini.kicad_sch": source.replace(NOTE, `(text "${text}"`) };
+  };
+  const notes = async (text: string) => {
+    const loaded = await load(withNote(text));
+    return (schematicScene(loaded, loaded.project.instances[0]!).list.layers.get("notes") ?? []).flatMap((batch) => batch.shapes);
+  };
+  const silk = async (text: string) => {
+    const board = BOARD.replace(/\)$/, ` (gr_text "${text}" (at 40 40) (layer "F.Cu") (effects (font (size 1 1) (thickness 0.15)))))`);
+    const picture = paintBoardPicture(await load({ "mini.kicad_pcb": board }), "front")!;
+    return (picture.list.layers.get("F.Cu") ?? []).flatMap((batch) => batch.shapes);
+  };
+
+  it("writes the project's name on a sheet", async () => {
+    expect(await notes("${PROJECTNAME}")).toEqual(await notes("mini"));
+    expect(await notes("${PROJECTNAME}")).not.toEqual(await notes("${NOPE}"));
+  });
+
+  it("writes the day the sheet is drawn on, as KiCad writes a date", async () => {
+    expect(await notes("${CURRENT_DATE}")).toEqual(await notes("2026-12-27"));
+  });
+
+  it("writes both on the board", async () => {
+    expect(await silk("${PROJECTNAME} ${CURRENT_DATE}")).toEqual(await silk("mini 2026-12-27"));
+    expect((await silk("${PROJECTNAME} ${CURRENT_DATE}")).length).toBeGreaterThan(0);
+  });
+});

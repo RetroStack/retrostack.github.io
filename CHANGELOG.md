@@ -5422,3 +5422,9 @@ Landed early, as the part needed before Phase 2:
   connectivity, but the pin itself was drawn as the library's first
   definition: an inverted alternate had no bubble and one that is
   not connected had no cross.
+- The KiCad Viewer writes out the text variables it left as they
+  stand. A symbol's fields and its library's texts now know the
+  symbol: its reference, value, footprint, datasheet and unit, and
+  its fields by name. `${PROJECTNAME}` is the project's name, on a
+  sheet, on the board and in a net's name, and `${CURRENT_DATE}` is
+  the day the page is drawn on.

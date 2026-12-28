@@ -71,6 +71,12 @@ below. Below the `lg` breakpoint they stack.
   the symbol's colours, and its text wrapped to the box, upright however the
   symbol is turned or mirrored. The lines of a text that wraps are centred on
   each other there.
+- Text variables are written out as KiCad writes them. A text on a symbol
+  knows the symbol first (`${REFERENCE}`, `${VALUE}`, `${FOOTPRINT}`,
+  `${DATASHEET}`, `${UNIT}` and its fields by name), then the sheet: its name,
+  path and page, its title block, `${PROJECTNAME}`, and the project's own.
+  `${CURRENT_DATE}` is the day the page is drawn on, by this computer's clock.
+  A net's name is read the same way, the date left out.
 - A pin whose symbol chose one of its alternates is drawn as that alternate:
   its name, and its graphic style and type, so an inverted alternate has its
   bubble and one that is not connected has its cross.
