@@ -132,7 +132,7 @@ function ItemListPanelComponent() {
 
   // Handle device click
   const handleDeviceClick = useCallback(
-    (deviceId: DeviceId, e: React.MouseEvent) => {
+    (deviceId: DeviceId, e: RowPress) => {
       e.stopPropagation();
 
       const currentDevices = filteredDevices;
@@ -182,7 +182,7 @@ function ItemListPanelComponent() {
 
   // Handle decoration click
   const handleDecorationClick = useCallback(
-    (decorationId: DecorationId, e: React.MouseEvent) => {
+    (decorationId: DecorationId, e: RowPress) => {
       e.stopPropagation();
       setSelection({ type: "decoration", decorationId });
     },
@@ -225,7 +225,7 @@ function ItemListPanelComponent() {
 
   // Handle connection click (toggle highlight)
   const handleConnectionClick = useCallback(
-    (connection: { from: { deviceId: string; pinName: string }; to: { deviceId: string; pinName: string } }, e: React.MouseEvent) => {
+    (connection: { from: { deviceId: string; pinName: string }; to: { deviceId: string; pinName: string } }, e: RowPress) => {
       e.stopPropagation();
       // If already highlighted, clear it; otherwise set it
       if (isConnectionHighlighted(connection)) {
@@ -346,8 +346,8 @@ function ItemListPanelComponent() {
                       {connections.length > 0 ? (isExpanded ? "▼" : "▶") : " "}
                     </button>
 
-                    {/* Device info */}
-                    <div style={styles.deviceInfo}>
+                    {/* Device info. The row holds the expand button, so this is what takes the keys for it. */}
+                    <div style={styles.deviceInfo} data-item-row="device" {...rowButton(isSelected, (e) => handleDeviceClick(deviceId, e))}>
                       <span style={styles.deviceId}>{formatDeviceIdentifier(deviceId, deviceRef, device.type)}</span>
                     </div>
 
@@ -367,6 +367,8 @@ function ItemListPanelComponent() {
                         return (
                           <div
                             key={index}
+                            data-item-row="connection"
+                            {...rowButton(isHighlighted, (e) => handleConnectionClick(conn, e))}
                             onClick={(e) => handleConnectionClick(conn, e)}
                             style={{
                               ...styles.connectionRow,
@@ -416,6 +418,8 @@ function ItemListPanelComponent() {
               return (
                 <div key={decoration.id} style={styles.deviceItem}>
                   <div
+                    data-item-row="decoration"
+                    {...rowButton(isSelected, (e) => handleDecorationClick(decoration.id, e))}
                     onClick={(e) => handleDecorationClick(decoration.id, e)}
                     style={{
                       ...styles.deviceRow,
@@ -442,6 +446,28 @@ function ItemListPanelComponent() {
       )}
     </div>
   );
+}
+
+/** A click on a row, or the key that stands for one. A row's handlers read the modifiers and stop it there. */
+type RowPress = React.MouseEvent | React.KeyboardEvent;
+
+/**
+ * What makes a row of the list a button for the keyboard: a stop for Tab,
+ * Enter and Space for a press, and whether it is the one chosen. The rows
+ * were divs that took a click and no key.
+ */
+function rowButton(pressed: boolean, press: (event: React.KeyboardEvent) => void) {
+  return {
+    role: "button",
+    tabIndex: 0,
+    "aria-pressed": pressed,
+    onKeyDown: (event: React.KeyboardEvent) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      // Space would scroll the list.
+      event.preventDefault();
+      press(event);
+    },
+  } as const;
 }
 
 /**

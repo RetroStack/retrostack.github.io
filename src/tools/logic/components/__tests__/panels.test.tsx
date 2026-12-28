@@ -244,8 +244,10 @@ describe("what a panel keeps for itself", () => {
       </>,
     );
     const firstRow = () => screen.getByText(/^D0 /).closest("div")!.parentElement!;
-    fireEvent.click(within(firstRow()).getByRole("button"));
-    expect(within(firstRow()).getByRole("button").textContent).toBe("▼");
+    // The row's one true button. The device's name beside it takes Enter and Space too, as a row of the list.
+    const expander = () => firstRow().querySelector("button")!;
+    fireEvent.click(expander());
+    expect(expander().textContent).toBe("▼");
 
     // A new sheet, with a source wired to an LED as the canvas would draw them.
     act(() => sheet.current!.file.newSchematic());
@@ -264,7 +266,7 @@ describe("what a panel keeps for itself", () => {
 
     // The new sheet's first device has the old one's id, and is not the device that was opened.
     expect(screen.getByText(/^D0 VCC$/)).toBeInTheDocument();
-    expect(within(firstRow()).getByRole("button").textContent).toBe("▶");
+    expect(expander().textContent).toBe("▶");
   });
 
   it("the export dialog shows no failure from before it was closed", async () => {

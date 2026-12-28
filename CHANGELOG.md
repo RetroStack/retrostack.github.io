@@ -5954,3 +5954,12 @@ Landed early, as the part needed before Phase 2:
   It had the set's name alone, and the way to a neighbor was the grid
   in a sheet. An editor gives the small header a slot made for it; the
   Binary ROM Editor's phone header is as it was.
+- In the Logic Simulator, Escape cancels a tool or clears the selection
+  wherever the focus is. It was the canvas's own key, and did nothing
+  after a click on a toolbar, a panel or the items list. A text box, a
+  dialog and an open list keep their own Escape.
+- The items list's rows take Enter and Space: a device, a decoration
+  and a connection each select or highlight from the keyboard and say
+  when they are the one chosen. The canvas is named.
+- With nothing selected the properties panel says what to select,
+  where it said "No selection".

@@ -17,6 +17,7 @@ import { generateDeviceSVGTransform, getEffectiveTransform } from "@/tools/logic
 import { useSchematicMode, useSchematicRuntime, useSchematicDocument, useSchematicSelection, useSchematicInteraction } from "@/tools/logic/lib/SchematicContext";
 import { useRuntimeStatus, selectSignalVersion } from "@/tools/logic/hooks/useRuntimeStatus";
 import { useZoomPan } from "@/core/hooks/useZoomPan";
+import { isInputField, isInsideModal } from "@/core/hooks/useKeyboardShortcuts";
 import { useContentBounds } from "@/tools/logic/hooks/useContentBounds";
 import { useWireDrawing } from "@/tools/logic/hooks/useWireDrawing";
 import { useDevicePlacement } from "@/tools/logic/hooks/useDevicePlacement";
@@ -597,8 +598,13 @@ function SchematicCanvasComponent({
 
   // Handle key down for escape
   const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
+    (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        // Heard on the window, so not every Escape is the sheet's: a text box,
+        // a dialog over the sheet, and an open list or menu each have their own.
+        const target = e.target instanceof Element ? e.target : null;
+        if (isInputField(e.target) || isInsideModal(e.target) || target?.closest('[role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"], [aria-expanded="true"]')) return;
+
         // Cancel decoration operations first
         if (decorationDragState.isDragging) {
           cancelDecorationDrag();
@@ -648,6 +654,17 @@ function SchematicCanvasComponent({
     },
     [wireDrawing, devicePlacement, deviceDrag, rectangleSelectState.isSelecting, cancelRectangleSelect, isSelectMode, selection, clearSelection, wireSegmentDragState.isDragging, cancelWireSegmentDrag, decorationDrawState.isDrawing, cancelDecorationDraw, decorationResizeState.isResizing, cancelDecorationResize, decorationDragState.isDragging, cancelDecorationDrag, activeDecorationTool, setActiveDecorationTool, companions]
   );
+
+  /*
+   * Escape is heard on the window. It was the canvas's own key handler, so it
+   * cancelled a tool or cleared the selection only while the canvas had the
+   * focus, which it does not have after a click on a toolbar, a panel or a
+   * row of the items list.
+   */
+  useEffect(() => {
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [handleKeyDown]);
 
   // Determine cursor style
   const getCursorStyle = () => {
@@ -879,8 +896,10 @@ function SchematicCanvasComponent({
         cursor: getCursorStyle(),
         position: "relative",
       }}
+      // A drawing worked with its own keys and a pointer, not a document to read through.
+      role="application"
+      aria-label="Schematic"
       tabIndex={0}
-      onKeyDown={handleKeyDown}
       onMouseDown={handleCombinedMouseDown}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}

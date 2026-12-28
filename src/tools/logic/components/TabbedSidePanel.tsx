@@ -13,7 +13,7 @@ import { memo, useState, useCallback, type ReactNode } from "react";
 import { useTabList } from "@/core/hooks/useTabList";
 import type { ComponentMode, Decoration, DecorationId, DeviceId, CompositePin, Junction, JunctionId, PinConfigInfo, RegisteredDevice, WireId, WireSegment } from "@/tools/logic/lib/types";
 import { useSchematicMode, useSchematicRuntime, useSchematicDocument, useSchematicSelection, useSchematicFile } from "@/tools/logic/lib/SchematicContext";
-import { detachedWiresNotice } from "@/tools/logic/lib/notices";
+import { detachedWiresNotice, NOTHING_SELECTED } from "@/tools/logic/lib/notices";
 import { pinsOnEveryDevice } from "@/tools/logic/lib/common-pins";
 import { ItemListPanel } from "@/tools/logic/components/ItemListPanel";
 import { RuntimeControlPanel } from "@/tools/logic/components/RuntimeControlPanel";
@@ -158,7 +158,7 @@ function PropertiesContent() {
   );
 
   if (!selection) {
-    return <div style={styles.empty}>No selection</div>;
+    return <div style={styles.empty}>{NOTHING_SELECTED}</div>;
   }
 
   if (selection.type === "device") {

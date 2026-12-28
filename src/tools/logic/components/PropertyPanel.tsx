@@ -13,6 +13,7 @@ import { memo, useCallback } from "react";
 import type { CompositePin } from "@/tools/logic/lib/types";
 import { useSchematicMode, useSchematicRuntime, useSchematicDocument, useSchematicSelection } from "@/tools/logic/lib/SchematicContext";
 import { RuntimeControlPanel } from "@/tools/logic/components/RuntimeControlPanel";
+import { NOTHING_SELECTED } from "@/tools/logic/lib/notices";
 import { DeviceProperties } from "@/tools/logic/components/property-panel/DeviceProperties";
 import { MultiDeviceProperties } from "@/tools/logic/components/property-panel/MultiDeviceProperties";
 import { WireProperties } from "@/tools/logic/components/property-panel/WireProperties";
@@ -86,7 +87,7 @@ function PropertyPanelComponent({ onPinHighlight }: PropertyPanelProps) {
     return (
       <div style={panelStyles.container}>
         <div style={panelStyles.header}>Properties</div>
-        <div style={panelStyles.empty}>No selection</div>
+        <div style={panelStyles.empty}>{NOTHING_SELECTED}</div>
       </div>
     );
   }

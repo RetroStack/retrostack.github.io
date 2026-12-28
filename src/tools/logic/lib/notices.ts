@@ -105,3 +105,6 @@ export function recoveryFailureNotice(detail: string): EditorNotice {
 export function recoveryCopyNotSavedNotice(): EditorNotice {
   return { kind: "warning", title: RECOVERY_COPY_NOT_SAVED.label, detail: RECOVERY_COPY_NOT_SAVED.detail };
 }
+
+/** What the properties panel says with nothing selected. It said "No selection", which is the state and not the way out of it. */
+export const NOTHING_SELECTED = "Select a device, wire or shape to edit it";

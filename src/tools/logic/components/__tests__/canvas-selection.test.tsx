@@ -517,3 +517,78 @@ describe("Duplicate", () => {
     expect([...container.querySelectorAll("g.decorations-layer > g")].filter((group) => group.querySelector("rect"))).toHaveLength(4);
   });
 });
+
+/*
+ * The sheet without a pointer. Escape was heard on the canvas alone, so it did
+ * nothing after a click on a toolbar or a row of the items list, which is
+ * where the focus is after most things. The list's rows were divs that took a
+ * click and no key, and the canvas was a focus stop with no name.
+ */
+describe("the sheet from the keyboard", () => {
+  it("clears the selection at Escape wherever the focus is, and not while a text box has it", () => {
+    const { ids, select, selected } = mount();
+    select({ type: "device", deviceId: ids[2] });
+
+    // In the filter box Escape is the box's own.
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Filter items" }), { key: "Escape" });
+    expect(selected()).toEqual([device(ids[2])]);
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(selected()).toEqual([]);
+  });
+
+  it("leaves Escape to a dialog that is open over the sheet", () => {
+    const { ids, select, selected } = mount();
+    select({ type: "device", deviceId: ids[2] });
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    dialog.innerHTML = "<button>Close</button>";
+    document.body.appendChild(dialog);
+
+    fireEvent.keyDown(dialog.querySelector("button")!, { key: "Escape" });
+
+    expect(selected()).toEqual([device(ids[2])]);
+    dialog.remove();
+  });
+
+  it("names the canvas for what it is: a drawing worked with its own keys", () => {
+    mount();
+
+    expect(screen.getByRole("application", { name: "Schematic" })).toHaveAttribute("tabindex", "0");
+  });
+
+  it("selects a device from its row in the items list with Enter or Space, and the row says so", () => {
+    const { container, ids, selected } = mount();
+    const rows = () => [...container.querySelectorAll<HTMLElement>('[data-item-row="device"]')];
+    expect(rows()).toHaveLength(ids.length);
+    expect(rows().every((row) => row.getAttribute("role") === "button" && row.tabIndex === 0 && row.getAttribute("aria-pressed") === "false")).toBe(true);
+
+    fireEvent.keyDown(rows()[2]!, { key: "Enter" });
+    expect(selected()).toEqual([device(ids[2])]);
+    expect(rows()[2]).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.keyDown(rows()[0]!, { key: " " });
+    expect(selected()).toEqual([device(ids[0])]);
+    // Any other key is not a press.
+    fireEvent.keyDown(rows()[1]!, { key: "a" });
+    expect(selected()).toEqual([device(ids[0])]);
+  });
+
+  it("selects a decoration from its row, and highlights a connection from its own", () => {
+    const { container, ids, first, selected } = mount();
+    const box = container.querySelector<HTMLElement>('[data-item-row="decoration"]')!;
+
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(selected()).toEqual([decoration(first)]);
+    expect(box).toHaveAttribute("aria-pressed", "true");
+
+    // A device's connections are listed once it is selected.
+    fireEvent.keyDown(container.querySelectorAll<HTMLElement>('[data-item-row="device"]')[2]!, { key: "Enter" });
+    expect(selected()).toEqual([device(ids[2])]);
+    const wireRow = container.querySelector<HTMLElement>('[data-item-row="connection"]')!;
+    expect(wireRow).toHaveAttribute("aria-pressed", "false");
+    fireEvent.keyDown(wireRow, { key: "Enter" });
+    expect(container.querySelector<HTMLElement>('[data-item-row="connection"]')).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
