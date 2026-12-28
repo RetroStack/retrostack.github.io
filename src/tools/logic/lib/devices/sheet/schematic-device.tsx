@@ -82,10 +82,13 @@ function getSchematicLayout(config: ReadonlyMap<string, unknown>): DeviceLayout 
   const height = calculateHeight(sheetInputs.length, sheetOutputs.length);
   const pins: PinConfiguration = {};
 
+  // A pin is where its dot is drawn, at the end of its stub: a stub's length
+  // out from the body. They were on the body's edges, so a wire ended inside
+  // the stub and the place to hover for a pin was off its dot.
   // Generate input pins from SHEET_INPUT devices (left side)
   sheetInputs.forEach((input, i) => {
     pins[input.label] = {
-      x: 0,
+      x: -PIN_LENGTH,
       y: calculatePinY(i, sheetInputs.length, height),
       direction: "input",
     };
@@ -94,7 +97,7 @@ function getSchematicLayout(config: ReadonlyMap<string, unknown>): DeviceLayout 
   // Generate output pins from SHEET_OUTPUT devices (right side)
   sheetOutputs.forEach((output, i) => {
     pins[output.label] = {
-      x: MIN_WIDTH,
+      x: MIN_WIDTH + PIN_LENGTH,
       y: calculatePinY(i, sheetOutputs.length, height),
       direction: "output",
       initiator: false,

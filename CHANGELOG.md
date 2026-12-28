@@ -6017,3 +6017,7 @@ Landed early, as the part needed before Phase 2:
   a sub-sheet's inputs it showed the opposite of the wire it joins. A
   Bus Maker's and a Bus Splitter's bus pin draws the options it is
   given and the bus's color; it was always drawn plain and as High-Z.
+- A sub-sheet's pins are where their dots are drawn, at the ends of
+  their stubs. They were on the edges of its body: a wire ended inside
+  the stub, and the place to hover for a pin was off its dot. A wire
+  saved before ends where it did until its device is next moved.

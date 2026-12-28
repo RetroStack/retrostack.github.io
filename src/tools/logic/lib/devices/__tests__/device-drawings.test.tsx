@@ -266,3 +266,34 @@ describe("a pin's stub, on a pin that inverts", () => {
     });
   });
 });
+
+/*
+ * A sub-sheet's pins were laid out on the edges of its body, and drawn at
+ * the ends of stubs 15 px out from them. A wire ended on the edge, inside
+ * the stub; the place to hover for a pin was off its dot, and the device's
+ * bounds left its stubs out.
+ */
+describe("a sub-sheet's pins", () => {
+  /** A sheet with one input and one output: the device has a pin on each side. */
+  function subSheet(): string {
+    const sub = new LogicRuntime();
+    const a = sub.addDevice("SHEET_INPUT", { label: "A" });
+    const y = sub.addDevice("SHEET_OUTPUT", { label: "Y" });
+    sub.addConnection({ deviceId: a, pinName: "OUT" }, { deviceId: y, pinName: "IN" });
+    return JSON.stringify(sub.serialize());
+  }
+
+  it("are laid out where their dots are drawn, at the ends of their stubs", () => {
+    const definition = getDeviceDefinition("SCHEMATIC")!;
+    const context = contextOf(definition, { schematicJson: subSheet(), name: "SUB" });
+    const layout = definition.getLayout(context.config);
+    const drawn = draw(definition, context);
+    const dots = [...drawn.querySelectorAll('circle[r="3"]')].map((dot) => [Number(dot.getAttribute("cx")), Number(dot.getAttribute("cy"))]);
+
+    expect(Object.keys(layout.pins)).toEqual(["A", "Y"]);
+    expect(dots).toHaveLength(2);
+    expect(dots).toEqual(expect.arrayContaining(Object.values(layout.pins).map((pin) => [pin.x, pin.y])));
+    // A stub's length out from the body on each side.
+    expect([layout.pins.A!.x, layout.pins.Y!.x]).toEqual([-15, layout.width + 15]);
+  });
+});
