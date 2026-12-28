@@ -6001,3 +6001,7 @@ Landed early, as the part needed before Phase 2:
   opened, with nothing chosen. It started at the root on a cold load,
   opened again wherever it had been left, and still held the file
   picked the time before.
+- The Logic Simulator's queue marks the items a step added, by what
+  they are. A clock's next item was never marked and an item that had
+  only counted down was. The warnings panel's Errors and Warnings chips
+  have their tint back, and are named for what they filter.

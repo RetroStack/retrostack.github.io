@@ -388,13 +388,17 @@ function FilterToggle({
     <button
       onClick={onClick}
       aria-pressed={isActive}
+      // The chip draws a dot and a number: its kind is in its name.
+      aria-label={`${label}: ${count}`}
+      title={label}
       style={{
         display: "flex",
         alignItems: "center",
         gap: 4,
         padding: "2px 6px",
         fontSize: 10,
-        backgroundColor: isActive ? `${color}20` : "var(--retro-dark)",
+        // A token takes no alpha digits after it: "var(--status-error)20" is no color, and the chip had no tint.
+        backgroundColor: isActive ? `color-mix(in srgb, ${color} 12%, transparent)` : "var(--retro-dark)",
         color: isActive ? color : "var(--text-muted)",
         border: `1px solid ${isActive ? color : "var(--border-default)"}`,
         borderRadius: 3,

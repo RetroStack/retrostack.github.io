@@ -132,6 +132,34 @@ describe("the warnings panel", () => {
   });
 });
 
+/*
+ * A chip's tint was its color with "20" put after it. That made an alpha of
+ * a hex color; the colors are tokens now, and "var(--status-error)20" is no
+ * color at all, so the browser dropped it and a chip that was on had no tint.
+ */
+describe("the warnings panel's filter chips", () => {
+  // A chip is a dot and a number. Its label was passed to it and never used, so it was a button called "1".
+  it("names each chip for the kind it filters, with its count", () => {
+    mount(<WarningsPanel initialCollapsed={false} />);
+
+    expect(screen.getByRole("button", { name: /^Errors: \d+$/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /^Warnings: \d+$/ })).toHaveAttribute("title", "Warnings");
+  });
+
+  it("tints a chip that is on with a color the browser can read", () => {
+    mount(<WarningsPanel initialCollapsed={false} />);
+    const chip = screen.getByRole("button", { name: /^Warnings/ });
+    expect(chip).toHaveAttribute("aria-pressed", "true");
+
+    expect(chip.getAttribute("style")).toContain("background-color: color-mix(in srgb, var(--status-warn) 12%, transparent)");
+    expect(chip.getAttribute("style")).not.toContain(")20");
+
+    // Off, it is the panel's own background.
+    fireEvent.click(chip);
+    expect(chip.getAttribute("style")).toContain("background-color: var(--retro-dark)");
+  });
+});
+
 describe("a text's properties", () => {
   const TEXT: TextDecoration = {
     id: "t1" as never,

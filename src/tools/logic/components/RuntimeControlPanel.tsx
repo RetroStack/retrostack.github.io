@@ -61,15 +61,15 @@ function RuntimeControlPanelComponent({
   // Each row of presets is named as a group by the title over it.
   const fieldId = useId();
 
-  const [newItemKeys, setNewItemKeys] = useState<Set<string>>(() => new Set());
+  const [newItems, setNewItems] = useState<Set<QueueItem>>(() => new Set());
 
   const handleStep = useCallback(() => {
-    setNewItemKeys(stepLevels(runtime, stepSize, recordSnifferValues));
+    setNewItems(stepLevels(runtime, stepSize, recordSnifferValues));
   }, [runtime, recordSnifferValues, stepSize]);
 
   const handleReset = useCallback(() => {
     resetRuntime(runtime, clearSnifferHistory);
-    setNewItemKeys(new Set());
+    setNewItems(new Set());
   }, [runtime, clearSnifferHistory]);
 
   // Handle play/pause
@@ -279,7 +279,7 @@ function RuntimeControlPanelComponent({
             runtime={runtime}
             tickCount={status.tickCount}
             showAllItems={showAllQueueItems}
-            newItemKeys={newItemKeys}
+            newItems={newItems}
             onDeviceClick={handleDeviceClick}
           />
         </div>
@@ -324,13 +324,13 @@ function QueueVisualization({
   runtime,
   tickCount,
   showAllItems,
-  newItemKeys,
+  newItems,
   onDeviceClick,
 }: {
   runtime: UseLogicRuntimeReturn;
   tickCount: number;
   showAllItems: boolean;
-  newItemKeys: Set<string>;
+  newItems: Set<QueueItem>;
   onDeviceClick: (deviceId: DeviceId) => void;
 }) {
   const debugInfo = runtime.getQueueDebugInfo();
@@ -358,7 +358,7 @@ function QueueVisualization({
       <div style={styles.queueList}>
         {itemsToShow.map((item: QueueItem, index: number) => {
           const itemKey = getQueueItemKey(item);
-          const isNew = newItemKeys.has(itemKey);
+          const isNew = newItems.has(item);
           const isCurrent = item.ticks <= 1;
           const deviceRef = runtime.getConfig<string>(item.deviceId as DeviceId, "ref");
           const deviceType = runtime.runtime.getDevice(item.deviceId as DeviceId)?.type;

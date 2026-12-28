@@ -36,7 +36,8 @@ export const STEP_SIZE_PRESETS = [
 ];
 
 /**
- * Generate a unique key for a queue item
+ * A label for a queue item, for the list's rows. It is not what the item is:
+ * two items of one device with the same delay and pins share it.
  */
 export function getQueueItemKey(item: QueueItem): string {
   const outputKeys = item.output ? Object.keys(item.output).sort().join(",") : "";
@@ -45,12 +46,18 @@ export function getQueueItemKey(item: QueueItem): string {
 
 /**
  * Run `count` levels of propagation, one step each, recording the sniffers
- * after each, as Step does. Returns the keys of the queue items the steps
- * added, which the panel marks as new.
+ * after each, as Step does. Returns the queue items the steps added, which
+ * the panel marks as new.
+ *
+ * The items themselves, and not a key made of their fields. The runtime keeps
+ * an item as one object while it waits, counting its ticks down in place, so
+ * an item that was there before is the same object after. A key of device,
+ * ticks and pins took a clock's fresh item for the one just processed, and an
+ * item that had only counted down for a new one.
  */
-export function stepLevels(runtime: UseLogicRuntimeReturn, count: number, recordSnifferValues: () => void): Set<string> {
+export function stepLevels(runtime: UseLogicRuntimeReturn, count: number, recordSnifferValues: () => void): Set<QueueItem> {
   // Before stepping, record current queue items
-  const before = new Set(runtime.getQueueDebugInfo().items.map((item) => getQueueItemKey(item)));
+  const before = new Set(runtime.getQueueDebugInfo().items);
 
   // Execute the configured number of steps
   for (let i = 0; i < count; i++) {
@@ -60,10 +67,9 @@ export function stepLevels(runtime: UseLogicRuntimeReturn, count: number, record
   }
 
   // After stepping, identify new items
-  const added = new Set<string>();
+  const added = new Set<QueueItem>();
   for (const item of runtime.getQueueDebugInfo().items) {
-    const key = getQueueItemKey(item);
-    if (!before.has(key)) added.add(key);
+    if (!before.has(item)) added.add(item);
   }
   return added;
 }
