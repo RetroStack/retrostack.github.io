@@ -65,6 +65,10 @@ export function Inspector({ loaded }: { loaded: LoadedProject }) {
           <button type="button" onClick={copy} title="Copy the tables as tab-separated text" className={BUTTON}>
             {copyState === "copied" ? "Copied" : copyState === "failed" ? "Copy failed" : "Copy"}
           </button>
+          {/* Said as well as shown: a button whose words change under the focus is not read out again. */}
+          <span role="status" className="sr-only">
+            {copyState === "copied" ? "The tables were copied." : copyState === "failed" ? "The tables could not be copied." : ""}
+          </span>
           <button type="button" onClick={() => window.print()} className={BUTTON}>
             Print
           </button>

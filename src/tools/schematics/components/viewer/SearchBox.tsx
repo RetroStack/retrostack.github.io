@@ -24,6 +24,8 @@ export function SearchBox({ loaded }: { loaded: LoadedProject }) {
   const results = useMemo(() => searchIndex(index, query), [index, query]);
   const listId = useId();
   const expanded = open && results.length > 0;
+  /** Typed, looked for and not found: said in the list's place, where the answer was expected. */
+  const nothingFound = open && results.length === 0 && query.trim() !== "";
 
   const choose = (result: SearchResult) => {
     if (result.kind === "device") pickDevice(result.side, result.ref, "replace", "external");
@@ -107,6 +109,11 @@ export function SearchBox({ loaded }: { loaded: LoadedProject }) {
             </li>
           ))}
         </ul>
+      )}
+      {nothingFound && (
+        <p role="status" className="absolute right-0 top-full z-30 mt-1 w-80 rounded border border-retro-grid bg-retro-navy px-2 py-1 text-xs text-text-muted shadow-lg">
+          No net, part or pin matches “{query.trim()}”
+        </p>
       )}
     </div>
   );

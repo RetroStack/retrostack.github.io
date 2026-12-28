@@ -52,6 +52,18 @@ async function open(count: number) {
   await screen.findByText(/databook/);
 }
 
+// "Loading" was a paragraph: it came and went without a word to a screen reader.
+describe("while the index loads", () => {
+  it("says so as a status, which goes when the index is there", async () => {
+    index.current = corpus(3);
+    render(<Page />);
+
+    expect(screen.getByText("Loading the corpus index…")).toHaveAttribute("role", "status");
+    await screen.findByText(/databook/);
+    expect(screen.queryByText("Loading the corpus index…")).toBeNull();
+  });
+});
+
 /*
  * The list stops at 200 parts, and what it stopped at was given as the count:
  * with nothing typed the page read "200 of 2533 parts", as if 200 matched,

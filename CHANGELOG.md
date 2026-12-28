@@ -5940,3 +5940,10 @@ Landed early, as the part needed before Phase 2:
   the title it shows. Each ROM slot's file input in the IDE is named
   for its ROM where it was "Choose file". The Logic Simulator's filter
   cross, and a test script's level cells and remove buttons, have names.
+- The KiCad Viewer's search says when nothing matches, where the list
+  closed without a word. A project whose files did not arrive offers
+  Try Again beside the way back. Copying the inspector's tables is
+  announced. Printing with nothing selected prints what to select, not
+  a blank page.
+- The Substitution Finder and the Datasheets page say they are loading
+  as a status, which a screen reader reads.

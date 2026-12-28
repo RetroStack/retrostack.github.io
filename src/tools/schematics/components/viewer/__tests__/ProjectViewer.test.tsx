@@ -67,6 +67,40 @@ describe("ProjectViewer", () => {
     expect(within(alert).getByRole("link", { name: "Back to the projects" })).toHaveAttribute("href", "/tools/schematics");
   });
 
+  // A project whose files did not arrive had the way back and no second try: the page had to be reloaded.
+  it("tries again from the message, and opens the project once its files arrive", async () => {
+    const good = await miniReader();
+    // The first file asked for does not arrive; every one after it does.
+    let failing = true;
+    const reader: ProjectReader = {
+      ...good,
+      bundle: async (file) => {
+        if (failing) {
+          failing = false;
+          throw new Error("Failed to fetch");
+        }
+        return good.bundle(file);
+      },
+    };
+    render(<ProjectViewer reader={reader} name="Mini" />);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Failed to fetch");
+
+    fireEvent.click(within(alert).getByRole("button", { name: "Try Again" }));
+
+    // The views of a project that opened.
+    expect(await screen.findByRole("region", { name: "Schematic" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("offers no second try for a project that was not found: there is nothing to try", () => {
+    render(<ProjectViewer name="Gone" problem="No such project." />);
+
+    const alert = screen.getByRole("alert");
+    expect(within(alert).queryByRole("button", { name: "Try Again" })).toBeNull();
+    expect(within(alert).getByRole("link", { name: "Back to the projects" })).toBeInTheDocument();
+  });
+
   it("opens with the title block's title and revision, both views and the inspector", async () => {
     render(<ProjectViewer reader={await miniReader(true)} name="mini" />);
     expect(await screen.findByRole("region", { name: "Schematic" })).toBeInTheDocument();

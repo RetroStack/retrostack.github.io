@@ -84,12 +84,16 @@ describe("DeviceSummary, of a part its symbol flags", () => {
 });
 
 describe("PrintReport", () => {
-  it("prints nothing until something is selected, then the selection under the project's title and source", async () => {
+  it("prints what to do until something is selected, then the selection under the project's title and source", async () => {
     const loaded = await loadMiniProject();
     const store = storeFor(loaded);
-    const { container } = renderInView(<PrintReport loaded={loaded} title="Mini · Rev A" />, store);
-    expect(container).toBeEmptyDOMElement();
+    renderInView(<PrintReport loaded={loaded} title="Mini · Rev A" />, store);
+    // Ctrl+P with nothing selected printed a blank page.
+    expect(screen.getByText("Mini · Rev A")).toBeInTheDocument();
+    expect(screen.getByText("Nothing is selected. Select a net or a part to print its pins.")).toBeInTheDocument();
+    expect(screen.queryByRole("row")).toBeNull();
     act(() => store.getState().pickNet("schematic", netOf(loaded, "/D0").id, "replace", "external"));
+    expect(screen.queryByText(/Nothing is selected/)).toBeNull();
     expect(screen.getByRole("heading", { name: "Mini · Rev A" })).toBeInTheDocument();
     expect(screen.getByText("mini")).toBeInTheDocument();
     expect(screen.getAllByRole("row")).toHaveLength(4);

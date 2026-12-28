@@ -159,6 +159,8 @@ describe("Inspector", () => {
     act(() => store.getState().pickDevice("schematic", "R11", "replace", "external"));
     fireEvent.click(screen.getByRole("button", { name: "Copy" }));
     expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
+    // Said, too: a button whose words change under the focus is not read out again.
+    expect(within(screen.getByRole("region", { name: "Net inspector" })).getByRole("status")).toHaveTextContent("The tables were copied.");
     expect(writeText.mock.calls[0]![0]).toMatch(/^Net\tRef\tUnit\tPin\tPin name\tType\tSheet/);
     fireEvent.click(screen.getByRole("button", { name: "Print" }));
     expect(print).toHaveBeenCalled();
@@ -179,6 +181,7 @@ describe("Inspector", () => {
 
     expect(await screen.findByRole("button", { name: "Copy failed" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Copied" })).toBeNull();
+    expect(within(screen.getByRole("region", { name: "Net inspector" })).getByRole("status")).toHaveTextContent("The tables could not be copied.");
   });
 });
 

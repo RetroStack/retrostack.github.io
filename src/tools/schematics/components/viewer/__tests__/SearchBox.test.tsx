@@ -21,6 +21,25 @@ describe("SearchBox", () => {
     expect(input).toHaveAttribute("aria-expanded", "true");
   });
 
+  // A query that found nothing closed the list and said nothing: the box sat there as if still looking.
+  it("says so when nothing matches, and says nothing for an empty box", async () => {
+    const { input } = await renderSearch();
+    expect(screen.queryByRole("status")).toBeNull();
+
+    fireEvent.change(input, { target: { value: "ZZZ99" } });
+
+    expect(screen.getByRole("status")).toHaveTextContent("No net, part or pin matches “ZZZ99”");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(input).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.change(input, { target: { value: "  " } });
+    expect(screen.queryByRole("status")).toBeNull();
+    // And not once the box is left: it is the list's place, and goes with the list.
+    fireEvent.change(input, { target: { value: "ZZZ99" } });
+    fireEvent.blur(input);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it("selects the chosen pin's net and shows the pin, from the keyboard", async () => {
     const { loaded, store, input } = await renderSearch();
     fireEvent.change(input, { target: { value: "R11:1" } });

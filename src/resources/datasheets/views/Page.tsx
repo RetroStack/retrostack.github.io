@@ -410,7 +410,11 @@ export function Page() {
             />
           </div>
 
-          {index === null && !indexFailed && <p className="text-sm text-gray-400">Loading the corpus index…</p>}
+          {index === null && !indexFailed && (
+            <p role="status" className="text-sm text-gray-400">
+              Loading the corpus index…
+            </p>
+          )}
 
           {index && (
             <>

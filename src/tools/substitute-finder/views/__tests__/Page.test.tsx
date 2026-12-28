@@ -46,6 +46,16 @@ describe("the page's title", () => {
   });
 });
 
+// "Loading" was a paragraph: it came and went without a word to a screen reader.
+describe("while the table loads", () => {
+  it("says so as a status, which goes when the table is there", async () => {
+    open();
+
+    expect(screen.getByRole("status")).toHaveTextContent("Loading the datasheet corpus…");
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+  });
+});
+
 /*
  * Every part on the Datasheets page links here as "What else fits this
  * socket", with the part in the address. Nothing here read the address: each
@@ -290,7 +300,7 @@ describe("what the page says when there is nothing to show", () => {
 
     // Back online: the same page, and the part its link named.
     table.current = CORPUS;
-    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    fireEvent.click(within(alert).getByRole("button", { name: "Try Again" }));
 
     expect(await screen.findByText("In the socket")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();

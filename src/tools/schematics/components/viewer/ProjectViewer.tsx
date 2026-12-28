@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { useStore } from "zustand";
+import { Button } from "@/core/components/Button";
 import { useIsSmallScreen, useIsTouchScreen } from "@/core/hooks/useMediaQuery";
 import { ToolLayout } from "@/layout/ToolLayout";
 import { BoardPane } from "@/tools/schematics/components/viewer/BoardPane";
@@ -75,6 +76,14 @@ export function ProjectViewer({ reader, name, identity, problem, projectFile }: 
             <div role="alert" className="m-auto max-w-lg px-4 text-center text-sm text-status-error">
               {/* A project that will not open and one that was not found: each with the way back. */}
               <p>{state.status === "error" ? state.message : problem}</p>
+              {/* A load that failed may not fail twice: its files come over the network. A project that was not found has nothing to try. */}
+              {state.status === "error" && (
+                <p className="mt-3">
+                  <Button variant="pink" size="sm" onClick={loaded.retry}>
+                    Try Again
+                  </Button>
+                </p>
+              )}
               <p className="mt-3">
                 <Link href={SCHEMATICS_PATH} className="text-retro-cyan hover:underline">
                   Back to the projects

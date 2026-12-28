@@ -287,7 +287,11 @@ export function Page() {
           className="w-full px-3 py-2 bg-retro-navy/50 border border-retro-grid/50 rounded-lg text-sm text-gray-200 placeholder-gray-400 focus:border-retro-cyan/60 focus:outline-none"
         />
 
-        {rows === null && !error && <p className="mt-3 text-sm text-gray-400">Loading the datasheet corpus…</p>}
+        {rows === null && !error && (
+          <p role="status" className="mt-3 text-sm text-gray-400">
+            Loading the datasheet corpus…
+          </p>
+        )}
         {error && (
           <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 text-sm text-retro-pink">
             <p>{error}</p>
@@ -299,7 +303,7 @@ export function Page() {
                 setAttempt((count) => count + 1);
               }}
             >
-              Try again
+              Try Again
             </Button>
           </div>
         )}
