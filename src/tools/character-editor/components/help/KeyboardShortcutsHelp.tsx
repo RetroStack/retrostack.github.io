@@ -11,7 +11,13 @@
 import { useEffect } from "react";
 import { KeyboardShortcutsModalBase } from "@/core/components/dialogs/KeyboardShortcutsModalBase";
 import { isInputField } from "@/core/hooks/useKeyboardShortcuts";
-import { KeyboardShortcut, formatShortcut } from "@/tools/character-editor/hooks/useKeyboardShortcuts";
+import {
+  CANVAS_KEYS,
+  CANVAS_KEYS_CONTEXT,
+  KeyboardShortcut,
+  formatShortcut,
+  type ShortcutSheetEntry,
+} from "@/tools/character-editor/hooks/useKeyboardShortcuts";
 
 export interface KeyboardShortcutsHelpProps {
   /** Whether the modal is open */
@@ -25,7 +31,10 @@ export interface KeyboardShortcutsHelpProps {
 /**
  * Context/group order for display
  */
-const CONTEXT_ORDER = ["Editor", "Drawing", "Selection", "Navigation", "View", "Sidebar", "File", "Global"];
+const CONTEXT_ORDER = ["Editor", "Drawing", CANVAS_KEYS_CONTEXT, "Selection", "Navigation", "View", "Sidebar", "File", "Global"];
+
+/** The pixel canvas's own keys: no shortcuts of the page, and listed with them. */
+const CANVAS_ENTRIES: ShortcutSheetEntry[] = Object.values(CANVAS_KEYS);
 
 /**
  * Get human-readable context label
@@ -65,7 +74,7 @@ export function KeyboardShortcutsHelp({ isOpen, onClose, shortcuts }: KeyboardSh
     <KeyboardShortcutsModalBase
       isOpen={isOpen}
       onClose={onClose}
-      shortcuts={shortcuts}
+      shortcuts={[...shortcuts, ...CANVAS_ENTRIES]}
       getLabel={(s) => s.description}
       formatKey={formatShortcut}
       getGroup={(s) => s.context || "General"}

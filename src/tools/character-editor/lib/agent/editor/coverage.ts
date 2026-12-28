@@ -13,7 +13,7 @@
 import type { AgentCoverageMap, SurfaceToolName, ActionsOf } from "@/core/agent/lib/coverage";
 import type { DocumentActionId } from "@/core/editor/lib/types";
 import type { UseCharacterEditorResult } from "@/tools/character-editor/hooks/useCharacterEditor";
-import type { createEditorShortcuts } from "@/tools/character-editor/hooks/useKeyboardShortcuts";
+import type { CANVAS_KEYS, createEditorShortcuts } from "@/tools/character-editor/hooks/useKeyboardShortcuts";
 import type { UseNotesResult } from "@/tools/character-editor/hooks/useNotes";
 import type { UseSnapshotsResult } from "@/tools/character-editor/hooks/useSnapshots";
 import type { CharacterEditorModal } from "@/tools/character-editor/lib/modals";
@@ -220,11 +220,23 @@ const EDITOR_FEATURES: AgentCoverageMap<EditorFeature, ToolName> = {
   "unsaved-warning": { tool: "charrom_go_to", op: "asks before leaving unsaved changes" },
 };
 
+const PIXEL_CURSOR = "Moves the keyboard's pixel cursor on the canvas; an agent names the pixels it writes in charrom_set_characters.";
+
+/** The pixel canvas's own keys, which are no shortcuts of the page. */
+const CANVAS_KEY_COVERAGE: AgentCoverageMap<keyof typeof CANVAS_KEYS, ToolName> = {
+  cursorUp: { excluded: PIXEL_CURSOR },
+  cursorDown: { excluded: PIXEL_CURSOR },
+  cursorLeft: { excluded: PIXEL_CURSOR },
+  cursorRight: { excluded: PIXEL_CURSOR },
+  pressPixel: { excluded: "The pointer's press, from the keyboard; an agent writes pixels with charrom_set_characters." },
+};
+
 export const AGENT_COVERAGE = {
   editorActions: EDITOR_ACTIONS,
   snapshotActions: SNAPSHOT_ACTIONS,
   notesActions: NOTES_ACTIONS,
   editorShortcuts: EDITOR_SHORTCUTS,
+  canvasKeys: CANVAS_KEY_COVERAGE,
   editorModals: EDITOR_MODALS,
   editorDocumentActions: EDITOR_DOCUMENT_ACTIONS,
   editorFeatures: EDITOR_FEATURES,

@@ -5516,3 +5516,10 @@ Landed early, as the part needed before Phase 2:
   could be renamed and deleted from the keyboard, and never chosen,
   so never restored. Its name and facts are a button now, which says
   whether it is the one chosen.
+- The Character ROM Editor's pixel canvas can be drawn on from the
+  keyboard. Reached with Tab it has a pixel cursor: the arrows move
+  it, and Space presses the pixel as a click does, drawing on while
+  it is held and the cursor moves. There was no key that placed a
+  pixel. Up and Down stay Previous and Next Character for whoever
+  draws with the pointer: a click in the canvas leaves the keys to
+  the page, as before. The shortcut sheet lists the canvas's keys.

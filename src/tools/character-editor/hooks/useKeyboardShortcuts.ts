@@ -61,9 +61,31 @@ export function useKeyboardShortcuts(shortcuts: KeyboardShortcut[], options: Use
 /**
  * Format a shortcut for display
  */
-export function formatShortcut(shortcut: KeyboardShortcut): string {
+export function formatShortcut(shortcut: ShortcutSheetEntry): string {
   return formatShortcutDisplay(shortcut);
 }
+
+/** A key as the shortcut sheet lists it: what is pressed, what it does and under which heading. */
+export type ShortcutSheetEntry = Omit<KeyboardShortcut, "action">;
+
+/** The heading the pixel canvas's keys are listed under. */
+export const CANVAS_KEYS_CONTEXT = "Pixel Canvas (reached with Tab)";
+
+/**
+ * The keys of the pixel canvas while it holds the focus from the keyboard.
+ *
+ * They are the canvas's own. Its keydown takes them, and none of them is a
+ * shortcut of the page: Up and Down are Previous and Next Character
+ * everywhere else, and stay so. They are here for the shortcut sheet to
+ * list, and for `coverage.ts` to account for.
+ */
+export const CANVAS_KEYS = {
+  cursorUp: { key: "ArrowUp", description: "Move the pixel cursor up", context: CANVAS_KEYS_CONTEXT },
+  cursorDown: { key: "ArrowDown", description: "Move the pixel cursor down", context: CANVAS_KEYS_CONTEXT },
+  cursorLeft: { key: "ArrowLeft", description: "Move the pixel cursor left", context: CANVAS_KEYS_CONTEXT },
+  cursorRight: { key: "ArrowRight", description: "Move the pixel cursor right", context: CANVAS_KEYS_CONTEXT },
+  pressPixel: { key: " ", description: "Press the pixel as a click does; hold and move to drag", context: CANVAS_KEYS_CONTEXT },
+} as const satisfies Record<string, ShortcutSheetEntry>;
 
 /**
  * Create editor shortcuts

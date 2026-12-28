@@ -28,6 +28,14 @@ interface PreviewPoint {
   col: number;
 }
 
+/** How far each arrow moves the pixel cursor: rows, then columns. */
+const CURSOR_STEPS: Record<string, readonly [number, number]> = {
+  ArrowUp: [-1, 0],
+  ArrowDown: [1, 0],
+  ArrowLeft: [0, -1],
+  ArrowRight: [0, 1],
+};
+
 export interface EditorCanvasProps {
   /** Character being edited */
   character: Character | null;
@@ -244,9 +252,18 @@ export function EditorCanvas({
     ctx.clearRect(0, 0, canvas.width, canvas.height);
   }, []);
 
+  // The pixel cursor's place: where the pointer last was, or where the keys have moved it.
+  const cursorRef = useRef({ row: 0, col: 0 });
+  // A press of the pointer inside the canvas focuses it too. The keys are the
+  // page's then, as they were before the canvas could take the focus: Up and
+  // Down go on being Previous and Next Character for whoever draws with the
+  // pointer. Reached with Tab, the canvas has its cursor.
+  const focusedByPointer = useRef(false);
+
   // Wrapped hover callback that also draws immediately and tracks position
   const handlePixelHover = useCallback(
     (row: number, col: number) => {
+      cursorRef.current = { row, col };
       setHoverPos({ row, col });
       onPixelHover?.(row, col);
       if (getHoverPreviewRef.current) {
@@ -516,6 +533,67 @@ export function EditorCanvas({
     }
   }, [isDragging, onDragEnd]);
 
+  // The canvas from the keyboard. The arrows move a pixel cursor, drawn where
+  // the pointer's hover is drawn, and Space is the pointer's press at it:
+  // down with the key and up with its release, through the handlers of a
+  // click, so that holding it and moving drags as the pointer does.
+  const cursorPlace = useCallback(
+    (rowStep = 0, colStep = 0) => ({
+      row: Math.min(Math.max(cursorRef.current.row + rowStep, 0), config.height - 1),
+      col: Math.min(Math.max(cursorRef.current.col + colStep, 0), config.width - 1),
+    }),
+    [config.height, config.width],
+  );
+
+  const handleKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (event.target !== event.currentTarget || focusedByPointer.current) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const step = CURSOR_STEPS[event.key];
+      if (step) {
+        // Kept from the page, where Up and Down are Previous and Next Character.
+        event.preventDefault();
+        const { row, col } = cursorPlace(step[0], step[1]);
+        handlePixelHover(row, col);
+        handlePixelDrag(row, col);
+      } else if (event.key === " ") {
+        event.preventDefault();
+        if (event.repeat) return;
+        const { row, col } = cursorPlace();
+        handlePixelClick(row, col, false);
+      }
+    },
+    [cursorPlace, handlePixelHover, handlePixelDrag, handlePixelClick],
+  );
+
+  const handleKeyUp = useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (event.key === " " && event.target === event.currentTarget) handleDragEnd();
+    },
+    [handleDragEnd],
+  );
+
+  const handleFocus = useCallback(
+    (event: React.FocusEvent<HTMLDivElement>) => {
+      if (event.target !== event.currentTarget || focusedByPointer.current) return;
+      const { row, col } = cursorPlace();
+      handlePixelHover(row, col);
+    },
+    [cursorPlace, handlePixelHover],
+  );
+
+  const handleBlur = useCallback(
+    (event: React.FocusEvent<HTMLDivElement>) => {
+      if (event.target !== event.currentTarget) return;
+      const hadCursor = !focusedByPointer.current;
+      focusedByPointer.current = false;
+      // A press that was being held ends here, and the keys' cursor goes with the focus.
+      handleDragEnd();
+      if (hadCursor) handlePixelLeave();
+    },
+    [handleDragEnd, handlePixelLeave],
+  );
+
   // Handle scroll wheel zoom
   // Ctrl or Cmd with the wheel zooms the canvas, and only the canvas. The listener is on the
   // element itself and not React's onWheel: React listens for the wheel as a passive listener,
@@ -566,6 +644,14 @@ export function EditorCanvas({
       role="application"
       aria-label="Pixel editor canvas"
       aria-roledescription="Pixel editor"
+      tabIndex={0}
+      onPointerDownCapture={() => {
+        focusedByPointer.current = true;
+      }}
+      onKeyDown={handleKeyDown}
+      onKeyUp={handleKeyUp}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
       onTouchStart={pinchHandlers.onTouchStart}
       onTouchMove={pinchHandlers.onTouchMove}
       onTouchEnd={pinchHandlers.onTouchEnd}
