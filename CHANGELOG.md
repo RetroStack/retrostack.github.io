@@ -5790,3 +5790,7 @@ Landed early, as the part needed before Phase 2:
   with "All Tools", "All Systems" or "All Resources", where the
   section's button only opened the section. The footer's column
   headings lead to the hubs they name.
+- Fourteen pages are no longer written out empty. A page that reads the
+  address is exported as what it shows while it loads, and these
+  showed nothing: a skip link over an empty document until the script
+  ran. They show the site's header and say they are loading.

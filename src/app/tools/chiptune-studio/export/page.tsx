@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { ChiptuneToolWrapper } from "@/tools/chiptune/components/ChiptuneToolWrapper";
 import { Page as ExportView } from "@/tools/chiptune/views/export/Page";
+import { RouteFallback } from "@/layout/RouteFallback";
 
 export const metadata: Metadata = {
   title: "Export Audio - Chiptune Studio",
@@ -14,7 +15,7 @@ export default function ChiptuneExportPage() {
   return (
     <ErrorBoundary subject="the export">
       <ChiptuneToolWrapper>
-        <Suspense fallback={null}>
+        <Suspense fallback={<RouteFallback />}>
           <ExportView />
         </Suspense>
       </ChiptuneToolWrapper>

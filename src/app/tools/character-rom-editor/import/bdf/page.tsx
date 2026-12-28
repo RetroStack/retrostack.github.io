@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { Page as BdfImportView } from "@/tools/character-editor/views/import/bdf/Page";
 import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
+import { RouteFallback } from "@/layout/RouteFallback";
 
 export const metadata: Metadata = {
   title: "Import BDF Font - Character ROM Editor",
@@ -13,7 +14,7 @@ export default function BdfImportPage() {
   return (
     <ErrorBoundary subject="the BDF import">
       <CharacterEditorToolWrapper>
-        <Suspense fallback={null}>
+        <Suspense fallback={<RouteFallback />}>
           <BdfImportView />
         </Suspense>
       </CharacterEditorToolWrapper>

@@ -195,6 +195,14 @@ describe("the route tree", () => {
   });
 
   /*
+   * A page that reads the address is exported as its Suspense fallback alone.
+   * With `fallback={null}` that was an empty document until the script ran.
+   */
+  it("gives every route something to show while its page is not there yet", () => {
+    expect(ROUTE_FILES.filter((file) => source(file).includes("fallback={null}"))).toEqual([]);
+  });
+
+  /*
    * Root pages are pink and the pages under them amber (CLAUDE.md, "Page Title
    * Colors"). The hub pages were all pink, so Computers looked like a root.
    */

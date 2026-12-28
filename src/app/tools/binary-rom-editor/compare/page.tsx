@@ -11,6 +11,7 @@ import { Suspense } from "react";
 import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { Page as CompareView } from "@/tools/binary-editor/views/compare/Page";
 import { BinaryEditorToolWrapper } from "@/tools/binary-editor/components/BinaryEditorToolWrapper";
+import { RouteFallback } from "@/layout/RouteFallback";
 
 export const metadata: Metadata = {
   title: "Compare ROMs - Binary ROM Editor",
@@ -23,7 +24,7 @@ export default function ComparePage() {
     <ErrorBoundary subject="the compare view">
       <BinaryEditorToolWrapper>
         {/* The view reads the document to compare from the address. */}
-        <Suspense fallback={null}>
+        <Suspense fallback={<RouteFallback />}>
           <CompareView />
         </Suspense>
       </BinaryEditorToolWrapper>

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { DATABOOK_COUNT } from "@/resources/datasheets/lib/load";
 import { Page as DatasheetsView } from "@/resources/datasheets/views/Page";
+import { RouteFallback } from "@/layout/RouteFallback";
 
 export const metadata: Metadata = {
   title: "Datasheets",
@@ -14,7 +15,7 @@ export default function DatasheetsPage() {
   return (
     <ErrorBoundary subject="the datasheet browser">
       {/* useSearchParams needs a boundary under static export. */}
-      <Suspense fallback={null}>
+      <Suspense fallback={<RouteFallback />}>
         <DatasheetsView />
       </Suspense>
     </ErrorBoundary>
