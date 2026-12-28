@@ -607,6 +607,7 @@ describe("PatternToolbar", () => {
       onSnapToKeyChange: jest.fn(),
       onVelocityChange: jest.fn(),
       onSlideChange: jest.fn(),
+      onClose: jest.fn(),
     };
     const toolbar = (more: typeof overrides) => (
       <PatternToolbar
@@ -627,6 +628,16 @@ describe("PatternToolbar", () => {
     const view = render(toolbar(overrides));
     return { ...handlers, rerender: (next: typeof overrides) => view.rerender(toolbar(next)) };
   }
+
+
+  // Once a clip was opened, the pattern pane took half the editor and nothing closed it again.
+  it("closes the pattern pane from its own button", () => {
+    const { onClose } = mount();
+
+    fireEvent.click(screen.getByRole("button", { name: "Close Pattern Editor" }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 
   it("switches tool", () => {
     const { onToolChange } = mount();

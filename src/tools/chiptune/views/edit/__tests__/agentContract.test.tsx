@@ -1422,6 +1422,25 @@ runAgentContracts({
         },
       },
       {
+        // Nothing closed the pattern pane once a clip was open: not the page, and not this tool.
+        name: "closes the pattern pane, as its Close button does, and keeps the track selected",
+        input: { closePattern: true },
+        arrange: async ({ call }) => {
+          await call("chiptune_set_view", { clipId: "c1" });
+          expect(screen.getByRole("button", { name: "Close Pattern Editor" })).toBeInTheDocument();
+        },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({ ok: true });
+          expect(await call("chiptune_get_song")).toMatchObject({ result: { open: { trackId: "t-ay", clipId: null, patternId: null } } });
+          expect(screen.queryByRole("button", { name: "Close Pattern Editor" })).toBeNull();
+        },
+      },
+      {
+        name: "refuses to open a clip and close the pane in one call",
+        input: { clipId: "c1", closePattern: true },
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
+      },
+      {
         name: "opens the first clip that plays a pattern, on the Scope tab",
         input: { patternId: "p2", inspector: "scope" },
         assert: async (_result, { call }) => {

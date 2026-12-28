@@ -161,6 +161,8 @@ export interface EditorAgentState {
   quality: QualityTier;
   /** Go where an issue points, as clicking its row does. */
   goTo(target: IssueTarget): void;
+  /** Close the pattern pane, as its Close button does. */
+  closePattern(): void;
   selectNotes(ids: string[]): void;
   view: {
     zoomIndex: number;
@@ -885,9 +887,12 @@ export function useEditorAgentTools(state: EditorAgentState): void {
           ...(silent ? { whySilent: { trackId: silent, clipId: clip ?? null, answer: explainSilence(current, silent, clip) } } : {}),
         };
       },
-      chiptune_set_view: ({ trackId, clipId, patternId, noteIds, zoom, snap, tool, noteLength, keyHeight, topPitch, inKey, inspector, quality }) => {
+      chiptune_set_view: ({ trackId, clipId, patternId, noteIds, closePattern, zoom, snap, tool, noteLength, keyHeight, topPitch, inKey, inspector, quality }) => {
         const current = song();
         const { view } = latest.current;
+        if (closePattern && (clipId !== undefined || patternId !== undefined || noteIds !== undefined)) {
+          throw new AgentToolError("invalid-input", "closePattern closes the pattern editor; give it without clipId, patternId or noteIds.");
+        }
         if (trackId !== undefined) trackOf(trackId);
         // Opening a clip selects its track too, as clicking the clip does.
         const clipTrackId = clipId === undefined ? undefined : clipOf(clipId).track.id;
@@ -904,6 +909,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
         const pitchWindow = topPitch === undefined ? view.topPitch : parsePitch(topPitch);
 
         if (trackId !== undefined || clipId !== undefined || patternId !== undefined) latest.current.goTo({ trackId: trackId ?? clipTrackId, clipId, patternId });
+        if (closePattern) latest.current.closePattern();
         if (noteIds !== undefined) latest.current.selectNotes(noteIds);
         const zoomIndex =
           zoom === undefined ? view.zoomIndex : zoom === "fit" ? view.zoomIndexToFit() : Math.max(0, Math.min(ZOOM_LEVELS.length - 1, view.zoomIndex + (zoom === "in" ? 1 : -1)));

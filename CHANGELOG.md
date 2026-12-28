@@ -5890,3 +5890,7 @@ Landed early, as the part needed before Phase 2:
 - Where a binary document came from reads the same everywhere:
   Uploaded, Created, Character ROM, Shared Link. A card said "Char ROM"
   and "Shared", and File Info showed the stored value, "character-editor".
+- Chiptune Studio's pattern editor can be closed. Opening a clip gave
+  the pattern half the editor, and nothing gave it back: there is a
+  Close button at the start of the pattern's toolbar, and the agent's
+  view tool closes it too. The clip stays in the song.

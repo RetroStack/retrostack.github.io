@@ -430,6 +430,7 @@ export const chiptuneSetView = defineAgentTool({
     clipId: s.string({ minLength: 1, description: "Open a clip in the pattern editor" }),
     patternId: s.string({ minLength: 1, description: "Open the first clip that plays a pattern" }),
     noteIds: s.array(s.string({ minLength: 1 }), { maxItems: 256, description: "Select notes in the open pattern" }),
+    closePattern: s.boolean({ description: "Close the pattern editor, as its Close button does; the clip stays in the song" }),
     zoom: s.enumOf(["in", "out", "fit"]),
     snap: s.integer({ minimum: 0, maximum: 16, description: "Rows: 0 (off), 1, 2, 4, 8 or 16" }),
     tool: s.enumOf(["draw", "select", "erase"]),

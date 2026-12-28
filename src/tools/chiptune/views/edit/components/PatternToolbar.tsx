@@ -1,6 +1,7 @@
 "use client";
 
 import { ToolbarButton } from "@/core/editor/components/ToolbarButton";
+import { CloseIcon } from "@/core/components/icons/ActionIcons";
 import { PencilIcon, EraserIcon, SelectionIcon } from "@/core/components/icons/DrawingIcons";
 import { DrumIcon, MusicNoteIcon } from "@/core/components/icons/MusicIcons";
 import { NumberField } from "@/core/components/NumberField";
@@ -35,6 +36,8 @@ export interface PatternToolbarProps {
   selectionSlide: { on: boolean; possible: boolean } | null;
   /** Make the selected notes slide into the note that follows each, or take their slides away. */
   onSlideChange: (on: boolean) => void;
+  /** Close the pattern pane: the clip stays where it is, and is no longer open. */
+  onClose: () => void;
   readOnly: boolean;
 }
 
@@ -63,12 +66,23 @@ export function PatternToolbar({
   onVelocityChange,
   selectionSlide,
   onSlideChange,
+  onClose,
   readOnly,
 }: PatternToolbarProps) {
   const isDrums = pattern.editorMode === "drums";
 
   return (
     <div className="flex items-center gap-2 px-2 py-1 bg-retro-navy/50 border-b border-retro-grid/30">
+      {/* First in the strip, so it is there at any width: once a clip was open nothing closed the pane again. */}
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Close Pattern Editor"
+        title="Close the pattern editor"
+        className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-gray-400 transition-colors hover:bg-retro-purple/30 hover:text-retro-cyan"
+      >
+        <CloseIcon className="w-3.5 h-3.5" />
+      </button>
       <span className="text-[10px] text-gray-400 uppercase tracking-wider">Pattern</span>
       <span className="text-xs text-retro-cyan truncate max-w-[10rem]">{pattern.name}</span>
 

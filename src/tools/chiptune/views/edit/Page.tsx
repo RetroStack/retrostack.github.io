@@ -286,6 +286,12 @@ export function Page() {
     setSelectedClipId(clipId);
   }, []);
 
+  /** Close the pattern pane. The clip and its track stay as they are; the notes picked in it are let go. */
+  const handleClosePattern = useCallback(() => {
+    setSelectedClipId(null);
+    setSelectedNoteIds(new Set());
+  }, []);
+
   // Mute and solo are reachable from both the track rail and the mixer, so the
   // two share one handler rather than each toggling the flag its own way.
   const handleToggleMute = useCallback(
@@ -757,6 +763,7 @@ export function Page() {
     playback,
     quality,
     goTo: handleGoToIssue,
+    closePattern: handleClosePattern,
     selectNotes: (ids) => handleSelectNotes(ids, false),
     view: {
       zoomIndex,
@@ -1137,6 +1144,7 @@ export function Page() {
         {selectedPattern && song.tracks.length > 0 && (
           <div className="flex flex-col border-t border-retro-grid/30 h-1/2 min-h-0">
             <PatternToolbar
+              onClose={handleClosePattern}
               pattern={selectedPattern}
               tool={rollTool}
               onToolChange={setRollTool}

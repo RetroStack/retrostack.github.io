@@ -207,6 +207,7 @@ const PANELS = {
     onSnapToKeyChange: { tool: "chiptune_set_view", op: "inKey" },
     onVelocityChange: { tool: "chiptune_edit_notes", op: "update velocity" },
     onSlideChange: { tool: "chiptune_edit_notes", op: "update slide" },
+    onClose: { tool: "chiptune_set_view", op: "closePattern" },
   } satisfies AgentCoverageMap<Handlers<PatternToolbarProps>, EditorToolName>,
   drumGrid: {
     onAddNote: { tool: "chiptune_set_drums" },
