@@ -5985,3 +5985,5 @@ Landed early, as the part needed before Phase 2:
   the footer's and the menu's GitHub and Patreon links, the bug report
   links and the IDE's converter links. They are one component now, and
   a test keeps a bare new-tab link from coming back.
+- The TRS-80 Model I page lists its seven sections at the top, each a
+  link to its section.

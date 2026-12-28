@@ -44,6 +44,16 @@ describe("the TRS-80 Model I page", () => {
     expect(screen.getByText("Key chips in the component catalog")).toBeInTheDocument();
   });
 
+  // Seven long sections had ids and nothing that led to them: the page was read from the top or scrolled.
+  it("lists its sections at the top, each a link to the section it names, and leaves none out", () => {
+    const { container } = renderPage();
+
+    const contents = within(screen.getByRole("navigation", { name: "On this page" })).getAllByRole("link");
+    const headings = [...container.querySelectorAll("section > h2[id]")];
+    expect(headings).toHaveLength(7);
+    expect(contents.map((link) => [link.getAttribute("href"), link.textContent])).toEqual(headings.map((heading) => [`#${heading.id}`, heading.textContent]));
+  });
+
   it("opens every link off the site in a new tab, without handing it this page", () => {
     renderPage();
     const external = screen.getAllByRole("link").filter((link) => /^https:/.test(link.getAttribute("href") ?? ""));

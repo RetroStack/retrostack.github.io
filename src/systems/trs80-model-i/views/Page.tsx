@@ -58,6 +58,17 @@ function AddressMap({ caption, ranges, digits }: { caption: string; ranges: read
   );
 }
 
+/** The page's sections in order, as [id, title]: what the list at its top links to. A test holds it to the sections drawn. */
+const CONTENTS = [
+  ["at-a-glance", "At a glance"],
+  ["memory-map", "Memory and I/O map"],
+  ["inside", "Inside the machine"],
+  ["revisions", "Board revisions"],
+  ["boards", "Schematics and PCBs"],
+  ["links", "Links"],
+  ["credits", "Credits"],
+] as const;
+
 export function Page({ boards }: { boards: readonly ListedBoard[] }) {
   const titles = new Map(boards.map(({ project }) => [project.id, project.title]));
   return (
@@ -69,6 +80,19 @@ export function Page({ boards }: { boards: readonly ListedBoard[] }) {
       backText="Back to Computers"
     >
       <div className="space-y-12">
+        {/* The page's sections, by name. They had ids and nothing that led to them. */}
+        <nav aria-label="On this page" className="-mb-6">
+          <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+            {CONTENTS.map(([id, title]) => (
+              <li key={id}>
+                <a href={`#${id}`} className="text-retro-cyan transition-colors hover:text-retro-pink">
+                  {title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
         <Section id="at-a-glance" title="At a glance">
           {/* A spec sheet: two columns of label and value, rows ruled off, the first of each column open. */}
           <dl className="card-retro grid gap-x-8 px-4 lg:grid-cols-2">
