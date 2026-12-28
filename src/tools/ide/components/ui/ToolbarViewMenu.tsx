@@ -51,7 +51,7 @@ export default function ToolbarViewMenu() {
         View
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-1 bg-retro-navy/50 border border-retro-grid/50 rounded shadow-lg z-50 min-w-[200px] py-1 max-h-[70vh] overflow-y-auto">
+        <div className="absolute right-0 top-full mt-1 bg-retro-navy border border-retro-grid/50 rounded shadow-lg z-50 min-w-[200px] py-1 max-h-[70vh] overflow-y-auto">
           {PANEL_CATEGORIES.map((cat) => (
             <div key={cat.label}>
               <div className="px-3 py-1 text-[10px] text-text-muted uppercase tracking-wide">{cat.label}</div>

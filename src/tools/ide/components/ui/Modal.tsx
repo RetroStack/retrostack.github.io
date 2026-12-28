@@ -38,7 +38,7 @@ export default function Modal({ onClose, children, title, maxWidth = 400 }: Moda
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className="bg-retro-navy/50 border border-retro-grid/50 rounded-lg p-6 text-text-primary max-h-[80vh] overflow-y-auto outline-none"
+        className="bg-retro-navy border border-retro-grid/50 rounded-lg p-6 text-text-primary max-h-[80vh] overflow-y-auto outline-none"
         style={{ maxWidth, width: "90%" }}
       >
         {title && (

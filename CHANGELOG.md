@@ -5741,3 +5741,13 @@ Landed early, as the part needed before Phase 2:
   came to and could not press.
 - A register's value in the debugger is a button, so a register can
   be changed without a mouse.
+- The IDE's dialogs, its Tools and View menus, the memory panel's
+  context menu and the Create Blank Disk dialog are solid. A restyle
+  had given them the panels' half see-through background, and what
+  was under a menu showed through its entries.
+- The IDE's memory map colors its ROM block: the block's class named
+  two opacities, which is no class, and drew nothing. The map also
+  says what it shows without its colors: it names each region and
+  its range to a screen reader, and a legend under it says in words
+  what each color stands for. A check holds the site to classes that
+  exist: no color with two opacities, and none the theme lacks.

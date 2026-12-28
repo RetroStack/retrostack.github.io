@@ -677,7 +677,7 @@ export default function MemoryPanel() {
       {contextMenu && (
         <div
           ref={contextMenuRef}
-          className="fixed bg-retro-navy/50 border border-retro-grid/50 rounded shadow-xl py-1 z-50"
+          className="fixed bg-retro-navy border border-retro-grid/50 rounded shadow-xl py-1 z-50"
           style={{ left: contextMenu.x, top: contextMenu.y, minWidth: 180 }}
         >
           <button

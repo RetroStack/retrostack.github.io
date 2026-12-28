@@ -204,6 +204,19 @@ describe("the breakpoint condition question", () => {
   });
 });
 
+describe("the IDE's dialog box", () => {
+  // It was drawn half see-through over the dimmed page, with the editor's text showing through its own.
+  it("is solid", () => {
+    render(
+      <Modal title="Load Saved Program" onClose={jest.fn()}>
+        content
+      </Modal>,
+    );
+
+    expect(screen.getByRole("dialog", { name: "Load Saved Program" }).className).toMatch(/(^|\s)bg-retro-navy(\s|$)/);
+  });
+});
+
 describe("Load Saved Program", () => {
   beforeEach(() => {
     window.localStorage.clear();

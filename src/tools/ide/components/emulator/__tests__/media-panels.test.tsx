@@ -456,6 +456,13 @@ describe("the floppy drives", () => {
       expect(screen.getByRole("dialog", { name: "Create Blank Disk" })).toHaveAttribute("aria-modal", "true");
     });
 
+    // Half see-through, as the IDE's other floating surfaces were: the panel under it showed through.
+    it("is drawn on a solid box", () => {
+      openDialog();
+
+      expect(screen.getByRole("dialog", { name: "Create Blank Disk" }).className).toMatch(/(^|\s)bg-retro-navy(\s|$)/);
+    });
+
     it("closes on Escape without making a disk, and gives the focus back", async () => {
       const opener = openDialog();
       const dialog = screen.getByRole("dialog");

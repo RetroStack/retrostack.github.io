@@ -22,6 +22,20 @@ const MENUS = [
   },
 ] as const;
 
+/*
+ * The two menus were drawn half see-through: a restyle gave every panel of
+ * the IDE the same 50% background, floating ones included, and the editor
+ * under a menu showed through its entries.
+ */
+describe.each(MENUS.filter((menu) => menu.name !== "machine"))("the $name menu's surface", ({ render: mount, opener, inside }) => {
+  it("is solid: what is under the menu does not show through it", () => {
+    mount();
+    fireEvent.click(opener());
+
+    expect(inside()!.closest(".absolute")!.className).toMatch(/(^|\s)bg-retro-navy(\s|$)/);
+  });
+});
+
 describe.each(MENUS)("the $name menu", ({ render: mount, opener, inside }) => {
   function open() {
     mount();

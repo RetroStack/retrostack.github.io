@@ -526,6 +526,15 @@ describe("a breakpoint from the memory dump's menu", () => {
 
   afterEach(() => store().setBreakpoints([]));
 
+  // The menu floats over the memory it was opened on, and was half see-through: the bytes showed through its entries.
+  it("is drawn on a solid surface", () => {
+    open();
+
+    menuAt(0x0010);
+
+    expect(screen.getByRole("button", { name: /Breakpoint/ }).parentElement!.className).toMatch(/(^|\s)bg-retro-navy(\s|$)/);
+  });
+
   it("removes the line breakpoint that stands at the byte, where it used to add a second one", () => {
     lineBreakpoint();
     open();

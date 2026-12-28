@@ -340,6 +340,76 @@ function PeripheralsSection({ machineId }: { machineId: string }) {
   );
 }
 
+/** The kinds of region the memory map tells apart, in the order its legend names them, each with its color. */
+const REGION_KINDS = [
+  { type: "rom", name: "ROM", color: "bg-retro-cyan/30" },
+  { type: "ram", name: "RAM", color: "bg-status-ok/50" },
+  { type: "video", name: "Video", color: "bg-status-warn/50" },
+  { type: "io", name: "I/O", color: "bg-status-error/50" },
+  { type: "other", name: "Other", color: "bg-retro-grid/50" },
+] as const;
+
+/** A region's start or size, which a machine's file gives as a number or as text in hex or decimal. */
+const regionNumber = (value: string | number): number =>
+  typeof value === "number" ? value : parseInt(value, value.startsWith("0x") ? 16 : 10);
+
+/**
+ * The machine's memory as a strip, one colored block a region.
+ *
+ * Color is not all it says: the strip names its regions and where they are
+ * to a screen reader, and a legend under it says in words what each color
+ * stands for, since a block too narrow for its label is a tint and no more.
+ */
+function MemoryMap({ regions }: { regions: NonNullable<MachineConfig["memoryRegions"]> }) {
+  if (regions.length === 0) return null;
+  const blocks = regions.map((region) => {
+    const start = regionNumber(region.start);
+    const size = regionNumber(region.size);
+    const kind = REGION_KINDS.find((entry) => entry.type === region.type) ?? REGION_KINDS[REGION_KINDS.length - 1];
+    return { label: region.label, start, size, kind, range: `${hexWord(start)}-${hexWord(start + size - 1)}` };
+  });
+  const kinds = REGION_KINDS.filter((kind) => blocks.some((block) => block.kind === kind));
+
+  return (
+    <div className="border-t border-retro-grid/50 mt-2 pt-2 px-2">
+      <div className="text-[10px] font-medium text-text-muted uppercase tracking-wider mb-1.5">
+        Memory Map
+      </div>
+      <div
+        role="img"
+        aria-label={`Memory map: ${blocks.map((block) => `${block.label} ${block.range}`).join(", ")}`}
+        className="flex h-4 rounded overflow-hidden border border-retro-grid/50"
+      >
+        {blocks.map((block, i) => {
+          const widthPct = (block.size / 0x10000) * 100;
+          return (
+            <div
+              key={i}
+              className={`${block.kind.color} flex items-center justify-center text-[8px] text-white/70 overflow-hidden border-r border-retro-grid/30`}
+              style={{ width: `${Math.max(widthPct, 2)}%` }}
+              title={`${block.label}: ${block.range} (${(block.size / 1024).toFixed(block.size >= 1024 ? 0 : 1)}KB)`}
+            >
+              {widthPct > 8 ? block.label : ""}
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex justify-between text-[8px] text-text-muted mt-0.5 font-mono">
+        <span>$0000</span>
+        <span>$FFFF</span>
+      </div>
+      <ul aria-label="Memory map colors" className="flex flex-wrap gap-x-2 text-[8px] text-text-muted mt-0.5">
+        {kinds.map((kind) => (
+          <li key={kind.type} className="flex items-center gap-1">
+            <span aria-hidden="true" className={`inline-block w-2 h-2 rounded-sm ${kind.color}`} />
+            {kind.name}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function ConfigPanel({ config, onRomChange, lowercaseMod, onLowercaseModChange }: ConfigPanelProps) {
   if (!config) return null;
 
@@ -361,43 +431,7 @@ export default function ConfigPanel({ config, onRomChange, lowercaseMod, onLower
           />
         );
       })}
-      {/* Memory Map Visualization */}
-      {config.memoryRegions && config.memoryRegions.length > 0 && (
-        <div className="border-t border-retro-grid/50 mt-2 pt-2 px-2">
-          <div className="text-[10px] font-medium text-text-muted uppercase tracking-wider mb-1.5">
-            Memory Map
-          </div>
-          <div className="flex h-4 rounded overflow-hidden border border-retro-grid/50">
-            {config.memoryRegions.map((region, i) => {
-              const start = typeof region.start === "number" ? region.start : parseInt(String(region.start), region.start?.toString().startsWith("0x") ? 16 : 10);
-              const size = typeof region.size === "number" ? region.size : parseInt(String(region.size), region.size?.toString().startsWith("0x") ? 16 : 10);
-              const widthPct = (size / 0x10000) * 100;
-              const label = region.label;
-              const typeColors: Record<string, string> = {
-                rom: "bg-retro-cyan/30/60",
-                ram: "bg-status-ok/50",
-                video: "bg-status-warn/50",
-                io: "bg-status-error/50",
-              };
-              const bgClass = typeColors[region.type ?? ""] ?? "bg-retro-grid/50";
-              return (
-                <div
-                  key={i}
-                  className={`${bgClass} flex items-center justify-center text-[8px] text-white/70 overflow-hidden border-r border-retro-grid/30`}
-                  style={{ width: `${Math.max(widthPct, 2)}%` }}
-                  title={`${label}: ${hexWord(start)}-${hexWord(start + size - 1)} (${(size / 1024).toFixed(size >= 1024 ? 0 : 1)}KB)`}
-                >
-                  {widthPct > 8 ? label : ""}
-                </div>
-              );
-            })}
-          </div>
-          <div className="flex justify-between text-[8px] text-text-muted mt-0.5 font-mono">
-            <span>$0000</span>
-            <span>$FFFF</span>
-          </div>
-        </div>
-      )}
+      <MemoryMap regions={config.memoryRegions ?? []} />
       <PeripheralsSection machineId={config.id} />
     </div>
   );

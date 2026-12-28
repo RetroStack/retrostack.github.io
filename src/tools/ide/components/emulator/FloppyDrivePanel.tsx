@@ -152,7 +152,7 @@ function NewDiskDialog({ onClose }: { onClose: () => void }) {
         aria-modal="true"
         aria-labelledby={titleId}
         onKeyDown={closeOnEscape}
-        className="bg-retro-navy/50 border border-retro-grid/50 rounded-lg p-5 text-sm text-text-primary min-w-[240px]"
+        className="bg-retro-navy border border-retro-grid/50 rounded-lg p-5 text-sm text-text-primary min-w-[240px]"
       >
         <h3 id={titleId} className="font-semibold mb-3">Create Blank Disk</h3>
         <div className="space-y-2">
