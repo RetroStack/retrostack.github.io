@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { UseExportWizardReturn } from "@/tools/character-editor/hooks/useExportWizard";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
@@ -59,6 +60,8 @@ const LIGHT_LABEL_COLORS = {
  * Reference sheet format options panel
  */
 export function ReferenceSheetOptionsPanel({ wizard }: ReferenceSheetOptionsPanelProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const { formatOptions, updateReferenceSheetOptions, isMultiRom } = wizard;
 
   // Type guard
@@ -131,8 +134,9 @@ export function ReferenceSheetOptionsPanel({ wizard }: ReferenceSheetOptionsPane
 
         <div className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-gray-400 mb-1">Title</label>
+            <label htmlFor={`${fieldId}-title`} className="block text-xs font-medium text-gray-400 mb-1">Title</label>
             <TextInput
+              id={`${fieldId}-title`}
               type="text"
               value={sheetOptions.title}
               onChange={(e) =>
@@ -178,7 +182,7 @@ export function ReferenceSheetOptionsPanel({ wizard }: ReferenceSheetOptionsPane
           <div className="grid grid-cols-2 gap-3">
             {sheetOptions.layout === "grid" && (
               <div>
-                <label className="block text-xs font-medium text-gray-400 mb-1">Columns</label>
+                <span className="block text-xs font-medium text-gray-400 mb-1">Columns</span>
                 <SingleSelectDropdown
                   options={[
                     { value: 8, label: "8" },
@@ -196,7 +200,7 @@ export function ReferenceSheetOptionsPanel({ wizard }: ReferenceSheetOptionsPane
               </div>
             )}
             <div>
-              <label className="block text-xs font-medium text-gray-400 mb-1">Scale</label>
+              <span className="block text-xs font-medium text-gray-400 mb-1">Scale</span>
               <SingleSelectDropdown
                 options={[
                   { value: 3, label: "3x" },
@@ -223,8 +227,8 @@ export function ReferenceSheetOptionsPanel({ wizard }: ReferenceSheetOptionsPane
         <h3 className="text-sm font-medium text-gray-300 mb-4">Colors</h3>
 
         <div className="space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-gray-400 mb-1">Character Colors</label>
+          <div role="group" aria-labelledby={`${fieldId}-character-colors`}>
+            <span id={`${fieldId}-character-colors`} className="block text-xs font-medium text-gray-400 mb-1">Character Colors</span>
             <ColorPresetSelector
               colors={{
                 foreground: sheetOptions.foregroundColor,
@@ -243,8 +247,8 @@ export function ReferenceSheetOptionsPanel({ wizard }: ReferenceSheetOptionsPane
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-gray-400 mb-1">Sheet Background</label>
+          <div role="group" aria-labelledby={`${fieldId}-sheet-background`}>
+            <span id={`${fieldId}-sheet-background`} className="block text-xs font-medium text-gray-400 mb-1">Sheet Background</span>
             <div className="flex gap-2">
               {[
                 { color: "#0d1117", label: "GitHub" },
@@ -267,6 +271,7 @@ export function ReferenceSheetOptionsPanel({ wizard }: ReferenceSheetOptionsPane
                 />
               ))}
               <input
+                aria-label="Custom color"
                 type="color"
                 value={sheetOptions.sheetBackgroundColor}
                 onChange={(e) => handleSheetBackgroundChange(e.target.value)}

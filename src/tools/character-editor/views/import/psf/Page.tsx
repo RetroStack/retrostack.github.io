@@ -1,7 +1,7 @@
 "use client";
 
 import { formatCount } from "@/core/lib/utils/formatting";
-import { useMemo, type Dispatch, type SetStateAction } from "react";
+import { useMemo, type Dispatch, type SetStateAction, useId } from "react";
 import {
   BitmapFontImportPage,
   type BitmapFontAgentDeps,
@@ -51,6 +51,8 @@ function PsfOptions({
   options: PsfImportOptions;
   setOptions: Dispatch<SetStateAction<PsfImportOptions>>;
 }) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   // Font info
   const fontInfo = useMemo(() => (font ? getPsfFontInfo(font) : null), [font]);
   // A font with a Unicode table can be placed by it: the range is then of codes, not of places in the font.
@@ -63,8 +65,9 @@ function PsfOptions({
       {/* Target dimensions */}
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs text-gray-400 mb-1">Target Width</label>
+          <label htmlFor={`${fieldId}-target-width`} className="block text-xs text-gray-400 mb-1">Target Width</label>
           <input
+            id={`${fieldId}-target-width`}
             type="number"
             min={1}
             max={16}
@@ -79,8 +82,9 @@ function PsfOptions({
           />
         </div>
         <div>
-          <label className="block text-xs text-gray-400 mb-1">Target Height</label>
+          <label htmlFor={`${fieldId}-target-height`} className="block text-xs text-gray-400 mb-1">Target Height</label>
           <input
+            id={`${fieldId}-target-height`}
             type="number"
             min={1}
             max={16}
@@ -101,8 +105,9 @@ function PsfOptions({
       {/* Glyph range */}
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs text-gray-400 mb-1">{byUnicode ? "Start Code" : "Start Glyph"}</label>
+          <label htmlFor={`${fieldId}-start`} className="block text-xs text-gray-400 mb-1">{byUnicode ? "Start Code" : "Start Glyph"}</label>
           <input
+            id={`${fieldId}-start`}
             type="number"
             min={0}
             max={options.endGlyph}
@@ -117,8 +122,9 @@ function PsfOptions({
           />
         </div>
         <div>
-          <label className="block text-xs text-gray-400 mb-1">{byUnicode ? "End Code" : "End Glyph"}</label>
+          <label htmlFor={`${fieldId}-end`} className="block text-xs text-gray-400 mb-1">{byUnicode ? "End Code" : "End Glyph"}</label>
           <input
+            id={`${fieldId}-end`}
             type="number"
             min={options.startGlyph}
             max={lastOfRange}
@@ -166,8 +172,8 @@ function PsfOptions({
       {/* Anchor selection for resizing */}
       {font &&
         (options.targetWidth !== font.header.width || options.targetHeight !== font.header.height) && (
-          <div>
-            <label className="block text-xs text-gray-400 mb-2">Anchor Point (for resize)</label>
+          <div role="group" aria-labelledby={`${fieldId}-anchor`}>
+            <span id={`${fieldId}-anchor`} className="block text-xs text-gray-400 mb-2">Anchor Point (for resize)</span>
             <div className="grid grid-cols-3 gap-1">
               {ANCHOR_OPTIONS.map((opt) => (
                 <button

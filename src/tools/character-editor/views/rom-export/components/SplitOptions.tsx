@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useId } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import type { RomEntry } from "@/tools/character-editor/lib/export/multi";
@@ -20,6 +20,8 @@ interface SplitOptionsProps {
  * Options component for Split layout mode
  */
 export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   // Validation
   const validation = useMemo(() => validateSplitOptions(roms, options), [roms, options]);
 
@@ -101,7 +103,7 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
     <div className="space-y-3">
       {/* Word Size */}
       <div>
-        <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
+        <div className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
           Word Size
           <HelpHint
             label="About Word Size"
@@ -116,7 +118,7 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
               </div>
             }
           />
-        </label>
+        </div>
         <SingleSelectDropdown
           options={SPLIT_WORD_SIZE_PRESETS.map((p) => ({ value: p.value, label: p.label }))}
           value={options.wordSize}
@@ -132,9 +134,9 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
       </div>
 
       {/* Byte Order */}
-      <div>
-        <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
-          Section Order
+      <div role="group" aria-labelledby={`${fieldId}-section-order`}>
+        <div className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
+          <span id={`${fieldId}-section-order`}>Section Order</span>
           <HelpHint
             label="About Section Order"
             content={
@@ -148,7 +150,7 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
               </div>
             }
           />
-        </label>
+        </div>
         <div className="flex gap-2">
           <button
             onClick={() => handleByteOrderChange("high-first")}
@@ -175,11 +177,11 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
 
       {/* Odd Size Handling - show when ROM size doesn't align with word size */}
       {hasOddSize && (
-        <div>
-          <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
-            Odd Size Handling
+        <div role="group" aria-labelledby={`${fieldId}-odd-size-handling`}>
+          <div className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
+            <span id={`${fieldId}-odd-size-handling`}>Odd Size Handling</span>
             <HelpHint label="About Odd Size Handling" content="How to handle ROM sizes that don't divide evenly by word size" />
-          </label>
+          </div>
           <div className="flex gap-2">
             <button
               onClick={() => handleOddSizeHandlingChange("truncate")}
@@ -208,10 +210,10 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
       {/* Filler Byte - show when padding is enabled */}
       {hasOddSize && options.oddSizeHandling === "pad" && (
         <div>
-          <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
+          <div className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
             Filler Byte
             <HelpHint label="About Filler Byte" content="The byte value used to pad the last word when ROM size is not aligned" />
-          </label>
+          </div>
           <SingleSelectDropdown
             options={[...FILLER_BYTE_PRESETS]}
             value={options.fillerByte ?? 0x00}

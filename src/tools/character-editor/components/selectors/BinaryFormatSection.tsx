@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { useState, useMemo, useCallback, useEffect, useRef, useId } from "react";
 import type { PaddingDirection, BitDirection, ByteOrder } from "@/tools/character-editor/lib/types";
 import {
   BINARY_EXPORT_SYSTEM_PRESETS,
@@ -238,6 +238,8 @@ export function BinaryFormatSection({
   disabled = false,
   className = "",
 }: BinaryFormatSectionProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const { ref: dropdownRef, isOpen, toggle, close } = useDropdown<HTMLDivElement>();
   const [customExpanded, setCustomExpanded] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -579,20 +581,20 @@ export function BinaryFormatSection({
         {/* Collapsible content */}
         {customExpanded && (
           <div className="p-3 pt-1 space-y-3 border-t border-retro-grid/30">
-            <div>
-              <label className="block text-xs text-gray-400 mb-1.5">Bit Padding</label>
+            <div role="group" aria-labelledby={`${fieldId}-bit-padding`}>
+              <span id={`${fieldId}-bit-padding`} className="block text-xs text-gray-400 mb-1.5">Bit Padding</span>
               <PaddingDirectionSelector value={padding} onChange={onPaddingChange} disabled={disabled} />
             </div>
 
-            <div>
-              <label className="block text-xs text-gray-400 mb-1.5">Bit Direction</label>
+            <div role="group" aria-labelledby={`${fieldId}-bit-direction`}>
+              <span id={`${fieldId}-bit-direction`} className="block text-xs text-gray-400 mb-1.5">Bit Direction</span>
               <BitDirectionSelector value={bitDirection} onChange={onBitDirectionChange} disabled={disabled} />
             </div>
 
             {/* Only show byte order for multi-byte rows (width > 8) */}
             {characterWidth !== undefined && characterWidth > 8 && onByteOrderChange && (
-              <div>
-                <label className="block text-xs text-gray-400 mb-1.5">Byte Order</label>
+              <div role="group" aria-labelledby={`${fieldId}-byte-order`}>
+                <span id={`${fieldId}-byte-order`} className="block text-xs text-gray-400 mb-1.5">Byte Order</span>
                 <ByteOrderSelector value={byteOrder} onChange={onByteOrderChange} disabled={disabled} />
                 <p className="text-xs text-gray-400 mt-1">Controls byte arrangement in multi-byte rows</p>
               </div>

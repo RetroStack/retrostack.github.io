@@ -9,7 +9,7 @@
  */
 import { formatCount } from "@/core/lib/utils/formatting";
 import { DAMAGED_SHARE_LINK } from "@/core/lib/storage/sharingUtils";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useId } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/core/components/Button";
@@ -35,6 +35,8 @@ const SHARE_MESSAGES = {
  * A character set someone shared by link: a preview, and Save to Library.
  */
 export function Page() {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const router = useRouter();
   const toast = useToast();
   const { save, nameExists } = useCharacterLibrary();
@@ -159,8 +161,9 @@ export function Page() {
           {/* Import form */}
           <div className="p-4 border-t border-retro-grid/30">
             <div className="mb-4">
-              <label className="block text-xs text-gray-400 mb-1">Save as</label>
+              <label htmlFor={`${fieldId}-save-as`} className="block text-xs text-gray-400 mb-1">Save as</label>
               <TextInput
+                id={`${fieldId}-save-as`}
                 type="text"
                 value={importName}
                 onChange={(e) => decodedSet && setTypedName({ of: decodedSet, name: e.target.value })}

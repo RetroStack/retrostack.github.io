@@ -10,7 +10,7 @@
  */
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useId } from "react";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { ChevronDownIcon } from "@/core/components/icons/NavigationIcons";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
@@ -54,6 +54,8 @@ export function CRTEffectsPanel<T extends CRTEffectSettings>({
   defaultCollapsed = true,
   className = "",
 }: CRTEffectsPanelProps<T>) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
 
   const toggleCollapsed = useCallback(() => {
@@ -85,13 +87,13 @@ export function CRTEffectsPanel<T extends CRTEffectSettings>({
           {/* Scanlines */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-xs text-gray-400">Scanlines</label>
-              <ToggleSwitch checked={settings.scanlines} onChange={(checked) => updateSetting("scanlines", checked)} />
+              <label htmlFor={`${fieldId}-scanlines`} className="text-xs text-gray-400">Scanlines</label>
+              <ToggleSwitch id={`${fieldId}-scanlines`} checked={settings.scanlines} onChange={(checked) => updateSetting("scanlines", checked)} />
             </div>
             {settings.scanlines && (
               <div className="space-y-1">
                 <div className="flex justify-between items-center">
-                  <label className="text-[10px] text-gray-400">Intensity</label>
+                  <label htmlFor={`${fieldId}-intensity`} className="text-[10px] text-gray-400">Intensity</label>
                   {settings.scanlinesIntensity !== DEFAULT_CRT_SETTINGS.scanlinesIntensity && (
                     <button
                       onClick={() => updateSetting("scanlinesIntensity", DEFAULT_CRT_SETTINGS.scanlinesIntensity)}
@@ -102,6 +104,8 @@ export function CRTEffectsPanel<T extends CRTEffectSettings>({
                   )}
                 </div>
                 <input
+                  id={`${fieldId}-intensity`}
+                  aria-label="Scanlines intensity"
                   type="range"
                   min="0"
                   max="100"
@@ -116,13 +120,13 @@ export function CRTEffectsPanel<T extends CRTEffectSettings>({
           {/* Bloom */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-xs text-gray-400">Bloom / Glow</label>
-              <ToggleSwitch checked={settings.bloom} onChange={(checked) => updateSetting("bloom", checked)} />
+              <label htmlFor={`${fieldId}-bloom-glow`} className="text-xs text-gray-400">Bloom / Glow</label>
+              <ToggleSwitch id={`${fieldId}-bloom-glow`} checked={settings.bloom} onChange={(checked) => updateSetting("bloom", checked)} />
             </div>
             {settings.bloom && (
               <div className="space-y-1">
                 <div className="flex justify-between items-center">
-                  <label className="text-[10px] text-gray-400">Intensity</label>
+                  <label htmlFor={`${fieldId}-intensity-2`} className="text-[10px] text-gray-400">Intensity</label>
                   {settings.bloomIntensity !== DEFAULT_CRT_SETTINGS.bloomIntensity && (
                     <button
                       onClick={() => updateSetting("bloomIntensity", DEFAULT_CRT_SETTINGS.bloomIntensity)}
@@ -133,6 +137,8 @@ export function CRTEffectsPanel<T extends CRTEffectSettings>({
                   )}
                 </div>
                 <input
+                  id={`${fieldId}-intensity-2`}
+                  aria-label="Bloom intensity"
                   type="range"
                   min="0"
                   max="100"
@@ -147,7 +153,7 @@ export function CRTEffectsPanel<T extends CRTEffectSettings>({
           {/* Pixel Aspect Ratio */}
           {showAspectRatio && (
             <div className="space-y-1">
-              <label className="text-xs text-gray-400">Pixel Aspect Ratio</label>
+              <span className="text-xs text-gray-400">Pixel Aspect Ratio</span>
               <SingleSelectDropdown
                 options={ASPECT_RATIO_OPTIONS}
                 value={settings.pixelAspectRatio ?? DEFAULT_CRT_SETTINGS.pixelAspectRatio}

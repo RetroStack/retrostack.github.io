@@ -75,3 +75,25 @@ describe("the CRT effects panel", () => {
     expect(onChange).toHaveBeenCalledWith({ ...changed, scanlinesIntensity: 50 });
   });
 });
+
+// The switches and sliders had text beside them and no name: two switches, and two sliders both called Intensity.
+describe("the CRT effects panel's fields, by their labels", () => {
+  it("names each switch by the effect it turns on, and each slider by the effect it is the strength of", () => {
+    render(<CRTEffectsPanel settings={{ ...DEFAULT_CRT_SETTINGS, scanlines: true, bloom: true, scanlinesIntensity: 40, bloomIntensity: 70 }} onChange={jest.fn()} defaultCollapsed={false} />);
+
+    expect(screen.getByRole("switch", { name: "Scanlines" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("switch", { name: "Bloom / Glow" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("slider", { name: "Scanlines intensity" })).toHaveValue("40");
+    expect(screen.getByRole("slider", { name: "Bloom intensity" })).toHaveValue("70");
+  });
+
+  it("turns an effect on once when its label is clicked", () => {
+    const onChange = jest.fn<void, [CRTSettings]>();
+    render(<CRTEffectsPanel settings={{ ...DEFAULT_CRT_SETTINGS, scanlines: false }} onChange={onChange} defaultCollapsed={false} />);
+
+    fireEvent.click(screen.getByText("Scanlines"));
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0][0].scanlines).toBe(true);
+  });
+});

@@ -1,7 +1,7 @@
 "use client";
 
 import { formatCount } from "@/core/lib/utils/formatting";
-import { useState, useMemo, useEffect, useRef, useCallback } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback, useId } from "react";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { CustomColors } from "@/tools/character-editor/lib/data/colorPresets";
 import { allCharacterLines, textLines } from "@/tools/character-editor/lib/glyphText";
@@ -120,6 +120,8 @@ export function TextPreviewModal({
   config,
   colors: initialColors,
 }: TextPreviewModalProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const [text, setText] = useState("");
   // Showing the whole set, which is what the preview opens on, and not text typed or chosen.
   const [showingAll, setShowingAll] = useState(true);
@@ -175,8 +177,9 @@ export function TextPreviewModal({
           <div className="space-y-4">
             {/* Text input */}
             <div>
-              <label className="block text-sm text-gray-300 mb-2">Enter text to preview</label>
+              <label htmlFor={`${fieldId}-enter-text-to-preview`} className="block text-sm text-gray-300 mb-2">Enter text to preview</label>
               <textarea
+                id={`${fieldId}-enter-text-to-preview`}
                 ref={textareaRef}
                 value={text}
                 onChange={(e) => showText(e.target.value)}
@@ -187,8 +190,8 @@ export function TextPreviewModal({
             </div>
 
             {/* Sample text presets */}
-            <div>
-              <label className="block text-sm text-gray-300 mb-2">Sample texts</label>
+            <div role="group" aria-labelledby={`${fieldId}-sample-texts`}>
+              <span id={`${fieldId}-sample-texts`} className="block text-sm text-gray-300 mb-2">Sample texts</span>
               <div className="flex flex-wrap gap-2">
                 <button
                   onClick={showAll}
@@ -212,8 +215,8 @@ export function TextPreviewModal({
             {/* Settings */}
             <div className="grid grid-cols-2 gap-4">
               {/* Scale */}
-              <div>
-                <label className="block text-sm text-gray-300 mb-2">Scale</label>
+              <div role="group" aria-labelledby={`${fieldId}-scale`}>
+                <span id={`${fieldId}-scale`} className="block text-sm text-gray-300 mb-2">Scale</span>
                 <div className="flex gap-1">
                   {SCALE_OPTIONS.map((option) => (
                     <button
@@ -232,8 +235,8 @@ export function TextPreviewModal({
               </div>
 
               {/* Character info */}
-              <div>
-                <label className="block text-sm text-gray-300 mb-2">Character Set</label>
+              <div role="group" aria-labelledby={`${fieldId}-character-set`}>
+                <span id={`${fieldId}-character-set`} className="block text-sm text-gray-300 mb-2">Character Set</span>
                 <div className="text-xs text-gray-400">
                   {config.width}x{config.height} pixels, {formatCount(characters.length, "character")}
                 </div>
@@ -246,7 +249,7 @@ export function TextPreviewModal({
 
           {/* Right side - Preview */}
           <div>
-            <label className="block text-sm text-gray-300 mb-2">Preview</label>
+            <span className="block text-sm text-gray-300 mb-2">Preview</span>
             <CRTEffectsOverlay
               settings={crtSettings}
               foregroundColor={localColors.foreground}

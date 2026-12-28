@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useId } from "react";
 import { AnchorPoint, Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { scaleCharacter, ScaleAlgorithm } from "@/tools/character-editor/lib/transforms";
 import { CharacterDisplay } from "@/tools/character-editor/components/character/CharacterDisplay";
@@ -56,6 +56,8 @@ export function ScaleModal({
   foregroundColor = "#ffffff",
   backgroundColor = "#000000",
 }: ScaleModalProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const [scale, setScale] = useState<number>(2);
   const [anchor, setAnchor] = useState<AnchorPoint>("mc");
   const [algorithm, setAlgorithm] = useState<ScaleAlgorithm>("nearest");
@@ -94,8 +96,8 @@ export function ScaleModal({
         <div className="mb-6">
           <div className="flex gap-4">
             {/* Before preview */}
-            <div className="flex-1">
-              <label className="block text-xs text-gray-400 mb-2">Before</label>
+            <div role="group" aria-labelledby={`${fieldId}-before`} className="flex-1">
+              <span id={`${fieldId}-before`} className="block text-xs text-gray-400 mb-2">Before</span>
               <div className="bg-retro-dark rounded border border-retro-grid/30 p-2 min-h-[80px] flex items-center justify-center">
                 <div
                   className="grid gap-1"
@@ -122,8 +124,8 @@ export function ScaleModal({
             </div>
 
             {/* After preview */}
-            <div className="flex-1">
-              <label className="block text-xs text-gray-400 mb-2">After</label>
+            <div role="group" aria-labelledby={`${fieldId}-after`} className="flex-1">
+              <span id={`${fieldId}-after`} className="block text-xs text-gray-400 mb-2">After</span>
               <div className="bg-retro-dark rounded border border-retro-grid/30 p-2 min-h-[80px] flex items-center justify-center">
                 <div
                   className="grid gap-1"
@@ -152,8 +154,8 @@ export function ScaleModal({
         </div>
 
         {/* Scale factor selection */}
-        <div className="mb-4">
-          <label className="block text-sm text-gray-300 mb-2">Scale Factor</label>
+        <div className="mb-4" role="group" aria-labelledby={`${fieldId}-scale-factor`}>
+          <span id={`${fieldId}-scale-factor`} className="block text-sm text-gray-300 mb-2">Scale Factor</span>
           <div className="flex flex-wrap gap-2 items-center">
             {SCALE_PRESETS.map((preset) => (
               <button
@@ -175,6 +177,7 @@ export function ScaleModal({
             <div className="flex items-center gap-1.5 ml-2">
               <span className="text-xs text-gray-400">or</span>
               <input
+                aria-label="Custom scale factor"
                 type="number"
                 min={0.1}
                 max={10}
@@ -203,8 +206,8 @@ export function ScaleModal({
         </div>
 
         {/* Algorithm selection */}
-        <div className="mb-4">
-          <label className="block text-sm text-gray-300 mb-2">Algorithm</label>
+        <div className="mb-4" role="group" aria-labelledby={`${fieldId}-algorithm`}>
+          <span id={`${fieldId}-algorithm`} className="block text-sm text-gray-300 mb-2">Algorithm</span>
           <div className="flex gap-2">
             {ALGORITHM_OPTIONS.map((option) => (
               <button

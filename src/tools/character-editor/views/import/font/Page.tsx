@@ -1,7 +1,7 @@
 "use client";
 
 import { formatCount } from "@/core/lib/utils/formatting";
-import { useState, useCallback, useRef, useMemo, useEffect } from "react";
+import { useState, useCallback, useRef, useMemo, useEffect, useId } from "react";
 import { Button } from "@/core/components/Button";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { clampInt } from "@/tools/character-editor/lib/utils";
@@ -36,6 +36,8 @@ const DEBOUNCE_DELAY = 200;
  * Font import view - Rasterize characters from TTF/OTF/WOFF/WOFF2 font files
  */
 export function Page() {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   // The wizard's steps, the set's details and the save, as every import page has them.
   const {
     step,
@@ -316,8 +318,8 @@ export function Page() {
                 <div className="card-retro p-4 space-y-4">
                   <h3 className="text-sm font-medium text-gray-300">Character Size</h3>
 
-                  <div>
-                    <label className="block text-xs text-gray-400 mb-2">Character Size</label>
+                  <div role="group" aria-labelledby={`${fieldId}-character-size`}>
+                    <span id={`${fieldId}-character-size`} className="block text-xs text-gray-400 mb-2">Character Size</span>
                     <DimensionPresetSelector
                       currentWidth={options.charWidth}
                       currentHeight={options.charHeight}
@@ -334,8 +336,9 @@ export function Page() {
 
                   <div className="grid grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-xs text-gray-400 mb-1">Width</label>
+                      <label htmlFor={`${fieldId}-width`} className="block text-xs text-gray-400 mb-1">Width</label>
                       <input
+                        id={`${fieldId}-width`}
                         type="number"
                         min={4}
                         max={32}
@@ -345,8 +348,9 @@ export function Page() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs text-gray-400 mb-1">Height</label>
+                      <label htmlFor={`${fieldId}-height`} className="block text-xs text-gray-400 mb-1">Height</label>
                       <input
+                        id={`${fieldId}-height`}
                         type="number"
                         min={4}
                         max={32}
@@ -356,8 +360,9 @@ export function Page() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs text-gray-400 mb-1">Font Size</label>
+                      <label htmlFor={`${fieldId}-font-size`} className="block text-xs text-gray-400 mb-1">Font Size</label>
                       <input
+                        id={`${fieldId}-font-size`}
                         type="number"
                         min={4}
                         max={48}
@@ -395,8 +400,9 @@ export function Page() {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs text-gray-400 mb-1">Start Code</label>
+                      <label htmlFor={`${fieldId}-start-code`} className="block text-xs text-gray-400 mb-1">Start Code</label>
                       <input
+                        id={`${fieldId}-start-code`}
                         type="number"
                         min={0}
                         max={65535}
@@ -406,8 +412,9 @@ export function Page() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs text-gray-400 mb-1">End Code</label>
+                      <label htmlFor={`${fieldId}-end-code`} className="block text-xs text-gray-400 mb-1">End Code</label>
                       <input
+                        id={`${fieldId}-end-code`}
                         type="number"
                         min={0}
                         max={65535}
@@ -430,10 +437,11 @@ export function Page() {
 
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="text-xs text-gray-400">Threshold</label>
+                      <label htmlFor={`${fieldId}-threshold`} className="text-xs text-gray-400">Threshold</label>
                       <span className="text-xs text-gray-400">{options.threshold}</span>
                     </div>
                     <input
+                      id={`${fieldId}-threshold`}
                       type="range"
                       min={0}
                       max={255}
@@ -445,10 +453,11 @@ export function Page() {
 
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="text-xs text-gray-400">Baseline Offset</label>
+                      <label htmlFor={`${fieldId}-baseline-offset`} className="text-xs text-gray-400">Baseline Offset</label>
                       <span className="text-xs text-gray-400">{options.baselineOffset}</span>
                     </div>
                     <input
+                      id={`${fieldId}-baseline-offset`}
                       type="range"
                       min={-8}
                       max={8}
@@ -460,15 +469,12 @@ export function Page() {
 
                   <div className="flex items-center gap-2">
                     <ToggleSwitch
-                      id="centerGlyphs"
+                      id={`${fieldId}-center-glyphs`}
                       checked={options.centerGlyphs}
                       onChange={(checked) => updateOption("centerGlyphs", checked)}
                     />
-                    <label
-                      htmlFor="centerGlyphs"
-                      className="text-xs text-gray-400 cursor-pointer"
-                      onClick={() => updateOption("centerGlyphs", !options.centerGlyphs)}
-                    >
+                    {/* Tied to the switch, which a click on it presses: a handler of its own made that two changes. */}
+                    <label htmlFor={`${fieldId}-center-glyphs`} className="text-xs text-gray-400 cursor-pointer">
                       Center glyphs in cells
                     </label>
                   </div>

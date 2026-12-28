@@ -5533,3 +5533,18 @@ Landed early, as the part needed before Phase 2:
   do: the Chiptune mixer's M and S ("Mute Lead", "Unsolo Pad"), the
   Logic Simulator's zoom "-" and "+", and the IDE's "×" beside a
   watch.
+- Every label in the Character ROM Editor names a field. 114 of them
+  in 33 files were text beside a field and tied to none, so a
+  click on one did nothing and a screen reader came to a number with
+  no name: the import pages' sizes and ranges (three pairs of fields
+  called X and Y on the image importer alone), the export panels'
+  options, and the fields of Resize, Scale, Go to Character, Notes,
+  Hex Paste, Share and Snapshots. Each is tied to its field now. A
+  heading over a row of buttons, a pair of fields or the anchor's
+  nine positions names them as a group, and a label that held only a
+  help button, and so opened the help when its text was clicked, is a
+  heading.
+- "Invert colors" on the image importer and "Center glyphs in cells"
+  on the font importer change when their text is clicked. The label
+  was tied to its switch and toggled the option itself as well, so
+  one click made two changes.

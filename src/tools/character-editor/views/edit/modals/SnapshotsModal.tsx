@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useMemo, useRef } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef, useId } from "react";
 import { Button } from "@/core/components/Button";
 import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components/Modal";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
@@ -83,6 +83,8 @@ export function SnapshotsModal({
   onRename,
   onRestoreApply,
 }: SnapshotsModalProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const [newSnapshotName, setNewSnapshotName] = useState("");
   const [saving, setSaving] = useState(false);
   const [selectedSnapshot, setSelectedSnapshot] = useState<string | null>(null);
@@ -327,9 +329,10 @@ export function SnapshotsModal({
             <div className="flex-1 overflow-y-auto p-4 border-r border-retro-grid/30">
               {/* New snapshot form */}
               <div className="mb-4 p-3 bg-retro-dark/50 rounded border border-retro-grid/30">
-                <label className="block text-xs text-gray-400 mb-1">Create New Snapshot</label>
+                <label htmlFor={`${fieldId}-create-new-snapshot`} className="block text-xs text-gray-400 mb-1">Create New Snapshot</label>
                 <div className="flex gap-2">
                   <input
+                    id={`${fieldId}-create-new-snapshot`}
                     type="text"
                     value={newSnapshotName}
                     onChange={(e) => setNewSnapshotName(e.target.value)}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useId } from "react";
 import { UseExportWizardReturn } from "@/tools/character-editor/hooks/useExportWizard";
 import { BinaryFormatSection } from "@/tools/character-editor/components/selectors/BinaryFormatSection";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
@@ -20,6 +20,8 @@ interface SourceCodeOptionsPanelProps {
  * Source code format options panel
  */
 export function SourceCodeOptionsPanel({ wizard }: SourceCodeOptionsPanelProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const { formatOptions, updateSourceCodeOptions, isMultiRom, roms, loadedCharacterSets } = wizard;
 
   // All hooks must be called before any conditional returns
@@ -128,7 +130,7 @@ export function SourceCodeOptionsPanel({ wizard }: SourceCodeOptionsPanelProps) 
 
         {/* How many bytes a line of the data holds: each language keeps its own. Both writers honoured it; the panel had no way to set it. */}
         <div className="mb-4">
-          <label className="block text-xs font-medium text-gray-400 mb-1">Bytes per Line</label>
+          <span className="block text-xs font-medium text-gray-400 mb-1">Bytes per Line</span>
           <SingleSelectDropdown
             options={bytesPerLineOptions}
             value={bytesPerLine}
@@ -147,8 +149,9 @@ export function SourceCodeOptionsPanel({ wizard }: SourceCodeOptionsPanelProps) 
         {formatOptions.language === "c-header" ? (
           <div className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-gray-400 mb-1">Array Name</label>
+              <label htmlFor={`${fieldId}-array-name`} className="block text-xs font-medium text-gray-400 mb-1">Array Name</label>
               <input
+                id={`${fieldId}-array-name`}
                 type="text"
                 value={formatOptions.cHeaderOptions.arrayName}
                 onChange={(e) =>
@@ -188,8 +191,9 @@ export function SourceCodeOptionsPanel({ wizard }: SourceCodeOptionsPanelProps) 
         ) : (
           <div className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-gray-400 mb-1">Label Name</label>
+              <label htmlFor={`${fieldId}-label-name`} className="block text-xs font-medium text-gray-400 mb-1">Label Name</label>
               <input
+                id={`${fieldId}-label-name`}
                 type="text"
                 value={formatOptions.assemblyOptions.labelName}
                 onChange={(e) =>
@@ -202,7 +206,7 @@ export function SourceCodeOptionsPanel({ wizard }: SourceCodeOptionsPanelProps) 
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-400 mb-1">Directive Style</label>
+              <span className="block text-xs font-medium text-gray-400 mb-1">Directive Style</span>
               <SingleSelectDropdown
                 options={[
                   { value: ".byte", label: ".byte (ca65, DASM)" },

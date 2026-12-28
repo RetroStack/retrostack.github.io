@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useId } from "react";
 import { Button } from "@/core/components/Button";
 import { Modal, ModalHeader, ModalContent } from "@/core/components/Modal";
 import { CharacterSetNote } from "@/tools/character-editor/lib/types";
@@ -42,6 +42,8 @@ export function NotesModal({
   onUpdate,
   onDelete,
 }: NotesModalProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const [newNoteText, setNewNoteText] = useState("");
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -116,8 +118,9 @@ export function NotesModal({
       <ModalContent className="p-4">
         {/* Add new note form */}
         <div className="mb-4 p-3 bg-retro-dark/50 rounded border border-retro-grid/30">
-          <label className="block text-xs text-gray-400 mb-1">Add New Note</label>
+          <label htmlFor={`${fieldId}-add-new-note`} className="block text-xs text-gray-400 mb-1">Add New Note</label>
           <textarea
+            id={`${fieldId}-add-new-note`}
             value={newNoteText}
             onChange={(e) => setNewNoteText(e.target.value)}
             placeholder="Type your note here..."

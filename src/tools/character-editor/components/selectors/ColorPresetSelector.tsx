@@ -13,7 +13,7 @@
  */
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useId } from "react";
 import {
   COLOR_PRESETS,
   ColorPreset,
@@ -49,6 +49,8 @@ export function ColorPresetSelector({
   className = "",
   dropUp = false,
 }: ColorPresetSelectorProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const { ref: dropdownRef, isOpen, toggle, close } = useDropdown<HTMLDivElement>();
   // Initialize selectedPresetId by finding which preset matches the current colors
   const [selectedPresetId, setSelectedPresetId] = useState(() => {
@@ -161,15 +163,17 @@ export function ColorPresetSelector({
 
               {/* Foreground color */}
               <div>
-                <label className="block text-xs text-gray-400 mb-1">Foreground</label>
+                <label htmlFor={`${fieldId}-foreground`} className="block text-xs text-gray-400 mb-1">Foreground</label>
                 <div className="flex items-center gap-2">
                   <input
+                    id={`${fieldId}-foreground`}
                     type="color"
                     value={customColors.foreground}
                     onChange={(e) => handleCustomColorChange("foreground", e.target.value)}
                     className="w-8 h-8 rounded cursor-pointer border-0 bg-transparent"
                   />
                   <input
+                    aria-label="Foreground, as hex"
                     type="text"
                     value={customColors.foreground}
                     onChange={(e) => handleCustomColorChange("foreground", e.target.value)}
@@ -180,15 +184,17 @@ export function ColorPresetSelector({
 
               {/* Background color */}
               <div>
-                <label className="block text-xs text-gray-400 mb-1">Background</label>
+                <label htmlFor={`${fieldId}-background`} className="block text-xs text-gray-400 mb-1">Background</label>
                 <div className="flex items-center gap-2">
                   <input
+                    id={`${fieldId}-background`}
                     type="color"
                     value={customColors.background}
                     onChange={(e) => handleCustomColorChange("background", e.target.value)}
                     className="w-8 h-8 rounded cursor-pointer border-0 bg-transparent"
                   />
                   <input
+                    aria-label="Background, as hex"
                     type="text"
                     value={customColors.background}
                     onChange={(e) => handleCustomColorChange("background", e.target.value)}
@@ -199,15 +205,17 @@ export function ColorPresetSelector({
 
               {/* Grid color */}
               <div>
-                <label className="block text-xs text-gray-400 mb-1">Grid Lines</label>
+                <label htmlFor={`${fieldId}-grid-lines`} className="block text-xs text-gray-400 mb-1">Grid Lines</label>
                 <div className="flex items-center gap-2">
                   <input
+                    id={`${fieldId}-grid-lines`}
                     type="color"
                     value={customColors.gridColor}
                     onChange={(e) => handleCustomColorChange("gridColor", e.target.value)}
                     className="w-8 h-8 rounded cursor-pointer border-0 bg-transparent"
                   />
                   <input
+                    aria-label="Grid lines, as hex"
                     type="text"
                     value={customColors.gridColor}
                     onChange={(e) => handleCustomColorChange("gridColor", e.target.value)}

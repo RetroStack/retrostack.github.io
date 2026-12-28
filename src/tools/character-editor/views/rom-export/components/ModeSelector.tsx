@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useCallback } from "react";
+import { useMemo, useCallback, useId } from "react";
 import { useDropdown } from "@/core/hooks/useDropdown";
 import { Tooltip } from "@/core/components/Tooltip";
 import type { RomEntry } from "@/tools/character-editor/lib/export/multi";
@@ -50,10 +50,12 @@ export function ModeSelector({ mode, onModeChange, roms }: ModeSelectorProps) {
   );
 
   const selectedInfo = LAYOUT_MODE_INFO[mode];
+  // The heading names the list's button: it was a label of nothing.
+  const labelId = useId();
 
   return (
-    <div>
-      <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">Layout Mode</label>
+    <div role="group" aria-labelledby={labelId}>
+      <span id={labelId} className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">Layout Mode</span>
 
       {/* Custom dropdown with graphical options */}
       <div className="relative" ref={dropdownRef}>

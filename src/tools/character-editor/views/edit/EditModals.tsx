@@ -9,6 +9,7 @@
  */
 "use client";
 
+import { useId } from "react";
 import { plainQuote } from "@/core/agent/lib/confirmText";
 import { deleteItemsQuestion } from "@/core/library/lib/messages";
 import { CLEAR_HISTORY_QUESTION, RESET_QUESTION } from "@/tools/character-editor/lib/messages";
@@ -150,6 +151,8 @@ export function EditModals({
   confirmClearHistory,
   confirmDeleteCharacters,
 }: EditModalsProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   return (
     <>
       {/* Recovery dialog */}
@@ -405,8 +408,9 @@ export function EditModals({
       <Modal isOpen={modals.isOpen("duplicate")} onClose={() => modals.close("duplicate")} size="md" className="p-6" ariaLabel="Duplicate Character Set">
         <h2 className="text-lg font-medium text-white mb-4">Duplicate Character Set</h2>
         <div className="mb-4">
-          <label className="block text-sm text-gray-300 mb-1">Name for duplicate</label>
+          <label htmlFor={`${fieldId}-name-for-duplicate`} className="block text-sm text-gray-300 mb-1">Name for duplicate</label>
           <TextInput
+            id={`${fieldId}-name-for-duplicate`}
             type="text"
             aria-label="Name for duplicate"
             value={duplicateName}

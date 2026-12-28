@@ -111,10 +111,10 @@ export function PackOptions({ options, onOptionsChange, roms }: PackOptionsProps
 
       {/* Pad to Specific Size */}
       <div>
-        <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
+        <div className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
           Pad to Size
           <HelpHint label="About Pad to Size" content="Pad the output to a specific size (must be larger than raw size)" />
-        </label>
+        </div>
         {!options.padToPowerOf2 ? (
           <SingleSelectDropdown
             options={padToSizeOptions}
@@ -132,10 +132,10 @@ export function PackOptions({ options, onOptionsChange, roms }: PackOptionsProps
       {/* Filler Byte */}
       {showFillerOptions && (
         <div>
-          <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
+          <div className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
             Filler Byte
             <HelpHint label="About Filler Byte" content="The byte value used to fill padding regions" />
-          </label>
+          </div>
           <SingleSelectDropdown
             options={[...FILLER_BYTE_PRESETS]}
             value={options.fillerByte ?? 0x00}

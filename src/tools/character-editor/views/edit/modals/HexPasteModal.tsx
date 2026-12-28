@@ -1,7 +1,7 @@
 "use client";
 
 import { formatCount } from "@/core/lib/utils/formatting";
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useId } from "react";
 import { readText } from "@/core/lib/clipboard";
 import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components/Modal";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
@@ -35,6 +35,8 @@ export interface HexPasteModalProps {
  * - Binary with 0b prefix: 0b00000000, 0b11111111
  */
 export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexPasteModalProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   // Input state
   const [hexInput, setHexInput] = useState("");
 
@@ -96,7 +98,7 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
         {/* Input area */}
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label className="text-sm text-gray-300">Hex Data</label>
+            <label htmlFor={`${fieldId}-hex-data`} className="text-sm text-gray-300">Hex Data</label>
             <button
               type="button"
               onClick={handlePasteFromClipboard}
@@ -106,6 +108,7 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
             </button>
           </div>
           <textarea
+            id={`${fieldId}-hex-data`}
             value={hexInput}
             onChange={(e) => {
               setHexInput(e.target.value);
@@ -134,10 +137,11 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
         {/* Configuration options */}
         <div className="grid grid-cols-2 gap-4">
           {/* Character dimensions */}
-          <div>
-            <label className="block text-xs text-gray-400 mb-1">Dimensions</label>
+          <div role="group" aria-labelledby={`${fieldId}-dimensions`}>
+            <span id={`${fieldId}-dimensions`} className="block text-xs text-gray-400 mb-1">Dimensions</span>
             <div className="flex items-center gap-2">
               <input
+                aria-label="Width"
                 type="number"
                 min={1}
                 max={16}
@@ -152,6 +156,7 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
               />
               <span className="text-gray-400">×</span>
               <input
+                aria-label="Height"
                 type="number"
                 min={1}
                 max={16}
@@ -168,8 +173,8 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
           </div>
 
           {/* Bit direction */}
-          <div>
-            <label className="block text-xs text-gray-400 mb-1">Bit Direction</label>
+          <div role="group" aria-labelledby={`${fieldId}-bit-direction`}>
+            <span id={`${fieldId}-bit-direction`} className="block text-xs text-gray-400 mb-1">Bit Direction</span>
             <div className="flex gap-2">
               <button
                 type="button"
@@ -197,8 +202,8 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
           </div>
 
           {/* Padding */}
-          <div>
-            <label className="block text-xs text-gray-400 mb-1">Padding</label>
+          <div role="group" aria-labelledby={`${fieldId}-padding`}>
+            <span id={`${fieldId}-padding`} className="block text-xs text-gray-400 mb-1">Padding</span>
             <div className="flex gap-2">
               <button
                 type="button"
@@ -227,8 +232,8 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
 
           {/* Byte order (only relevant for width > 8) */}
           {options.charWidth > 8 && (
-            <div>
-              <label className="block text-xs text-gray-400 mb-1">Byte Order</label>
+            <div role="group" aria-labelledby={`${fieldId}-byte-order`}>
+              <span id={`${fieldId}-byte-order`} className="block text-xs text-gray-400 mb-1">Byte Order</span>
               <div className="flex gap-2">
                 <button
                   type="button"
@@ -260,9 +265,9 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
         {/* Preview */}
         {parseResult && parseResult.characters.length > 0 && (
           <div>
-            <label className="block text-xs text-gray-400 mb-2">
+            <span className="block text-xs text-gray-400 mb-2">
               Preview ({formatCount(parseResult.characters.length, "character")})
-            </label>
+            </span>
             <div className="bg-black/50 rounded-lg p-3 overflow-x-auto">
               <CharacterPreview
                 characters={parseResult.characters}

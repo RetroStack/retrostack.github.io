@@ -1,7 +1,7 @@
 "use client";
 
 import { formatCount } from "@/core/lib/utils/formatting";
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useId } from "react";
 import { Button } from "@/core/components/Button";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
 import { ImportWizardLayout } from "@/tools/character-editor/components/import/ImportWizardLayout";
@@ -28,6 +28,8 @@ const STEP_LABELS = ["Configure", "Metadata", "Save"];
  * Text import view - Import characters from pasted byte data
  */
 export function Page() {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const {
     step,
     handleNext,
@@ -153,8 +155,9 @@ export function Page() {
             <div className="space-y-4 lg:w-80 lg:flex-shrink-0">
               {/* Text input */}
               <div className="card-retro p-4 space-y-3">
-                <label className="block text-sm font-medium text-gray-300">Paste Byte Data</label>
+                <label htmlFor={`${fieldId}-paste-byte-data`} className="block text-sm font-medium text-gray-300">Paste Byte Data</label>
                 <textarea
+                  id={`${fieldId}-paste-byte-data`}
                   value={textInput}
                   onChange={(e) => setTextInput(e.target.value)}
                   placeholder={`Paste byte values here...
@@ -180,8 +183,8 @@ Examples:
                 <h3 className="text-sm font-medium text-gray-300">Character Settings</h3>
 
                 {/* Dimension presets */}
-                <div>
-                  <label className="block text-xs text-gray-400 mb-2">Character Size</label>
+                <div role="group" aria-labelledby={`${fieldId}-character-size`}>
+                  <span id={`${fieldId}-character-size`} className="block text-xs text-gray-400 mb-2">Character Size</span>
                   <DimensionPresetSelector
                     currentWidth={options.charWidth}
                     currentHeight={options.charHeight}
@@ -195,8 +198,9 @@ Examples:
                 {/* Manual dimensions */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs text-gray-400 mb-1">Width</label>
+                    <label htmlFor={`${fieldId}-width`} className="block text-xs text-gray-400 mb-1">Width</label>
                     <input
+                      id={`${fieldId}-width`}
                       type="number"
                       min={1}
                       max={16}
@@ -206,8 +210,9 @@ Examples:
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-gray-400 mb-1">Height</label>
+                    <label htmlFor={`${fieldId}-height`} className="block text-xs text-gray-400 mb-1">Height</label>
                     <input
+                      id={`${fieldId}-height`}
                       type="number"
                       min={1}
                       max={16}
@@ -219,8 +224,8 @@ Examples:
                 </div>
 
                 {/* Padding direction */}
-                <div>
-                  <label className="block text-xs text-gray-400 mb-2">Padding Direction</label>
+                <div role="group" aria-labelledby={`${fieldId}-padding-direction`}>
+                  <span id={`${fieldId}-padding-direction`} className="block text-xs text-gray-400 mb-2">Padding Direction</span>
                   <PaddingDirectionSelector
                     value={options.padding}
                     onChange={(padding) => updateOption("padding", padding)}
@@ -228,8 +233,8 @@ Examples:
                 </div>
 
                 {/* Bit direction */}
-                <div>
-                  <label className="block text-xs text-gray-400 mb-2">Bit Direction</label>
+                <div role="group" aria-labelledby={`${fieldId}-bit-direction`}>
+                  <span id={`${fieldId}-bit-direction`} className="block text-xs text-gray-400 mb-2">Bit Direction</span>
                   <BitDirectionSelector
                     value={options.bitDirection}
                     onChange={(bitDirection) => updateOption("bitDirection", bitDirection)}
@@ -238,8 +243,8 @@ Examples:
 
                 {/* Byte order - only for multi-byte rows (width > 8) */}
                 {options.charWidth > 8 && (
-                  <div>
-                    <label className="block text-xs text-gray-400 mb-2">Byte Order</label>
+                  <div role="group" aria-labelledby={`${fieldId}-byte-order`}>
+                    <span id={`${fieldId}-byte-order`} className="block text-xs text-gray-400 mb-2">Byte Order</span>
                     <ByteOrderSelector
                       value={options.byteOrder ?? "big"}
                       onChange={(byteOrder) => updateOption("byteOrder", byteOrder)}

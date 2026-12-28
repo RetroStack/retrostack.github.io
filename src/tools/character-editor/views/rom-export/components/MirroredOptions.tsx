@@ -92,10 +92,10 @@ export function MirroredOptions({ options, onOptionsChange, roms }: MirroredOpti
     <div className="space-y-3">
       {/* Target Size */}
       <div>
-        <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
+        <div className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
           Target Size
           <HelpHint label="About Target Size" content="The final size of the mirrored output. The ROM will be repeated to fill this size." />
-        </label>
+        </div>
         <SingleSelectDropdown
           options={targetSizeOptions}
           value={options.targetSize}
@@ -113,10 +113,10 @@ export function MirroredOptions({ options, onOptionsChange, roms }: MirroredOpti
       {/* Filler Byte - shown when the target is not a whole number of mirrors, and something is left to fill */}
       {mirrorInfo?.hasPartial && (
         <div>
-          <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
+          <div className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
             Filler Byte
             <HelpHint label="About Filler Byte" content="The byte that fills what is left after the last whole mirror, when the target size is not an exact multiple of the ROM size" />
-          </label>
+          </div>
           <SingleSelectDropdown
             options={[...FILLER_BYTE_PRESETS]}
             value={options.fillerByte ?? 0x00}

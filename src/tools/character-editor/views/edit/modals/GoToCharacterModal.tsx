@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useId } from "react";
 import { isPrintableAscii, getControlCharInfo } from "@/tools/character-editor/lib/data/ascii";
 import { Modal, ModalContent, ModalActions } from "@/core/components/Modal";
 
@@ -54,6 +54,8 @@ export function GoToCharacterModal({
   currentIndex,
   onGoTo,
 }: GoToCharacterModalProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const [input, setInput] = useState("");
 
   // Parse input as derived state
@@ -81,8 +83,9 @@ export function GoToCharacterModal({
 
         {/* Input */}
         <div className="mb-4">
-          <label className="block text-sm text-gray-300 mb-1">Character Index</label>
+          <label htmlFor={`${fieldId}-character-index`} className="block text-sm text-gray-300 mb-1">Character Index</label>
           <input
+            id={`${fieldId}-character-index`}
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}

@@ -5,6 +5,7 @@
  */
 "use client";
 
+import { useId } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { DimensionPresetSelector } from "@/tools/character-editor/components/selectors/DimensionPresetSelector";
 import { clampInt } from "@/tools/character-editor/lib/utils";
@@ -40,12 +41,14 @@ export function ImageLayoutSettings({
   cancelPicker,
   suggestedSizes,
 }: ImageLayoutSettingsProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   return (
     <>
       {/* Reading order */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label className="text-xs text-gray-400">Reading Order</label>
+          <span className="text-xs text-gray-400">Reading Order</span>
           {options.readingOrder !== "ltr-ttb" && (
             <button
               onClick={() => updateOption("readingOrder", "ltr-ttb")}
@@ -75,8 +78,8 @@ export function ImageLayoutSettings({
       <div className="border-t border-retro-grid/30" />
 
       {/* Standard dimension presets */}
-      <div>
-        <label className="block text-xs text-gray-400 mb-2">Character Size</label>
+      <div role="group" aria-labelledby={`${fieldId}-character-size`}>
+        <span id={`${fieldId}-character-size`} className="block text-xs text-gray-400 mb-2">Character Size</span>
         {/* Offered, never applied: what the sheet's dimensions allow says little about how it was drawn. */}
         {suggestedSizes.length > 0 && (
           <div role="group" aria-label="Sizes that fit this image" className="mb-2">
@@ -121,7 +124,7 @@ export function ImageLayoutSettings({
       <div className="grid grid-cols-2 gap-3">
         <div>
           <div className="flex items-center justify-between mb-1">
-            <label className="text-xs text-gray-400">Char Width</label>
+            <label htmlFor={`${fieldId}-char-width`} className="text-xs text-gray-400">Char Width</label>
             {options.charWidth !== 8 && (
               <button
                 onClick={() => updateOption("charWidth", 8)}
@@ -132,6 +135,7 @@ export function ImageLayoutSettings({
             )}
           </div>
           <input
+            id={`${fieldId}-char-width`}
             type="number"
             min={1}
             max={32}
@@ -143,7 +147,7 @@ export function ImageLayoutSettings({
         </div>
         <div>
           <div className="flex items-center justify-between mb-1">
-            <label className="text-xs text-gray-400">Char Height</label>
+            <label htmlFor={`${fieldId}-char-height`} className="text-xs text-gray-400">Char Height</label>
             {options.charHeight !== 8 && (
               <button
                 onClick={() => updateOption("charHeight", 8)}
@@ -154,6 +158,7 @@ export function ImageLayoutSettings({
             )}
           </div>
           <input
+            id={`${fieldId}-char-height`}
             type="number"
             min={1}
             max={32}
@@ -179,9 +184,9 @@ export function ImageLayoutSettings({
           <p className="text-[10px] text-gray-300">{pickerInstruction(picker)}</p>
         </div>
       ) : (
-        <div>
+        <div role="group" aria-labelledby={`${fieldId}-grid-line-offset`}>
           <div className="flex items-center justify-between mb-2">
-            <label className="text-xs text-gray-400">Grid Line Offset</label>
+            <span id={`${fieldId}-grid-line-offset`} className="text-xs text-gray-400">Grid Line Offset</span>
             <button
               onClick={() => startPicker("gridLineOffset")}
               className="flex items-center gap-1 px-2 py-0.5 text-[10px] bg-retro-pink/20 text-retro-pink hover:bg-retro-pink/30 rounded border border-retro-pink/50"
@@ -200,7 +205,7 @@ export function ImageLayoutSettings({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs text-gray-400">X</label>
+                <label htmlFor={`${fieldId}-x`} className="text-xs text-gray-400">X</label>
                 {gridLineOffsetX !== 0 && (
                   <button
                     onClick={() => setGridLineOffsetX(0)}
@@ -211,6 +216,7 @@ export function ImageLayoutSettings({
                 )}
               </div>
               <input
+                id={`${fieldId}-x`}
                 type="number"
                 value={gridLineOffsetX}
                 onChange={(e) => setGridLineOffsetX(parseInt(e.target.value) || 0)}
@@ -220,7 +226,7 @@ export function ImageLayoutSettings({
             </div>
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs text-gray-400">Y</label>
+                <label htmlFor={`${fieldId}-y`} className="text-xs text-gray-400">Y</label>
                 {gridLineOffsetY !== 0 && (
                   <button
                     onClick={() => setGridLineOffsetY(0)}
@@ -231,6 +237,7 @@ export function ImageLayoutSettings({
                 )}
               </div>
               <input
+                id={`${fieldId}-y`}
                 type="number"
                 value={gridLineOffsetY}
                 onChange={(e) => setGridLineOffsetY(parseInt(e.target.value) || 0)}
@@ -245,7 +252,7 @@ export function ImageLayoutSettings({
       {/* Rotation slider */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label className="text-xs text-gray-400">Rotation</label>
+          <label htmlFor={`${fieldId}-rotation`} className="text-xs text-gray-400">Rotation</label>
           <div className="flex items-center gap-2">
             <span className="text-xs text-gray-400">{options.rotation.toFixed(2)}°</span>
             {options.rotation !== 0 && (
@@ -259,6 +266,7 @@ export function ImageLayoutSettings({
           </div>
         </div>
         <input
+          id={`${fieldId}-rotation`}
           type="range"
           min={-2}
           max={2}

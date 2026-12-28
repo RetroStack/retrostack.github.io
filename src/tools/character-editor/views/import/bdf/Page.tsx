@@ -1,7 +1,7 @@
 "use client";
 
 import { formatCount } from "@/core/lib/utils/formatting";
-import { useMemo, type Dispatch, type SetStateAction } from "react";
+import { useMemo, type Dispatch, type SetStateAction, useId } from "react";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import {
   BitmapFontImportPage,
@@ -39,6 +39,8 @@ function BdfOptions({
   options: BdfImportOptions;
   setOptions: Dispatch<SetStateAction<BdfImportOptions>>;
 }) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   // Font code range
   const codeRange = useMemo(() => (font ? getBdfCodeRange(font) : null), [font]);
 
@@ -47,8 +49,9 @@ function BdfOptions({
       {/* Character dimensions */}
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs text-gray-400 mb-1">Width</label>
+          <label htmlFor={`${fieldId}-width`} className="block text-xs text-gray-400 mb-1">Width</label>
           <input
+            id={`${fieldId}-width`}
             type="number"
             min={1}
             max={16}
@@ -63,8 +66,9 @@ function BdfOptions({
           />
         </div>
         <div>
-          <label className="block text-xs text-gray-400 mb-1">Height</label>
+          <label htmlFor={`${fieldId}-height`} className="block text-xs text-gray-400 mb-1">Height</label>
           <input
+            id={`${fieldId}-height`}
             type="number"
             min={1}
             max={16}
@@ -83,8 +87,9 @@ function BdfOptions({
       {/* Code range */}
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs text-gray-400 mb-1">Start Code</label>
+          <label htmlFor={`${fieldId}-start-code`} className="block text-xs text-gray-400 mb-1">Start Code</label>
           <input
+            id={`${fieldId}-start-code`}
             type="number"
             min={0}
             max={options.endCode}
@@ -99,8 +104,9 @@ function BdfOptions({
           />
         </div>
         <div>
-          <label className="block text-xs text-gray-400 mb-1">End Code</label>
+          <label htmlFor={`${fieldId}-end-code`} className="block text-xs text-gray-400 mb-1">End Code</label>
           <input
+            id={`${fieldId}-end-code`}
             type="number"
             min={options.startCode}
             max={65535}

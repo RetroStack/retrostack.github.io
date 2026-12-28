@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useId } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import type { RomEntry } from "@/tools/character-editor/lib/export/multi";
 import type { BankedLayoutOptions } from "@/tools/character-editor/lib/export/multiTypes";
@@ -20,6 +20,8 @@ interface BankedOptionsProps {
  * Options component for Banked layout mode
  */
 export function BankedOptions({ options, onOptionsChange, roms }: BankedOptionsProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   // Custom filler byte state
   const [useCustomFiller, setUseCustomFiller] = useState(false);
   const [customFillerInput, setCustomFillerInput] = useState("00");
@@ -85,7 +87,7 @@ export function BankedOptions({ options, onOptionsChange, roms }: BankedOptionsP
     <div className="space-y-3">
       {/* Bank Size */}
       <div>
-        <label className="block text-xs text-gray-400 mb-1.5">Bank Size</label>
+        <span className="block text-xs text-gray-400 mb-1.5">Bank Size</span>
         <SingleSelectDropdown
           options={BANK_SIZE_PRESETS.map((p) => ({ value: p.value, label: p.label }))}
           value={options.bankSize}
@@ -102,7 +104,7 @@ export function BankedOptions({ options, onOptionsChange, roms }: BankedOptionsP
 
       {/* Header Format */}
       <div>
-        <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
+        <div className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
           Header Format
           <HelpHint
             label="About Header Format"
@@ -120,7 +122,7 @@ export function BankedOptions({ options, onOptionsChange, roms }: BankedOptionsP
               </div>
             }
           />
-        </label>
+        </div>
         <SingleSelectDropdown
           options={BANK_HEADER_FORMAT_PRESETS.map((p) => ({ value: p.value, label: p.label }))}
           value={options.headerFormat}
@@ -133,9 +135,9 @@ export function BankedOptions({ options, onOptionsChange, roms }: BankedOptionsP
       <BaseAddressField value={options.baseAddress} onChange={(baseAddress) => onOptionsChange({ ...options, baseAddress })} />
 
       {/* Addressing Direction */}
-      <div>
-        <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
-          Bank Ordering
+      <div role="group" aria-labelledby={`${fieldId}-bank-ordering`}>
+        <div className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
+          <span id={`${fieldId}-bank-ordering`}>Bank Ordering</span>
           <HelpHint
             label="About Bank Ordering"
             content={
@@ -149,7 +151,7 @@ export function BankedOptions({ options, onOptionsChange, roms }: BankedOptionsP
               </div>
             }
           />
-        </label>
+        </div>
         <div className="flex gap-2">
           <button
             onClick={() => handleAddressingChange("lsb")}
@@ -177,7 +179,7 @@ export function BankedOptions({ options, onOptionsChange, roms }: BankedOptionsP
       {/* Filler Byte - only show when needed */}
       {needsFiller && (
         <div>
-          <label className="block text-xs text-gray-400 mb-1.5">Filler Byte</label>
+          <span className="block text-xs text-gray-400 mb-1.5">Filler Byte</span>
           <div className="flex gap-2">
             <div className="flex-1">
               <SingleSelectDropdown

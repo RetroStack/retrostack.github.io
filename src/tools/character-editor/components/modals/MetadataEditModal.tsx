@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useId } from "react";
 import { CharacterSetMetadata } from "@/tools/character-editor/lib/types";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { Modal, ModalHeader, ModalContent, ModalActions } from "@/core/components/Modal";
@@ -37,6 +37,8 @@ export interface MetadataEditModalProps {
  * Modal for editing character set metadata
  */
 export function MetadataEditModal({ isOpen, onClose, metadata, onSave, pinOnly = false }: MetadataEditModalProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const form = useMetadataFormState(detailsOf(metadata));
   const { name, description, manufacturer, system, chip, locale, source, tags } = form.values;
   const { setName, setDescription, setManufacturer, setSystem, setChip, setLocale, setSource, setTags, reset } = form;
@@ -100,10 +102,10 @@ export function MetadataEditModal({ isOpen, onClose, metadata, onSave, pinOnly =
         {/* Pinned toggle - unique to this modal */}
         <div className="flex items-center justify-between mt-4">
           <div>
-            <label className="block text-sm text-gray-300">Pin to top</label>
+            <label htmlFor={`${fieldId}-pin-to-top`} className="block text-sm text-gray-300">Pin to top</label>
             <p className="text-xs text-gray-400">Pinned items appear first in the library</p>
           </div>
-          <ToggleSwitch checked={isPinned} onChange={setIsPinned} />
+          <ToggleSwitch id={`${fieldId}-pin-to-top`} checked={isPinned} onChange={setIsPinned} />
         </div>
       </ModalContent>
 

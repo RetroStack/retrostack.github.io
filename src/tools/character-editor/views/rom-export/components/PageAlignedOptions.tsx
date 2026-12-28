@@ -84,7 +84,7 @@ export function PageAlignedOptions({ options, onOptionsChange, roms }: PageAlign
     <div className="space-y-3">
       {/* Page Size */}
       <div>
-        <label className="block text-xs text-gray-400 mb-1.5">Page Size</label>
+        <span className="block text-xs text-gray-400 mb-1.5">Page Size</span>
         <SingleSelectDropdown
           options={PAGE_SIZE_PRESETS.map((p) => ({ value: p.value, label: p.label }))}
           value={options.pageSize}
@@ -100,10 +100,10 @@ export function PageAlignedOptions({ options, onOptionsChange, roms }: PageAlign
 
       {/* Minimum Size */}
       <div>
-        <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
+        <div className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
           Minimum Size
           <HelpHint label="About Minimum Size" content="The smallest the image may be. A smaller one is padded at its end with the filler byte." />
-        </label>
+        </div>
         <SingleSelectDropdown
           options={minimumSizeOptions}
           value={options.minimumTotalSize ?? 0}
@@ -119,7 +119,7 @@ export function PageAlignedOptions({ options, onOptionsChange, roms }: PageAlign
       {/* Filler Byte - only show when needed */}
       {needsPadding && (
         <div>
-          <label className="block text-xs text-gray-400 mb-1.5">Filler Byte</label>
+          <span className="block text-xs text-gray-400 mb-1.5">Filler Byte</span>
           <div className="flex gap-2">
             <div className="flex-1">
               <SingleSelectDropdown

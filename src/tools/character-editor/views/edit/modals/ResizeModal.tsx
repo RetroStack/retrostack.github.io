@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useId } from "react";
 import { AnchorPoint } from "@/tools/character-editor/lib/types";
 import { AnchorPositionGrid } from "@/tools/character-editor/components/selectors/AnchorPositionGrid";
 import { Modal, ModalContent, ModalActions } from "@/core/components/Modal";
@@ -22,6 +22,8 @@ export interface ResizeModalProps {
  * Modal for resizing character dimensions with anchor point selection
  */
 export function ResizeModal({ isOpen, onClose, currentWidth, currentHeight, onResize }: ResizeModalProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const [width, setWidth] = useState(currentWidth);
   const [height, setHeight] = useState(currentHeight);
   const [anchor, setAnchor] = useState<AnchorPoint>("tl");
@@ -44,8 +46,9 @@ export function ResizeModal({ isOpen, onClose, currentWidth, currentHeight, onRe
         {/* Dimension inputs */}
         <div className="grid grid-cols-2 gap-4 mb-6">
           <div>
-            <label className="block text-sm text-gray-300 mb-1">Width</label>
+            <label htmlFor={`${fieldId}-width`} className="block text-sm text-gray-300 mb-1">Width</label>
             <input
+              id={`${fieldId}-width`}
               type="number"
               min={1}
               max={32}
@@ -56,8 +59,9 @@ export function ResizeModal({ isOpen, onClose, currentWidth, currentHeight, onRe
             />
           </div>
           <div>
-            <label className="block text-sm text-gray-300 mb-1">Height</label>
+            <label htmlFor={`${fieldId}-height`} className="block text-sm text-gray-300 mb-1">Height</label>
             <input
+              id={`${fieldId}-height`}
               type="number"
               min={1}
               max={32}

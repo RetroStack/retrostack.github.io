@@ -3,7 +3,7 @@
 import { noSetsLine } from "@/tools/character-editor/lib/messages";
 import { formatCount } from "@/core/lib/utils/formatting";
 import { safeDeserializeCharacters } from "@/tools/character-editor/lib/safeDeserialize";
-import { useState, useCallback, useMemo, useRef } from "react";
+import { useState, useCallback, useMemo, useRef, useId } from "react";
 import { LibraryCardCompact } from "@/tools/character-editor/components/library/LibraryCard";
 import { CharacterDisplay } from "@/tools/character-editor/components/character/CharacterDisplay";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
@@ -116,6 +116,8 @@ type Step = "select-set" | "select-chars" | "resize";
  * Modal for importing characters from another character set in the library
  */
 export function ImportCharactersModal({ isOpen, onClose, currentConfig, onImport }: ImportCharactersModalProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const { characterSets, loading } = useCharacterLibrary();
 
   // Current step
@@ -449,8 +451,8 @@ export function ImportCharactersModal({ isOpen, onClose, currentConfig, onImport
             </div>
 
             {/* Anchor selection */}
-            <div>
-              <label className="block text-sm text-gray-300 mb-2 text-center">Anchor Position</label>
+            <div role="group" aria-labelledby={`${fieldId}-anchor`}>
+              <span id={`${fieldId}-anchor`} className="block text-sm text-gray-300 mb-2 text-center">Anchor Position</span>
               <p className="text-xs text-gray-400 mb-3 text-center">Select where to anchor content when resizing</p>
               <div className="grid grid-cols-3 gap-1 w-32 mx-auto">
                 {ANCHOR_POSITIONS.map((pos) => {

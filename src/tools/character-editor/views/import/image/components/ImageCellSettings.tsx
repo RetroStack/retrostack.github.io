@@ -6,6 +6,7 @@
  */
 "use client";
 
+import { useId } from "react";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { clampInt } from "@/tools/character-editor/lib/utils";
 import type { ImageImportOptions } from "@/tools/character-editor/lib/import/imageImport";
@@ -26,6 +27,8 @@ export function ImageCellSettings({
   startPicker,
   cancelPicker,
 }: ImageCellSettingsProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   return (
     <>
       {/* Offset */}
@@ -40,9 +43,9 @@ export function ImageCellSettings({
           <p className="text-[10px] text-gray-300">{pickerInstruction(picker)}</p>
         </div>
       ) : (
-        <div>
+        <div role="group" aria-labelledby={`${fieldId}-offset`}>
           <div className="flex items-center justify-between mb-2">
-            <label className="text-xs text-gray-400">Offset</label>
+            <span id={`${fieldId}-offset`} className="text-xs text-gray-400">Offset</span>
             <button
               onClick={() => startPicker("offset")}
               className="flex items-center gap-1 px-2 py-0.5 text-[10px] bg-retro-pink/20 text-retro-pink hover:bg-retro-pink/30 rounded border border-retro-pink/50"
@@ -61,7 +64,7 @@ export function ImageCellSettings({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs text-gray-400">X</label>
+                <label htmlFor={`${fieldId}-x`} className="text-xs text-gray-400">X</label>
                 {options.offsetX !== 0 && (
                   <button
                     onClick={() => updateOption("offsetX", 0)}
@@ -72,6 +75,7 @@ export function ImageCellSettings({
                 )}
               </div>
               <input
+                id={`${fieldId}-x`}
                 type="number"
                 min={0}
                 value={options.offsetX}
@@ -82,7 +86,7 @@ export function ImageCellSettings({
             </div>
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs text-gray-400">Y</label>
+                <label htmlFor={`${fieldId}-y`} className="text-xs text-gray-400">Y</label>
                 {options.offsetY !== 0 && (
                   <button
                     onClick={() => updateOption("offsetY", 0)}
@@ -93,6 +97,7 @@ export function ImageCellSettings({
                 )}
               </div>
               <input
+                id={`${fieldId}-y`}
                 type="number"
                 min={0}
                 value={options.offsetY}
@@ -126,9 +131,9 @@ export function ImageCellSettings({
           )}
         </div>
       ) : (
-        <div>
+        <div role="group" aria-labelledby={`${fieldId}-pixel-size`}>
           <div className="flex items-center justify-between mb-2">
-            <label className="text-xs text-gray-400">Pixel Size</label>
+            <span id={`${fieldId}-pixel-size`} className="text-xs text-gray-400">Pixel Size</span>
             <button
               onClick={() => startPicker("pixelSize")}
               className="flex items-center gap-1 px-2 py-0.5 text-[10px] bg-retro-pink/20 text-retro-pink hover:bg-retro-pink/30 rounded border border-retro-pink/50"
@@ -147,7 +152,7 @@ export function ImageCellSettings({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs text-gray-400">Width</label>
+                <label htmlFor={`${fieldId}-width`} className="text-xs text-gray-400">Width</label>
                 {options.pixelWidth !== 1 && (
                   <button
                     onClick={() => updateOption("pixelWidth", 1)}
@@ -158,6 +163,7 @@ export function ImageCellSettings({
                 )}
               </div>
               <input
+                id={`${fieldId}-width`}
                 type="number"
                 min={1}
                 max={100}
@@ -174,7 +180,7 @@ export function ImageCellSettings({
             </div>
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs text-gray-400">Height</label>
+                <label htmlFor={`${fieldId}-height`} className="text-xs text-gray-400">Height</label>
                 {options.pixelHeight !== 1 && (
                   <button
                     onClick={() => updateOption("pixelHeight", 1)}
@@ -185,6 +191,7 @@ export function ImageCellSettings({
                 )}
               </div>
               <input
+                id={`${fieldId}-height`}
                 type="number"
                 min={1}
                 max={100}
@@ -222,9 +229,9 @@ export function ImageCellSettings({
           )}
         </div>
       ) : (
-        <div>
+        <div role="group" aria-labelledby={`${fieldId}-gap`}>
           <div className="flex items-center justify-between mb-2">
-            <label className="text-xs text-gray-400">Gap</label>
+            <span id={`${fieldId}-gap`} className="text-xs text-gray-400">Gap</span>
             <button
               onClick={() => startPicker("gap")}
               className="flex items-center gap-1 px-2 py-0.5 text-[10px] bg-retro-pink/20 text-retro-pink hover:bg-retro-pink/30 rounded border border-retro-pink/50"
@@ -243,7 +250,7 @@ export function ImageCellSettings({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs text-gray-400">X</label>
+                <label htmlFor={`${fieldId}-x-2`} className="text-xs text-gray-400">X</label>
                 {options.gapX !== 0 && (
                   <button
                     onClick={() => updateOption("gapX", 0)}
@@ -254,6 +261,7 @@ export function ImageCellSettings({
                 )}
               </div>
               <input
+                id={`${fieldId}-x-2`}
                 type="number"
                 min={0}
                 value={options.gapX}
@@ -264,7 +272,7 @@ export function ImageCellSettings({
             </div>
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs text-gray-400">Y</label>
+                <label htmlFor={`${fieldId}-y-2`} className="text-xs text-gray-400">Y</label>
                 {options.gapY !== 0 && (
                   <button
                     onClick={() => updateOption("gapY", 0)}
@@ -275,6 +283,7 @@ export function ImageCellSettings({
                 )}
               </div>
               <input
+                id={`${fieldId}-y-2`}
                 type="number"
                 min={0}
                 value={options.gapY}
@@ -293,7 +302,7 @@ export function ImageCellSettings({
       <div className="grid grid-cols-2 gap-3">
         <div>
           <div className="flex items-center justify-between mb-1">
-            <label className="text-xs text-gray-400">Columns</label>
+            <label htmlFor={`${fieldId}-columns`} className="text-xs text-gray-400">Columns</label>
             {options.forceColumns !== 0 && (
               <button
                 onClick={() => updateOption("forceColumns", 0)}
@@ -304,6 +313,7 @@ export function ImageCellSettings({
             )}
           </div>
           <input
+            id={`${fieldId}-columns`}
             type="number"
             min={0}
             max={256}
@@ -315,7 +325,7 @@ export function ImageCellSettings({
         </div>
         <div>
           <div className="flex items-center justify-between mb-1">
-            <label className="text-xs text-gray-400">Rows</label>
+            <label htmlFor={`${fieldId}-rows`} className="text-xs text-gray-400">Rows</label>
             {options.forceRows !== 0 && (
               <button
                 onClick={() => updateOption("forceRows", 0)}
@@ -326,6 +336,7 @@ export function ImageCellSettings({
             )}
           </div>
           <input
+            id={`${fieldId}-rows`}
             type="number"
             min={0}
             max={256}
@@ -342,7 +353,7 @@ export function ImageCellSettings({
       {/* Threshold slider */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label className="text-xs text-gray-400">Threshold</label>
+          <label htmlFor={`${fieldId}-threshold`} className="text-xs text-gray-400">Threshold</label>
           <div className="flex items-center gap-2">
             <span className="text-xs text-gray-400">{options.threshold}</span>
             {options.threshold !== 128 && (
@@ -356,6 +367,7 @@ export function ImageCellSettings({
           </div>
         </div>
         <input
+          id={`${fieldId}-threshold`}
           type="range"
           min={0}
           max={255}
@@ -373,15 +385,12 @@ export function ImageCellSettings({
       {/* Invert toggle */}
       <div className="flex items-center gap-2">
         <ToggleSwitch
-          id="invert"
+          id={`${fieldId}-invert`}
           checked={options.invert}
           onChange={(checked) => updateOption("invert", checked)}
         />
-        <label
-          htmlFor="invert"
-          className="text-xs text-gray-400 cursor-pointer"
-          onClick={() => updateOption("invert", !options.invert)}
-        >
+        {/* Tied to the switch, which a click on it presses: a handler of its own made that two changes. */}
+        <label htmlFor={`${fieldId}-invert`} className="text-xs text-gray-400 cursor-pointer">
           Invert colors
         </label>
       </div>

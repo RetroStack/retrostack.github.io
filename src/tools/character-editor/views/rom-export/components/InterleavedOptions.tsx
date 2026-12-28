@@ -90,7 +90,7 @@ export function InterleavedOptions({ options, onOptionsChange, roms }: Interleav
     <div className="space-y-3">
       {/* Interleave Unit */}
       <div>
-        <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
+        <div className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
           Interleave Unit
           <HelpHint
             label="About Interleave Unit"
@@ -108,7 +108,7 @@ export function InterleavedOptions({ options, onOptionsChange, roms }: Interleav
               </div>
             }
           />
-        </label>
+        </div>
         <SingleSelectDropdown
           options={INTERLEAVE_UNIT_PRESETS.map((p) => ({ value: p.value, label: p.label }))}
           value={options.unit}
@@ -163,7 +163,7 @@ export function InterleavedOptions({ options, onOptionsChange, roms }: Interleav
       {/* Filler Byte - only show when padding is enabled and sizes differ */}
       {hasDifferentSizes && options.padShorter && (
         <div>
-          <label className="block text-xs text-gray-400 mb-1.5">Filler Byte</label>
+          <span className="block text-xs text-gray-400 mb-1.5">Filler Byte</span>
           <div className="flex gap-2">
             <div className="flex-1">
               <SingleSelectDropdown

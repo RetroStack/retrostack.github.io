@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useId } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import type { RomEntry } from "@/tools/character-editor/lib/export/multi";
@@ -20,6 +20,8 @@ interface SlotOptionsProps {
  * Options component for Slot layout mode
  */
 export function SlotOptions({ options, onOptionsChange, roms }: SlotOptionsProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   // Custom filler byte state
   const [useCustomFiller, setUseCustomFiller] = useState(false);
   const [customFillerInput, setCustomFillerInput] = useState("00");
@@ -88,7 +90,7 @@ export function SlotOptions({ options, onOptionsChange, roms }: SlotOptionsProps
     <div className="space-y-3">
       {/* Slot Size */}
       <div>
-        <label className="block text-xs text-gray-400 mb-1.5">Slot Size</label>
+        <span className="block text-xs text-gray-400 mb-1.5">Slot Size</span>
         <SingleSelectDropdown
           options={slotSizeOptions}
           value={options.slotSize}
@@ -106,7 +108,7 @@ export function SlotOptions({ options, onOptionsChange, roms }: SlotOptionsProps
       {/* Filler Byte - only show when needed */}
       {needsFiller && (
         <div>
-          <label className="block text-xs text-gray-400 mb-1.5">Filler Byte</label>
+          <span className="block text-xs text-gray-400 mb-1.5">Filler Byte</span>
           <div className="flex gap-2">
             <div className="flex-1">
               <SingleSelectDropdown
@@ -142,9 +144,9 @@ export function SlotOptions({ options, onOptionsChange, roms }: SlotOptionsProps
       <BaseAddressField value={options.baseAddress} onChange={(baseAddress) => onOptionsChange({ ...options, baseAddress })} />
 
       {/* Addressing Direction */}
-      <div>
-        <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
-          Addressing Direction
+      <div role="group" aria-labelledby={`${fieldId}-addressing-direction`}>
+        <div className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
+          <span id={`${fieldId}-addressing-direction`}>Addressing Direction</span>
           <HelpHint
             label="About Addressing Direction"
             content={
@@ -158,7 +160,7 @@ export function SlotOptions({ options, onOptionsChange, roms }: SlotOptionsProps
               </div>
             }
           />
-        </label>
+        </div>
         <div className="flex gap-2">
           <button
             onClick={() => handleAddressingChange("lsb")}

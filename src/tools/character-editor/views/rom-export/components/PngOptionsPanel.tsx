@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { UseExportWizardReturn } from "@/tools/character-editor/hooks/useExportWizard";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
@@ -16,6 +17,8 @@ interface PngOptionsPanelProps {
  * PNG format options panel
  */
 export function PngOptionsPanel({ wizard }: PngOptionsPanelProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   const { formatOptions, updatePngOptions, isMultiRom } = wizard;
 
   // Type guard
@@ -37,7 +40,7 @@ export function PngOptionsPanel({ wizard }: PngOptionsPanelProps) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-medium text-gray-400 mb-1">Columns</label>
+            <span className="block text-xs font-medium text-gray-400 mb-1">Columns</span>
             <SingleSelectDropdown
               options={[
                 { value: 8, label: "8" },
@@ -51,7 +54,7 @@ export function PngOptionsPanel({ wizard }: PngOptionsPanelProps) {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-400 mb-1">Scale</label>
+            <span className="block text-xs font-medium text-gray-400 mb-1">Scale</span>
             <SingleSelectDropdown
               options={[
                 { value: 1, label: "1x" },
@@ -72,8 +75,8 @@ export function PngOptionsPanel({ wizard }: PngOptionsPanelProps) {
         <h3 className="text-sm font-medium text-gray-300 mb-4">Colors</h3>
 
         <div className="space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-gray-400 mb-1">Color Scheme</label>
+          <div role="group" aria-labelledby={`${fieldId}-color-scheme`}>
+            <span id={`${fieldId}-color-scheme`} className="block text-xs font-medium text-gray-400 mb-1">Color Scheme</span>
             <ColorPresetSelector
               colors={{
                 foreground: pngOptions.foregroundColor,

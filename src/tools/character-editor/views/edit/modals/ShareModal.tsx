@@ -2,7 +2,7 @@
 
 import { URL_LENGTH_MESSAGES } from "@/core/lib/storage/sharingUtils";
 import { formatCount } from "@/core/lib/utils/formatting";
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef, useId } from "react";
 import { useCopyFeedback } from "@/core/hooks/useCopyFeedback";
 import { QRCodeSVG } from "qrcode.react";
 import { Button } from "@/core/components/Button";
@@ -35,6 +35,8 @@ export interface ShareModalProps {
  * Modal for sharing character sets via URL
  */
 export function ShareModal({ isOpen, onClose, name, description, characters, config }: ShareModalProps) {
+  // Each label is tied to its field by an id of this component's own.
+  const fieldId = useId();
   // "Copied!" is said of a copy that was made. The older way of copying was
   // tried and then shown as a success whatever it had answered.
   const copyFeedback = useCopyFeedback();
@@ -115,10 +117,11 @@ export function ShareModal({ isOpen, onClose, name, description, characters, con
         {/* Share URL */}
         {shareUrl && (
           <div className="mb-4">
-            <label className="block text-xs text-gray-400 mb-1">Share URL</label>
+            <label htmlFor={`${fieldId}-share-url`} className="block text-xs text-gray-400 mb-1">Share URL</label>
             <div className="flex gap-2">
               <div className="flex-1 relative">
                 <input
+                  id={`${fieldId}-share-url`}
                   type="text"
                   value={shareUrl}
                   readOnly
