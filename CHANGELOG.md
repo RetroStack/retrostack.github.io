@@ -5963,3 +5963,10 @@ Landed early, as the part needed before Phase 2:
   when they are the one chosen. The canvas is named.
 - With nothing selected the properties panel says what to select,
   where it said "No selection".
+- The assistant asks before it deletes a downloaded model, naming what
+  it costs to get back, and before a new conversation takes the place
+  of this one. Each was one click. It says so once it is done.
+- While a reply is on its way the conversation is marked busy, so its
+  tokens are not each read out, and the assistant's button says it is
+  working. The conversation follows what arrives only while the reader
+  is at its end: scrolled up to read, they are left there.

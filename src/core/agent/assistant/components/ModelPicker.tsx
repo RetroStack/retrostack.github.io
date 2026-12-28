@@ -9,11 +9,14 @@
  */
 "use client";
 
+import { useState } from "react";
 import { useStore } from "zustand";
 import type { StoreApi } from "zustand/vanilla";
 import type { AssistantState, ModelStatus } from "@/core/agent/assistant/lib/assistantStore";
 import { ASSISTANT_MODELS, findModel, MODEL_HOSTS, variantFor } from "@/core/agent/assistant/lib/models";
 import { Button } from "@/core/components/Button";
+import { ConfirmDialog } from "@/core/components/ConfirmDialog";
+import { useToast } from "@/core/components/toast/useToast";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { formatFileSize } from "@/core/lib/utils/formatting";
 
@@ -50,6 +53,16 @@ export function ModelPicker({ store, onBack, onStart }: ModelPickerProps) {
   const variant = variantFor(model, gpu !== "unknown" && gpu !== null && gpu.shaderF16);
   const isDownloaded = downloaded.includes(variant.modelId);
   const loading = status.kind === "loading";
+
+  /** Delete Download was pressed, and waits for its answer: one click took a gigabyte or more that only a download brings back. */
+  const [askDelete, setAskDelete] = useState(false);
+  const { success } = useToast();
+  const confirmDelete = async () => {
+    setAskDelete(false);
+    await deleteModel(model.id);
+    // The store says a refusal itself. It is said to be gone only once it is.
+    if (!store.getState().downloaded.includes(variant.modelId)) success(`${model.label} was deleted from this browser`);
+  };
 
   return (
     <div className="flex flex-col gap-4 overflow-y-auto p-4 text-sm text-gray-300">
@@ -125,7 +138,7 @@ export function ModelPicker({ store, onBack, onStart }: ModelPickerProps) {
           </Button>
         )}
         {isDownloaded && !loading && (
-          <Button variant="ghost" size="sm" onClick={() => void deleteModel(model.id)}>
+          <Button variant="ghost" size="sm" onClick={() => setAskDelete(true)}>
             Delete Download
           </Button>
         )}
@@ -135,6 +148,15 @@ export function ModelPicker({ store, onBack, onStart }: ModelPickerProps) {
           </Button>
         )}
       </div>
+      <ConfirmDialog
+        isOpen={askDelete}
+        title="Delete the Download?"
+        message={`${model.label} is deleted from this browser. Using it again means downloading ${formatModelSize(variant.downloadBytes)} again.`}
+        confirmLabel="Delete"
+        variant="danger"
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setAskDelete(false)}
+      />
     </div>
   );
 }

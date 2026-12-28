@@ -20,6 +20,8 @@ import { ModelPicker } from "@/core/agent/assistant/components/ModelPicker";
 import { useOfferedAssistant } from "@/core/agent/assistant/hooks/assistantContext";
 import type { AssistantState } from "@/core/agent/assistant/lib/assistantStore";
 import { BottomSheet } from "@/core/components/BottomSheet";
+import { ConfirmDialog } from "@/core/components/ConfirmDialog";
+import { useToast } from "@/core/components/toast/useToast";
 import { NewDocIcon } from "@/core/components/icons/FileIcons";
 import { SlideOver } from "@/core/components/SlideOver";
 import { useIsSmallScreen } from "@/core/hooks/useMediaQuery";
@@ -42,10 +44,28 @@ function Panel({ store }: { store: StoreApi<AssistantState> }) {
   }, [open, store]);
 
   const close = () => store.getState().setOpen(false);
+  /** New conversation was pressed, and waits for its answer: one click wiped a conversation nothing brings back. */
+  const [askClear, setAskClear] = useState(false);
+  const { success } = useToast();
+  const confirmClear = (
+    <ConfirmDialog
+      isOpen={askClear}
+      title="Start a New Conversation?"
+      message="This conversation is not kept: what was asked and answered in it is gone."
+      confirmLabel="New Conversation"
+      variant="danger"
+      onConfirm={() => {
+        setAskClear(false);
+        store.getState().clear();
+        success("New conversation started");
+      }}
+      onCancel={() => setAskClear(false)}
+    />
+  );
   const actions = hasConversation && (
     <button
       type="button"
-      onClick={() => store.getState().clear()}
+      onClick={() => setAskClear(true)}
       aria-label="New conversation"
       title="New conversation"
       className="rounded p-1.5 text-gray-400 transition-colors hover:bg-retro-grid/30 hover:text-white"
@@ -55,13 +75,19 @@ function Panel({ store }: { store: StoreApi<AssistantState> }) {
   );
 
   return small ? (
-    <BottomSheet isOpen={open} onClose={close} title="Assistant" headerActions={actions} accentColor="retro-cyan" contentClassName="flex min-h-0 flex-col">
-      <PanelContent store={store} />
-    </BottomSheet>
+    <>
+      <BottomSheet isOpen={open} onClose={close} title="Assistant" headerActions={actions} accentColor="retro-cyan" contentClassName="flex min-h-0 flex-col">
+        <PanelContent store={store} />
+      </BottomSheet>
+      {confirmClear}
+    </>
   ) : (
-    <SlideOver id={ASSISTANT_PANEL_ID} isOpen={open} onClose={close} title="Assistant" headerActions={actions}>
-      <PanelContent store={store} />
-    </SlideOver>
+    <>
+      <SlideOver id={ASSISTANT_PANEL_ID} isOpen={open} onClose={close} title="Assistant" headerActions={actions}>
+        <PanelContent store={store} />
+      </SlideOver>
+      {confirmClear}
+    </>
   );
 }
 

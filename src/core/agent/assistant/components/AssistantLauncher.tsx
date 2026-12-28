@@ -27,7 +27,8 @@ function LauncherButton({ store }: { store: StoreApi<AssistantState> }) {
       <button
         type="button"
         onClick={() => store.getState().setOpen(!open)}
-        aria-label="Assistant"
+        // The pulse says it is working, to an eye. The name says it too.
+        aria-label={working ? "Assistant, working" : "Assistant"}
         aria-expanded={open}
         aria-controls={ASSISTANT_PANEL_ID}
         className="rounded-lg p-2 transition-colors hover:bg-retro-grid/20"

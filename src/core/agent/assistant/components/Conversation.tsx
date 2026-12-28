@@ -85,6 +85,9 @@ function ChatItemView({ item }: { item: ChatItem }) {
   }
 }
 
+/** How near the end of the log counts as at its end, in pixels. */
+const AT_END_PX = 40;
+
 interface ConversationProps {
   store: StoreApi<AssistantState>;
   onChangeModel: () => void;
@@ -98,21 +101,35 @@ export function Conversation({ store, onChangeModel }: ConversationProps) {
   const log = useRef<HTMLDivElement>(null);
   const inputId = useId();
 
+  /**
+   * Whether the reader is at the end of the conversation, within a line or
+   * two. What arrives is followed down only then: a reader who had scrolled
+   * up to read was pulled back down by every token of a reply.
+   */
+  const atEnd = useRef(true);
+  const followEnd = () => {
+    const view = log.current;
+    if (view) atEnd.current = view.scrollHeight - view.scrollTop - view.clientHeight <= AT_END_PX;
+  };
+
   useEffect(() => {
-    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+    if (log.current && atEnd.current) log.current.scrollTop = log.current.scrollHeight;
   }, [items]);
 
   const label = status.kind === "ready" ? modelOf(status.modelId)?.label : undefined;
 
   const send = () => {
     if (!draft.trim() || step !== null) return;
+    // The reader's own message takes them to it, wherever they had scrolled.
+    atEnd.current = true;
     void store.getState().send(draft);
     setDraft("");
   };
 
   return (
     <>
-      <div ref={log} role="log" aria-label="Conversation" className="flex-1 space-y-3 overflow-y-auto p-4">
+      {/* Busy while a reply is on its way: a log reads its changes out, and each token of a reply is one. */}
+      <div ref={log} role="log" aria-label="Conversation" aria-busy={step !== null} onScroll={followEnd} className="flex-1 space-y-3 overflow-y-auto p-4">
         {items.length === 0 && (
           <p className="text-sm text-gray-400">
             Ask for something this page does, such as &ldquo;open my last song&rdquo; or &ldquo;which pages are there?&rdquo;

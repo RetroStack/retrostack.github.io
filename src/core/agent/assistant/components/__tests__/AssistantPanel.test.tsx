@@ -1,4 +1,5 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { toasts } from "@/core/lib/__tests__/moduleMocks";
 import { AssistantLauncher } from "@/core/agent/assistant/components/AssistantLauncher";
 import { formatModelSize } from "@/core/agent/assistant/components/ModelPicker";
 import { AssistantPanel } from "@/core/agent/assistant/components/AssistantPanel";
@@ -14,6 +15,9 @@ import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import { createMemoryStorage } from "@/core/lib/storage/interfaces";
 import { CORE_STORAGE_KEY_ASSISTANT_UNDER_WEBDRIVER, CORE_STORAGE_KEY_OWNER_MODE } from "@/core/lib/storage/keys";
+
+jest.mock("@/core/components/toast/useToast", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").toastModule());
+jest.mock("@/core/hooks/useFocusTrap", () => ({ useFocusTrap: () => ({ current: null }) }));
 
 const listSongs = defineAgentTool({
   name: "chiptune_list_songs",
@@ -71,6 +75,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  toasts.length = 0;
   localStorage.clear();
   Reflect.deleteProperty(navigator, "gpu");
   Reflect.deleteProperty(navigator, "webdriver");
@@ -235,15 +240,127 @@ describe("the conversation", () => {
     expect(screen.getByRole("textbox", { name: "Message the assistant" })).toBeInTheDocument();
   });
 
-  it("starts a new conversation from the header", async () => {
+  // One click on the header's button wiped the conversation, with nothing to bring it back.
+  it("asks before a new conversation takes this one's place, and keeps it where the answer is no", async () => {
     setup({ script: [{ route: "reply" }, { reply: "Hello." }] });
     const input = await startModel();
     fireEvent.change(input, { target: { value: "Hi" } });
     fireEvent.keyDown(input, { key: "Enter" });
     await screen.findByText("Hello.");
 
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "New conversation" })));
+    fireEvent.click(screen.getByRole("button", { name: "New conversation" }));
+    const asked = screen.getByRole("alertdialog", { name: "Start a New Conversation?" });
+    expect(asked).toHaveTextContent("This conversation is not kept");
+    fireEvent.click(within(asked).getByRole("button", { name: "Cancel" }));
+    expect(screen.getByText("Hello.")).toBeInTheDocument();
+    expect(toasts).toEqual([]);
+
+    fireEvent.click(screen.getByRole("button", { name: "New conversation" }));
+    await act(async () => fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "New Conversation" })));
 
     expect(screen.queryByText("Hello.")).toBeNull();
+    expect(toasts).toEqual([{ kind: "success", message: "New conversation started" }]);
+  });
+
+  // Every token of a reply as it arrives is a change to the log, and a log reads its changes out.
+  it("marks the log busy while a reply is on its way, and says on its button that it is working", async () => {
+    const { page } = setup({ script: [{ route: "chiptune_list_songs" }, { arguments: {} }] });
+    (page.call as jest.Mock).mockImplementationOnce(
+      (_name: string, _input: unknown, signal: AbortSignal) =>
+        new Promise((resolve) => signal.addEventListener("abort", () => resolve({ ok: false, error: { code: "aborted", message: "Cancelled." } }))),
+    );
+    const input = await startModel();
+    expect(screen.getByRole("log", { name: "Conversation" })).toHaveAttribute("aria-busy", "false");
+    fireEvent.change(input, { target: { value: "List my songs" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    const stop = await screen.findByRole("button", { name: "Stop" });
+    expect(screen.getByRole("log", { name: "Conversation" })).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("button", { name: "Assistant, working" })).toBeInTheDocument();
+
+    fireEvent.click(stop);
+    await screen.findByText("Stopped.");
+    expect(screen.getByRole("log", { name: "Conversation" })).toHaveAttribute("aria-busy", "false");
+    expect(screen.getByRole("button", { name: "Assistant" })).toBeInTheDocument();
+  });
+
+  // A reader who had scrolled up to read was pulled back down by each thing that arrived.
+  it("follows the conversation down only while the reader is at its end", async () => {
+    const { page } = setup({ script: [{ route: "chiptune_list_songs" }, { arguments: {} }, { route: "reply" }, { reply: "One." }, { route: "reply" }, { reply: "Two." }] });
+    let finish!: (result: AgentResult) => void;
+    (page.call as jest.Mock).mockImplementationOnce(() => new Promise<AgentResult>((resolve) => (finish = resolve)));
+    const input = await startModel();
+    const log = screen.getByRole("log", { name: "Conversation" });
+    Object.defineProperty(log, "scrollHeight", { value: 1000, configurable: true });
+    Object.defineProperty(log, "clientHeight", { value: 200, configurable: true });
+
+    // The reader's own message takes them to it.
+    fireEvent.change(input, { target: { value: "First" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await screen.findByRole("button", { name: "Stop" });
+    expect(log.scrollTop).toBe(1000);
+
+    // Scrolled up to read, well away from the end: what arrives leaves them there.
+    log.scrollTop = 100;
+    fireEvent.scroll(log);
+    await act(async () => finish({ ok: true, result: { songs: ["Duet"] } }));
+    await screen.findByText("One.");
+    expect(log.scrollTop).toBe(100);
+
+    // Back within a line or two of the end, the next thing is followed again.
+    log.scrollTop = 790;
+    fireEvent.scroll(log);
+    fireEvent.change(input, { target: { value: "Second" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await screen.findByText("Two.");
+    expect(log.scrollTop).toBe(1000);
+  });
+});
+
+// One click deleted a download of a gigabyte or more, which only downloading it again brings back.
+describe("deleting a download", () => {
+  it("asks first, naming what it costs to get back, and deletes nothing where the answer is no", async () => {
+    const { client } = setup();
+    await startModel();
+    fireEvent.click(screen.getByRole("button", { name: "Change Model" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete Download" }));
+    const asked = screen.getByRole("alertdialog", { name: "Delete the Download?" });
+    expect(asked).toHaveTextContent(DEFAULT.label);
+    expect(asked).toHaveTextContent(formatModelSize(DEFAULT.variants.f16.downloadBytes));
+    fireEvent.click(within(asked).getByRole("button", { name: "Cancel" }));
+
+    expect(client.delete).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Delete Download" })).toBeInTheDocument();
+    expect(toasts).toEqual([]);
+  });
+
+  it("deletes it once the user says so, and says that it did when it has", async () => {
+    const { client } = setup();
+    await startModel();
+    fireEvent.click(screen.getByRole("button", { name: "Change Model" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete Download" }));
+
+    await act(async () => fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" })));
+
+    await waitFor(() => expect(client.delete).toHaveBeenCalled());
+    await waitFor(() => expect(toasts).toEqual([{ kind: "success", message: `${DEFAULT.label} was deleted from this browser` }]));
+    expect(screen.queryByRole("button", { name: "Delete Download" })).toBeNull();
+  });
+
+  it("says nothing of a delete the browser refused: the download is still there", async () => {
+    const { client } = setup();
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    client.delete.mockRejectedValue(new Error("blocked"));
+    await startModel();
+    fireEvent.click(screen.getByRole("button", { name: "Change Model" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete Download" }));
+
+    await act(async () => fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" })));
+
+    await waitFor(() => expect(client.delete).toHaveBeenCalled());
+    expect(toasts).toEqual([]);
+    expect(screen.getByRole("button", { name: "Delete Download" })).toBeInTheDocument();
+    consoleError.mockRestore();
   });
 });
