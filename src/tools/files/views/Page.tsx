@@ -54,7 +54,7 @@ export function Page({ fs: provided }: PageProps = {}) {
   const router = useRouter();
   const { showToast } = useToast();
   const { fs, ready, error, retry } = useFileSystem(provided);
-  const { report } = useVfsSpace(provided);
+  const { report, refresh: refreshSpace } = useVfsSpace(provided);
 
   const browser = useVfsBrowser({ fs: provided });
   const [query, setQuery] = useState("");
@@ -341,7 +341,7 @@ export function Page({ fs: provided }: PageProps = {}) {
               onTogglePin={() => setFlag("pin")}
             />
             <div className="border-retro-grid/50 rounded-lg border p-3">
-              <StorageMeter report={report} />
+              <StorageMeter report={report} onProtected={refreshSpace} />
             </div>
           </aside>
         </div>

@@ -16,7 +16,9 @@
 
 "use client";
 
+import { useState } from "react";
 import { formatFileSize } from "@/core/lib/utils/formatting";
+import { requestPersistence as askTheBrowser, type PersistenceAnswer } from "@/core/vfs/lib/persistence";
 import type { VfsSpaceReport } from "@/core/vfs/lib/types";
 
 export interface StorageMeterProps {
@@ -25,7 +27,18 @@ export interface StorageMeterProps {
   /** One line without the bar, for a dialog footer. */
   compact?: boolean;
   className?: string;
+  /** The browser has agreed to keep the storage: read the report again. */
+  onProtected?: () => void;
+  /** Asks the browser to keep the site's storage. Injected by tests. */
+  requestPersistence?: () => Promise<PersistenceAnswer>;
 }
+
+/** What came of asking, as the meter says it. */
+const ANSWERS: Record<PersistenceAnswer, string> = {
+  granted: "The browser will keep this site's storage.",
+  refused: "The browser did not agree. It may once the site is installed or bookmarked, or has been used more.",
+  unsupported: "This browser cannot be asked to keep a site's storage.",
+};
 
 /** Above this the bar warns; above the second, it alarms. */
 const WARN_AT = 0.75;
@@ -44,7 +57,17 @@ function countLabel(report: VfsSpaceReport): string {
   return `${files} in ${folders}`;
 }
 
-export function StorageMeter({ report, compact = false, className = "" }: StorageMeterProps) {
+export function StorageMeter({ report, compact = false, className = "", onProtected, requestPersistence = askTheBrowser }: StorageMeterProps) {
+  const [protection, setProtection] = useState<"idle" | "asking" | PersistenceAnswer>("idle");
+
+  const protect = async () => {
+    if (protection === "asking") return;
+    setProtection("asking");
+    const answer = await requestPersistence();
+    setProtection(answer);
+    if (answer === "granted") onProtected?.();
+  };
+
   if (!report) {
     return (
       <div className={`text-xs text-gray-500 ${className}`} aria-busy="true">
@@ -112,6 +135,30 @@ export function StorageMeter({ report, compact = false, className = "" }: Storag
           )}
         </span>
       </div>
+
+      {/*
+        The storage is the browser's to clear until it has promised not to.
+        The site asks after the first save; this asks again, and says what
+        the browser answered. A yes stays said after the report has caught up.
+      */}
+      {report.estimateAvailable && (!report.persisted || protection === "granted") && (
+        <div className="flex flex-col items-start gap-1 text-xs text-gray-500">
+          {!report.persisted && (
+            <>
+              <p>The browser may clear this when the device runs short of room.</p>
+              <button
+                type="button"
+                onClick={() => void protect()}
+                disabled={protection === "asking"}
+                className="text-retro-cyan underline transition-colors hover:text-retro-pink disabled:opacity-60"
+              >
+                {protection === "asking" ? "Asking..." : "Protect from Eviction"}
+              </button>
+            </>
+          )}
+          <p role="status">{protection === "idle" || protection === "asking" ? "" : ANSWERS[protection]}</p>
+        </div>
+      )}
     </div>
   );
 }

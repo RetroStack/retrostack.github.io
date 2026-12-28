@@ -26,6 +26,7 @@ import { isVfsChannelMessage, type VfsChannel } from "@/core/vfs/lib/channel";
 import { VfsJournal, deserializePayload, isTooLargeToJournal, serializePayload } from "@/core/vfs/lib/journal";
 import type { VfsJournalEntry } from "@/core/vfs/lib/journal";
 import type { VfsBackend, VfsCommitBatch, VfsPut } from "@/core/vfs/lib/backend";
+import { requestPersistence } from "@/core/vfs/lib/persistence";
 import {
   NO_PARENT,
   ROOT_ID,
@@ -88,6 +89,8 @@ export interface FileSystemOptions {
    * in-memory store says of itself: it stands in for the lasting one.
    */
   persistent?: boolean;
+  /** Asks the browser to keep the site's storage. Injected by tests; see `persistence.ts`. */
+  requestPersistence?: () => Promise<unknown>;
 }
 
 const EMPTY_META: VfsMeta = { meta: {}, notes: [] };
@@ -102,6 +105,10 @@ export class FileSystem {
 
   /** Whether what is written here outlasts the tab. A page that shows files says so when it does not. */
   readonly persistent: boolean;
+
+  private readonly requestPersistence: () => Promise<unknown>;
+  /** Whether this session has asked the browser to keep the storage. */
+  private askedToBeKept = false;
 
   /** Stops hearing the other tabs; set while the filesystem is open on a channel. */
   private stopListening: (() => void) | null = null;
@@ -130,6 +137,7 @@ export class FileSystem {
     this.now = options.now ?? (() => Date.now());
     this.newId = options.newId ?? (newId);
     this.persistent = options.persistent ?? true;
+    this.requestPersistence = options.requestPersistence ?? requestPersistence;
   }
 
   // ---------------------------------------------------------------------------
@@ -530,7 +538,21 @@ export class FileSystem {
   ): Promise<VfsNode> {
     const { value, landed } = this.collect(() => this.writeFileSync(path, payload, options));
     await landed;
+    this.askToBeKept();
     return value;
+  }
+
+  /**
+   * Ask the browser, once, not to clear the site's storage. A save has
+   * landed, so there is now something of the user's in it; the files the site
+   * seeds are not that, and can be fetched again. Nobody waits for the
+   * answer, which the storage meter shows, and the asker reports its own
+   * failure. A store that is gone with the tab has nothing to keep.
+   */
+  private askToBeKept(): void {
+    if (this.askedToBeKept || !this.persistent) return;
+    this.askedToBeKept = true;
+    void this.requestPersistence().catch(() => undefined);
   }
 
   /**

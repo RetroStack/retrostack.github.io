@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { StorageMeter } from "../StorageMeter";
 import type { VfsSpaceReport } from "@/core/vfs/lib/types";
 
@@ -128,5 +128,78 @@ describe("StorageMeter", () => {
       render(<StorageMeter report={report({ available: null })} compact />);
       expect(screen.queryByText(/free/)).not.toBeInTheDocument();
     });
+  });
+});
+
+/*
+ * The site asked the browser to keep its storage on every page load, and
+ * the answer went to the console. The meter said "persisted" when it was,
+ * and nothing when it was not: no way to ask, and no word of what it means.
+ */
+describe("StorageMeter, asking for the storage to be kept", () => {
+  const unprotected = () => report({ persisted: false });
+
+  it("offers to ask where the browser has not promised, and not where it has", () => {
+    const { rerender } = render(<StorageMeter report={unprotected()} />);
+    expect(screen.getByRole("button", { name: "Protect from Eviction" })).toBeInTheDocument();
+    expect(screen.getByText("The browser may clear this when the device runs short of room.")).toBeInTheDocument();
+
+    rerender(<StorageMeter report={report()} />);
+    expect(screen.queryByRole("button", { name: "Protect from Eviction" })).toBeNull();
+  });
+
+  it("does not offer it in a dialog's one line, nor where the browser reports nothing", () => {
+    const { rerender } = render(<StorageMeter report={unprotected()} compact />);
+    expect(screen.queryByRole("button")).toBeNull();
+
+    rerender(<StorageMeter report={report({ persisted: false, estimateAvailable: false, usage: null, quota: null, available: null })} />);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("asks, and on a yes reads the storage again and says it is kept", async () => {
+    const ask = jest.fn().mockResolvedValue("granted");
+    const onProtected = jest.fn();
+    render(<StorageMeter report={unprotected()} requestPersistence={ask} onProtected={onProtected} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Protect from Eviction" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("The browser will keep this site's storage.");
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(onProtected).toHaveBeenCalledTimes(1);
+  });
+
+  it("says a no as the browser's, with what makes a yes likelier, and leaves the button to ask again", async () => {
+    const ask = jest.fn().mockResolvedValue("refused");
+    const onProtected = jest.fn();
+    render(<StorageMeter report={unprotected()} requestPersistence={ask} onProtected={onProtected} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Protect from Eviction" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "The browser did not agree. It may once the site is installed or bookmarked, or has been used more.",
+    );
+    expect(onProtected).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Protect from Eviction" })).toBeEnabled();
+  });
+
+  it("says so where the browser cannot be asked", async () => {
+    render(<StorageMeter report={unprotected()} requestPersistence={jest.fn().mockResolvedValue("unsupported")} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Protect from Eviction" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("This browser cannot be asked to keep a site's storage.");
+  });
+
+  it("cannot be asked twice at once", async () => {
+    let answer!: (value: "granted") => void;
+    const ask = jest.fn(() => new Promise<"granted">((resolve) => (answer = resolve)));
+    render(<StorageMeter report={unprotected()} requestPersistence={ask} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Protect from Eviction" }));
+    expect(screen.getByRole("button", { name: "Asking..." })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Asking..." }));
+    expect(ask).toHaveBeenCalledTimes(1);
+
+    await act(async () => answer("granted"));
   });
 });

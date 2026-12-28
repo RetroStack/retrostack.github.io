@@ -6038,3 +6038,8 @@ Landed early, as the part needed before Phase 2:
   storage stands, what the browser can do and what a missing thing
   costs. A browser without WebGPU is told why it is offered no
   assistant. An agent reads the same with `site_get_diagnostics`.
+- The site asks the browser to keep its storage once a save has
+  landed, and no longer on every page load, where Firefox answered
+  with a permission prompt before anything was saved. The storage
+  meter in Files says when the browser may clear the storage, offers
+  Protect from Eviction, and says what the browser answered.

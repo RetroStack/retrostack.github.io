@@ -14,7 +14,7 @@ import type { AGENT_SURFACES } from "@/tools/files/lib/agent/specs";
 
 type ToolName = SurfaceToolName<typeof AGENT_SURFACES>;
 
-type FilesFeature = "browse-folder" | "folder-tree" | "select" | "search" | "type-filter" | "details" | "open" | "storage-meter" | "retry-storage";
+type FilesFeature = "browse-folder" | "folder-tree" | "select" | "search" | "type-filter" | "details" | "open" | "storage-meter" | "protect-storage" | "retry-storage";
 
 const ACTIONS: AgentCoverageMap<keyof FilesActions, ToolName> = {
   download: { tool: "files_download_file", op: "download; a folder with files_download_all" },
@@ -39,6 +39,10 @@ const FEATURES: AgentCoverageMap<FilesFeature, ToolName> = {
   details: { tool: "files_get_item" },
   open: { tool: "files_open_item" },
   "storage-meter": { tool: "files_get_space" },
+  "protect-storage": {
+    excluded:
+      "The answer is the browser's, and in Firefox its user's in a prompt. The site asks by itself once a save has landed, an agent's save included, and files_get_space reports what was answered.",
+  },
   "retry-storage": {
     excluded: "Opening storage again helps only once the user has changed the browser's settings; every tool reports the failure, with what to change.",
   },

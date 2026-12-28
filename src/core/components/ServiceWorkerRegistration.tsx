@@ -5,7 +5,8 @@
  * Uses silent update strategy - new versions activate on next visit.
  * Under next dev it registers nothing and removes any leftover registration,
  * because path-named dev chunks served cache-first would pin a tab to stale code.
- * Also requests persistent storage to protect user data from eviction.
+ * It does not ask the browser to keep the site's storage: the filesystem asks
+ * after the first save (`core/vfs/lib/persistence`), when there is something to keep.
  *
  * Place this component in the root layout after ToastProvider.
  *
@@ -19,44 +20,13 @@ import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
 import { CORE_STORAGE_KEY_STORAGE_INFO_SHOWN } from "@/core/lib/storage/keys";
 import { createLogger } from "@/core/lib/log";
 
-const storageLog = createLogger("storage");
 const workerLog = createLogger("service-worker");
 
 const storage = createLocalStorageWrapper();
 
 /**
- * Requests persistent storage from the browser.
- * This protects IndexedDB and localStorage from being evicted under storage pressure.
- * Returns the persistence status.
- */
-async function requestPersistentStorage(): Promise<{
-  supported: boolean;
-  persisted: boolean;
-}> {
-  if (!navigator.storage || !navigator.storage.persist) {
-    return { supported: false, persisted: false };
-  }
-
-  try {
-    // Check if already persisted
-    const alreadyPersisted = await navigator.storage.persisted();
-    if (alreadyPersisted) {
-      return { supported: true, persisted: true };
-    }
-
-    // Request persistent storage
-    const granted = await navigator.storage.persist();
-    return { supported: true, persisted: granted };
-  } catch (error) {
-    // A browser that will not be asked (a private window, site data blocked): dealt with, so a warning.
-    storageLog.warn("persistent storage could not be asked for:", error);
-    return { supported: false, persisted: false };
-  }
-}
-
-/**
  * Registers the service worker for PWA offline functionality.
- * Also requests persistent storage and shows a one-time info message about local storage.
+ * Also shows a one-time info message about local storage.
  * Renders nothing (returns null).
  *
  * @example
@@ -79,16 +49,6 @@ export function ServiceWorkerRegistration() {
     if (typeof window === "undefined") {
       return;
     }
-
-    // Request persistent storage on every page load
-    // Granting or refusing is the browser's ordinary decision, made on every
-    // load of every page. A refusal is said to whoever asks with
-    // ?debug=storage; a grant needs no saying.
-    requestPersistentStorage().then(({ supported, persisted }) => {
-      if (supported && !persisted) {
-        storageLog.debug("persistent storage was not granted: the browser may evict this site's data under storage pressure");
-      }
-    });
 
     // Show one-time info message about local storage
     const hasShownInfo = storage.getItem(CORE_STORAGE_KEY_STORAGE_INFO_SHOWN);

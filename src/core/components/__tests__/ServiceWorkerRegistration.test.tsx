@@ -124,10 +124,11 @@ describe("ServiceWorkerRegistration under next dev", () => {
 });
 
 /*
- * What a page load writes to the console. Asking for persistent storage is
- * answered yes or no by the browser, and both answers were written on every
- * load of every page: a console.log when granted, a console.warn when not,
- * which is a browser's ordinary decision and nothing the site did wrong.
+ * What a page load asks of the browser, and writes to the console. It asked
+ * for persistent storage on every load of every page, before anything was
+ * saved: Firefox answers that with a permission prompt. The filesystem asks
+ * now, after the first save (`core/vfs/lib/persistence`), and a page load
+ * asks nothing.
  */
 describe("ServiceWorkerRegistration and the console", () => {
   const realStorage = Object.getOwnPropertyDescriptor(navigator, "storage");
@@ -156,38 +157,17 @@ describe("ServiceWorkerRegistration and the console", () => {
 
   const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-  it.each([
-    ["granted", true],
-    ["not granted", false],
-  ])("says nothing when persistent storage is %s", async (_, granted) => {
-    const persist = jest.fn().mockResolvedValue(granted);
-    withPersistence({ persisted: jest.fn().mockResolvedValue(false), persist });
+  it("does not ask the browser to keep the site's storage on a page load, and says nothing", async () => {
+    const persist = jest.fn().mockResolvedValue(false);
+    const persisted = jest.fn().mockResolvedValue(false);
+    withPersistence({ persisted, persist });
 
     render(<ServiceWorkerRegistration />);
-    await waitFor(() => expect(persist).toHaveBeenCalled());
     await settled();
 
+    expect(persist).not.toHaveBeenCalled();
+    expect(persisted).not.toHaveBeenCalled();
     for (const spy of Object.values(console_)) expect(spy).not.toHaveBeenCalled();
-  });
-
-  it("says that storage was not granted to whoever asks with ?debug=storage", async () => {
-    window.history.replaceState(null, "", "/?debug=storage");
-    const persist = jest.fn().mockResolvedValue(false);
-    withPersistence({ persisted: jest.fn().mockResolvedValue(false), persist });
-
-    render(<ServiceWorkerRegistration />);
-    await waitFor(() => expect(console_.debug).toHaveBeenCalledWith("[storage] persistent storage was not granted: the browser may evict this site's data under storage pressure"));
-    expect(console_.warn).not.toHaveBeenCalled();
-  });
-
-  it("warns, and no more, when the browser cannot be asked", async () => {
-    const refusal = new Error("The operation is insecure.");
-    withPersistence({ persisted: jest.fn().mockRejectedValue(refusal), persist: jest.fn() });
-
-    render(<ServiceWorkerRegistration />);
-
-    await waitFor(() => expect(console_.warn).toHaveBeenCalledWith("[storage] persistent storage could not be asked for:", refusal));
-    expect(console_.error).not.toHaveBeenCalled();
   });
 
   // Offline, the hourly check for a new worker rejects, and nothing caught it.
