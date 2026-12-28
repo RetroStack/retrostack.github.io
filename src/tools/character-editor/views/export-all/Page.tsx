@@ -251,7 +251,10 @@ export function Page() {
               <ChevronLeftIcon className="w-3 h-3" />
               Back to Library
             </Link>
-            <h1 className="text-2xl font-bold text-retro-cyan">Export Character Sets</h1>
+            {/* Drawn for the eye. The page's heading is the layout's, as on every tool page: this was a second one saying the same. */}
+            <p aria-hidden="true" className="text-2xl font-bold text-retro-cyan">
+              Export Character Sets
+            </p>
             <p className="text-sm text-gray-400 mt-1">Select character sets to export to a single JSON file</p>
           </div>
 

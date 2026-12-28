@@ -5947,3 +5947,5 @@ Landed early, as the part needed before Phase 2:
   a blank page.
 - The Substitution Finder and the Datasheets page say they are loading
   as a status, which a screen reader reads.
+- The character editor's Export All page has one first-level heading
+  where it had two that said the same.

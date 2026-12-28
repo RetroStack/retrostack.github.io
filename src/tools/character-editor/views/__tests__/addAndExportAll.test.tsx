@@ -246,6 +246,17 @@ describe("exporting the whole library", () => {
       .getAllByRole("button", { name: /export/i })
       .find((candidate) => !candidate.hasAttribute("disabled"))!;
 
+
+  // The page drew a heading of its own over the one every tool page has: two first-level headings, saying the same.
+  it("has one first-level heading, which names the page", async () => {
+    await renderPage(<ExportAllPage />);
+
+    const headings = screen.getAllByRole("heading", { level: 1 });
+    expect(headings.map((heading) => heading.textContent)).toEqual(["Export Character Sets"]);
+    // The title is still drawn, for the eye.
+    expect(screen.getAllByText("Export Character Sets")).toHaveLength(2);
+  });
+
   it("lists every set", async () => {
     await renderPage(<ExportAllPage />);
     expect(screen.getAllByText("Alpha").length).toBeGreaterThan(0);
