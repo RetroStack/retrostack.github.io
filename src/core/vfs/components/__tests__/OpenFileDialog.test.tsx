@@ -129,3 +129,45 @@ describe("OpenFileDialog", () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 });
+
+/*
+ * The dialog was mounted while closed and read where to start once, on its
+ * first render. So it started where the page stood before it knew its folder
+ * (the root, on a cold load), opened the next time wherever it had been left,
+ * and still held the file picked the time before, with Open enabled for it.
+ */
+describe("OpenFileDialog, opened more than once", () => {
+  function Host({ fs, initialPath, isOpen }: { fs: FileSystem; initialPath: string; isOpen: boolean }) {
+    return <OpenFileDialog isOpen={isOpen} onClose={jest.fn()} onOpen={jest.fn()} initialPath={initialPath} fs={fs} />;
+  }
+
+  it("starts in the folder it is given when it opens, not the one it was first drawn with", async () => {
+    const fs = await makeFileSystem();
+    // Drawn closed while the page did not know its folder yet.
+    const view = render(<Host fs={fs} initialPath="/" isOpen={false} />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    view.rerender(<Host fs={fs} initialPath="/Songs" isOpen />);
+
+    expect(await screen.findByRole("option", { name: /intro\.rsong\.json/ })).toBeInTheDocument();
+  });
+
+  it("opens afresh each time: the folder it is given, and nothing chosen", async () => {
+    const fs = await makeFileSystem();
+    const view = render(<Host fs={fs} initialPath="/Songs" isOpen />);
+    await userEvent.dblClick(await screen.findByRole("option", { name: /Demos/ }));
+    expect(screen.queryByRole("option", { name: /intro\.rsong\.json/ })).toBeNull();
+
+    view.rerender(<Host fs={fs} initialPath="/Songs" isOpen={false} />);
+    view.rerender(<Host fs={fs} initialPath="/Songs" isOpen />);
+    expect(await screen.findByRole("option", { name: /intro\.rsong\.json/ })).toBeInTheDocument();
+
+    // A file picked and then the dialog closed: it is not still picked the next time.
+    await userEvent.click(screen.getByRole("option", { name: /intro\.rsong\.json/ }));
+    expect(screen.getByRole("button", { name: "Open" })).toBeEnabled();
+    view.rerender(<Host fs={fs} initialPath="/Songs" isOpen={false} />);
+    view.rerender(<Host fs={fs} initialPath="/Songs" isOpen />);
+    await screen.findByRole("option", { name: /intro\.rsong\.json/ });
+    expect(screen.getByRole("button", { name: "Open" })).toBeDisabled();
+  });
+});

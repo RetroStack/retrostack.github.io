@@ -5997,3 +5997,7 @@ Landed early, as the part needed before Phase 2:
 - The "ROM Chip" label of the metadata forms names the chip's box. The
   three picker buttons drawn as three dots are named for what they
   pick, and say whether their lists are open.
+- A tool's Open dialog starts in the tool's folder each time it is
+  opened, with nothing chosen. It started at the root on a cold load,
+  opened again wherever it had been left, and still held the file
+  picked the time before.

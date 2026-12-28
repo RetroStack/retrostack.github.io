@@ -42,15 +42,17 @@ export interface OpenFileDialogProps {
   fs?: FileSystem;
 }
 
-export function OpenFileDialog({
-  isOpen,
-  onClose,
-  onOpen,
-  typeIds,
-  initialPath,
-  title = "Open File",
-  fs,
-}: OpenFileDialogProps) {
+export function OpenFileDialog({ isOpen, initialPath, ...rest }: OpenFileDialogProps) {
+  // Mounted only while open, and keyed on where it starts, as the Save dialog
+  // is. The browser reads its starting folder once: kept mounted while closed,
+  // it started where the page stood before it knew its folder (the root, on a
+  // cold load), opened again wherever it was left, and still held the file
+  // picked the time before, with Open enabled for it.
+  if (!isOpen) return null;
+  return <OpenFileDialogBody key={initialPath ?? ""} initialPath={initialPath} {...rest} />;
+}
+
+function OpenFileDialogBody({ onClose, onOpen, typeIds, initialPath, title = "Open File", fs }: Omit<OpenFileDialogProps, "isOpen">) {
   const browser = useVfsBrowser({ initialPath, typeIds, fs });
   const { report } = useVfsSpace(fs);
 
@@ -60,7 +62,7 @@ export function OpenFileDialog({
   }, [browser.selected, onOpen]);
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="3xl" maxHeight="80vh" ariaLabel={title}>
+    <Modal isOpen onClose={onClose} size="3xl" maxHeight="80vh" ariaLabel={title}>
       <ModalHeader onClose={onClose} showCloseButton>
         {title}
       </ModalHeader>
