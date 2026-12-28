@@ -8,6 +8,7 @@ import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import TextPromptModal from "./TextPromptModal";
 import { useDropdown } from "@/core/hooks/useDropdown";
 import { exportActiveProject, pickProjectArchive } from "@/tools/ide/lib/project-transfer";
+import { NewTabLink } from "@/core/components/NewTabLink";
 
 export default function ToolbarToolsMenu() {
   const { isOpen: open, close, toggle, ref: menuRef } = useDropdown<HTMLDivElement>();
@@ -38,18 +39,18 @@ export default function ToolbarToolsMenu() {
       </button>
       {open && (
         <div className="absolute left-0 top-full mt-1 bg-retro-navy border border-retro-grid/50 rounded shadow-lg z-50 min-w-[180px] py-1">
-          <a href="/tools/assembly-converter/" target="_blank" onClick={() => close()} className={itemClass}>
+          <NewTabLink href="/tools/assembly-converter/" onClick={() => close()} className={itemClass}>
             Assembly Converter
-          </a>
-          <a href="/tools/disassembler/" target="_blank" onClick={() => close()} className={itemClass}>
+          </NewTabLink>
+          <NewTabLink href="/tools/disassembler/" onClick={() => close()} className={itemClass}>
             Disassembler
-          </a>
-          <a href="/tools/tape-converter/" target="_blank" onClick={() => close()} className={itemClass}>
+          </NewTabLink>
+          <NewTabLink href="/tools/tape-converter/" onClick={() => close()} className={itemClass}>
             Tape Converter
-          </a>
-          <a href="/tools/disk-converter/" target="_blank" onClick={() => close()} className={itemClass}>
+          </NewTabLink>
+          <NewTabLink href="/tools/disk-converter/" onClick={() => close()} className={itemClass}>
             Disk Converter
-          </a>
+          </NewTabLink>
           <div className="h-px bg-retro-grid/30 my-1" />
           <button
             onClick={() => {

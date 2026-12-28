@@ -17,6 +17,7 @@
 
 import { Tooltip } from "@/core/components/Tooltip";
 import { useBugReportHref } from "@/layout/menu/hooks/useBugReportHref";
+import { NewTabLink } from "@/core/components/NewTabLink";
 
 /**
  * Issue button component
@@ -26,10 +27,8 @@ export function IssueButton() {
 
   return (
     <Tooltip content="Report a bug" position="bottom">
-      <a
+      <NewTabLink
         href={href}
-        target="_blank"
-        rel="noopener noreferrer"
         className="touch-target flex items-center justify-center p-2 rounded-lg transition-colors hover:bg-retro-grid/20"
         aria-label="Report a bug"
       >
@@ -52,7 +51,7 @@ export function IssueButton() {
             d="M12 8V6m0 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-6 6H4m2 4H4m16-4h-2m2 4h-2M7 10l-2-2m12 2l2-2M7 18l-2 2m12-2l2 2"
           />
         </svg>
-      </a>
+      </NewTabLink>
     </Tooltip>
   );
 }

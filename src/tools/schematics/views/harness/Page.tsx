@@ -6,14 +6,15 @@ import { useEffect, useState } from "react";
 import { PageLayout } from "@/layout/PageLayout";
 import { decodeHarnessLink, HARNESS_GUIDE_URL } from "@/tools/schematics/lib/harness/harnessLink";
 import { hostedProjectHref, SCHEMATICS_PATH } from "@/tools/schematics/lib/library/projectItems";
+import { NewTabLink } from "@/core/components/NewTabLink";
 
 const LINK = "text-retro-cyan underline underline-offset-2 hover:text-text-primary";
 
 function GuideLink() {
   return (
-    <a href={HARNESS_GUIDE_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
+    <NewTabLink href={HARNESS_GUIDE_URL} className={LINK}>
       the test harness user guide
-    </a>
+    </NewTabLink>
   );
 }
 

@@ -30,7 +30,7 @@ describe("a built-in project's card", () => {
     // The title is the file's name already, so only the revision is added.
     expect(screen.getByText("Rev E1C")).toBeInTheDocument();
     expect(screen.getByText("21 sheets · 230 parts · 373 nets · 230 footprints")).toBeInTheDocument();
-    const source = screen.getByRole("link", { name: "RetroStack/TRS-80-Model-I-G-E1 @ 4f668f4" });
+    const source = screen.getByRole("link", { name: "RetroStack/TRS-80-Model-I-G-E1 @ 4f668f4 (opens in a new tab)" });
     expect(source).toHaveAttribute("href", "https://github.com/RetroStack/TRS-80-Model-I-G-E1/tree/4f668f433abf0a06fecc2df054064d2e61a5aa2a/KiCAD");
     expect(source).toHaveAttribute("target", "_blank");
     expect(source).toHaveAttribute("rel", expect.stringContaining("noopener"));
@@ -42,7 +42,7 @@ describe("a built-in project's card", () => {
     const { unmount } = render(<ProjectCard item={{ ...REV_G, source: { ...REV_G.source!, license: "MIT" } as ProjectListItem["source"] }} onOpen={jest.fn()} />);
     expect(screen.getByText("MIT license")).toBeInTheDocument();
     // Beside the link to the design, and no part of it.
-    expect(screen.getByRole("link", { name: "RetroStack/TRS-80-Model-I-G-E1 @ 4f668f4" })).not.toHaveTextContent("MIT");
+    expect(screen.getByRole("link", { name: "RetroStack/TRS-80-Model-I-G-E1 @ 4f668f4 (opens in a new tab)" })).not.toHaveTextContent("MIT");
     unmount();
 
     // A bundle that records none says nothing, and neither does one whose licence is not one.

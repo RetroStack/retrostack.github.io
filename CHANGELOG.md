@@ -5980,3 +5980,8 @@ Landed early, as the part needed before Phase 2:
   and nothing else moved it. In a net's table each row's reference is a
   button that shows its pin, which was a click on the row. A sheet that
   holds the selected net says so in words with its name.
+- Every link that opens a new tab says so to a screen reader. One link
+  on the site did; twenty others opened a tab in silence, among them
+  the footer's and the menu's GitHub and Patreon links, the bug report
+  links and the IDE's converter links. They are one component now, and
+  a test keeps a bare new-tab link from coming back.

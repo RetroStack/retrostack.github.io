@@ -53,7 +53,7 @@ describe("ErrorFallback", () => {
     window.history.replaceState(null, "", "/tools/character-rom-editor/edit/?id=secret#fragment");
     render(<ErrorFallback error={boom} onRetry={() => {}} />);
 
-    const report = screen.getByRole("link", { name: "Report a Bug" });
+    const report = screen.getByRole("link", { name: "Report a Bug (opens in a new tab)" });
     const address = new URL(report.getAttribute("href")!);
 
     expect(address.pathname).toMatch(/\/issues\/new$/);

@@ -10,6 +10,7 @@ import { LibraryCardEmptyBase } from "@/core/library/components/LibraryCardEmpty
 import type { LibraryCardMenuItem } from "@/core/library/lib/types";
 import { IMPORT_HINT, projectStatsLine, type ProjectListItem } from "@/tools/schematics/lib/library/projectItems";
 import { sourceLink } from "@/tools/schematics/lib/sourceLink";
+import { NewTabLink } from "@/core/components/NewTabLink";
 
 /** The title block's title, when the file has been named something else, and the revision. */
 function identityLine(item: ProjectListItem): string {
@@ -27,17 +28,15 @@ function ProjectSource({ item }: { item: ProjectListItem }) {
   return (
     <>
       {href ? (
-        <a
+        <NewTabLink
           href={href}
-          target="_blank"
-          rel="noopener noreferrer"
           title={`The design on GitHub: ${label}`}
           // A click on the link must not open or select the card.
           onClick={(event) => event.stopPropagation()}
           className={`${className} hover:text-retro-cyan hover:underline`}
         >
           {label}
-        </a>
+        </NewTabLink>
       ) : (
         <span className={className}>{label}</span>
       )}

@@ -177,7 +177,7 @@ describe("ErrorBoundary", () => {
 
     expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
     expect(screen.getByRole("link", { name: "Tools" })).toHaveAttribute("href", "/tools/");
-    expect(screen.getByRole("link", { name: "Report a Bug" })).toHaveAttribute("href", expect.stringContaining("template=bug-report.yml"));
+    expect(screen.getByRole("link", { name: "Report a Bug (opens in a new tab)" })).toHaveAttribute("href", expect.stringContaining("template=bug-report.yml"));
   });
 
   it("says an update arrived when the failure is a part of the site a deploy removed", () => {

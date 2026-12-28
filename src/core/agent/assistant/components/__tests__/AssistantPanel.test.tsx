@@ -117,7 +117,7 @@ describe("the model picker", () => {
 
     const variant = DEFAULT.variants.f16;
     expect(await screen.findByText(`${formatModelSize(variant.downloadBytes)} from huggingface.co and raw.githubusercontent.com`)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Apache-2.0" })).toHaveAttribute("href", DEFAULT.card);
+    expect(screen.getByRole("link", { name: "Apache-2.0 (opens in a new tab)" })).toHaveAttribute("href", DEFAULT.card);
     expect(client.load).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Download and Start" }));

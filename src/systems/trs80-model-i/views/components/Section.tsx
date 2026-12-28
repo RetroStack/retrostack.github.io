@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { ExternalLink } from "@/systems/trs80-model-i/lib/links";
+import { NewTabLink } from "@/core/components/NewTabLink";
 
 /** One section of the page, under its own heading. */
 export function Section({ id, title, intro, children }: { id: string; title: string; intro?: ReactNode; children: ReactNode }) {
@@ -14,14 +15,12 @@ export function Section({ id, title, intro, children }: { id: string; title: str
   );
 }
 
-/** A link off the site, opening in a new tab. */
+/** A link off the site, opening in a new tab: the site's own, with its arrow, in this page's colors. */
 export function ExternalAnchor({ href, children, className = "" }: { href: string; children: ReactNode; className?: string }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={`text-retro-cyan transition-colors hover:text-retro-pink ${className}`}>
+    <NewTabLink href={href} arrow className={`text-retro-cyan transition-colors hover:text-retro-pink ${className}`}>
       {children}
-      <span aria-hidden="true"> ↗</span>
-      <span className="sr-only"> (opens in a new tab)</span>
-    </a>
+    </NewTabLink>
   );
 }
 

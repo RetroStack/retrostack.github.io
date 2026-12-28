@@ -100,7 +100,7 @@ describe("the toolbar's words", () => {
     open("assembly");
     fireEvent.click(screen.getByRole("button", { name: "Tools" }));
 
-    expect(screen.getByRole("link", { name: "Assembly Converter" })).toHaveAttribute("href", "/tools/assembly-converter/");
+    expect(screen.getByRole("link", { name: "Assembly Converter (opens in a new tab)" })).toHaveAttribute("href", "/tools/assembly-converter/");
     expect(screen.queryByText("Syntax Converter")).toBeNull();
   });
 });

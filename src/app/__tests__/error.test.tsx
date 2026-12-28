@@ -52,7 +52,7 @@ describe("RouteError, as the only thing on the page", () => {
     expect(screen.getByRole("button", { name: "Try Again" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reload Page" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
-    expect(screen.getByRole("link", { name: "Report a Bug" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Report a Bug (opens in a new tab)" })).toBeInTheDocument();
   });
 
   // The page that failed took the header with it, and the way to every other page of the site.

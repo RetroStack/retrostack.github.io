@@ -17,6 +17,7 @@ import { REPLACEMENT_INDEX } from "@/resources/catalog/lib/catalog";
 import { resolveReplacements } from "@/resources/catalog/lib/replacements";
 import type { ComponentEntry, ProvenanceSection, ReplacementKind } from "@/resources/catalog/lib/types";
 import { componentHref, datasheetsHrefForKey, finderHrefForKey } from "@/resources/catalog/lib/routes";
+import { NewTabLink } from "@/core/components/NewTabLink";
 
 const REPLACEMENT_KIND_LABELS: Record<ReplacementKind, string> = {
   "drop-in": "Drop-in",
@@ -308,15 +309,16 @@ export function Page({ entry }: { entry: ComponentEntry }) {
               <ul className="text-sm space-y-1.5">
                 {entry.datasheets.map((link) => (
                   <li key={link.url}>
-                    <a
+                    <NewTabLink
                       href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
                       className="text-retro-cyan hover:text-retro-pink transition-colors break-all"
                     >
                       {link.label ?? new URL(link.url).hostname.replace(/^www\./, "")}
-                      <span className="text-gray-400"> ↗</span>
-                    </a>
+                      <span aria-hidden="true" className="text-gray-400">
+                        {" "}
+                        ↗
+                      </span>
+                    </NewTabLink>
                   </li>
                 ))}
               </ul>

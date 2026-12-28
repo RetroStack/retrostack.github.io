@@ -412,7 +412,7 @@ describe("Page - the chrome", () => {
 
   it("credits the compiler it is based on", () => {
     renderPage();
-    expect(screen.getByRole("link", { name: "GALasm" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "GALasm (opens in a new tab)" })).toHaveAttribute(
       "href",
       "https://github.com/daveho/GALasm"
     );

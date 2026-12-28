@@ -362,7 +362,7 @@ describe("IOSInstallModal", () => {
 });
 
 describe("IssueButton", () => {
-  const report = () => new URL(screen.getByRole("link", { name: "Report a bug" }).getAttribute("href")!);
+  const report = () => new URL(screen.getByRole("link", { name: "Report a bug (opens in a new tab)" }).getAttribute("href")!);
 
   afterEach(() => {
     mockPathname = null;
@@ -372,7 +372,7 @@ describe("IssueButton", () => {
   it("opens the project's bug report form in a new tab, safely", () => {
     render(<IssueButton />);
 
-    const link = screen.getByRole("link", { name: "Report a bug" });
+    const link = screen.getByRole("link", { name: "Report a bug (opens in a new tab)" });
     // The bare issue list it used to open left the reporter to find the form.
     expect(`${report().origin}${report().pathname}`).toBe("https://github.com/RetroStack/retrostack.github.io/issues/new");
     expect(report().searchParams.get("template")).toBe("bug-report.yml");
@@ -552,7 +552,7 @@ describe("RootButtons", () => {
     render(<RootButtons />);
 
     expect(screen.getByRole("button", { name: /switch to (light|dark) mode/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Report a bug" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Report a bug (opens in a new tab)" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Install RetroStack app" })).toBeNull();
   });
 });

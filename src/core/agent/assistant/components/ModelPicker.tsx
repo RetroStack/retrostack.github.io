@@ -19,6 +19,7 @@ import { ConfirmDialog } from "@/core/components/ConfirmDialog";
 import { useToast } from "@/core/components/toast/useToast";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { formatFileSize } from "@/core/lib/utils/formatting";
+import { NewTabLink } from "@/core/components/NewTabLink";
 
 /** A model's size as its host quotes it: decimal units, whole megabytes, tenths of a gigabyte. */
 export function formatModelSize(bytes: number): string {
@@ -88,9 +89,9 @@ export function ModelPicker({ store, onBack, onStart }: ModelPickerProps) {
           <dd>About {formatModelSize(variant.vramMB * 1e6)}</dd>
           <dt className="text-gray-400">Licence</dt>
           <dd>
-            <a href={model.card} target="_blank" rel="noopener noreferrer" className="text-retro-cyan underline-offset-2 hover:underline">
+            <NewTabLink href={model.card} className="text-retro-cyan underline-offset-2 hover:underline">
               {model.licence}
-            </a>
+            </NewTabLink>
           </dd>
         </dl>
       </div>

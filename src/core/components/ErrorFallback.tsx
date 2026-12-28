@@ -19,6 +19,7 @@ import { Button } from "@/core/components/Button";
 import { ErrorIcon } from "@/core/components/icons/StatusIcons";
 import { BUILD_ID, bugReportUrl, reportToolFor } from "@/core/lib/support/issueUrl";
 import { isStaleBuildError } from "@/core/lib/support/staleBuild";
+import { NewTabLink } from "@/core/components/NewTabLink";
 
 export interface ErrorFallbackProps {
   /** What was thrown */
@@ -88,14 +89,12 @@ export function ErrorFallback({ error, onRetry, title, message, hint, headingLev
         <a href="/tools/" className={LINK}>
           Tools
         </a>
-        <a
+        <NewTabLink
           href={bugReportUrl({ tool: path ? reportToolFor(path) : undefined, url: page, browser, build: BUILD_ID })}
-          target="_blank"
-          rel="noopener noreferrer"
           className={LINK}
         >
           Report a Bug
-        </a>
+        </NewTabLink>
       </nav>
       {process.env.NODE_ENV === "development" && (
         <details className="mt-6 text-left max-w-lg">

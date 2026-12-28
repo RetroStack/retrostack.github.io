@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { formatAnchor, type Anchor, type Annotation } from "@/tools/schematics/lib/annotations/annotationTypes";
 import type { AnchorResolution } from "@/tools/schematics/lib/annotations/resolveAnchors";
 import { NetName } from "@/tools/schematics/components/viewer/NetName";
+import { NewTabLink } from "@/core/components/NewTabLink";
 
 const KIND_LABELS: Record<Annotation["kind"], string> = { note: "Note", image: "Picture", waveform: "Capture" };
 
@@ -58,10 +59,10 @@ export function AnnotationCard({
         })}
       </div>
       {annotation.kind === "image" && imageUrl && (
-        <a href={imageUrl(annotation.image)} target="_blank" rel="noreferrer" className="block">
+        <NewTabLink href={imageUrl(annotation.image)} className="block">
           {/* 800 × 480 is the SDS1104X-E's screenshot size; the height follows the real picture. */}
           <Image src={imageUrl(annotation.image)} alt={annotation.title} unoptimized width={800} height={480} sizes="26rem" style={{ width: "100%", height: "auto" }} className="rounded border border-retro-grid/50" />
-        </a>
+        </NewTabLink>
       )}
       {children}
     </article>

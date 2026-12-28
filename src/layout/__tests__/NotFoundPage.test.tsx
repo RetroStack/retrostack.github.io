@@ -42,7 +42,7 @@ describe("the page for an address with no page", () => {
   it("offers a report of the broken link, with the address that led nowhere filled in", () => {
     render(<NotFoundPage />);
 
-    const link = main().getByRole("link", { name: "Report a Broken Link" });
+    const link = main().getByRole("link", { name: "Report a Broken Link (opens in a new tab)" });
     const report = new URL(link.getAttribute("href")!);
     expect(`${report.origin}${report.pathname}`).toBe("https://github.com/RetroStack/retrostack.github.io/issues/new");
     expect(report.searchParams.get("url")).toBe(`${window.location.origin}/tools/character-rom-editor/no-such-page/`);

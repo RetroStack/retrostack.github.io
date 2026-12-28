@@ -50,7 +50,7 @@ describe("the test harness link page", () => {
       "href",
       expect.stringMatching(/^\/tools\/schematics\/trs80-model-i-expansion-interface-rev-d\/?$/),
     );
-    expect(screen.getByRole("link", { name: "the test harness user guide" })).toHaveAttribute("href", HARNESS_GUIDE_URL);
+    expect(screen.getByRole("link", { name: "the test harness user guide (opens in a new tab)" })).toHaveAttribute("href", HARNESS_GUIDE_URL);
     expect(replace).not.toHaveBeenCalled();
     expect(leave).not.toHaveBeenCalled();
   });
@@ -63,6 +63,6 @@ describe("the test harness link page", () => {
 
   it("links to the guide while it opens, for a browser without JavaScript", () => {
     render(<Opening />);
-    expect(screen.getByRole("link", { name: "the test harness user guide" })).toHaveAttribute("target", "_blank");
+    expect(screen.getByRole("link", { name: "the test harness user guide (opens in a new tab)" })).toHaveAttribute("target", "_blank");
   });
 });
