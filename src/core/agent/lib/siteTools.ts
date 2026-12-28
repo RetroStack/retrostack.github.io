@@ -1,9 +1,10 @@
 /**
  * The site's own agent tools: what is here, and going there.
  *
- * Every other tool belongs to a page and leaves with it. These two live at
- * the root, in `AgentHost`, so an agent can always find its way: list the
- * pages, then open the one whose tools it needs.
+ * Every other tool belongs to a page and leaves with it. These live at the
+ * root, in `AgentHost`, so an agent can always find its way: list the pages,
+ * then open the one whose tools it needs. The third reads how the site
+ * stands in this browser, which is no page's own either.
  *
  * @module core/agent/lib/siteTools
  */
@@ -83,7 +84,18 @@ export const siteNavigate = defineAgentTool({
   untrustedOutput: false,
 });
 
-export const SITE_TOOLS = [siteListTools, siteNavigate] as const;
+export const siteGetDiagnostics = defineAgentTool({
+  name: "site_get_diagnostics",
+  title: "Read this browser's diagnostics",
+  description:
+    "Read the site's build, its storage and what this browser can do, as About This Browser shows them. What a bug report needs: the build, the page without its query, the user agent, the storage in use and whether it is protected from eviction, how Files stores its files, WebGPU and WebMCP, with notes on what a missing one costs.",
+  inputSchema: s.object({}),
+  effect: "read",
+  // The user agent is the browser's own words.
+  untrustedOutput: true,
+});
+
+export const SITE_TOOLS = [siteListTools, siteNavigate, siteGetDiagnostics] as const;
 
 /** A route whose page registers tools of its own, which site_navigate waits for. */
 export function servesTools(route: string): boolean {

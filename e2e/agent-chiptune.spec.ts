@@ -9,7 +9,7 @@ import { chromiumOnly } from "./support/projects";
  * browser's agent calls them, over the real library in IndexedDB.
  */
 
-const SITE_TOOLS = ["site_list_tools", "site_navigate"];
+const SITE_TOOLS = ["site_get_diagnostics", "site_list_tools", "site_navigate"];
 const LIBRARY_TOOLS = [
   "chiptune_delete_songs",
   "chiptune_duplicate_song",

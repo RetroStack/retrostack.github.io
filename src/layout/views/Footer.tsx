@@ -14,7 +14,7 @@
  */
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Container } from "@/core/components/Container";
 import { Tooltip } from "@/core/components/Tooltip";
@@ -26,6 +26,7 @@ import { useScreensaverSettings } from "@/core/screensaver/hooks/useScreensaverS
 import { useToast } from "@/core/components/toast/useToast";
 import { currentPage, useCurrentPage } from "@/layout/menu/hooks/useCurrentPage";
 import { NewTabLink } from "@/core/components/NewTabLink";
+import { AboutBrowserDialog } from "@/core/components/support/AboutBrowserDialog";
 
 const never = () => () => {};
 
@@ -58,6 +59,7 @@ export function Footer() {
   const { turnedOff: screensaverTurnedOff, update: updateScreensaver } = useScreensaverSettings();
   const { showToast } = useToast();
   const isCurrent = useCurrentPage();
+  const [aboutOpen, setAboutOpen] = useState(false);
 
   const handleCopyrightClick = () => {
     toggleOwnerMode();
@@ -181,6 +183,15 @@ export function Footer() {
               <FooterYear /> {SITE_CONFIG.name}. All rights reserved.
             </p>
 
+            {/* Which build this is and how the site stands in this browser: a dialog over the page, and no route. */}
+            <button
+              type="button"
+              onClick={() => setAboutOpen(true)}
+              className="text-xs sm:text-sm text-text-muted underline hover:text-retro-cyan transition-colors"
+            >
+              About This Browser
+            </button>
+
             {/* The screensaver's window can stop it starting by itself, and only the owner can open
                 that window by hand: for everybody else this is the way back. Shown to nobody else. */}
             {screensaverTurnedOff && (
@@ -224,6 +235,7 @@ export function Footer() {
           </div>
         </div>
       </Container>
+      <AboutBrowserDialog isOpen={aboutOpen} onClose={() => setAboutOpen(false)} />
     </footer>
   );
 }

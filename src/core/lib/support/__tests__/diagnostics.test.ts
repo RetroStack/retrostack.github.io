@@ -2,7 +2,7 @@
  * What a report needs of the browser and the build, gathered from a browser
  * that is handed in, and written as the text that is copied.
  */
-import { collectDiagnostics, formatDiagnostics, type DiagnosticsScope } from "../diagnostics";
+import { collectDiagnostics, diagnosticNotes, diagnosticRows, formatDiagnostics, type DiagnosticsScope } from "../diagnostics";
 import { BUILD_ID } from "@/core/lib/support/issueUrl";
 import { SHARED_DB_CONFIG } from "@/core/lib/storage/keyGenerator";
 
@@ -168,5 +168,54 @@ describe("formatDiagnostics", () => {
     const lines = formatDiagnostics(await collectDiagnostics({ scope: browser(), files: "stored", webmcp: false, error })).split("\n");
 
     expect(lines.slice(-3)).toEqual(["Error: RangeError: too deep", "RangeError: too deep", "    at a (chunk-2.js:3:4)"]);
+  });
+});
+
+describe("diagnosticRows", () => {
+  it("are the facts the copied text writes, a name and its words each, in its order", async () => {
+    const found = await collectDiagnostics({ scope: browser(), files: "stored", webmcp: true });
+
+    expect(diagnosticRows(found).map(({ label, value }) => `${label}: ${value}`)).toEqual(formatDiagnostics(found).split("\n").slice(1));
+    expect(diagnosticRows(found)[0]).toEqual({ label: "Build", value: BUILD_ID });
+  });
+});
+
+/*
+ * What a missing thing costs. Without WebGPU the assistant is not offered,
+ * and nothing on the site said why it was not there.
+ */
+describe("diagnosticNotes", () => {
+  it("has nothing to say of a browser that has everything", async () => {
+    expect(diagnosticNotes(await collectDiagnostics({ scope: browser(), files: "stored", webmcp: true }))).toEqual([]);
+  });
+
+  it("says why the assistant is not offered where there is no WebGPU", async () => {
+    const scope = browser({ navigator: { ...browser().navigator, gpu: undefined } });
+
+    expect(diagnosticNotes(await collectDiagnostics({ scope, files: "stored", webmcp: true }))).toEqual([
+      "The on-device assistant needs WebGPU, which this browser does not have, so it is not offered here.",
+    ]);
+  });
+
+  it("says what each other missing thing costs, one sentence each", async () => {
+    const scope = browser({
+      isSecureContext: false,
+      navigator: { userAgent: "TestBrowser/1.0", gpu: {}, storage: { estimate: async () => ({ usage: 1, quota: 2 }), persisted: async () => false } },
+    });
+
+    expect(diagnosticNotes(await collectDiagnostics({ scope, files: "session-only", webmcp: false }))).toEqual([
+      "This browser has no WebMCP, so an agent of its own cannot use the site's tools.",
+      "The browser gave the site no database, so files are kept only until this tab is closed.",
+      "The browser has not promised to keep this site's storage, and may clear it when the device runs short of room.",
+      "This browser has no service workers, so the site cannot work offline here.",
+      "The page is not served securely, so the clipboard and offline use are not available.",
+    ]);
+  });
+
+  it("says nothing of what the browser does not tell", async () => {
+    const notes = diagnosticNotes(await collectDiagnostics({ scope: { navigator: { gpu: {}, serviceWorker: { controller: null } } }, files: "not-open", webmcp: true }));
+
+    // No storage figures, no word on a secure context, a page no worker controls yet: none of them is a known lack.
+    expect(notes).toEqual([]);
   });
 });

@@ -29,6 +29,8 @@ import { AgentContext, type AgentContextValue } from "@/core/agent/hooks/agentCo
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { AgentRegistry, AgentToolError, normalisePath, waitFor, type AgentConfirmRequest } from "@/core/agent/lib/registry";
 import { navigationTarget, servesTools, SITE_TOOLS, sitePages } from "@/core/agent/lib/siteTools";
+import { gatherDiagnostics } from "@/core/components/support/gatherDiagnostics";
+import { diagnosticNotes } from "@/core/lib/support/diagnostics";
 import { findModelContext, mirrorToWebMcp } from "@/core/agent/lib/webmcp";
 import { useToast } from "@/core/components/toast/useToast";
 import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
@@ -72,6 +74,11 @@ function SiteAgentTools({ registry, pathname }: AgentContextValue) {
       if (normalisePath(path.current) !== normalisePath(route)) router.push(route);
       const ready = await arrive(path, registry, route, ctx.signal);
       return { route, ready, tools: registry.list().map((spec) => spec.name) };
+    },
+    // What About This Browser shows, gathered the same way.
+    site_get_diagnostics: async () => {
+      const found = await gatherDiagnostics();
+      return { ...found, notes: diagnosticNotes(found) };
     },
   });
   return null;

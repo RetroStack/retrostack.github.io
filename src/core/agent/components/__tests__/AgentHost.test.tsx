@@ -13,6 +13,7 @@ import { defineAgentTool } from "@/core/agent/lib/types";
 import type { WebMcpTool } from "@/core/agent/lib/webmcp";
 import { ToastProvider } from "@/core/components/toast/ToastProvider";
 import { CORE_STORAGE_KEY_OWNER_MODE } from "@/core/lib/storage/keys";
+import { BUILD_ID } from "@/core/lib/support/issueUrl";
 import { getScreensaverSnapshot, resetScreensaverStoreForTests } from "@/core/screensaver/lib/store";
 
 // The host builds the assistant's client, whose factory Jest cannot compile; nothing here starts its worker.
@@ -109,7 +110,7 @@ afterEach(() => {
 describe("AgentHost", () => {
   it("publishes the site tools and the page's tools to the browser's WebMCP", () => {
     renderHost();
-    expect([...browser.tools.keys()].sort()).toEqual(["site_list_tools", "site_navigate", "test_discard"]);
+    expect([...browser.tools.keys()].sort()).toEqual(["site_get_diagnostics", "site_list_tools", "site_navigate", "test_discard"]);
   });
 
   it("does without WebMCP in a browser that has none", () => {
@@ -122,6 +123,27 @@ describe("AgentHost", () => {
     await expect(settle(start("site_list_tools"))).resolves.toEqual({
       ok: true,
       result: { currentRoute: "/tools/test", pages: sitePages() },
+    });
+  });
+
+  // What About This Browser shows, for an agent: the same gathering, and what a missing thing costs.
+  it("reports the build, the page and what this browser can do", async () => {
+    renderHost();
+
+    const call = await settle(start("site_get_diagnostics"));
+
+    expect(call).toMatchObject({
+      ok: true,
+      result: {
+        build: BUILD_ID,
+        page: `${window.location.origin}${window.location.pathname}`,
+        browser: navigator.userAgent,
+        // The fake browser agent of this suite is a WebMCP; jsdom has no WebGPU.
+        webmcp: true,
+        webgpu: false,
+        files: "not-open",
+        notes: ["The on-device assistant needs WebGPU, which this browser does not have, so it is not offered here.", "This browser has no service workers, so the site cannot work offline here."],
+      },
     });
   });
 
@@ -149,7 +171,7 @@ describe("AgentHost", () => {
     fireEvent.click(screen.getByText("loaded"));
     await expect(settle(call)).resolves.toEqual({
       ok: true,
-      result: { route: "/tools/gal", ready: true, tools: ["test_discard", "site_list_tools", "site_navigate"] },
+      result: { route: "/tools/gal", ready: true, tools: ["test_discard", "site_list_tools", "site_navigate", "site_get_diagnostics"] },
     });
   });
 

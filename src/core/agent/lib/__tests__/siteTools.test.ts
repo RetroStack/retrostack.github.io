@@ -57,6 +57,17 @@ describe("the site tools", () => {
   });
 });
 
+describe("site_get_diagnostics", () => {
+  it("is a read of the browser, whose answer carries text the site did not write", () => {
+    const spec = SITE_TOOLS.find((tool) => tool.name === "site_get_diagnostics")!;
+
+    expect(spec.effect).toBe("read");
+    // The user agent is the browser's own words.
+    expect(spec.untrustedOutput).toBe(true);
+    expect(spec.inputSchema.properties).toEqual({});
+  });
+});
+
 describe("servesTools", () => {
   it("expects tools on tool pages, not on the hub or the rest of the site", () => {
     expect(servesTools("/tools/ide")).toBe(true);

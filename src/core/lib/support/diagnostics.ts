@@ -127,22 +127,41 @@ function storageLine(storage: Diagnostics["storage"]): string {
   return `${size(storage.usage)} of ${size(storage.quota)} used${kept}`;
 }
 
+/** The facts as rows of a name and its words: what About This Browser lists and the copied text writes. */
+export function diagnosticRows(found: Diagnostics): { label: string; value: string }[] {
+  return [
+    { label: "Build", value: found.build },
+    { label: "Page", value: found.page || "not known" },
+    { label: "Browser", value: found.browser || "not known" },
+    { label: "Viewport", value: found.viewport ? `${found.viewport.width} x ${found.viewport.height} at ${found.viewport.pixelRatio}x` : "not known" },
+    { label: "Secure context", value: yesNo(found.secureContext) },
+    { label: "Service worker", value: SERVICE_WORKER[found.serviceWorker] },
+    { label: "Storage", value: storageLine(found.storage) },
+    { label: "Database", value: `${found.database.name}, version ${found.database.version}` },
+    { label: "Files", value: FILES[found.files] },
+    { label: "WebGPU", value: yesNo(found.webgpu) },
+    { label: "WebMCP", value: yesNo(found.webmcp) },
+  ];
+}
+
+/**
+ * What a missing thing costs, a sentence each. Only what is known to be
+ * missing: a browser that does not say is not said to lack.
+ */
+export function diagnosticNotes(found: Diagnostics): string[] {
+  const notes: string[] = [];
+  if (!found.webgpu) notes.push("The on-device assistant needs WebGPU, which this browser does not have, so it is not offered here.");
+  if (!found.webmcp) notes.push("This browser has no WebMCP, so an agent of its own cannot use the site's tools.");
+  if (found.files === "session-only") notes.push("The browser gave the site no database, so files are kept only until this tab is closed.");
+  if (found.storage?.persisted === false) notes.push("The browser has not promised to keep this site's storage, and may clear it when the device runs short of room.");
+  if (found.serviceWorker === "unsupported") notes.push("This browser has no service workers, so the site cannot work offline here.");
+  if (found.secureContext === false) notes.push("The page is not served securely, so the clipboard and offline use are not available.");
+  return notes;
+}
+
 /** The diagnostics as the text that is copied into a report: a fact to a line, the error and its stack last. */
 export function formatDiagnostics(found: Diagnostics): string {
-  const lines = [
-    "RetroStack diagnostics",
-    `Build: ${found.build}`,
-    `Page: ${found.page || "not known"}`,
-    `Browser: ${found.browser || "not known"}`,
-    `Viewport: ${found.viewport ? `${found.viewport.width} x ${found.viewport.height} at ${found.viewport.pixelRatio}x` : "not known"}`,
-    `Secure context: ${yesNo(found.secureContext)}`,
-    `Service worker: ${SERVICE_WORKER[found.serviceWorker]}`,
-    `Storage: ${storageLine(found.storage)}`,
-    `Database: ${found.database.name}, version ${found.database.version}`,
-    `Files: ${FILES[found.files]}`,
-    `WebGPU: ${yesNo(found.webgpu)}`,
-    `WebMCP: ${yesNo(found.webmcp)}`,
-  ];
+  const lines = ["RetroStack diagnostics", ...diagnosticRows(found).map(({ label, value }) => `${label}: ${value}`)];
   if (found.error) {
     lines.push(`Error: ${found.error.name}: ${found.error.message}`);
     if (found.error.stack) lines.push(found.error.stack);

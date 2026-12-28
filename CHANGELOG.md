@@ -6034,3 +6034,7 @@ Landed early, as the part needed before Phase 2:
   storage stands and the failure, as text to paste into a report. In
   production a failed page shows no stack, and nothing said which
   build it was.
+- The footer opens About This Browser: the build, how the site's
+  storage stands, what the browser can do and what a missing thing
+  costs. A browser without WebGPU is told why it is offered no
+  assistant. An agent reads the same with `site_get_diagnostics`.

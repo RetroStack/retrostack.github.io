@@ -10,6 +10,7 @@ import { ToastProvider } from "@/core/components/toast/ToastProvider";
 import { CORE_STORAGE_KEY_SCREENSAVER } from "@/core/lib/storage/keys";
 import { resetSettingsSnapshotsForTests } from "@/core/screensaver/lib/settings";
 import { Footer } from "../Footer";
+import { BUILD_ID } from "@/core/lib/support/issueUrl";
 
 /** What the router says the path is; null where there is no router. */
 let mockPathname: string | null = null;
@@ -103,5 +104,47 @@ describe("the footer, for a visitor who turned the screensaver off", () => {
     renderFooter();
 
     expect(screen.queryByText(/screensaver/i)).toBeNull();
+  });
+});
+
+/*
+ * Nothing on the site said which build is running, how its storage stands
+ * in this browser, or why the assistant is missing from one without WebGPU.
+ */
+describe("About This Browser", () => {
+  it("opens from the footer and lists the build, the browser and what a missing thing costs", async () => {
+    renderFooter();
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "About This Browser" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "About This Browser" });
+    const valueOf = (label: string) => within(dialog).getByText(label, { selector: "dt" }).nextElementSibling;
+    expect(await within(dialog).findByText("Build", { selector: "dt" })).toBeInTheDocument();
+    expect(valueOf("Build")).toHaveTextContent(BUILD_ID);
+    expect(valueOf("Browser")).toHaveTextContent(navigator.userAgent);
+    expect(valueOf("WebGPU")).toHaveTextContent("no");
+    // jsdom has no WebGPU: the dialog says what that costs.
+    expect(within(dialog).getByText("The on-device assistant needs WebGPU, which this browser does not have, so it is not offered here.")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Copy Details" })).toBeInTheDocument();
+  });
+
+  it("closes again, and reads the browser afresh the next time it is opened", async () => {
+    renderFooter();
+    fireEvent.click(screen.getByRole("button", { name: "About This Browser" }));
+    const dialog = await screen.findByRole("dialog", { name: "About This Browser" });
+    await within(dialog).findByText("Build", { selector: "dt" });
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    Object.defineProperty(navigator, "gpu", { value: {}, configurable: true });
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "About This Browser" }));
+      const again = await screen.findByRole("dialog", { name: "About This Browser" });
+      expect((await within(again).findByText("WebGPU", { selector: "dt" })).nextElementSibling).toHaveTextContent("yes");
+    } finally {
+      Reflect.deleteProperty(navigator, "gpu");
+    }
   });
 });
