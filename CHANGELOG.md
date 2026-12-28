@@ -5732,3 +5732,12 @@ Landed early, as the part needed before Phase 2:
   chooses the one the keyboard is on (it chose only when a search had
   left exactly one), Escape closes the list, and the focus goes back
   to the picker's button.
+- The Altair's and IMSAI's front-panel switches are thrown from the
+  keyboard. Each said it was a switch and whether it was up, and was
+  a box the keyboard could not come to; they are named as the panel
+  letters them, A15 to A0.
+- A trainer's keypad key answers Enter and Space, held for as long as
+  the key is down as a pointer holds it. It was a button the keyboard
+  came to and could not press.
+- A register's value in the debugger is a button, so a register can
+  be changed without a mouse.

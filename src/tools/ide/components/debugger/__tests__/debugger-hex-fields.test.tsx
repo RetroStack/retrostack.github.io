@@ -14,6 +14,7 @@
  */
 import "@/tools/ide/testing/dom-setup";
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
@@ -143,6 +144,22 @@ describe("a register's value", () => {
     fireEvent.click(value);
     enter(screen.getByDisplayValue(value.textContent!), text);
   }
+
+  // The value was a span that answered a click. A register could not be changed without a mouse.
+  it("is a button the keyboard can reach, named by its register, and Enter opens its field", async () => {
+    const user = userEvent.setup();
+    render(<RegisterPanel />);
+    const pc = screen.getByRole("button", { name: /^Edit PC, / });
+
+    pc.focus();
+    await user.keyboard("{Enter}");
+    const field = screen.getByDisplayValue(/8000/i);
+    expect(field).toHaveFocus();
+    await user.clear(field);
+    await user.type(field, "1234{Enter}");
+
+    expect(send).toHaveBeenCalledWith({ type: "writeRegister", register: "pc", value: 0x1234 });
+  });
 
   it.each(["1234", "0x1234", "$1234", "1234h"])("takes %s", (text) => {
     editPc(text);

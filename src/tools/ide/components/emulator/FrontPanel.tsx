@@ -81,10 +81,12 @@ function PanelSwitch({
   onToggle: (index: number) => void;
 }) {
   return (
-    <div
+    // A button, so the keyboard comes to it and Space and Enter throw it; named as the panel letters it.
+    <button
+      type="button"
       role="switch"
       aria-checked={up}
-      aria-label={`Switch ${index}`}
+      aria-label={`A${index}`}
       onClick={() => onToggle(index)}
       style={{
         width: look.width,
@@ -97,8 +99,9 @@ function PanelSwitch({
         border: look.border,
       }}
     >
-      <div
+      <span
         style={{
+          display: "block",
           width: look.lever.width,
           height: look.lever.height,
           background: look.lever.background,
@@ -109,7 +112,7 @@ function PanelSwitch({
           transition: "top 0.1s",
         }}
       />
-    </div>
+    </button>
   );
 }
 

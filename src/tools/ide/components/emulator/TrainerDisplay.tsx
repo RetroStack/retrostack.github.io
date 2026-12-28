@@ -55,6 +55,30 @@ export default function TrainerDisplay({
     onKeyUp?.(key.code, key.label);
   };
 
+  /*
+   * The key Enter or Space is holding. A key of the keypad is a button the
+   * keyboard comes to, and it answered a pointer alone. It is held for as long
+   * as the key is down (a trainer's monitor reads how long), once however the
+   * key repeats, and let go if the focus leaves first.
+   */
+  const heldByKeyboard = useRef<{ code: number; label: string } | null>(null);
+  const isPress = (event: React.KeyboardEvent) => event.key === "Enter" || event.key === " ";
+
+  const pressByKeyboard = (event: React.KeyboardEvent, code: number, label: string) => {
+    if (!isPress(event)) return;
+    event.preventDefault();
+    if (event.repeat || heldByKeyboard.current) return;
+    heldByKeyboard.current = { code, label };
+    onKeyDown?.(code, label);
+  };
+
+  const releaseByKeyboard = () => {
+    const key = heldByKeyboard.current;
+    if (!key) return;
+    heldByKeyboard.current = null;
+    onKeyUp?.(key.code, key.label);
+  };
+
   return (
     <div
       style={{
@@ -91,6 +115,9 @@ export default function TrainerDisplay({
                 onPointerDown={(event) => press(event, keypadValues[ri][ci], label)}
                 onPointerUp={release}
                 onPointerCancel={release}
+                onKeyDown={(event) => pressByKeyboard(event, keypadValues[ri][ci], label)}
+                onKeyUp={(event) => isPress(event) && releaseByKeyboard()}
+                onBlur={releaseByKeyboard}
                 style={{
                   // A press is a press: no scrolling or zooming starts from a key.
                   touchAction: "none",

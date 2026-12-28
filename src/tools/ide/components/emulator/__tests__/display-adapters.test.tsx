@@ -12,6 +12,7 @@
  */
 import "@/tools/ide/testing/dom-setup";
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { registerAllUiPlugins } from "@/tools/ide/components/emulator/register-ui-plugins";
@@ -363,6 +364,52 @@ describe("the seven-segment trainers", () => {
         expect(sent).toHaveLength(2);
       });
 
+      /*
+       * A key answered a pointer and nothing else: a button the keyboard could
+       * come to, on which Enter and Space did nothing.
+       */
+      describe("and from the keyboard", () => {
+        it("is held while Enter or Space is down on it, once, however long the key repeats", () => {
+          const key = kim1();
+
+          fireEvent.keyDown(key, { key: "Enter" });
+          fireEvent.keyDown(key, { key: "Enter", repeat: true });
+          fireEvent.keyDown(key, { key: "Enter", repeat: true });
+          expect(sent).toEqual([{ type: "keyDown", key: "A", code: 0x0a }]);
+
+          fireEvent.keyUp(key, { key: "Enter" });
+          expect(sent).toEqual([
+            { type: "keyDown", key: "A", code: 0x0a },
+            { type: "keyUp", key: "A", code: 0x0a },
+          ]);
+
+          fireEvent.keyDown(key, { key: " " });
+          fireEvent.keyUp(key, { key: " " });
+          expect(sent).toHaveLength(4);
+        });
+
+        it("is released when the focus leaves it with the key still down", () => {
+          const key = kim1();
+
+          fireEvent.keyDown(key, { key: " " });
+          fireEvent.blur(key);
+
+          expect(sent.at(-1)).toEqual({ type: "keyUp", key: "A", code: 0x0a });
+          // And the key coming up somewhere else afterwards releases nothing twice.
+          fireEvent.keyUp(key, { key: " " });
+          expect(sent).toHaveLength(2);
+        });
+
+        it("is not pressed by any other key", () => {
+          const key = kim1();
+
+          fireEvent.keyDown(key, { key: "a" });
+          fireEvent.keyUp(key, { key: "a" });
+
+          expect(sent).toEqual([]);
+        });
+      });
+
       it("is not pressed by another button, nor released by a pointer that never pressed it", () => {
         const key = kim1();
 
@@ -446,7 +493,7 @@ describe("the front panels", () => {
   it("gives the IMSAI's paddles the colour of the way they stand, and leaves the Altair's toggles one colour", () => {
     const body = (id: string, index: number) => {
       const { unmount } = renderMachine(machines.find((m) => m.id === id)!, { cpuState: { panelSwitches: 0x8000 } });
-      const colour = screen.getByRole("switch", { name: `Switch ${index}` }).style.background;
+      const colour = screen.getByRole("switch", { name: `A${index}` }).style.background;
       unmount();
       return colour;
     };
@@ -486,12 +533,36 @@ describe("the front panels", () => {
     it("send the machine the whole row with the one that was thrown changed", () => {
       panel({ panelSwitches: 0x0101 });
 
-      fireEvent.click(screen.getByRole("switch", { name: "Switch 8" }));
-      fireEvent.click(screen.getByRole("switch", { name: "Switch 15" }));
+      fireEvent.click(screen.getByRole("switch", { name: "A8" }));
+      fireEvent.click(screen.getByRole("switch", { name: "A15" }));
 
       expect(sent).toEqual([
         { type: "frontPanel", action: "switches", value: 0x0001 },
         { type: "frontPanel", action: "switches", value: 0x8101 },
+      ]);
+    });
+
+    /*
+     * A switch said it was a switch and whether it was up, and was a div: the
+     * keyboard could not come to it, and no key threw it. They are named as
+     * the panel letters them, A15 to A0, and not "Switch 15".
+     */
+    it("are thrown from the keyboard, each a button named as the panel letters it", async () => {
+      const user = userEvent.setup();
+      panel({ panelSwitches: 0x0100 });
+      const names = screen.getAllByRole("switch").map((toggle) => toggle.getAttribute("aria-label"));
+      expect(names).toEqual(Array.from({ length: 16 }, (_, i) => `A${15 - i}`));
+
+      const a0 = screen.getByRole("switch", { name: "A0" });
+      expect(a0.tagName).toBe("BUTTON");
+      a0.focus();
+      await user.keyboard(" ");
+      await user.keyboard("{Enter}");
+
+      // Up, and with what the machine then holds drawn again, down: this panel draws what it is told.
+      expect(sent).toEqual([
+        { type: "frontPanel", action: "switches", value: 0x0101 },
+        { type: "frontPanel", action: "switches", value: 0x0101 },
       ]);
     });
 

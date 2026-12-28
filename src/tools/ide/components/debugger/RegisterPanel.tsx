@@ -69,13 +69,15 @@ function RegisterEntry({ name, value, prevValue, color, register, flag }: Regist
   return (
     <div>
       {name}:{" "}
-      <span
+      <button
+        type="button"
         className={`${changed ? "text-status-warn" : color} cursor-pointer hover:underline`}
         onClick={handleClick}
         title={changed ? `Changed from ${prevValue}` : "Click to edit"}
+        aria-label={`Edit ${name}, ${value}`}
       >
         {value}
-      </span>
+      </button>
       {changed && (
         <span className="text-text-muted text-[9px] ml-0.5" title={`was ${prevValue}`}>
           {"\u2190"}{prevValue}
