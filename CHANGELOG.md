@@ -3064,6 +3064,10 @@ Landed early, as the part needed before Phase 2:
   the two builders the agent's navigation uses. On the binary
   export page, an agent's request for the editor is refused where
   the document did not open.
+- The Logic Simulator's Schematic device shows Tick Driven as a
+  fact, not as a switch. The runtime reads it from the device's
+  definition alone, so switching it off in the panel changed
+  nothing.
 
 ### Phase 12 - Test-helper consolidation
 

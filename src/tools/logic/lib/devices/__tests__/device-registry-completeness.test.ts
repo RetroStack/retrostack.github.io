@@ -49,6 +49,28 @@ describe("every device is tested", () => {
   });
 });
 
+/*
+ * `isTickDriven` says that the runtime computes a device on every tick. The
+ * runtime reads it from the device's initial config and nowhere else, so a
+ * device's own copy of it does nothing. The panel shows every config key
+ * that is not marked read-only as something to set: on a Schematic device it
+ * showed a Tick Driven switch that changed nothing.
+ */
+describe("a config key the runtime reads from the definition alone", () => {
+  const tickDriven = Object.entries(DEVICE_INDEX).filter(([, definition]) => definition.getInitialConfig?.().isTickDriven !== undefined);
+
+  it("is on enough devices for the sweep to mean something", () => {
+    expect(tickDriven.length).toBeGreaterThanOrEqual(10);
+    expect(tickDriven.map(([type]) => type)).toContain("SCHEMATIC");
+  });
+
+  it("is shown read-only on every device that has it", () => {
+    const editable = tickDriven.filter(([, definition]) => definition.getConfigMetadata?.().isTickDriven?.type !== "readonly").map(([type]) => type);
+
+    expect(editable).toEqual([]);
+  });
+});
+
 describe("the category taxonomy", () => {
   /** Every category the type union declares. */
   const DECLARED: DeviceCategory[] = [

@@ -23,6 +23,7 @@ import { SHEET_STATE_KEY, parseSchematicConfig, sheetStateOf, withSheetState } f
 import { getDisplayValueColor } from "@/tools/logic/lib/utils";
 import { InputPinLine } from "@/tools/logic/lib/devices/shared/InputPinLine";
 import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";
+import { TICK_DRIVEN_METADATA } from "@/tools/logic/lib/devices/shared/tick-driven";
 import { errorMessage } from "@/core/lib/errors";
 
 const MIN_WIDTH = 60;
@@ -260,6 +261,8 @@ export const SCHEMATIC_DEFINITION: DeviceDefinition = {
   getConfigMetadata: (): ConfigMetadata => ({
     schematicJson: { type: "schematic-file", label: "Sub-Sheet", description: "A saved sheet. Its Sheet Inputs and Outputs become this device's pins." },
     name: { type: "string", label: "Name" },
+    // Read from the definition alone: shown, and not a switch that does nothing.
+    ...TICK_DRIVEN_METADATA,
   }),
 
   getInitialState: () => ({
