@@ -14,6 +14,7 @@ import { formatOffsetHex } from "@/tools/binary-editor/lib/utils/conversion";
 import { CloseIcon } from "@/core/components/icons/ActionIcons";
 import { ChevronDownIcon, ChevronUpIcon } from "@/core/components/icons/NavigationIcons";
 import { formatCount, pluralOf } from "@/core/lib/utils/formatting";
+import { usePrefersReducedMotion } from "@/core/hooks/useMediaQuery";
 
 /**
  * Props for SearchResultsPanel
@@ -53,16 +54,18 @@ export function SearchResultsPanel({
   variant = "inline",
 }: SearchResultsPanelProps) {
   const listRef = useRef<HTMLDivElement>(null);
+  // A scroll started here is out of the stylesheet's reach: it asks for itself.
+  const reducedMotion = usePrefersReducedMotion();
 
   // Scroll current match into view
   useEffect(() => {
     if (listRef.current && currentIndex >= 0 && variant === "sidebar") {
       const item = listRef.current.querySelector(`[data-index="${currentIndex}"]`);
       if (item) {
-        item.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        item.scrollIntoView({ block: "nearest", behavior: reducedMotion ? "auto" : "smooth" });
       }
     }
-  }, [currentIndex, variant]);
+  }, [currentIndex, variant, reducedMotion]);
 
   // Handle keyboard navigation
   const handleKeyDown = useCallback(

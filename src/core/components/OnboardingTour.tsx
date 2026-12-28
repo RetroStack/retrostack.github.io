@@ -197,6 +197,12 @@ export function OnboardingTour({
         .animate-fade-in {
           animation: fade-in 0.2s ease-out;
         }
+        /* The class is this component's own, so the stylesheet's list of animations to stop does not name it. */
+        @media (prefers-reduced-motion: reduce) {
+          .animate-fade-in {
+            animation: none;
+          }
+        }
       `}</style>
     </div>
   );

@@ -5,6 +5,7 @@ import { breakpointMarks, useDebuggerStore } from "@/tools/ide/store/debugger-st
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { hexByte, hexWord } from "@/tools/ide/lib/hex";
 import { hexInputHint, parseHexInput } from "@/tools/ide/lib/parse-num";
+import { usePrefersReducedMotion } from "@/core/hooks/useMediaQuery";
 
 /** Check if a mnemonic is a branch/jump/call instruction */
 const JUMP_MNEMONICS = new Set([
@@ -37,15 +38,17 @@ export default function DisassemblyPanel() {
   // Set of addresses visible in current disassembly
   const visibleAddresses = useMemo(() => new Set(disassembly.map((l) => l.address)), [disassembly]);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = usePrefersReducedMotion();
 
   // Auto-scroll to current PC
   useEffect(() => {
     if (!trackPC || !scrollRef.current) return;
     const pcRow = scrollRef.current.querySelector("[data-current-pc]");
     if (pcRow) {
-      pcRow.scrollIntoView({ block: "center", behavior: "smooth" });
+      // At every step of the program: at once, for someone who asked for less motion.
+      pcRow.scrollIntoView({ block: "center", behavior: reducedMotion ? "auto" : "smooth" });
     }
-  }, [disassembly, trackPC]);
+  }, [disassembly, trackPC, reducedMotion]);
 
   const handleGoto = useCallback(() => {
     const address = parseHexInput(gotoInput, 0xffff);

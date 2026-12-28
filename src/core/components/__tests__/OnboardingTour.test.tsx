@@ -172,3 +172,21 @@ describe("a step's picture", () => {
     expect(pictureOf({}, 0)).toBeNull();
   });
 });
+
+/*
+ * The tour's card fades and grows in, by a class of its own that the
+ * stylesheet's reduced-motion rules do not name: it moved whatever the
+ * viewer had asked for.
+ */
+describe("the tour's fade, for someone who asked for less motion", () => {
+  it("is switched off by the tour's own styles", async () => {
+    const user = userEvent.setup();
+    render(<Host />);
+    await user.click(screen.getByRole("button", { name: "Take the tour" }));
+
+    const styles = [...document.querySelectorAll("style")].map((style) => style.textContent ?? "").join("\n");
+    const reduced = /@media \(prefers-reduced-motion: reduce\) \{\s*\.animate-fade-in \{\s*animation: none;/.exec(styles);
+    expect(reduced).not.toBeNull();
+  });
+});
+

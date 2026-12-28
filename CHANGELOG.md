@@ -5868,3 +5868,8 @@ Landed early, as the part needed before Phase 2:
   the bytes at once, with the formats under a second button, Export
   As. The bytes as they are come from Download, which works for a file
   the library does not hold too.
+- With reduced motion asked for, the Binary ROM Editor's search results
+  and the IDE's disassembly bring their current row into view at once
+  where they glided to it, and a tour's card appears without its fade.
+  The stylesheet's rules for reduced motion could reach none of the
+  three.
