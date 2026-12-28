@@ -5855,3 +5855,11 @@ Landed early, as the part needed before Phase 2:
 - On a phone the Binary ROM Editor's sheet with the file's details and
   the bookmarks is called "File Info & Bookmarks". It was "File Info",
   and the bookmarks were not looked for there.
+- **Four shortcuts change in the Character ROM Editor**, so that a
+  chord means one thing in every editor of the site. Ctrl+Shift+S is
+  Save As (it opened Snapshots), Ctrl+Alt+S is Snapshots (it was Save
+  As), Ctrl+Shift+E is Export (it was Share; the bare E still exports),
+  and Ctrl+Alt+E is Share. The Binary ROM Editor, the IDE and the Logic
+  Simulator already used Ctrl+Shift+S and Ctrl+Shift+E for their save
+  to a file and their export. The shortcut sheet and the toolbar show
+  the new keys.

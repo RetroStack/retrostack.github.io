@@ -289,7 +289,7 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "save-shortcuts",
         title: "Save Shortcuts",
         description:
-          "Press Ctrl+S to save your current character set. Use Ctrl+Alt+S to open the Save As dialog for creating a copy with a new name. Your work is also auto-saved periodically.",
+          "Press Ctrl+S to save your current character set. Use Ctrl+Shift+S to open the Save As dialog for creating a copy with a new name. Your work is also auto-saved periodically.",
         shortcut: "Ctrl+S",
       },
       {

@@ -139,8 +139,9 @@ describe("keys that appear more than once in the table", () => {
   it.each([
     ["s", {}, "shiftDown"],
     ["s", { ctrlKey: true }, "save"],
-    ["s", { ctrlKey: true, shiftKey: true }, "showSnapshots"],
-    ["s", { ctrlKey: true, altKey: true }, "saveAs"],
+    // The site's one map: Shift is the way out to a file, Alt the other thing the letter stands for.
+    ["s", { ctrlKey: true, shiftKey: true }, "saveAs"],
+    ["s", { ctrlKey: true, altKey: true }, "showSnapshots"],
     ["r", {}, "rotateRight"],
     ["r", { shiftKey: true }, "rotateLeft"],
     ["r", { ctrlKey: true, altKey: true }, "resetChanges"],
@@ -161,8 +162,10 @@ describe("keys that appear more than once in the table", () => {
     ["i", { ctrlKey: true }, "importSet"],
     ["n", {}, "showNotes"],
     ["n", { ctrlKey: true }, "addCharacter"],
+    // Export keeps its bare key beside the chord every editor exports by.
     ["e", {}, "exportSet"],
-    ["e", { ctrlKey: true, shiftKey: true }, "shareSet"],
+    ["e", { ctrlKey: true, shiftKey: true }, "exportSet"],
+    ["e", { ctrlKey: true, altKey: true }, "shareSet"],
     ["q", {}, "selectSelection"],
     ["k", {}, "copyFromSet"],
   ])("%s with %o reaches %s", (key, init, expected) => {

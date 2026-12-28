@@ -109,7 +109,7 @@ describe("DOCUMENT_ACTIONS", () => {
       const action = DOCUMENT_ACTIONS.saveAs;
       expect(action.id).toBe("saveAs");
       expect(action.label).toBe("Save As");
-      expect(action.shortcut).toBe("Ctrl+Alt+S");
+      expect(action.shortcut).toBe("Ctrl+Shift+S");
       expect(action.priority).toBe(1);
       expect(action.group).toBe("document");
     });
@@ -190,7 +190,7 @@ describe("DOCUMENT_ACTIONS", () => {
       const action = DOCUMENT_ACTIONS.snapshots;
       expect(action.id).toBe("snapshots");
       expect(action.label).toBe("Snapshots");
-      expect(action.shortcut).toBe("Ctrl+Shift+S");
+      expect(action.shortcut).toBe("Ctrl+Alt+S");
       expect(action.priority).toBe(1);
       expect(action.group).toBe("history");
     });
@@ -211,7 +211,7 @@ describe("DOCUMENT_ACTIONS", () => {
       expect(action.id).toBe("export");
       expect(action.label).toBe("Export");
       expect(action.tooltip).toBe("Export to file");
-      expect(action.shortcut).toBe("E");
+      expect(action.shortcut).toBe("Ctrl+Shift+E");
       expect(action.priority).toBe(1);
       expect(action.group).toBe("import-export");
     });
@@ -221,7 +221,7 @@ describe("DOCUMENT_ACTIONS", () => {
       expect(action.id).toBe("share");
       expect(action.label).toBe("Share");
       expect(action.tooltip).toBe("Generate a shareable link");
-      expect(action.shortcut).toBe("Ctrl+Shift+E");
+      expect(action.shortcut).toBe("Ctrl+Alt+E");
       expect(action.priority).toBe(0);
       expect(action.group).toBe("import-export");
     });

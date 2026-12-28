@@ -63,6 +63,14 @@ export interface DocumentActionConfig {
  *
  * **Note:** This is an internal implementation detail.
  * Use the `useEditorDocumentActions` hook instead of accessing directly.
+ *
+ * The shortcuts here are the site's one map, and every editor that binds one
+ * of these actions binds it to this chord (`editorShortcutMap.test.ts`):
+ * Shift takes the letter's action out to a file (Ctrl+Shift+S Save As,
+ * Ctrl+Shift+E Export), Alt is the other thing the letter stands for
+ * (Ctrl+Alt+S Snapshots, Ctrl+Alt+E Share). Ctrl+Shift+S was Snapshots in one
+ * editor and Save As in three, and Ctrl+Shift+E Share in one and Export in
+ * the others.
  */
 export const DOCUMENT_ACTIONS: Record<DocumentActionId, DocumentActionConfig> = {
   // Document group
@@ -88,7 +96,7 @@ export const DOCUMENT_ACTIONS: Record<DocumentActionId, DocumentActionConfig> = 
     label: "Save As",
     tooltip: "Save as a new document with a different name",
     icon: <SaveAsIcon className="w-4 h-4" />,
-    shortcut: "Ctrl+Alt+S",
+    shortcut: "Ctrl+Shift+S",
     priority: 1,
     group: "document",
   },
@@ -162,7 +170,7 @@ export const DOCUMENT_ACTIONS: Record<DocumentActionId, DocumentActionConfig> = 
     label: "Snapshots",
     tooltip: "Save and restore named versions of your work",
     icon: <CameraIcon className="w-4 h-4" />,
-    shortcut: "Ctrl+Shift+S",
+    shortcut: "Ctrl+Alt+S",
     priority: 1,
     group: "history",
   },
@@ -181,7 +189,7 @@ export const DOCUMENT_ACTIONS: Record<DocumentActionId, DocumentActionConfig> = 
     label: "Export",
     tooltip: "Export to file",
     icon: <ExportSetIcon className="w-4 h-4" />,
-    shortcut: "E",
+    shortcut: "Ctrl+Shift+E",
     priority: 1,
     group: "import-export",
   },
@@ -190,7 +198,7 @@ export const DOCUMENT_ACTIONS: Record<DocumentActionId, DocumentActionConfig> = 
     label: "Share",
     tooltip: "Generate a shareable link",
     icon: <ShareIcon className="w-4 h-4" />,
-    shortcut: "Ctrl+Shift+E",
+    shortcut: "Ctrl+Alt+E",
     priority: 0,
     group: "import-export",
   },

@@ -571,18 +571,33 @@ describe("the selection bar under the character list", () => {
   });
 });
 
-describe("Save As by its shortcut, on a layout where Alt changes the letter", () => {
+describe("Snapshots by its shortcut, on a layout where Alt changes the letter", () => {
   it("opens for the S key's place, whatever character the layout reports with Alt held", async () => {
     seed("a", "Alpha");
     await open("a");
-    expect(screen.queryByRole("dialog", { name: "Save Set As" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Snapshots" })).not.toBeInTheDocument();
 
     // Ctrl+Option+S on a Mac: the key is S, the character "ß".
     act(() => {
       document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "ß", code: "KeyS", ctrlKey: true, altKey: true, bubbles: true, cancelable: true }));
     });
 
+    expect(await screen.findByRole("dialog", { name: "Snapshots" })).toBeInTheDocument();
+  });
+});
+
+// Ctrl+Shift+S is Save As in every editor of the site. Here it opened Snapshots.
+describe("Save As by the chord every editor saves a copy by", () => {
+  it("opens for Ctrl+Shift+S", async () => {
+    seed("a", "Alpha");
+    await open("a");
+
+    act(() => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "S", code: "KeyS", ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+    });
+
     expect(await screen.findByRole("dialog", { name: "Save Set As" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Snapshots" })).not.toBeInTheDocument();
   });
 });
 

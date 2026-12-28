@@ -473,6 +473,17 @@ import { DOCUMENT_ACTIONS, ACTIONS_BY_GROUP, GROUP_ORDER } from "@/core/editor/l
 | `ACTIONS_BY_GROUP` | Actions organized by group (document, edit, history, tools, import-export, help) |
 | `GROUP_ORDER` | Standard group ordering for toolbar layout |
 
+**One shortcut map.** The catalogue's chords are the site's, and an editor that binds one of these actions binds it to the catalogue's chord (`src/app/__tests__/editorShortcutMap.test.ts`):
+
+| Action | Chord | | Action | Chord |
+|--------|-------|-|--------|-------|
+| Save | Ctrl+S | | Undo | Ctrl+Z |
+| Save As | Ctrl+Shift+S | | Redo | Ctrl+Y |
+| Snapshots | Ctrl+Alt+S | | Reset | Ctrl+Alt+R |
+| Export | Ctrl+Shift+E | | Share | Ctrl+Alt+E |
+
+Shift takes the letter's action out to a file; Alt is the other thing the letter stands for. An editor with no Save As keeps Ctrl+Shift+S for its save to a file (the IDE's source download, the Logic Simulator's snapshot download). A tool that binds none of an action's chords blanks its hint with `shortcutOverrides`.
+
 ### Editor Types (`src/core/editor/lib/types.ts`)
 
 - `HistoryEntry<T>` - Type for undo/redo history entries

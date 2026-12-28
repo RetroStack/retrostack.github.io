@@ -408,7 +408,7 @@ export function createEditorShortcuts(actions: {
           {
             key: "s",
             ctrl: true,
-            shift: true,
+            alt: true,
             action: actions.showSnapshots,
             description: "Snapshots",
             context: "Editor",
@@ -429,6 +429,15 @@ export function createEditorShortcuts(actions: {
     // Toolbar actions (optional)
     ...(actions.exportSet
       ? [
+          // The chord every editor of the site exports by, shown on the button; and the bare key this one always had.
+          {
+            key: "e",
+            ctrl: true,
+            shift: true,
+            action: actions.exportSet,
+            description: "Export character set",
+            context: "File",
+          },
           {
             key: "e",
             action: actions.exportSet,
@@ -465,7 +474,7 @@ export function createEditorShortcuts(actions: {
           {
             key: "e",
             ctrl: true,
-            shift: true,
+            alt: true,
             action: actions.shareSet,
             description: "Share character set",
             context: "File",
@@ -477,7 +486,7 @@ export function createEditorShortcuts(actions: {
           {
             key: "s",
             ctrl: true,
-            alt: true,
+            shift: true,
             action: actions.saveAs,
             description: "Save as new",
             context: "File",
