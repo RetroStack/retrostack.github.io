@@ -119,6 +119,7 @@ function ModeButton({
   return (
     <button
       onClick={onClick}
+      aria-pressed={isActive}
       style={{
         padding: "6px 12px",
         backgroundColor: isActive ? activeColor : "var(--border-default)",

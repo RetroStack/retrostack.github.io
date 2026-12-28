@@ -73,6 +73,7 @@ function ZoomControlsComponent({
       <div ref={dropdownRef} style={{ position: "relative" }}>
         <button
           onClick={toggleDropdown}
+          aria-expanded={isDropdownOpen}
           style={{
             padding: "4px 8px",
             backgroundColor: isDropdownOpen ? "var(--border-strong)" : "var(--border-default)",
@@ -117,6 +118,7 @@ function ZoomControlsComponent({
               return (
                 <button
                   key={preset}
+                  aria-pressed={isActive}
                   onClick={() => handleZoomSelect(preset)}
                   style={{
                     display: "block",

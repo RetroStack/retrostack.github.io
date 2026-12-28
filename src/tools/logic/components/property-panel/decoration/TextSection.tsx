@@ -50,6 +50,9 @@ function AlignButton({
     <button
       onClick={onClick}
       title={title}
+      // The icon is not a name, and the fill is not a state.
+      aria-label={title}
+      aria-pressed={active}
       style={{
         width: 32,
         height: 28,
@@ -90,6 +93,8 @@ function FormatButton({
     <button
       onClick={onClick}
       title={title}
+      aria-label={title}
+      aria-pressed={active}
       style={{
         width: 28,
         height: 28,

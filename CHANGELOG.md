@@ -5846,3 +5846,9 @@ Landed early, as the part needed before Phase 2:
   a filter's "All" option says whether it is what is chosen, the bar
   under a tool on a phone says which sheet is open, and the footer's
   owner-mode toggle says whether it is on.
+- The Logic Simulator says what is chosen: the mode (Edit, Run, Debug),
+  the export format, the clock speed and step size, the zoom level
+  and whether its list is open, the device category, how warnings are
+  grouped and filtered and which one is picked, and a text's
+  alignment, bold, italic, underline and strikethrough, which are
+  named as well.

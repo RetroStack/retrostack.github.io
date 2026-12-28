@@ -196,6 +196,7 @@ function WarningsPanelComponent({ initialCollapsed = true }: WarningsPanelProps)
               <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
                 <span style={{ fontSize: 10, color: "var(--text-muted)", marginRight: 4 }}>Group:</span>
                 <button
+                  aria-pressed={groupMode === "type"}
                   onClick={() => setGroupMode("type")}
                   style={{
                     padding: "2px 8px",
@@ -210,6 +211,7 @@ function WarningsPanelComponent({ initialCollapsed = true }: WarningsPanelProps)
                   Type
                 </button>
                 <button
+                  aria-pressed={groupMode === "device"}
                   onClick={() => setGroupMode("device")}
                   style={{
                     padding: "2px 8px",
@@ -385,6 +387,7 @@ function FilterToggle({
   return (
     <button
       onClick={onClick}
+      aria-pressed={isActive}
       style={{
         display: "flex",
         alignItems: "center",
@@ -516,6 +519,7 @@ function ValidationItem({
   return (
     <button
       onClick={onClick}
+      aria-pressed={isSelected}
       style={{
         width: "100%",
         display: "flex",

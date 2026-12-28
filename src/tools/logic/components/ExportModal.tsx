@@ -122,6 +122,7 @@ function ExportModalComponent({ isOpen, onClose, initialFormat = "png", getSvg }
             <span id={`${titleId}-format`} style={styles.label}>Format</span>
             <div style={styles.formatButtons}>
               <button
+                aria-pressed={format === "png"}
                 style={{
                   ...styles.formatButton,
                   ...(format === "png" ? styles.formatButtonActive : {}),
@@ -131,6 +132,7 @@ function ExportModalComponent({ isOpen, onClose, initialFormat = "png", getSvg }
                 PNG
               </button>
               <button
+                aria-pressed={format === "svg"}
                 style={{
                   ...styles.formatButton,
                   ...(format === "svg" ? styles.formatButtonActive : {}),
@@ -140,6 +142,7 @@ function ExportModalComponent({ isOpen, onClose, initialFormat = "png", getSvg }
                 SVG
               </button>
               <button
+                aria-pressed={format === "pdf"}
                 style={{
                   ...styles.formatButton,
                   ...(format === "pdf" ? styles.formatButtonActive : {}),

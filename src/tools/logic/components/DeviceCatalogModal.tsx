@@ -354,6 +354,7 @@ function DeviceCatalogModalComponent({
             {visibleCategories.map((category) => (
               <button
                 key={category}
+                aria-pressed={selectedCategory === category}
                 onClick={() => setSelectedCategory(category)}
                 style={{
                   display: "block",

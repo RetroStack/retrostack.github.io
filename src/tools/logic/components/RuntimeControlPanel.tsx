@@ -8,7 +8,7 @@
  * - Debug mode: Step-by-step execution, tick count, queue visualization
  */
 
-import { memo, useState, useCallback } from "react";
+import { memo, useId, useState, useCallback } from "react";
 import type { PinName, SignalValue, DeviceId } from "@/tools/logic/lib/types";
 import { isBusValue } from "@/tools/logic/lib/types";
 import { useSchematicRuntime, useSchematicSelection, useSchematicDebug } from "@/tools/logic/lib/SchematicContext";
@@ -58,6 +58,8 @@ function RuntimeControlPanelComponent({
   );
   const [showAllQueueItems, setShowAllQueueItems] = useState(false);
   const [stepSize, setStepSize] = useState(1);
+  // Each row of presets is named as a group by the title over it.
+  const fieldId = useId();
 
   const [newItemKeys, setNewItemKeys] = useState<Set<string>>(() => new Set());
 
@@ -129,11 +131,12 @@ function RuntimeControlPanelComponent({
       {/* Clock frequency section - debug mode only, when running */}
       {isDebugMode && !isDebugPaused && (
         <div style={styles.section}>
-          <div style={styles.sectionTitle}>Clock Speed</div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+          <div id={`${fieldId}-speed`} style={styles.sectionTitle}>Clock Speed</div>
+          <div role="group" aria-labelledby={`${fieldId}-speed`} style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
             {FREQUENCY_PRESETS.map((preset) => (
               <button
                 key={preset.value}
+                aria-pressed={status.tickInterval === preset.value}
                 onClick={() => handleFrequencyChange(preset.value)}
                 style={{
                   padding: "4px 8px",
@@ -155,11 +158,12 @@ function RuntimeControlPanelComponent({
       {/* Step Size section - debug mode only, when paused */}
       {isDebugMode && isDebugPaused && (
         <div style={styles.section}>
-          <div style={styles.sectionTitle}>Step Size (propagation levels)</div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+          <div id={`${fieldId}-step`} style={styles.sectionTitle}>Step Size (propagation levels)</div>
+          <div role="group" aria-labelledby={`${fieldId}-step`} style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
             {STEP_SIZE_PRESETS.map((preset) => (
               <button
                 key={preset.value}
+                aria-pressed={stepSize === preset.value}
                 onClick={() => setStepSize(preset.value)}
                 style={{
                   padding: "4px 8px",
