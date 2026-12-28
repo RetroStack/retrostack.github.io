@@ -31,7 +31,7 @@ import { componentHref } from "@/resources/catalog/lib/routes";
 
 const ALL = "all" as const;
 
-function CatalogCard({ entry }: { entry: CatalogIndexEntry }) {
+function CatalogCard({ entry, markUnconfirmed }: { entry: CatalogIndexEntry; markUnconfirmed: boolean }) {
   return (
     <Link
       href={componentHref(entry.slug)}
@@ -76,7 +76,7 @@ function CatalogCard({ entry }: { entry: CatalogIndexEntry }) {
               {entry.availability}
             </span>
           )}
-          {!entry.confirmed && (
+          {markUnconfirmed && !entry.confirmed && (
             <span
               className="px-1.5 py-0.5 rounded bg-retro-amber/15 text-retro-amber-text"
               title="Has sections not yet manually confirmed"
@@ -123,6 +123,8 @@ export function Page() {
     replaceSearch("");
   };
 
+  /** Whether any entry has been confirmed by hand: only then does "Unconfirmed" on a card say something of that card. */
+  const anyConfirmed = useMemo(() => CATALOG_INDEX.some((entry) => entry.confirmed), []);
   const filtered = useMemo(() => filterComponents(CATALOG_INDEX, { query, category, technology, kind, unverifiedOnly }), [query, category, technology, kind, unverifiedOnly]);
 
   const grouped = useMemo(() => {
@@ -184,6 +186,18 @@ export function Page() {
         </div>
       </div>
 
+      {/*
+        No entry has been confirmed yet, so the card's badge was on every one
+        of them: a mark on everything marks nothing. The page says it once.
+        The badges are drawn again once one entry is confirmed, which is when
+        they begin to tell cards apart.
+      */}
+      {!anyConfirmed && (
+        <p className="mb-4 rounded border border-retro-amber/40 bg-retro-amber/10 px-4 py-2 text-sm text-retro-amber-text">
+          No entry has been checked by hand against its datasheet yet. Every section of a part&apos;s page says where it comes from.
+        </p>
+      )}
+
       {/* Result count */}
       <p className="text-xs text-gray-400 mb-4">
         {filtered.length} of {CATALOG_INDEX.length} components
@@ -205,7 +219,7 @@ export function Page() {
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {group.entries.map((entry) => (
-                <CatalogCard key={entry.slug} entry={entry} />
+                <CatalogCard key={entry.slug} entry={entry} markUnconfirmed={anyConfirmed} />
               ))}
             </div>
           </section>

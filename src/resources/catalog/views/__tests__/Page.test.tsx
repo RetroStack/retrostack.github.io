@@ -1,5 +1,8 @@
 import { act, render, screen, fireEvent } from "@testing-library/react";
 import { Page } from "../Page";
+import { CATALOG_INDEX } from "@/resources/catalog/lib/data/index-entries";
+
+const NOT_CONFIRMED_NOTE = "No entry has been checked by hand against its datasheet yet. Every section of a part's page says where it comes from.";
 
 jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/resources/components"));
 
@@ -109,13 +112,39 @@ describe("Component Catalog list view", () => {
     expect(screen.queryByText("74LS00")).not.toBeInTheDocument();
   });
 
-  // The same flag read "Unverified" on a card and "Unconfirmed" on the part's own page.
-  it("calls an entry that is not confirmed what its own page calls it", () => {
+  /*
+   * No entry has been confirmed, so every one of the 423 cards wore the same
+   * badge: a mark on everything marks nothing. While that is so the page says
+   * it once.
+   */
+  it("says once that nothing is confirmed yet, in place of a badge on every card", () => {
     render(<Page />);
 
-    expect(screen.getAllByText("Unconfirmed").length).toBeGreaterThan(400);
+    expect(screen.getByText(NOT_CONFIRMED_NOTE)).toBeInTheDocument();
+    expect(screen.queryByText("Unconfirmed")).toBeNull();
     expect(screen.queryByText("Unverified")).toBeNull();
+    // The switch and the count are as they were.
     expect(screen.getByText("Unconfirmed only")).toBeInTheDocument();
+    expect(screen.getByText(/423 of 423 components/)).toBeInTheDocument();
+  });
+
+  // The same flag read "Unverified" on a card and "Unconfirmed" on the part's own page.
+  it("marks the cards that are not confirmed once one entry is, as its own page calls them, and drops the note", () => {
+    const first = CATALOG_INDEX[0] as { confirmed: boolean };
+    first.confirmed = true;
+    try {
+      render(<Page />);
+
+      expect(screen.getAllByText("Unconfirmed")).toHaveLength(CATALOG_INDEX.length - 1);
+      expect(screen.queryByText(NOT_CONFIRMED_NOTE)).toBeNull();
+    } finally {
+      first.confirmed = false;
+    }
+  });
+
+  it("names the switch by the words beside it", () => {
+    render(<Page />);
+
     // Named by the words beside it: it was called "Show only unconfirmed entries", which nobody can see to say.
     expect(screen.getByRole("switch", { name: "Unconfirmed only" })).toBeInTheDocument();
   });

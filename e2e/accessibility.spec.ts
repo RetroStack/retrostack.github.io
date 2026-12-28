@@ -108,7 +108,12 @@ test.describe("piano keys on a read-only song", () => {
  */
 const CONTRAST_TARGETS = [
   { path: "/", text: "Launch Tool", was: { dark: 3.62 } },
-  { path: "/resources/components", text: "Unconfirmed", was: { light: 2.44 } },
+  // The card's badge, while no entry is confirmed, is one note on the page in the badge's colors.
+  {
+    path: "/resources/components",
+    text: "No entry has been checked by hand against its datasheet yet. Every section of a part's page says where it comes from.",
+    was: { light: 2.44 },
+  },
   { path: "/resources/components", text: "Family", was: { light: 2.49 } },
 
   /*

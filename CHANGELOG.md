@@ -5970,3 +5970,8 @@ Landed early, as the part needed before Phase 2:
   tokens are not each read out, and the assistant's button says it is
   working. The conversation follows what arrives only while the reader
   is at its end: scrolled up to read, they are left there.
+- The catalogue says once that no entry has been checked by hand yet,
+  where every one of its 423 cards wore an "Unconfirmed" badge. The
+  badges come back by themselves once an entry is confirmed, which is
+  when they begin to tell cards apart. The switch and the count are as
+  they were.
